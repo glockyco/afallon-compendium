@@ -6,7 +6,6 @@
   import { formatNumber } from '../format';
   export let pending = false;
   export let error = '';
-  export let searchPending = false;
   export let onRetry: () => void;
   export let resultList: HTMLElement;
   export let collapsed: boolean;
@@ -30,7 +29,6 @@
   <div class="results-header">
     <div>
       <h2 id="results-heading">Results</h2>
-      {#if searchPending && !pending}<p role="status">Finding Search Results…</p>{/if}
       {#if error}<p role="alert">{error} <button type="button" on:click={onRetry}>Retry Search</button></p>{/if}
       {#if pending}<p role="status">Finding Spots…</p>
       {:else}<p>{formatNumber(placementCount)} {placementCount === 1 ? 'Spot' : 'Spots'}{#if hasViewport && !mapUnavailable}{' In View'}{/if}</p>{/if}

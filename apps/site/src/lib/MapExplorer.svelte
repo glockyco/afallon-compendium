@@ -532,7 +532,7 @@
         {#if staleSelection}<p class="inline-error" role="alert">{staleSelection} <button type="button" on:click={closeDetails}>Clear Selection</button></p>{/if}
         {#if detailError}<p class="inline-error" role="alert">{detailError} <button type="button" on:click={() => controller?.retry('detail')}>Retry Selection</button></p>{/if}
         <MapSearchResults bind:resultList collapsed={resultsCollapsed} {displayedResults} totalResults={rankedResults.length}
-          pending={resultsPending} error={resultsError} searchPending={searchState.status === 'loading'} onRetry={() => controller?.retry('search')}
+          pending={resultsPending} error={resultsError} onRetry={() => controller?.retry('search')}
           resultLimit={resultLimit} placementCount={resultPlacements.length} searching={Boolean(searchNeedle)}
           hasViewport={false} {mapUnavailable}
           selectedPlacementId={selectedId} summaryFor={resultSummary} onToggle={toggleResults}

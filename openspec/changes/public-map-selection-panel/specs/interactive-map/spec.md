@@ -34,6 +34,10 @@ Camera gestures SHALL NOT add or remove entries from the keyboard-accessible res
 - **WHEN** a result list exceeds its initial rendered portion
 - **THEN** the reader can reveal the remaining matching spots and select them by keyboard
 
+#### Scenario: Search starts on input focus
+- **WHEN** the reader focuses search while its published index is loading
+- **THEN** feedback appears beside or inside the search input without changing the input's height or adding a shifting results paragraph
+
 ## MODIFIED Requirements
 
 ### Requirement: Production selections keep the map full width

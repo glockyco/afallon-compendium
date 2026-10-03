@@ -9,8 +9,8 @@
 
 - [x] 2.1 Build a shared player-facing selection panel with map context, spot navigation, group members, and optional page link; retain inspection and JSON only in development builds. Verify via unit tests and browser spot selection.
 - [x] 2.2 Reserve desktop column and position phone sheet over results, preserve map dimensions and marker visibility, move keyboard focus to panel on keyboard selection and restore focus on Escape. Verify at 1440, 1100, and 390 in Chromium and Firefox with screenshots.
-- [ ] 2.3 Keep dense highlight rings readable at default and close zoom. Compare browser screenshots for an item with many sources.
+- [x] 2.3 Keep dense highlight rings readable at default and close zoom. Compare browser screenshots for an item with many sources.
 
 ## 3. Validate And Publish Change
 
-- [ ] 3.1 Validate both OpenSpec deltas strictly, run scoped tests and a production build, check entity/placement/search/category/overlap/hover and page-link paths in both browsers, inspect screenshots and staged verify script status 0.
+- [x] 3.1 Validate both OpenSpec deltas strictly, run scoped tests and a production build, check entity/placement/search/category/overlap/hover and page-link paths in both browsers, inspect screenshots and staged verify script status 0.
