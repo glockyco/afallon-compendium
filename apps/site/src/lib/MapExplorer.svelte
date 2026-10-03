@@ -540,7 +540,7 @@
         />
       </section>
 
-      <MapSelectionPanel bind:detailsPanel context={selectedContext} page={selectedPage} {registry} {mapSpaceLabels}
+      <MapSelectionPanel bind:detailsPanel context={selectedContext} page={selectedPage} {itemKey} sourceCount={resultPlacements.length} countsPending={resultsPending} {registry} {mapSpaceLabels}
         hasSelection={Boolean(selectedPlacement || selectedEntityKey || itemKey || placeKey || staleSelection)}
         loading={detailLoading} error={detailError} {staleSelection} onClose={closeDetails}
         onRetry={() => controller?.retry('detail')} onSelectPlacement={selectPlacement} />

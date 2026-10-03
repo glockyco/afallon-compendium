@@ -58,6 +58,15 @@ Production SHALL offer a public selection panel with the selected spot's player-
 - **WHEN** an entity has several published spots and the reader chooses Previous or Next in the panel
 - **THEN** the selected spot changes in a deterministic published order while the camera remains under the reader's control
 
+#### Scenario: A phone reader steps between spots
+- **WHEN** a reader uses Previous or Next in the phone sheet
+- **THEN** the selected spot's facts remain visible with its title while the spot navigation stays usable
+
+#### Scenario: An item link has no selected spot
+- **WHEN** a reader opens an item source link before choosing a map spot
+- **THEN** the panel identifies the item whose sources are displayed and counts the matching published spots
+- **AND** selecting one source shows that spot's facts while retaining the item's source context
+
 #### Scenario: A reader selects an overlapping spot
 - **WHEN** several published spots share exactly one position
 - **THEN** each member is separately selectable from the panel and by keyboard
