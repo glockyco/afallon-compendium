@@ -217,8 +217,11 @@ export function deriveSelectionFacts({ selected, page, itemPage = null, itemSour
     const location = npc.locations.find((row) => row.placements.some((spot) => spot.placementId === selected.placementId));
     result.placeName = placeAt(npc.places, selected.placementId) ?? location?.label ?? null;
     if (kind === 'flightMaster') {
+      const stop = spotPlace(selected);
       result.title = npc.ref.name;
-      result.summary = `Flight master at ${spotPlace(selected) ?? result.placeName ?? result.mapName}.`;
+      result.summary = stop && result.placeName && stop !== result.placeName
+        ? `Flight master at ${stop}, in ${result.placeName}.`
+        : `Flight master at ${stop ?? result.placeName ?? result.mapName}.`;
     }
     const variant = location && npc.variants.find((row) => row.key && selected.entityKeys.includes(row.key));
     result.art = variant?.portrait ?? npc.art.portrait ?? npc.ref.portrait ?? npc.art.icon ?? npc.ref.icon ?? null;

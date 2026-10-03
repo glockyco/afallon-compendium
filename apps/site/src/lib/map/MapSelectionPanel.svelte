@@ -145,7 +145,7 @@
       {#if error}<div class="stale-warning" role="alert"><p>{error}</p><button type="button" class="inline-link" on:click={onRetry}>Retry Details</button></div>{/if}
       {#if loading && !page && !facts?.answerRows.length}<p class="muted" role="status">Loading details…</p>{/if}
       {#if facts}
-        {#if facts.placeName || facts.mapName}<p class="selection-place"><span>Place</span><strong>{facts.placeName ?? facts.mapName}</strong>{#if facts.placeName && facts.placeName !== facts.mapName}<small>Map: {facts.mapName}</small>{/if}</p>{/if}
+        {#if facts.kind !== 'flightMaster' && (facts.placeName || facts.mapName)}<p class="selection-place"><span>Place</span><strong>{facts.placeName ?? facts.mapName}</strong>{#if facts.placeName && facts.placeName !== facts.mapName}<small>{facts.mapName}</small>{/if}</p>{/if}
         <section class="selection-section c-card selection-answer">
           <div class="selection-answer-heading"><h3>{facts.answerHeading}</h3>{#if facts.kind === 'gatheringNode' && facts.answerHeading === 'Possible spawns'}<span>Chance per spawn</span>{/if}</div>
           {#if facts.skillControl}<div class="selection-skill-control"><LevelControl id="map-spawner-skill-level" readerId={facts.skillControl.readerId} label={`${facts.skillControl.label} level`} min={1} max={facts.skillControl.max} fallback={facts.skillControl.level} compact slider={false} /></div>{/if}

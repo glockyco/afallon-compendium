@@ -304,7 +304,7 @@ test('a flight master uses the selected stop rather than a shared description or
     locations: [{ label: 'Coalway Swamp', placements: [{ placementId: aradia.placementId }], variants: ['aradias'] }],
   } } as unknown as typeof skywardenPage;
   const aradiaFacts = deriveSelectionFacts({ ...input, selected: aradia, page: aradiaPage });
-  expect(aradiaFacts.summary).toBe("Flight master at Aradia's Camp.");
+  expect(aradiaFacts.summary).toBe("Flight master at Aradia's Camp, in Coalway Swamp.");
   expect(aradiaFacts.placeName).toBe('Coalway Swamp');
 });
 

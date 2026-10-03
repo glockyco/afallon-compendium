@@ -47,3 +47,8 @@
 - [x] 8.2 Make Search Enter select and frame the first loaded result, and clicking a result frame that selected spot.
 - [x] 8.3 Name flight points by the linked NPC in results and hover preview, with each stop distinguishable in secondary context.
 - [x] 8.4 Open Bandit from its detail-page map link, search Skywarden with Enter and click, and inspect 1440px and phone screenshots in Firefox and Chromium. Validate the production build and deployment assertion.
+
+## 9. Polish Stop Context and Selection Layout
+
+- [x] 9.1 Compare all eight published Skywarden stops with their matched flight routes, and name the stop and area together when they differ without repeating a place line.
+- [x] 9.2 Put the place above its muted map name on separate lines, use quiet highlighted rows for co-located choices, and leave at least 8px between the close control and kind-row separator. Inspect Firefox and Chromium screenshots at 1440px and 390px, then validate the production build and deployment assertion.
