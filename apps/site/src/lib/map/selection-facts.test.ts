@@ -1,5 +1,8 @@
 import { expect, test } from 'bun:test';
-import type { PublicPlacement, StaticDocument } from '@afallon/contracts/public';
+import type { PublicPlacement, StaticDocument, StaticRootManifest, PublicSearchEntry } from '@afallon/contracts/public';
+import { MapController } from '../map-controller';
+import type { MapDataLoader } from '../map-data';
+import { DEFAULT_MAP_STATE } from '../map-state';
 import type { SearchIndexes } from '../map-search';
 import { deriveSelectionFacts } from './selection-facts';
 
@@ -53,7 +56,29 @@ test('a matching chest shows available items; absent documents do not imply empt
   expect(known.stepperPlacementIds).toEqual(chestIds);
   const unavailable = deriveSelectionFacts(input);
   expect(unavailable.answerRows).toEqual([{ label: 'Location', value: 'Abandoned Quarry' }]);
-  expect(unavailable.summary).toBeNull();
+  expect(unavailable.summary).toBe('A chest in Abandoned Quarry.');
+});
+
+test('a container without listed items does not repeat its map as its contents', () => {
+  const purse = placement('purse', ['container'], { label: 'Coin Purse', itemKeys: [] });
+  expect(deriveSelectionFacts({ ...input, selected: purse }).answerRows).toEqual([
+    { label: 'Contents', value: 'No items are listed for this container.' },
+  ]);
+});
+
+test('a coin purse retains its Gold range without inventing an open chance', () => {
+  const purse = placement('purse', ['container'], { label: 'Coin Purse', itemKeys: ['items:30'] });
+  const goldRef = { key: 'items:30', kind: 'items', name: 'Gold', slug: 'gold' } as const;
+  const gold = { ...item, document: { ...item.document, ref: goldRef, inContainers: [],
+    collectedFrom: [{ label: 'Coin Purse', chance: 100, min: 35, max: 60, oddsUnavailable: 'Loot action unknown',
+      availabilityIndex: 0, placementCount: 1, places: [{ label: 'Abandoned Quarry', mapSpaceId: purse.mapSpaceId, spotCount: 1, placementIds: [purse.placementId] }] }] } } as Extract<StaticDocument, { kind: 'items' }>;
+  const facts = deriveSelectionFacts({ ...input, selected: purse, documents: new Map([['items:30', gold]]) });
+  expect(facts.answerRows).toEqual([
+    expect.objectContaining({ label: 'May Contain', value: 'Gold × 35–60' }),
+    { label: 'Chance', value: 'The chance per open is not known for every item.' },
+  ]);
+  expect(facts.placeName).toBe('Abandoned Quarry');
+  expect(facts.chips).toContain('1 possible item');
 });
 
 test('unmatched item source cannot borrow a same-named chest or an unrelated source row', () => {
@@ -69,10 +94,10 @@ test('a collected object never calls an incomplete listed rate a chance per open
   const collected = { ...item, document: { ...item.document, collectedFrom: [row] } } as Extract<StaticDocument, { kind: 'items' }>;
   const unknown = deriveSelectionFacts({ ...input, itemPage: collected, itemSource: 'collectedFrom:0' });
   expect(unknown.answerRows.map(({ label, value }) => [label, value])).toEqual([
-    ['This Spot', 'Novice Plate Chest'], ['Chance', 'Chance Varies'],
+    ['This Spot', 'Novice Plate Chest'], ['Chance', 'Chance varies'],
   ]);
   const exact = deriveSelectionFacts({ ...input, itemPage: { ...collected, document: { ...collected.document, collectedFrom: [{ ...row, openChance: 2.5, openChanceLevel: 10 }] } }, itemSource: 'collectedFrom:0' });
-  expect(exact.answerRows[0]?.value).toBe('Novice Plate Chest · 2.5% per open · At Player Level 10');
+  expect(exact.answerRows[0]?.value).toBe('Novice Plate Chest · 2.5% per open · at player level 10');
 });
 
 test('a generic ore spawner shows a possible node item only after that node appears', () => {
@@ -86,9 +111,119 @@ test('a generic ore spawner shows a possible node item only after that node appe
   const facts = deriveSelectionFacts({ ...input, selected: ore, itemPage: oreItem, itemSource: 'gatheredFrom:0' });
   expect(facts.answerRows).toEqual([
     expect.objectContaining({ label: 'This Spot', value: 'Deepiron Ore × 1–2 · 100% per gather' }),
-    expect.objectContaining({ label: 'Only If', value: 'Deepiron Vein Appears Here' }),
+    expect.objectContaining({ label: 'Only If', value: 'Deepiron Vein appears here' }),
   ]);
   expect(facts.answerRows.some((row) => row.value.includes('spawn chance'))).toBe(false);
+});
+test('generic resource options use exact place IDs, a verified spawner, and the saved skill level', () => {
+  const ore = placement('ore-a', ['oreVein'], { label: 'Ore Vein', mapSpaceId: 'world-surface' });
+  const other = placement('ore-b', ['oreVein'], { label: 'Ore Vein', mapSpaceId: 'world-surface' });
+  const herb = placement('herb-a', ['herb'], { label: 'Herb', mapSpaceId: 'world-surface' });
+  const elsewhere = placement('ore-elsewhere', ['oreVein'], { label: 'Ore Vein', mapSpaceId: 'world-surface' });
+  const skill = { key: 'skills:7', kind: 'skills', name: 'Mining', slug: 'mining' } as const;
+  const refs = [
+    { key: 'gatheringNodes:iron', kind: 'gatheringNodes', name: 'Iron Vein', slug: 'iron-vein' },
+    { key: 'gatheringNodes:deepiron', kind: 'gatheringNodes', name: 'Deepiron Vein', slug: 'deepiron-vein' },
+  ] as const;
+  const group = { skill, skillCap: 101, respawnSeconds: 60, jitterSeconds: 0, despawnSeconds: 0, playerRange: 20,
+    options: [{ node: refs[0], lowSkillWeight: 70, highSkillWeight: 20, teaserWeight: 0 },
+      { node: refs[1], lowSkillWeight: 30, highSkillWeight: 80, teaserWeight: 0 }],
+    spawners: 2, oddsVerified: true, placementCount: 2, unplaced: 0 };
+  const places = [{ label: 'Coalway Woods', mapSpaceId: 'world-surface', spotCount: 3, placementIds: [ore.placementId, other.placementId, herb.placementId] }];
+  const nodes = refs.map((node) => ({ kind: 'gatheringNodes', document: {
+    ref: node, art: {}, places, placed: [], spawners: [group], facts: { skill, requirements: [], variant: false }, yields: [],
+  } })) as unknown as Extract<StaticDocument, { kind: 'gatheringNodes' }>[];
+  const unrelated = { ...nodes[0]!, document: { ...nodes[0]!.document,
+    ref: { key: 'gatheringNodes:unrelated', kind: 'gatheringNodes', name: 'Unrelated Vein', slug: 'unrelated-vein' },
+    places: [{ label: 'Coalway Woods', mapSpaceId: 'world-surface', spotCount: 1, placementIds: [elsewhere.placementId] }] } } as Extract<StaticDocument, { kind: 'gatheringNodes' }>;
+  const documents = new Map([...nodes, unrelated].map((node) => [node.document.ref.key, node]));
+  const ordered = [elsewhere, herb, other, ore];
+  const data = { maps: [{ mapSpaceId: 'world-surface', label: 'World Surface' }], placements: ordered } as unknown as Parameters<typeof deriveSelectionFacts>[0]['data'];
+  const context = { ...input, selected: ore, documents, data };
+  const atOne = deriveSelectionFacts(context);
+  expect(atOne.answerHeading).toBe('Possible Spawns');
+  expect(atOne.placeName).toBe('Coalway Woods');
+  expect(atOne.stepperPlacementIds).toEqual([other.placementId, ore.placementId]);
+  expect(atOne.skillControl).toEqual({ readerId: 'skill:skills:7', label: 'Mining', max: 101, level: 1 });
+  expect(atOne.answerRows).toEqual([
+    { label: 'Possible Spawns', value: 'Iron Vein · 70% base chance at Mining level 1', ref: refs[0] },
+    { label: 'Possible Spawns', value: 'Deepiron Vein · 30% base chance at Mining level 1', ref: refs[1] },
+  ]);
+  const atCap = deriveSelectionFacts({ ...context, readerLevels: { 'skill:skills:7': 101 } });
+  expect(atCap.answerRows.map((row) => row.value)).toEqual([
+    'Deepiron Vein · 80% base chance at Mining level 101', 'Iron Vein · 20% base chance at Mining level 101',
+  ]);
+  const alsoPlacedElsewhere = { ...nodes[1]!, document: { ...nodes[1]!.document,
+    placed: [{ cooldownSeconds: 30, objects: 1, placementCount: 1, unplaced: 0 }] } };
+  const withOtherPlacement = deriveSelectionFacts({ ...context, documents: new Map([nodes[0]!, alsoPlacedElsewhere].map((node) => [node.document.ref.key, node])) });
+  expect(withOtherPlacement.answerRows[1]?.value).toBe('Deepiron Vein · 30% base chance at Mining level 1');
+  const partial = deriveSelectionFacts({ ...context, documents: new Map([[nodes[0]!.document.ref.key, nodes[0]!]]) });
+  expect(partial.answerRows).toEqual([{ label: 'Possible Spawns', value: 'Iron Vein · More likely than other resources', ref: refs[0] }]);
+  const unverified = { ...nodes[1]!, document: { ...nodes[1]!.document, spawners: [{ ...group, oddsVerified: false }] } };
+  const uncertain = deriveSelectionFacts({ ...context, documents: new Map([nodes[0]!, unverified].map((node) => [node.document.ref.key, node])) });
+  expect(uncertain.answerRows.map((row) => row.value)).toEqual([
+    'Deepiron Vein · Chance not confirmed', 'Iron Vein · Chance not confirmed',
+  ]);
+  expect(uncertain.answerRows.every((row) => !row.value.includes('%'))).toBe(true);
+  const relative = deriveSelectionFacts({ ...context, documents: new Map(nodes.map((node) => [
+    node.document.ref.key, { ...node, document: { ...node.document, spawners: [{ ...group, oddsVerified: false }] } },
+  ])) });
+  expect(relative.answerRows.map((row) => row.value)).toEqual([
+    'Iron Vein · More likely than other resources', 'Deepiron Vein · Less likely than other resources',
+  ]);
+  expect(relative.answerRows.every((row) => !row.value.includes('%'))).toBe(true);
+});
+
+test('generic node pages load on selection, retain successes after one failure, and share the cached documents', async () => {
+  const ore = placement('generic-ore', ['oreVein'], { label: 'Ore Vein', mapSpaceId: 'world-surface' });
+  const herb = placement('generic-herb', ['herb'], { label: 'Herb', mapSpaceId: 'world-surface' });
+  const docs = ['iron', 'deepiron'].map((name) => ({ kind: 'gatheringNodes', document: {
+    ref: { key: `gatheringNodes:${name}`, kind: 'gatheringNodes', name, slug: name },
+    places: [{ label: 'Coalway Woods', placementIds: [ore.placementId] }],
+  } })) as unknown as StaticDocument[];
+  const entries = docs.map((doc) => ({ ref: doc.document.ref, sourceKinds: [], hasPlacements: false,
+    document: { path: `resources/${doc.document.ref.slug}.json`, bytes: 0, sha256: '0'.repeat(64), schemaId: 'compendium.static-gathering-node.v6' } }) as PublicSearchEntry);
+  const root = { buildId: 'test', mode: 'complete', world: {}, maps: [{ mapSpaceId: 'world-surface', label: 'World Surface', bounds: {
+    min: { x: 0, y: 0 }, max: { x: 100, y: 100 },
+  } }], kinds: [] } as unknown as StaticRootManifest;
+  const requests: string[] = [];
+  let fail = true;
+  const loader = {
+    loadRoot: async () => root,
+    loadIndexes: async () => ({ entries, entriesByKey: new Map(entries.map((entry) => [entry.ref.key, entry])) }),
+    loadRegistry: async () => [],
+    loadMaps: async () => [{ mapSpaceId: 'world-surface', placements: [ore, herb], regions: [], imagery: null }],
+    loadGeometry: async () => [],
+    loadPageForRef: async (ref: PublicSearchEntry['ref']) => {
+      requests.push(ref.key);
+      if (fail && ref.key === docs[1]!.document.ref.key) throw new Error('Document Unavailable');
+      return docs.find((doc) => doc.document.ref.key === ref.key)!;
+    },
+    retryFailed: () => { fail = false; },
+  } as unknown as MapDataLoader;
+  const controller = new MapController(loader, { onChange: () => {}, onNavigate: () => {}, onRestoreView: () => {} });
+  controller.start(DEFAULT_MAP_STATE);
+  for (let tick = 0; tick < 20 && controller.snapshot.map.status !== 'loaded'; tick++) await Promise.resolve();
+  expect(controller.snapshot.map).toEqual({ status: 'loaded' });
+  expect(requests).toEqual([]);
+  controller.dispatch({ type: 'select-placement', placementId: ore.placementId });
+  for (let tick = 0; tick < 20 && controller.snapshot.search.status !== 'loaded'; tick++) await Promise.resolve();
+  expect(controller.snapshot.search).toEqual({ status: 'loaded' });
+  for (let tick = 0; tick < 20 && controller.snapshot.detail.status === 'loading'; tick++) await Promise.resolve();
+  expect(controller.snapshot.detail.status).toBe('error');
+  expect([...controller.snapshot.documents.keys()]).toEqual([docs[0]!.document.ref.key]);
+  expect(requests).toEqual(docs.map((doc) => doc.document.ref.key));
+  controller.dispatch({ type: 'select-placement', placementId: herb.placementId });
+  expect(controller.snapshot.detail.status).toBe('error');
+  expect(requests).toEqual(docs.map((doc) => doc.document.ref.key));
+  controller.dispatch({ type: 'select-placement', placementId: ore.placementId });
+  expect(requests).toEqual(docs.map((doc) => doc.document.ref.key));
+  expect(controller.snapshot.detail.status).toBe('error');
+  controller.retry('detail');
+  for (let tick = 0; tick < 20 && controller.snapshot.detail.status === 'loading'; tick++) await Promise.resolve();
+  expect(controller.snapshot.detail.status).toBe('loaded');
+  expect([...controller.snapshot.documents.keys()]).toEqual(docs.map((doc) => doc.document.ref.key));
+  controller.dispose();
 });
 
 test('a creature reports its published per-kill chance and respawn but does not invent a quest link', () => {
@@ -106,7 +241,7 @@ test('a creature reports its published per-kill chance and respawn but does not 
   const facts = deriveSelectionFacts({ ...input, selected: bandit, page });
   expect(facts.art).toBe(art);
   expect(facts.placeName).toBe('Oakshade Logging Camp');
-  expect(facts.chips).toContain('Level 15–30, Scales with the Player');
+  expect(facts.chips).toContain('Level 15–30, scales with the player');
   expect(facts.answerRows).toEqual(expect.arrayContaining([
     { label: 'Respawn', value: '1–2 min' },
     expect.objectContaining({ label: 'Drop', value: 'Gold × 5–15 · 100% per kill' }),
@@ -143,13 +278,13 @@ test('altar and console show category-specific actions, but precise mechanic rel
     consoles: [{ place: { key: 'scenes:3', kind: 'places', name: 'Coalway Woods', slug: 'coalway-woods' }, spot: { placementId: consoleSpot.placementId, label: 'Oakenvale', mapSpaceId: 'world-surface' } }],
   } } as unknown as Extract<StaticDocument, { kind: 'mechanics' }>;
   const altarFacts = deriveSelectionFacts({ ...input, selected: altar });
-  expect(altarFacts.answerRows).toEqual([{ label: 'Purpose', value: 'Altar Of Corruption' }]);
+  expect(altarFacts.answerRows).toEqual([{ label: 'Purpose', value: 'Altar of Corruption' }]);
   const consoleFacts = deriveSelectionFacts({ ...input, selected: consoleSpot, documents: new Map([['mechanics:heroic-tier', guide]]) });
-  expect(consoleFacts.answerRows).toEqual([{ label: 'Action', value: 'Confirm Here To Enter Heroic Tier' }]);
+  expect(consoleFacts.answerRows).toEqual([{ label: 'Action', value: 'Confirm here to enter Heroic Tier.' }]);
   expect(consoleFacts.placeName).toBe('Coalway Woods');
   const unrelated = deriveSelectionFacts({ ...input, selected: placement('another-console', ['heroicConsole']), documents: new Map([['mechanics:heroic-tier', guide]]) });
   expect(unrelated.placeName).toBeNull();
-  expect(unrelated.answerRows).toEqual([{ label: 'Action', value: 'Turn Heroic Tier On Or Off' }]);
+  expect(unrelated.answerRows).toEqual([{ label: 'Action', value: 'Turn Heroic Tier on or off.' }]);
 });
 
 test('a challenge stone spends a Heart only when its published start spot matches', () => {
@@ -166,7 +301,7 @@ test('a challenge stone spends a Heart only when its published start spot matche
   const matched = deriveSelectionFacts({ ...input, selected: stone, documents });
   expect(matched.answerRows.map((row) => row.value)).toEqual(['Challenge Stone Poison', '1 Heart of Corruption']);
   const other = deriveSelectionFacts({ ...input, selected: placement('elsewhere', ['challengeStone']), documents });
-  expect(other.answerRows).toEqual([{ label: 'Purpose', value: 'Start A Challenge Here' }]);
+  expect(other.answerRows).toEqual([{ label: 'Purpose', value: 'Start a challenge here.' }]);
 });
 
 test('a property sign preserves price, income interval and the distinction from resale', () => {
@@ -179,7 +314,7 @@ test('a property sign preserves price, income interval and the distinction from 
     facts: { propertyType: 'Business', price: { amount: 16000, currency: coin }, income: { amount: 360, currency: coin }, incomeInterval: 300, sellPrice: { amount: 12000, currency: coin } },
   } } as unknown as Extract<StaticDocument, { kind: 'properties' }>;
   const facts = deriveSelectionFacts({ ...input, selected: sign, page });
-  expect(facts.answerRows).toEqual([{ label: 'Purchase', value: '16,000 Gold Coin' }, { label: 'Income', value: '360 Gold Coin Every 5 min' }]);
+  expect(facts.answerRows).toEqual([{ label: 'Purchase', value: '16,000 Gold Coin' }, { label: 'Income', value: '360 Gold Coin every 5 min' }]);
   expect(facts.disclosureRows).toEqual([{ label: 'Resale', value: '12,000 Gold Coin' }]);
   expect(facts.placeName).toBe('Oakenvale');
 });
@@ -229,9 +364,9 @@ test('specific gathering yields require a matching node spot, not just a matchin
     expect.objectContaining({ label: 'May Gather', value: 'Deepiron Ore × 1–2 · 100% per gather' }),
   ]));
   const conditional = deriveSelectionFacts({ ...input, selected: { ...nodeSpot, label: 'Ore Vein', entityKeys: [] }, page: nodePage });
-  expect(conditional.answerHeading).toBe('If Deepiron Vein Appears');
-  expect(conditional.summary).toBe('If Deepiron Vein appears here, you can gather its materials.');
-  expect(conditional.answerRows).toEqual(expect.arrayContaining([expect.objectContaining({ value: 'Deepiron Ore × 1–2 · 100% per gather' })]));
+  expect(conditional.answerHeading).toBe('Possible Spawns');
+  expect(conditional.summary).toBe('One of these resources can appear here.');
+  expect(conditional.answerRows).toEqual([{ label: 'Possible Spawns', value: 'Deepiron Vein · Chance not confirmed', ref: nodePage.document.ref }]);
   const another = deriveSelectionFacts({ ...input, selected: placement('generic', ['oreVein'], { label: 'Ore Vein', entityKeys: ['gatheringNodes:deepiron-vein'] }), page: nodePage });
   expect(another.answerRows).toEqual([{ label: 'Resource', value: 'The resource can vary here.' }]);
 });

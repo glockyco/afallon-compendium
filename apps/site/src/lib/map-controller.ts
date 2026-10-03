@@ -34,6 +34,8 @@ export class MapController {
   #base: PublicationData | null = null;
   #geometry = new Map<string, StaticGeometry[]>();
   #selectionGeneration = 0;
+  #nodeDocumentsLoaded = false;
+  #nodeDocumentsFailure: MapRequestState | null = null;
   #selectionKey = '';
   #disposed = false;
   #viewTimer: ReturnType<typeof setTimeout> | undefined;
@@ -141,7 +143,7 @@ export class MapController {
     this.#loader.retryFailed();
     if (feature === 'map') void this.#loadMap();
     if (feature === 'search') void this.#loadSearch();
-    if (feature === 'detail') { this.#selectionKey = ''; this.#selectionEffects(); }
+    if (feature === 'detail') { this.#nodeDocumentsLoaded = false; this.#nodeDocumentsFailure = null; this.#selectionKey = ''; this.#selectionEffects(); }
   }
 
   dispose(): void { this.#disposed = true; this.#selectionGeneration++; this.#cancelPersistence(); }
@@ -255,29 +257,36 @@ export class MapController {
     if (state.entityKey) entryKeys.add(state.entityKey);
     if (state.itemKey) entryKeys.add(state.itemKey);
     if (state.placeKey) entryKeys.add(state.placeKey);
-    const entries = [...entryKeys].map((entryKey) => this.#search?.entriesByKey.get(entryKey)).filter((entry) => entry?.document && entry.ref.slug);
+    const genericResource = placement?.categories.some((category) => category === 'oreVein' || category === 'herb' || category === 'mushroom' || category === 'fishingSpot')
+      && !placement.entityKeys.some((entryKey) => entryKey.startsWith('gatheringNodes:'));
+    // Search entries have no marker category. Document place IDs, not names, identify
+    // which nodes can appear at a generic resource marker.
+    const nodeEntries = genericResource && !this.#nodeDocumentsLoaded
+      ? this.#search?.entries.filter((entry) => entry.ref.kind === 'gatheringNodes' && entry.document && entry.ref.slug) ?? [] : [];
+    const entries = [...new Map([...entryKeys].map((entryKey) => this.#search?.entriesByKey.get(entryKey))
+      .concat(nodeEntries).filter((entry) => entry?.document && entry.ref.slug).map((entry) => [entry!.ref.key, entry!] as const)).values()];
     this.#snapshot = { ...this.#snapshot, staleSelection, detail: { status: entries.length ? 'loading' : 'idle' } };
     if (staleSelection || entries.length === 0) {
-      this.#snapshot = { ...this.#snapshot, detail: { status: 'idle' } };
+      this.#snapshot = { ...this.#snapshot, detail: !staleSelection && genericResource && this.#nodeDocumentsFailure
+        ? this.#nodeDocumentsFailure : { status: 'idle' } };
       return;
     }
     this.#emit();
     void (async () => {
-      try {
-        const pages = await Promise.all(entries.map((entry) => this.#loader.loadPageForRef(entry!.ref)));
-        if (this.#disposed) return;
-        this.#snapshot = {
-          ...this.#snapshot,
-          documents: new Map([...this.#snapshot.documents, ...pages.map((page) => [page.document.ref.key, page] as const)]),
-          ...(generation === this.#selectionGeneration ? { detail: { status: 'loaded' as const } } : {}),
-        };
-        this.#compose();
-        this.#emit();
-      } catch (error) {
-        if (this.#disposed || generation !== this.#selectionGeneration) return;
-        this.#snapshot = { ...this.#snapshot, detail: failed(error) };
-        this.#emit();
-      }
+      const results = await Promise.allSettled(entries.map((entry) => this.#loader.loadPageForRef(entry.ref)));
+      if (this.#disposed) return;
+      const pages = results.flatMap((result) => result.status === 'fulfilled' ? [result.value] : []);
+      if (nodeEntries.length) this.#nodeDocumentsLoaded = true;
+      const firstFailure = results.find((result) => result.status === 'rejected');
+      if (nodeEntries.length) this.#nodeDocumentsFailure = firstFailure?.status === 'rejected' ? failed(firstFailure.reason) : null;
+      this.#snapshot = {
+        ...this.#snapshot,
+        documents: new Map([...this.#snapshot.documents, ...pages.map((page) => [page.document.ref.key, page] as const)]),
+        ...(generation === this.#selectionGeneration ? { detail: firstFailure?.status === 'rejected' ? failed(firstFailure.reason) : genericResource && this.#nodeDocumentsFailure
+          ? this.#nodeDocumentsFailure : { status: 'loaded' as const } } : {}),
+      };
+      this.#compose();
+      this.#emit();
     })();
   }
 

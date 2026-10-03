@@ -23,3 +23,9 @@
 - [x] 4.2 Resolve an inbound item's exact published source row and placement IDs; display its chance with event denominator, quantity, restrictions and requested item before other rewards. Scope Previous/Next to that row, disable ends, keep co-located members distinct, and preserve item/source URL, selected highlight, camera targeting, focus and panel scroll on steps.
 - [x] 4.3 Keep the desktop panel as a stable right column with scrollable facts and persistent full-page action. Implement phone peek, half and near-full sheet states, independent content scroll, safe-area spacing, reduced-motion transitions and accessible controls; leave the canvas size unchanged and adjust the camera only when the sheet occludes the selected marker.
 - [x] 4.4 Verify the changed selection and source-row paths against published creature, container, generic gathering and item-source examples in the running map at desktop and phone sizes; confirm history restoration, same-position choices, absent relations, page-less objects, keyboard/close behavior and development-only inspector. Strictly validate both deltas and run scoped checks after implementation is integrated.
+
+## 5. Complete Generic Resources and Consistent Map UI
+
+- [x] 5.1 Join generic resource markers to published node options by exact placement ID; display linked exact or relative spawn chances at the visible remembered skill level, bound Other Spots to the matched place, and give page-less markers a useful full-page action. Test uncertainty and partial document failures.
+- [x] 5.2 Replace unexplained co-located marker numbers, align answer headings, status/results counts and map label casing, and keep item quantities with names beside a fixed-width chance column.
+- [x] 5.3 Verify every marker kind at 1440px and 390px in Firefox and Chromium, inspect screenshots at full resolution, verify production build and deployment assertion, and strictly validate the change.

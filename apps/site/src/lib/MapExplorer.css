@@ -24,6 +24,7 @@ button, select { cursor: pointer; }
   .selection-heading { display: flex; align-items: flex-start; gap: .75rem; margin-top: .7rem; }
   .selection-heading > div { min-width: 0; }
   .selection-heading h2 { margin: 0; color: var(--c-text-strong); font: 700 1.6rem/1.15 var(--c-serif); overflow-wrap: anywhere; }
+  .selection-heading h2.long-name { font-size: 1.25rem; text-wrap: balance; }
   .selection-art { flex: none; width: 3.6rem; height: 3.6rem; border: 1px solid var(--c-frame); border-radius: var(--c-radius-sm); object-fit: cover; }
   .selection-description { margin: .25rem 0 0; color: var(--c-text-soft); font-size: var(--c-text-small); line-height: 1.4; }
   .selection-chips { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .75rem; }
@@ -37,6 +38,7 @@ button, select { cursor: pointer; }
   .selection-section { margin: 0 0 1rem; }
   .selection-section.c-card { padding: .85rem .9rem; background: var(--c-surface-1); }
   .selection-section h3 { margin: 0 0 .65rem; color: var(--c-text-strong); font: 600 1.1rem/1.25 var(--c-serif); }
+  .selection-skill-control { margin: 0 0 .7rem; }
   .selection-rows { display: grid; min-width: 0; }
   .selection-row { display: flex; align-items: center; min-width: 0; gap: .5rem; padding: .45rem 0; border-bottom: 1px solid var(--c-line-soft); font-size: .82rem; }
   .selection-row:last-child { border-bottom: 0; }
@@ -45,7 +47,9 @@ button, select { cursor: pointer; }
   .selection-row-label small { margin-left: .25rem; color: var(--c-text-dim); white-space: nowrap; }
   .selection-row-label a { color: var(--c-text-strong); text-decoration: none; }
   .selection-row-label a:hover { color: var(--c-accent-strong); text-decoration: underline; }
-  .selection-row strong { flex: none; max-width: 47%; color: var(--c-accent-strong); font-weight: 700; text-align: right; }
+  .selection-row strong { flex: 0 0 6.8rem; color: var(--c-accent-strong); font-weight: 700; text-align: right; }
+  .selection-row.prose .selection-row-label { flex: 0 0 5.3rem; }
+  .selection-row.prose strong { flex: 1; min-width: 0; text-align: left; color: var(--c-text); }
   .selection-no-answer { color: var(--c-text-dim); font-size: var(--c-text-small); }
   .selection-more { margin-top: .6rem; border-top: 1px solid var(--c-line); padding-top: .6rem; }
   .selection-more summary { color: var(--c-accent-strong); cursor: pointer; font-size: var(--c-text-small); font-weight: 600; }
@@ -243,7 +247,7 @@ button, select { cursor: pointer; }
     .selection-heading h2 { font-size: 1.45rem; }
     .selection-art { width: 3rem; height: 3rem; }
     .selection-content { padding: .8rem 1rem; }
-    .selection-at-spot { min-height: 9.2rem; }
+    .selection-at-spot.reserve-height { min-height: 9.2rem; }
     .selection-actions { padding: .6rem 1rem max(.6rem, env(safe-area-inset-bottom)); }
     .sheet-grip { display: flex; align-items: center; justify-content: space-between; flex: none; min-height: 40px; padding: 0 .7rem; touch-action: none; }
     .sheet-handle { display: grid; place-items: center; flex: 1; height: 40px; border: 0; background: transparent; }

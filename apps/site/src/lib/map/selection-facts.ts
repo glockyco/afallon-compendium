@@ -1,4 +1,4 @@
-import type { ArtRef, ContainerRow, EntityRef, GatherRow, PublicPlacement, PublicationData, Ref, StaticDocument } from '@afallon/contracts/public';
+import { spawnerChances, spawnerWeight, type ArtRef, type ContainerRow, type EntityRef, type GatherRow, type PublicPlacement, type PublicationData, type Ref, type SpawnerGroup, type StaticDocument } from '@afallon/contracts/public';
 import type { SearchIndexes } from '../map-search';
 import { alternativeText, durationRangeText, eventChanceText, formatDuration, formatNumber, nameOf, npcLevelText, rangeText } from '../format';
 import { itemSourcePlacementIds } from '../map-state';
@@ -20,6 +20,7 @@ export interface SelectionFacts {
   mapName: string;
   stepperPlacementIds: string[];
   coLocatedPlacementIds: string[];
+  skillControl?: { readerId: string; label: string; max: number; level: number };
 }
 export interface SelectionFactsInput {
   selected: PublicPlacement;
@@ -30,6 +31,7 @@ export interface SelectionFactsInput {
   indexes: SearchIndexes;
   /** Documents keyed by published entity key. In particular, the selected container's itemKeys can supply item documents. */
   documents?: ReadonlyMap<string, StaticDocument>;
+  readerLevels?: Readonly<Record<string, number>>;
   /** Already resolved by the map's world-offset-aware co-location calculation. */
   coLocated?: readonly PublicPlacement[];
 }
@@ -48,7 +50,7 @@ const precisePercent = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2
 function rate(chance: number | undefined, event: 'kill' | 'open' | 'gather'): string {
   if (chance === undefined) return '';
   if (event === 'gather') return chance > 0 && chance < 1
-    ? ` · About 1 in ${formatNumber(Math.round(100 / chance))} gathers`
+    ? ` · about 1 in ${formatNumber(Math.round(100 / chance))} gathers`
     : ` · ${precisePercent.format(chance)}% per gather`;
   return ` · ${eventChanceText(chance, event)}${chance > 0 && chance < 1 ? '' : ` per ${event}`}`;
 }
@@ -72,7 +74,7 @@ function sourceOdds(row: ContainerRow | GatherRow, event: 'open' | 'gather' | 'c
   const chance = 'openChance' in row && row.openChance !== undefined ? row.openChance
     : event === 'open' && !('actionChance' in row && (row.actionChance !== undefined || row.prefabChoices !== undefined || row.oddsUnavailable !== undefined)) ? row.chance : undefined;
   const value = rate(chance, 'open');
-  return value && 'openChanceLevel' in row && row.openChanceLevel !== undefined ? `${value} · At Player Level ${formatNumber(row.openChanceLevel)}` : value;
+  return value && 'openChanceLevel' in row && row.openChanceLevel !== undefined ? `${value} · at player level ${formatNumber(row.openChanceLevel)}` : value;
 }
 function matchesPage(selected: PublicPlacement, page: StaticDocument | null): boolean {
   if (!page) return false;
@@ -103,26 +105,89 @@ function placementKind(selected: PublicPlacement): SelectionFactKind {
 }
 const KIND_LABELS: Record<SelectionFactKind, string> = {
   creature: 'Creature', boss: 'Boss', merchant: 'Merchant', questGiver: 'Quest Giver', banker: 'Banker', flightMaster: 'Flight Master',
-  container: 'Chest / Container', gatheringNode: 'Gathering Node', craftingStation: 'Crafting Station', travelPoint: 'Travel Point',
+  container: 'Container', gatheringNode: 'Gathering Node', craftingStation: 'Crafting Station', travelPoint: 'Travel Point',
   place: 'Place', altar: 'Altar of Corruption', challengeStone: 'Challenge Stone', heroicConsole: 'Heroic Console',
   property: 'Property Sign', itemSource: 'Item Source', object: 'Map Object',
 };
 const ANSWERS: Record<SelectionFactKind, string> = {
-  creature: 'Drops and Respawn', boss: 'Boss and Rewards', merchant: 'Goods for Sale', questGiver: 'Quests Here', banker: 'Bank Location',
-  flightMaster: 'Flights from Here', container: 'What Can Be Inside?', gatheringNode: 'What Can Be Gathered?',
-  craftingStation: 'Crafting Here', travelPoint: 'Where Does This Go?', place: 'About This Place', altar: 'Corruption Altar',
+  creature: 'Drops', boss: 'Boss Drops', merchant: 'Goods for Sale', questGiver: 'Quests Here', banker: 'Bank Location',
+  flightMaster: 'Flights from Here', container: 'Contents', gatheringNode: 'Gathering',
+  craftingStation: 'Crafting Here', travelPoint: 'Travel', place: 'About This Place', altar: 'Corruption Altar',
   challengeStone: 'Begin a Challenge', heroicConsole: 'Heroic Tier', property: 'Property Details', itemSource: 'How to Get This Item', object: 'About This Spot',
 };
 
+const RESOURCE_CATEGORIES = ['oreVein', 'herb', 'mushroom', 'fishingSpot'] as const;
+type NodePage = Extract<StaticDocument, { kind: 'gatheringNodes' }>;
+function groupSignature(group: SpawnerGroup): string {
+  return JSON.stringify([group.skill?.key, group.skillCap, group.respawnSeconds, group.jitterSeconds,
+    group.despawnSeconds, group.playerRange, group.oddsVerified, group.options]);
+}
+function resourceOptions(selected: PublicPlacement, documents: ReadonlyMap<string, StaticDocument>): NodePage[] {
+  const category = RESOURCE_CATEGORIES.find((id) => selected.categories.includes(id));
+  if (!category) return [];
+  return [...documents.values()].filter((page): page is NodePage =>
+    page.kind === 'gatheringNodes' && idsAt(page.document.places, selected.placementId));
+}
+
+function possibleSpawns(result: SelectionFacts, selected: PublicPlacement, nodes: readonly NodePage[],
+  readerLevels: Readonly<Record<string, number>>, data: PublicationData | null,
+  add: (label: string, value: string, ref?: Ref, art?: ArtRef, more?: boolean) => void): void {
+  if (!nodes.length) return;
+  result.answerHeading = 'Possible Spawns';
+  result.summary = 'One of these resources can appear here.';
+  const place = nodes.flatMap((page) => page.document.places).find((row) => row.mapSpaceId === selected.mapSpaceId && row.placementIds.includes(selected.placementId));
+  result.placeName = place?.label ?? null;
+  const category = RESOURCE_CATEGORIES.find((id) => selected.categories.includes(id));
+  if (place && category && data) {
+    const ids = new Set(nodes.flatMap((page) => page.document.places.filter((row) => row.mapSpaceId === place.mapSpaceId && row.label === place.label)
+      .flatMap((row) => row.placementIds)));
+    result.stepperPlacementIds = data.placements.filter((spot) => ids.has(spot.placementId) && spot.categories.includes(category)).map((spot) => spot.placementId);
+  }
+  const groups = new Map<string, SpawnerGroup>();
+  for (const page of nodes) for (const group of page.document.spawners) {
+    if (group.options.some((option) => option.node.key === page.document.ref.key)) {
+      groups.set(groupSignature(group), group);
+    }
+  }
+  const signature = groups.size === 1 ? [...groups.keys()][0] : undefined;
+  const group = signature && nodes.every((page) => page.document.spawners.some((candidate) => groupSignature(candidate) === signature))
+    ? groups.get(signature) : undefined;
+  const skill = group?.skill;
+  const readerId = skill ? `skill:${skill.key ?? ('name' in skill ? skill.name : skill.label)}` : undefined;
+  const rawLevel = readerId ? readerLevels[readerId] : undefined;
+  const level = rawLevel && Number.isInteger(rawLevel) && rawLevel > 0 ? rawLevel : 1;
+  if (group && skill && readerId) result.skillControl = { readerId, label: nameOf(skill), max: Math.max(1, group.skillCap), level };
+  const chances = group?.oddsVerified && group.options.every((option) => nodes.some((page) => page.document.ref.key === option.node.key))
+    ? spawnerChances(group.options, level, group.skillCap) : null;
+  const odds = chances?.some((chance) => chance.weight > 0) ? chances : null;
+  const optionWeights = group && !odds ? group.options.map((option) => spawnerWeight(option, level, group.skillCap)) : [];
+  const highest = optionWeights.length ? Math.max(...optionWeights) : 0;
+  const lowest = optionWeights.length ? Math.min(...optionWeights) : 0;
+  const rankedNodes = nodes.map((page) => {
+    const optionIndex = group?.options.findIndex((option) => option.node.key === page.document.ref.key) ?? -1;
+    const likelihood = optionIndex < 0 ? -1 : odds?.[optionIndex]?.percent ?? optionWeights[optionIndex] ?? -1;
+    return { page, optionIndex, likelihood };
+  }).sort((left, right) => right.likelihood - left.likelihood || left.page.document.ref.name.localeCompare(right.page.document.ref.name));
+  for (const { page, optionIndex } of rankedNodes) {
+    const node = page.document;
+    const chance = optionIndex >= 0 ? odds?.[optionIndex]?.percent : undefined;
+    const relative = optionIndex < 0 || highest === lowest ? 'Chance not confirmed'
+      : optionWeights[optionIndex] === highest ? 'More likely than other resources'
+      : optionWeights[optionIndex] === lowest ? 'Less likely than other resources' : 'Relative chance varies';
+    const oddsText = chance === undefined ? relative : `${precisePercent.format(chance)}% base chance${skill ? ` at ${nameOf(skill)} level ${formatNumber(level)}` : ''}`;
+    add('Possible Spawns', `${node.ref.name} · ${oddsText}`, node.ref, node.art.icon ?? node.ref.icon);
+  }
+}
+
 /** Computes player-facing facts only from the exact published spot and the documents supplied for it. */
-export function deriveSelectionFacts({ selected, page, itemPage = null, itemSource = null, data = null, indexes, documents = new Map(), coLocated = [] }: SelectionFactsInput): SelectionFacts {
+export function deriveSelectionFacts({ selected, page, itemPage = null, itemSource = null, data = null, indexes, documents = new Map(), coLocated = [], readerLevels = {} }: SelectionFactsInput): SelectionFacts {
   const entityPage = matchesPage(selected, page) ? page : null;
   const item = itemPage?.kind === 'items' ? itemPage.document : page?.kind === 'items' ? page.document : null;
   const source = item && itemSource ? rowsForSource(item, itemSource, selected) : null;
   const kind = source ? 'itemSource' : placementKind(selected);
   const mapName = (data?.maps.find((map) => map.mapSpaceId === selected.mapSpaceId)?.label ?? selected.mapSpaceId.replace(/[-_]+/g, ' ')).replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
   const result: SelectionFacts = {
-    kind, kindLabel: source ? 'Source for' : KIND_LABELS[kind], title: source && item ? item.ref.name : selected.label,
+    kind, kindLabel: source ? 'Source for' : kind === 'container' && selected.label.toLowerCase().includes('chest') ? 'Chest' : KIND_LABELS[kind], title: source && item ? item.ref.name : selected.label,
     art: source && item ? item.art.icon ?? item.ref.icon ?? null : entityPage?.document.art.portrait ?? entityPage?.document.art.artwork ?? entityPage?.document.art.icon ?? entityPage?.document.ref.icon ?? null,
     summary: null, chips: [], answerHeading: ANSWERS[kind], answerRows: [], disclosureRows: [], placeName: null, mapName,
     stepperPlacementIds: source && item ? [...itemSourcePlacementIds(item, itemSource!)].filter((id) => indexes.placementsById.has(id)) : [],
@@ -138,12 +203,12 @@ export function deriveSelectionFacts({ selected, page, itemPage = null, itemSour
     const chance = sourceOdds(row, source.event);
     add('This Spot', `${item.ref.name}${quantity(row)}${chance}`, item.ref, item.art.icon ?? item.ref.icon);
     if (source.event === 'gather' && (!row.counterpart || row.counterpart.key === null || !selected.entityKeys.includes(row.counterpart.key))) {
-      add('Only If', `${row.counterpart ? nameOf(row.counterpart) : row.label} Appears Here`, row.counterpart);
+      add('Only If', `${row.counterpart ? nameOf(row.counterpart) : row.label} appears here`, row.counterpart);
     }
-    if (!chance) add('Chance', 'Chance Varies');
+    if (!chance) add('Chance', 'Chance varies');
     if ('availabilityIndex' in row) for (const requirement of availability(item, row.availabilityIndex)) add('Requires', requirement, undefined, undefined, true);
     if ('requirements' in row) for (const group of row.requirements) for (const requirement of group.requirements) add('Requires', requirement.label, undefined, undefined, true);
-    if (row.placementCount > 0) result.chips.push(`${formatNumber(row.placementCount)} ${row.placementCount === 1 ? 'Spot' : 'Spots'}`);
+    if (row.placementCount > 0) result.chips.push(`${formatNumber(row.placementCount)} ${row.placementCount === 1 ? 'spot' : 'spots'}`);
   }
   if (entityPage?.kind === 'npcs' && kind !== 'itemSource') {
     const npc = entityPage.document;
@@ -152,8 +217,8 @@ export function deriveSelectionFacts({ selected, page, itemPage = null, itemSour
     const variant = location && npc.variants.find((row) => row.key && selected.entityKeys.includes(row.key));
     result.art = variant?.portrait ?? npc.art.portrait ?? npc.ref.portrait ?? npc.art.icon ?? npc.ref.icon ?? null;
     const level = selected.level ?? location?.level ?? variant?.level ?? npc.facts.level;
-    if (level) result.chips.push(`Level ${npcLevelText(level).replace('scales with the player', 'Scales with the Player')}`);
-    if (selected.alternative) result.chips.push(alternativeText(selected.alternative.chance, selected.alternative.options).replace('random spots', 'Random Spots').replace('Random spawn', 'Random Spawn').replace('% chance', '% Chance'));
+    if (level) result.chips.push(`Level ${npcLevelText(level)}`);
+    if (selected.alternative) result.chips.push(alternativeText(selected.alternative.chance, selected.alternative.options));
     if (selected.movement.some((row) => row.kind === 'patrol')) result.chips.push('Patrolling');
     if (selected.movement.some((row) => row.kind === 'roaming')) result.chips.push('Roaming');
     if (kind === 'creature' || kind === 'boss') {
@@ -167,8 +232,8 @@ export function deriveSelectionFacts({ selected, page, itemPage = null, itemSour
       const drops = npc.drops.filter((row) => !row.variants || (location && row.variants.some((anchor) => location.variants.includes(anchor))))
         .sort((a, b) => (b.killChance ?? -1) - (a.killChance ?? -1));
       for (const [index, drop] of drops.entries()) {
-        const levels = drop.creatureLevel ? ` · Creature Levels ${drop.creatureLevel.max === undefined ? `${formatNumber(drop.creatureLevel.min)}+` : rangeText(drop.creatureLevel.min, drop.creatureLevel.max)}` : '';
-        const measured = drop.chanceLevel === undefined ? '' : ` · At Creature Level ${formatNumber(drop.chanceLevel)}`;
+        const levels = drop.creatureLevel ? ` · creature levels ${drop.creatureLevel.max === undefined ? `${formatNumber(drop.creatureLevel.min)}+` : rangeText(drop.creatureLevel.min, drop.creatureLevel.max)}` : '';
+        const measured = drop.chanceLevel === undefined ? '' : ` · at creature level ${formatNumber(drop.chanceLevel)}`;
         add(index < 4 ? 'Drop' : 'More Drops', `${nameOf(drop.counterpart)}${quantity(drop)}${rate(drop.killChance, 'kill')}${levels}${measured}`, drop.counterpart, drop.counterpart.icon, index >= 4);
       }
       for (const quest of npc.usedInQuests) add('Quest Objective', nameOf(quest.counterpart), quest.counterpart, undefined, true);
@@ -191,23 +256,35 @@ export function deriveSelectionFacts({ selected, page, itemPage = null, itemSour
     else if (kind === 'object') for (const quest of (location?.quests ?? []).slice(0, 3)) add(quest.role === 'gives' ? 'Starts' : 'Turn In', nameOf(quest.counterpart), quest.counterpart);
   }
   if (kind === 'container' || kind === 'itemSource') {
-    // Item keys and source-row placement IDs must both agree with this chest.
+    // Item keys and exact source-row placement IDs must both agree with this container.
+    const chanceOf = (source: { row: ContainerRow; event: 'open' | 'collect' }): number =>
+      source.row.openChance ?? (source.event === 'open' ? source.row.chance : undefined) ?? -1;
     const contents = selected.itemKeys.flatMap((key) => {
       const document = documents.get(key);
       if (document?.kind !== 'items') return [];
-      return document.document.inContainers.filter((row) => idsAt(row.places, selected.placementId)).map((row) => ({ item: document.document, row }));
-    }).sort((a, b) => (b.row.openChance ?? b.row.chance ?? -1) - (a.row.openChance ?? a.row.chance ?? -1));
+      const item = document.document;
+      return [
+        ...item.inContainers.filter((row) => idsAt(row.places, selected.placementId)).map((row) => ({ item, row, event: 'open' as const })),
+        ...item.collectedFrom.filter((row) => idsAt(row.places, selected.placementId)).map((row) => ({ item, row, event: 'collect' as const })),
+      ];
+    }).sort((a, b) => chanceOf(b) - chanceOf(a));
     if (kind === 'container') {
       result.placeName = contents.map(({ row }) => placeAt(row.places, selected.placementId)).find(Boolean) ?? null;
-      if (contents.length && contents.length === selected.itemKeys.length) result.chips.push(`${formatNumber(contents.length)} Possible Items`);
-      result.summary = result.placeName ? `A chest in ${result.placeName}.` : null;
+      if (contents.length && contents.length === selected.itemKeys.length) result.chips.push(`${formatNumber(contents.length)} possible ${contents.length === 1 ? 'item' : 'items'}`);
+      result.summary = result.placeName ? `A ${selected.label.toLowerCase()} in ${result.placeName}.` : null;
+      if (!selected.itemKeys.length) add('Contents', 'No items are listed for this container.');
       const oddsShown = new Set<number>();
-      for (const { item: found, row } of contents) {
-        const chance = row.openChance ?? row.chance ?? -1;
-        const more = oddsShown.size >= 4 || oddsShown.has(chance) && contents.some((entry) => (entry.row.openChance ?? entry.row.chance ?? -1) < chance && !oddsShown.has(entry.row.openChance ?? entry.row.chance ?? -1));
+      let lacksChance = false;
+      for (const entry of contents) {
+        const { item: found, row, event } = entry;
+        const chance = chanceOf(entry);
+        const more = oddsShown.size >= 4 || oddsShown.has(chance) && contents.some((other) => chanceOf(other) < chance && !oddsShown.has(chanceOf(other)));
         if (!more) oddsShown.add(chance);
-        add(more ? 'More Contents' : 'May Contain', `${found.ref.name}${quantity(row)}${sourceOdds(row, 'open')}`, found.ref, found.art.icon ?? found.ref.icon, more);
+        const odds = sourceOdds(row, event);
+        if (!odds) lacksChance = true;
+        add(more ? 'More Contents' : 'May Contain', `${found.ref.name}${quantity(row)}${odds}`, found.ref, found.art.icon ?? found.ref.icon, more);
       }
+      if (lacksChance) add('Chance', 'The chance per open is not known for every item.');
       if (selected.itemKeys.length) {
         const keys = new Set(selected.itemKeys);
         const matchingRows = contents.flatMap(({ row }) => row.places.flatMap((place) => place.placementIds));
@@ -220,10 +297,10 @@ export function deriveSelectionFacts({ selected, page, itemPage = null, itemSour
         ).map((spot) => spot.placementId);
       }
     } else {
-      for (const { item: found, row } of contents) if (found.ref.key !== item?.ref.key) add('Also Inside', `${found.ref.name}${quantity(row)}${sourceOdds(row, 'open')}`, found.ref, found.art.icon ?? found.ref.icon, true);
+      for (const { item: found, row, event } of contents) if (found.ref.key !== item?.ref.key) add('Also Inside', `${found.ref.name}${quantity(row)}${sourceOdds(row, event)}`, found.ref, found.art.icon ?? found.ref.icon, true);
     }
   }
-  if (entityPage?.kind === 'gatheringNodes' && kind === 'gatheringNode' && idsAt(entityPage.document.places, selected.placementId)) {
+  if (entityPage?.kind === 'gatheringNodes' && kind === 'gatheringNode' && selected.label === entityPage.document.ref.name && idsAt(entityPage.document.places, selected.placementId)) {
     const node = entityPage.document;
     result.placeName = placeAt(node.places, selected.placementId);
     if (selected.label !== node.ref.name) {
@@ -235,8 +312,13 @@ export function deriveSelectionFacts({ selected, page, itemPage = null, itemSour
     for (const [index, yieldRow] of node.yields.entries()) add(index < 3 ? 'May Gather' : 'More Materials', `${nameOf(yieldRow.counterpart)}${quantity(yieldRow)}${rate(yieldRow.chance, 'gather')}`, yieldRow.counterpart, yieldRow.counterpart.icon, index >= 3);
     if (node.spawners.length === 1) add('Respawn', `${formatDuration(node.spawners[0]!.respawnSeconds)}${node.spawners[0]!.jitterSeconds ? ` + up to ${formatDuration(node.spawners[0]!.jitterSeconds)}` : ''}`, undefined, undefined, true);
   } else if (kind === 'gatheringNode') {
-    result.summary = `This ${selected.label.toLowerCase()} can yield different resources.`;
-    add('Resource', 'The resource can vary here.');
+    const nodes = resourceOptions(selected, entityPage?.kind === 'gatheringNodes' && !documents.has(entityPage.document.ref.key)
+      ? new Map([...documents, [entityPage.document.ref.key, entityPage]]) : documents);
+    if (nodes.length) possibleSpawns(result, selected, nodes, readerLevels, data, add);
+    else {
+      result.summary = `This ${selected.label.toLowerCase()} can yield different resources.`;
+      add('Resource', 'The resource can vary here.');
+    }
   }
   if (entityPage?.kind === 'craftingStations' && kind === 'craftingStation' && idsAt(entityPage.document.places, selected.placementId)) {
     const station = entityPage.document;
@@ -260,7 +342,7 @@ export function deriveSelectionFacts({ selected, page, itemPage = null, itemSour
       if (property.facts.propertyType) result.chips.push(property.facts.propertyType);
       const facts = property.facts;
       if (facts.price) add('Purchase', priced(facts.price.amount, facts.price.currency));
-      if (facts.income) add('Income', `${priced(facts.income.amount, facts.income.currency)}${facts.incomeInterval ? ` Every ${formatDuration(facts.incomeInterval)}` : ''}`);
+      if (facts.income) add('Income', `${priced(facts.income.amount, facts.income.currency)}${facts.incomeInterval ? ` every ${formatDuration(facts.incomeInterval)}` : ''}`);
       if (facts.sellPrice) add('Resale', priced(facts.sellPrice.amount, facts.sellPrice.currency), undefined, undefined, true);
     }
   }
@@ -272,7 +354,7 @@ export function deriveSelectionFacts({ selected, page, itemPage = null, itemSour
   if (kind === 'altar') {
     const guide = documents.get('mechanics:corruption');
     const altars = guide?.kind === 'mechanics' && guide.document.topic === 'corruption' ? guide.document.sections.find((section) => section.id === 'altars') : null;
-    add('Purpose', altars ? 'Raises Corruption Once Per Timed Dungeon' : 'Altar Of Corruption');
+    add('Purpose', altars ? 'Raises corruption once per timed dungeon.' : 'Altar of Corruption');
     const dungeon = [...documents.values()].find((document) => document.kind === 'places' && document.document.timedDungeon?.altars.some((spot) => spot.placementId === selected.placementId));
     if (dungeon?.kind === 'places') add('Dungeon', dungeon.document.ref.name, dungeon.document.ref);
   }
@@ -280,7 +362,7 @@ export function deriveSelectionFacts({ selected, page, itemPage = null, itemSour
     const guide = documents.get('mechanics:heroic-tier');
     const heroicGuide = guide?.kind === 'mechanics' && guide.document.topic === 'heroic-tier' ? guide.document : null;
     const matched = heroicGuide?.consoles?.find((console) => console.spot.placementId === selected.placementId);
-    add('Action', matched ? 'Confirm Here To Enter Heroic Tier' : 'Turn Heroic Tier On Or Off');
+    add('Action', matched ? 'Confirm here to enter Heroic Tier.' : 'Turn Heroic Tier on or off.');
     if (matched) result.placeName = matched.place.name;
   }
   if (kind === 'challengeStone') {
@@ -291,9 +373,9 @@ export function deriveSelectionFacts({ selected, page, itemPage = null, itemSour
       result.placeName = stone.regionName;
       add('Challenge', challenge.document.ref.name, challenge.document.ref);
       add('Requires', `${formatNumber(stone.count)} ${stone.heart.name}`, stone.heart);
-    } else add('Purpose', 'Start A Challenge Here');
+    } else add('Purpose', 'Start a challenge here.');
   }
-  if (kind === 'property' && !result.answerRows.length) add('Property', 'Property Sign Here');
+  if (kind === 'property' && !result.answerRows.length) add('Property', 'Property sign here.');
   if (!result.stepperPlacementIds.length) {
     const entityKey = selected.entityKeys.find((key) => indexes.placementsByEntryKey.get(key)?.some((spot) => spot.placementId === selected.placementId));
     result.stepperPlacementIds = entityKey ? (indexes.placementsByEntryKey.get(entityKey) ?? []).map((spot) => spot.placementId) : [selected.placementId];
@@ -305,6 +387,21 @@ export function deriveSelectionFacts({ selected, page, itemPage = null, itemSour
     if (kind === 'creature') result.summary = selected.movement.some((movement) => movement.kind === 'roaming')
       ? `Roams ${result.placeName}.` : `Found in ${result.placeName}.`;
     else if (kind === 'merchant') result.summary = `Goods for sale in ${result.placeName}.`;
+  }
+  if (!result.summary) {
+    const where = result.placeName ?? result.mapName;
+    if (kind === 'boss') result.summary = `A boss in ${where}.`;
+    else if (kind === 'questGiver') result.summary = `Quests start or finish here in ${where}.`;
+    else if (kind === 'banker') result.summary = `Banker in ${where}.`;
+    else if (kind === 'flightMaster') result.summary = `Flights leave from ${where}.`;
+    else if (kind === 'craftingStation') result.summary = `A crafting station in ${where}.`;
+    else if (kind === 'place') result.summary = `Marked on the ${result.mapName} map.`;
+    else if (kind === 'travelPoint') result.summary = `Travel point in ${where}.`;
+    else if (kind === 'altar') result.summary = `An altar in ${where}.`;
+    else if (kind === 'challengeStone') result.summary = `A challenge stone in ${where}.`;
+    else if (kind === 'heroicConsole') result.summary = `A Heroic console in ${where}.`;
+    else if (kind === 'property') result.summary = `A property sign in ${where}.`;
+    else if (kind === 'container') result.summary = `A ${selected.label.toLowerCase()} in ${where}.`;
   }
   if (!result.answerRows.length && kind !== 'travelPoint' && kind !== 'gatheringNode') add('Location', result.placeName ?? result.mapName);
   return result;

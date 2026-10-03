@@ -5,7 +5,7 @@
   import { markerGlyphSvg } from './icon-sheet';
   import type { PublicPlacement } from '@afallon/contracts/public';
   import { formatNumber } from '../format';
-  import { placementPreviewMeta } from './selection-context';
+  import { placementPreviewMeta, spotMemberLabel } from './selection-context';
 
   export let canvas: HTMLCanvasElement;
   export let mapReady: boolean;
@@ -15,9 +15,7 @@
   export let previewGroup: PublicPlacement[];
   export let previewSelected = false;
   export let countsPending = false;
-  export let matchingCount: number;
-  export let viewportCount: number;
-  export let showsExtraSelection: boolean;
+  export let resultCount: number;
   export let onZoomIn: () => void;
   export let onZoomOut: () => void;
   export let onFit: () => void;
@@ -27,13 +25,13 @@
 </script>
 
 <div class="map-frame">
-  <canvas class:ready={mapReady} bind:this={canvas} aria-label="Afallon map. Use the result list for keyboard navigation."></canvas>
+  <canvas class:ready={mapReady} bind:this={canvas} aria-label="Afallon map. Use the results list for keyboard navigation."></canvas>
   {#if mapUnavailable}
-    <div class="map-unavailable" role="alert"><div><h2>Interactive map unavailable</h2><p>This browser could not start the map's WebGL2 renderer.</p><a href="https://get.webgl.org/webgl2/" target="_blank" rel="noreferrer">Check WebGL2 support</a></div></div>
+    <div class="map-unavailable" role="alert"><div><h2>Interactive Map Unavailable</h2><p>This browser could not start the map.</p><a href="https://get.webgl.org/webgl2/" target="_blank" rel="noreferrer">Check WebGL2 Support</a></div></div>
   {:else}
     {#if !mapReady}<div class="map-loading" role="status"><div class="loading-indicator"><div class="spinner" aria-hidden="true"></div><span>Loading map…</span></div></div>{/if}
     <div class="map-top-overlay">
-      <div class="map-controls"><button class="icon-button" type="button" aria-label="Zoom in" on:click={onZoomIn}>+</button><button class="icon-button" type="button" aria-label="Zoom out" on:click={onZoomOut}>−</button><button type="button" disabled={!mapReady} on:click={onFit}>Fit map</button><a class="kofi-button" href="https://ko-fi.com/wowmuch" aria-label="Support on Ko-fi" title="Support on Ko-fi"><KofiGlyph /><span>Support</span></a></div>
+      <div class="map-controls"><button class="icon-button" type="button" aria-label="Zoom In" on:click={onZoomIn}>+</button><button class="icon-button" type="button" aria-label="Zoom Out" on:click={onZoomOut}>−</button><button type="button" disabled={!mapReady} on:click={onFit}>Fit Map</button><a class="kofi-button" href="https://ko-fi.com/wowmuch" aria-label="Support on Ko-fi" title="Support on Ko-fi"><KofiGlyph /><span>Support</span></a></div>
       {#if previewPlacement}
         <div class="hover-preview" class:has-guide={(previewSelected && Boolean(previewMarker?.guide)) || previewGroup.length > 1}>
           <div class="preview-title">
@@ -42,10 +40,10 @@
           </div>
           {#if previewMeta}<span class="preview-meta">{previewMeta}</span>{/if}
           {#if previewGroup.length > 1}
-            <div class="preview-group" aria-label="Spots At This Location">
-              <span>{previewGroup.length} Spots Here</span>
-              {#each previewGroup as placement, index (placement.placementId)}
-                <button type="button" aria-label={`${placement.label}, Spot ${index + 1} of ${previewGroup.length}`} on:click={(event) => onSelectPlacement(placement.placementId, event.currentTarget, event.detail === 0)}>{placement.label}{#if previewGroup.some((other) => other !== placement && other.label === placement.label)} {' · '}{index + 1}{/if}</button>
+            <div class="preview-group" aria-label="Spots at This Location">
+              <span>{previewGroup.length} Markers Here</span>
+              {#each previewGroup as placement (placement.placementId)}
+                <button type="button" aria-label={spotMemberLabel(placement, previewGroup)} on:click={(event) => onSelectPlacement(placement.placementId, event.currentTarget, event.detail === 0)}>{spotMemberLabel(placement, previewGroup)}</button>
               {/each}
             </div>
           {/if}
@@ -54,6 +52,6 @@
         </div>
       {/if}
     </div>
-    <div class="map-status" aria-live="polite">{#if countsPending}Loading Spots…{:else}{formatNumber(matchingCount)} {matchingCount === 1 ? 'Spot Matches' : 'Spots Match'} · {formatNumber(viewportCount)} In View{/if}{#if showsExtraSelection}{' · Selected Spot Also Shown'}{/if}</div>
+    <div class="map-status" aria-live="polite">{#if countsPending}Finding spots…{:else}{formatNumber(resultCount)} {resultCount === 1 ? 'spot' : 'spots'} found{/if}</div>
   {/if}
 </div>

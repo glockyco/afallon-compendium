@@ -496,7 +496,7 @@ export const markerRegistry = {
     layer: markerLayer,
     matches: (row) => row.categories.includes("heroicConsole"),
     description: "Use this console to turn Heroic Tier on or off.",
-    guide: { label: "How Heroic Tier works", href: "/mechanics/heroic-tier/#entering" },
+    guide: { label: "How Heroic Tier Works", href: "/mechanics/heroic-tier/#entering" },
   },
   property: {
     id: "property",

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import type { PublicPlacement, PublicationData, StaticDocument } from '@afallon/contracts/public';
 import { emptySearchIndexes } from '../map-search';
-import { selectionContext } from './selection-context';
+import { selectionContext, spotMemberLabel } from './selection-context';
 
 const spot = (id: string, x: number, entityKeys: string[] = [], category: 'enemy' | 'container' = 'enemy'): PublicPlacement => ({
   placementId: id, position: [x, 0], mapSpaceId: 'world', label: id, categories: [category], entityKeys, itemKeys: [], movement: [], searchText: id,
@@ -36,6 +36,17 @@ test('exact-overlap groups expose every member but exclude nearby spots', () => 
   expect(selectionContext(chest, data, indexes, {})?.spots.map((placement) => placement.placementId)).toEqual([chest.placementId]);
   expect(selectionContext(null, data, indexes, {})).toBeNull();
 });
+
+test('co-located members identify the kind of repeated spot or a distinguishing level', () => {
+  const same = [
+    { ...first, label: 'Bandit' }, { ...second, label: 'Bandit' },
+  ];
+  expect(same.map((member) => spotMemberLabel(member, same))).toEqual(['Bandit Spawn Point 1 of 2', 'Bandit Spawn Point 2 of 2']);
+  const different = [{ ...same[0]!, level: { min: 15, max: 20, scales: true } }, { ...same[1]!, level: { min: 21, max: 25, scales: true } }];
+  expect(spotMemberLabel(different[0]!, different)).toContain('Level 15–20');
+  expect(spotMemberLabel(chest, [chest, second])).toBe(chest.label);
+});
+
 
 test('place context names a published area only when its row contains the selected spot', () => {
   const npc = { kind: 'npcs', document: { places: [

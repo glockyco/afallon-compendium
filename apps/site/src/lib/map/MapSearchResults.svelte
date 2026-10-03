@@ -14,8 +14,6 @@
   export let resultLimit: number;
   export let placementCount: number;
   export let searching: boolean;
-  export let hasViewport: boolean;
-  export let mapUnavailable: boolean;
   export let selectedPlacementId: string | null;
   export let summaryFor: (placement: PublicPlacement) => ResultSummary;
   export let onToggle: () => void;
@@ -30,9 +28,9 @@
     <div>
       <h2 id="results-heading">Results</h2>
       {#if error}<p role="alert">{error} <button type="button" on:click={onRetry}>Retry Search</button></p>{/if}
-      {#if pending}<p role="status">Finding Spots…</p>
-      {:else}<p>{formatNumber(placementCount)} {placementCount === 1 ? 'Spot' : 'Spots'}{#if hasViewport && !mapUnavailable}{' In View'}{/if}</p>{/if}
-      {#if !pending && totalResults > resultLimit}<p class="result-limit">Showing {formatNumber(displayedResults.length)} of {formatNumber(totalResults)} Spots.</p>{/if}
+      {#if pending}<p role="status">Finding spots…</p>
+      {:else}<p>{formatNumber(placementCount)} {placementCount === 1 ? 'spot' : 'spots'}</p>{/if}
+      {#if !pending && totalResults > resultLimit}<p class="result-limit">Showing {formatNumber(displayedResults.length)} of {formatNumber(totalResults)} spots</p>{/if}
     </div>
     <div class="results-actions"><button type="button" class="quiet-button" aria-expanded={!collapsed} aria-controls="results-content" on:click={onToggle}>{collapsed ? 'Show Results' : 'Hide Results'}</button></div>
   </div>

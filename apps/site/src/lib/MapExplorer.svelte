@@ -32,7 +32,7 @@
   import { canonicalLayerIds, NO_IMAGERY_LAYER_ID } from './map/layer-policy';
   import { framePlacements } from './map/map-navigation';
   import { coincidentPlacements } from './map/render-data';
-  import { clearWorldOffsetOverrides, downloadWorldOffsets, effectiveMapDelta, effectivePlacementPosition, loadWorldOffsetOverrides, saveWorldOffsetOverrides, placementInViewport, NO_WORLD_OVERRIDES, type WorldOffsetOverrides } from './map/world-layout';
+  import { clearWorldOffsetOverrides, downloadWorldOffsets, effectiveMapDelta, effectivePlacementPosition, loadWorldOffsetOverrides, saveWorldOffsetOverrides, NO_WORLD_OVERRIDES, type WorldOffsetOverrides } from './map/world-layout';
   import type { PublicPlacement, PublicRelease, PublicationData, StaticDocument } from '@afallon/contracts/public';
 
   /** The release of the selected publication. The map sidebar names it with its patch notes. */
@@ -57,7 +57,6 @@
   let mapUnavailable = false;
   let rendererError = '';
   let hoveredId: string | null = null;
-  let viewportBounds: [number, number, number, number] | null = null;
   let view: MapViewState = { target: [0, 0, 0], zoom: -1 };
   let adapterReady = false;
   let detailOrigin: HTMLElement | null = null;
@@ -147,7 +146,6 @@
     markers: MARKER_IDS.filter((category) => publishedCounts[category] > 0 || categories.includes(category)).map((category) => markerFor(category)).filter((marker) => marker.section === section),
   })).filter((section) => section.markers.length > 0);
   $: effectiveOffsets = authoring ? worldOffsetOverrides : NO_WORLD_OVERRIDES;
-  $: viewportPlacements = publication ? matchingPlacements.filter((placement) => placementInViewport(publication!, placement, effectiveOffsets, viewportBounds)) : [];
   $: selectedPlacement = searchIndexes.placementsById.get(selectedId ?? '') ?? null;
   $: hoveredPlacement = searchIndexes.placementsById.get(hoveredId ?? '') ?? null;
   // Selection has persistent context in the panel; the preview follows only unselected hover.
@@ -303,7 +301,7 @@
       if (disposed) return;
       renderer = new module.MapRendererController(handleMapError);
       adapter = await renderer.replace(canvas, view, {
-        onViewChange(nextView, bounds) { hoveredId = null; view = nextView; viewportBounds = bounds; controller?.scheduleView(nextView); controller?.ensureImagery(bounds); },
+        onViewChange(nextView, bounds) { hoveredId = null; view = nextView; controller?.scheduleView(nextView); controller?.ensureImagery(bounds); },
         onSelect(placementId) { selectPlacement(placementId, canvas); },
         onHover(placementId) { hoveredId = placementId; },
         onWorldOffsetChange(changedMapSpaceId, offset) { worldOffsetOverrides = { ...worldOffsetOverrides, [changedMapSpaceId]: offset }; saveWorldOffsetOverrides(worldOffsetOverrides); },
@@ -554,11 +552,11 @@
         onResetMarkerSize={() => setMarkerSize(DEFAULT_MAP_STATE.markerSize)} onToggleAuthoring={toggleAuthoring}
         onExportWorldOffsets={exportWorldOffsets} onDiscardWorldOffsets={discardWorldOffsets}
       />
-      {#if !panelCollapsed}<button class="panel-backdrop" type="button" aria-label="Close map controls" on:click={togglePanel}></button>{/if}
+      {#if !panelCollapsed}<button class="panel-backdrop" type="button" aria-label="Close Map Controls" on:click={togglePanel}></button>{/if}
 
-      <section class:results-collapsed={resultsCollapsed} class="map-column" aria-label="Interactive map">
+      <section class:results-collapsed={resultsCollapsed} class="map-column" aria-label="Interactive Map">
         <MapCanvasShell bind:canvas {mapReady} {mapUnavailable} {previewPlacement} {previewMarker} {previewGroup} previewSelected={Boolean(previewPlacement && selectedId === previewPlacement.placementId)}
-          countsPending={resultsPending} matchingCount={matchingPlacements.length} viewportCount={viewportPlacements.length} showsExtraSelection={Boolean(extraSelection)} onSelectPlacement={selectPlacement}
+          countsPending={resultsPending} resultCount={rankedResults.length} onSelectPlacement={selectPlacement}
           onZoomIn={() => setMapView({ ...view, zoom: Math.min(MAX_VIEW_ZOOM, view.zoom + 0.5) })}
           onZoomOut={() => setMapView({ ...view, zoom: Math.max(MIN_VIEW_ZOOM, view.zoom - 0.5) })} onFit={fitMap}
         />
@@ -570,7 +568,6 @@
         <MapSearchResults bind:resultList collapsed={resultsCollapsed} {displayedResults} totalResults={rankedResults.length}
           pending={resultsPending} error={resultsError} onRetry={() => controller?.retry('search')}
           resultLimit={resultLimit} placementCount={resultPlacements.length} searching={Boolean(searchNeedle)}
-          hasViewport={false} {mapUnavailable}
           selectedPlacementId={selectedId} summaryFor={resultSummary} onToggle={toggleResults}
           onSelectPlacement={selectPlacement} onHover={setResultHover} onClearHover={clearResultHover} onShowMore={() => (resultLimit += RESULT_LIMIT)}
         />

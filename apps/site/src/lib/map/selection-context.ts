@@ -27,6 +27,17 @@ export function placementPreviewMeta(placement: PublicPlacement): string {
     placement.movement.some((movement) => movement.kind === 'roaming') ? 'Roaming' : '',
   ].filter(Boolean).join(' · ');
 }
+/** Name a co-located map marker by its distinguishing fact, or by the kind of marker when its facts match. */
+export function spotMemberLabel(member: PublicPlacement, members: readonly PublicPlacement[]): string {
+  const sameName = members.filter((spot) => spot.label === member.label);
+  if (sameName.length < 2) return member.label;
+  const description = placementPreviewMeta(member);
+  if (description && sameName.some((spot) => placementPreviewMeta(spot) !== description)) return `${member.label} · ${description}`;
+  if (member.itemKeys.length && sameName.some((spot) => spot.itemKeys.length !== member.itemKeys.length)) return `${member.label} · ${member.itemKeys.length} possible items`;
+  const kind = member.categories.includes('enemy') || member.categories.includes('boss') || member.categories.includes('neutral') ? 'Spawn Point' : 'Marker';
+  return `${member.label} ${kind} ${sameName.indexOf(member) + 1} of ${sameName.length}`;
+}
+
 
 function placeAmongRows(rows: readonly { places: readonly PlaceSpots[] }[], placementId: string): string | null {
   for (const row of rows) {

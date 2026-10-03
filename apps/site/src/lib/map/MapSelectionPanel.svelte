@@ -6,9 +6,11 @@
   import type { SearchIndexes } from '../map-search';
   import type { PublicationData } from '@afallon/contracts/public';
   import { formatNumber } from '../format';
+  import { readerLevels } from '../reader-levels';
+  import ReaderLevel from '../detail/ReaderLevel.svelte';
   import MapDevelopmentDetails from './MapDevelopmentDetails.svelte';
   import { deriveSelectionFacts } from './selection-facts';
-  import type { SelectionContext } from './selection-context';
+  import { spotMemberLabel, type SelectionContext } from './selection-context';
 
   export let detailsPanel: HTMLElement;
   export let context: SelectionContext | null;
@@ -47,11 +49,24 @@
   }
   $: facts = selected ? deriveSelectionFacts({
     selected, page: page?.kind === 'items' ? null : page, itemPage, itemSource,
-    data, indexes, documents, coLocated: context?.members ?? [],
+    data, indexes, documents, coLocated: context?.members ?? [], readerLevels: $readerLevels,
   }) : null;
   $: kind = (itemKey && itemPage ? registry.find((entry) => entry.kind === itemPage?.kind) : page ? registry.find((entry) => entry.kind === page?.kind) : undefined);
   $: targetPage = itemKey && itemPage ? itemPage : page;
-  $: pageHref = targetPage && kind?.pages && targetPage.document.ref.slug ? `${base}/${kind.route}/${targetPage.document.ref.slug}/` : null;
+  $: fallbackKind = facts?.kind === 'gatheringNode' ? 'gatheringNodes'
+    : facts?.kind === 'container' || itemKey ? 'items'
+    : facts?.kind === 'craftingStation' ? 'craftingStations'
+    : facts?.kind === 'altar' || facts?.kind === 'heroicConsole' || facts?.kind === 'travelPoint' ? 'mechanics'
+    : 'places';
+  $: fallbackEntry = registry.find((entry) => entry.kind === fallbackKind && entry.pages);
+  $: mechanicPage = facts?.kind === 'altar' ? { slug: 'corruption', name: 'Corruption' }
+    : facts?.kind === 'heroicConsole' ? { slug: 'heroic-tier', name: 'Heroic Tier' }
+    : facts?.kind === 'travelPoint' ? { slug: 'travel', name: 'Travel' } : null;
+  $: pageHref = targetPage && kind?.pages && targetPage.document.ref.slug ? `${base}/${kind.route}/${targetPage.document.ref.slug}/`
+    : fallbackEntry && mechanicPage ? `${base}/${fallbackEntry.route}/${mechanicPage.slug}/`
+    : fallbackEntry ? `${base}/${fallbackEntry.route}/` : null;
+  $: pageAction = targetPage && kind?.pages && targetPage.document.ref.slug ? `Open ${targetPage.document.ref.name} Page`
+    : mechanicPage ? `Open ${mechanicPage.name} Page` : `Open ${fallbackEntry?.plural ?? 'Map'} Page`;
   $: stepSpots = facts && data ? facts.stepperPlacementIds.flatMap((id) => indexes.placementsById.get(id) ?? []) : context?.spots ?? [];
   $: spotIndex = selected ? stepSpots.findIndex((spot) => spot.placementId === selected.placementId) : -1;
   $: previous = spotIndex > 0 ? stepSpots[spotIndex - 1] : null;
@@ -61,18 +76,25 @@
   $: moreLabel = facts?.kind === 'creature' || facts?.kind === 'boss' ? 'See All Drops'
     : facts?.kind === 'container' ? 'See All Contents'
     : facts?.kind === 'merchant' ? 'See All Goods'
+    : facts?.kind === 'gatheringNode' ? 'See All Possible Spawns'
     : 'More Details';
+  const proseLabels: Readonly<Record<string, true>> = {
+    Starts: true, 'Turn In': true, To: true, From: true, Chance: true, Resource: true,
+    Contents: true, Purpose: true, Action: true, Destination: true, Location: true, Banker: true, Property: true,
+  };
 
   function rowHref(ref: { kind: string; slug?: string | null } | undefined): string | null {
     const entry = registry.find((candidate) => candidate.kind === ref?.kind);
     return entry?.pages && ref?.slug ? `${base}/${entry.route}/${ref.slug}/` : null;
   }
   function displayRow(row: { label: string; value: string; ref?: { name: string } }): { label: string; detail: string; value: string } {
-    const itemFact = /^(Drop|More Drops|May Contain|More Contents|For Sale|More Goods|May Gather|More Materials|This Spot|Also Inside|Can Make|More Recipes)$/.test(row.label);
+    const itemFact = /^(Drop|More Drops|May Contain|More Contents|For Sale|More Goods|May Gather|More Materials|Possible Spawns|This Spot|Also Inside|Can Make|More Recipes)$/.test(row.label);
     if (!itemFact || !row.ref?.name || !row.value.startsWith(row.ref.name)) return { label: row.label, detail: '', value: row.value };
-    const remainder = row.value.slice(row.ref.name.length).trim();
+    const remainder = row.value.slice(row.ref.name.length).trim().replace(/^·\s*/, '');
     const [detail, ...odds] = remainder.split(' · ');
-    return { label: row.ref.name, detail: odds.length ? detail ?? '' : '', value: odds.length ? odds.join(' · ') : detail ?? '' };
+    const value = odds.length ? odds.join(' · ') : detail ?? '';
+    return { label: row.ref.name, detail: facts?.kind === 'container' && detail === '× 1' ? '' : odds.length ? detail ?? '' : '',
+      value: facts?.kind === 'gatheringNode' && row.label === 'Possible Spawns' ? value.replace(/% base chance at .+ level [\d,]+$/, '% per spawn') : value };
   }
   async function step(spot: PublicPlacement, event: MouseEvent): Promise<void> {
     const origin = event.currentTarget as HTMLButtonElement;
@@ -120,31 +142,32 @@
       </div>
       <div class="selection-heading">
         {#if facts?.art}<img src={`${base}/data/${facts.art.url}`} alt="" class="selection-art" />{/if}
-        <div><h2 tabindex="-1">{facts?.title ?? page?.document.ref.name ?? (itemKey ? 'Item Sources' : 'Selection')}</h2>
+        <div><h2 tabindex="-1" class:long-name={(facts?.title ?? page?.document.ref.name ?? '').length > 22}>{facts?.title ?? page?.document.ref.name ?? (itemKey ? 'Item Sources' : 'Selection')}</h2>
           {#if facts?.summary}<p class="selection-description">{facts.summary}</p>
           {:else if itemKey && !context}<p class="selection-description">Choose a spot to see how to get this item.</p>{/if}
         </div>
       </div>
       {#if facts?.chips.length}<div class="selection-chips">{#each facts.chips as chip}<span>{chip}</span>{/each}</div>{/if}
-      {#if itemKey && !context}<p class="selection-source-count">{#if countsPending}Finding Spots…{:else}{formatNumber(sourceCount)} {sourceCount === 1 ? 'Spot' : 'Spots'}{/if}</p>{/if}
+      {#if itemKey && !context}<p class="selection-source-count">{#if countsPending}Finding spots…{:else}{formatNumber(sourceCount)} {sourceCount === 1 ? 'spot' : 'spots'}{/if}</p>{/if}
     </div>
     <div class="selection-content" bind:this={content} aria-busy={loading}>
       {#if staleSelection}<div class="stale-warning" role="alert"><p>{staleSelection}</p></div>{/if}
       {#if error}<div class="stale-warning" role="alert"><p>{error}</p><button type="button" class="inline-link" on:click={onRetry}>Retry Details</button></div>{/if}
-      {#if loading && !page && !facts?.answerRows.length}<p class="muted" role="status">Loading Details…</p>{/if}
+      {#if loading && !page && !facts?.answerRows.length}<p class="muted" role="status">Loading details…</p>{/if}
       {#if facts}
         {#if facts.placeName || facts.mapName}<p class="selection-place"><span>Place</span><strong>{facts.placeName ?? facts.mapName}</strong>{#if facts.placeName && facts.placeName !== facts.mapName}<small>{facts.mapName}</small>{/if}</p>{/if}
         <section class="selection-section c-card selection-answer">
           <h3>{facts.answerHeading}</h3>
+          {#if facts.skillControl}<div class="selection-skill-control"><ReaderLevel id="map-spawner-skill-level" readerId={facts.skillControl.readerId} label={`${facts.skillControl.label} level`} max={facts.skillControl.max} fallback={facts.skillControl.level} /></div>{/if}
           {#if answerRows.length}
             <div class="selection-rows">{#each answerRows as row}
               {@const display = displayRow(row)}
-              <div class="selection-row">{#if row.art}<img src={`${base}/data/${row.art.url}`} alt="" loading="lazy" />{/if}<span class="selection-row-label">{#if rowHref(row.ref)}<a href={rowHref(row.ref)}>{display.label}</a>{:else}{display.label}{/if}{#if display.detail}<small>{display.detail}</small>{/if}</span><strong>{display.value}</strong></div>
+              <div class="selection-row" class:prose={Boolean(proseLabels[row.label])}>{#if row.art}<img src={`${base}/data/${row.art.url}`} alt="" loading="lazy" />{/if}<span class="selection-row-label">{#if rowHref(row.ref)}<a href={rowHref(row.ref)}>{display.label}</a>{:else}{display.label}{/if}{#if display.detail}<small>{display.detail}</small>{/if}</span><strong>{display.value}</strong></div>
             {/each}</div>
           {:else}<p class="selection-no-answer">{facts.kind === 'travelPoint' ? 'Destination Not Available' : 'No Further Details Available'}</p>{/if}
           {#if moreRows.length}<details class="selection-more"><summary>{moreLabel}</summary><div class="selection-rows">{#each moreRows as row}
             {@const display = displayRow(row)}
-            <div class="selection-row">{#if row.art}<img src={`${base}/data/${row.art.url}`} alt="" loading="lazy" />{/if}<span class="selection-row-label">{#if rowHref(row.ref)}<a href={rowHref(row.ref)}>{display.label}</a>{:else}{display.label}{/if}{#if display.detail}<small>{display.detail}</small>{/if}</span><strong>{display.value}</strong></div>
+            <div class="selection-row" class:prose={Boolean(proseLabels[row.label])}>{#if row.art}<img src={`${base}/data/${row.art.url}`} alt="" loading="lazy" />{/if}<span class="selection-row-label">{#if rowHref(row.ref)}<a href={rowHref(row.ref)}>{display.label}</a>{:else}{display.label}{/if}{#if display.detail}<small>{display.detail}</small>{/if}</span><strong>{display.value}</strong></div>
           {/each}</div></details>{/if}
         </section>
         {#if stepSpots.length > 1}
@@ -157,10 +180,10 @@
           </section>
         {/if}
         {#if context}
-          <section class="selection-section c-card selection-at-spot" aria-label="At This Spot"><h3>At This Spot</h3>
+          <section class="selection-section c-card selection-at-spot" class:reserve-height={stepSpots.length > 1} aria-label="At This Spot"><h3>At This Spot</h3>
             {#if context.members.length > 1}
               <div class="selection-members">{#each context.members as member, index (member.placementId)}
-                <button type="button" aria-current={member.placementId === context.selected.placementId ? 'true' : undefined} aria-label={`${member.label}, Spot ${index + 1} of ${context.members.length}`} on:click={(event) => onSelectPlacement(member.placementId, event.currentTarget, event.detail === 0)}>{member.label}{#if context.members.some((other) => other !== member && other.label === member.label)} {' · '}{index + 1}{/if}</button>
+                <button type="button" aria-current={member.placementId === context.selected.placementId ? 'true' : undefined} aria-label={spotMemberLabel(member, context.members)} on:click={(event) => onSelectPlacement(member.placementId, event.currentTarget, event.detail === 0)}>{spotMemberLabel(member, context.members)}</button>
               {/each}</div>
             {:else}<p class="selection-alone">No other markers at this spot.</p>{/if}
           </section>
@@ -169,9 +192,9 @@
       {/if}
       {#if dev}<MapDevelopmentDetails {page} selectedPlacement={context?.selected ?? null} {registry} {mapSpaceLabels} />{/if}
     </div>
-    {#if pageHref}<div class="selection-actions"><a class="selection-page" href={pageHref}>Open {targetPage?.document.ref.name} Page ↗</a></div>{/if}
+    {#if pageHref}<div class="selection-actions"><a class="selection-page" href={pageHref}>{pageAction} ↗</a></div>{/if}
     <span class="sr-only" aria-live="polite">{announced}</span>
   {:else}
-    <div class="details-empty"><span class="eyebrow">Map Spots</span><h2>Explore The Map</h2><p>Select a marker or result to see what is here, where else to find it, and what you can get.</p></div>
+    <div class="details-empty"><span class="eyebrow">Map Spots</span><h2>Explore the Map</h2><p>Select a marker or result to see what is here, where else to find it, and what you can get.</p></div>
   {/if}
 </aside>
