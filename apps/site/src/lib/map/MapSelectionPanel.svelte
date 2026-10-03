@@ -53,9 +53,7 @@
     selected, page: page?.kind === 'items' ? null : page, itemPage, itemSource,
     data, indexes, documents, coLocated: context?.members ?? [], readerLevels: $readerLevels,
   }) : null;
-  $: contentPage = facts?.kind === 'container' && context?.selected.itemKeys.length === 1
-    ? documents.get(context.selected.itemKeys[0]!) ?? null : null;
-  $: targetPage = itemKey ? itemPage : page ?? contentPage;
+  $: targetPage = itemKey ? itemPage : page;
   $: kind = targetPage ? registry.find((entry) => entry.kind === targetPage?.kind) : undefined;
   $: pageHref = targetPage && kind?.pages && targetPage.document.ref.slug ? `${base}/${kind.route}/${targetPage.document.ref.slug}/` : null;
   $: pageAction = targetPage ? `Open ${targetPage.document.ref.name} Page` : '';
@@ -65,11 +63,11 @@
   $: next = spotIndex >= 0 ? stepSpots[spotIndex + 1] ?? null : null;
   $: answerRows = facts?.answerRows.slice(0, 4) ?? [];
   $: moreRows = [...(facts?.answerRows.slice(4) ?? []), ...(facts?.disclosureRows ?? [])];
-  $: moreLabel = facts?.kind === 'creature' || facts?.kind === 'boss' ? 'See All Drops'
-    : facts?.kind === 'container' ? 'See All Contents'
-    : facts?.kind === 'merchant' ? 'See All Goods'
-    : facts?.kind === 'gatheringNode' ? 'See All Possible Spawns'
-    : 'More Details';
+  $: moreLabel = facts?.kind === 'creature' || facts?.kind === 'boss' ? 'See all drops'
+    : facts?.kind === 'container' ? 'See all contents'
+    : facts?.kind === 'merchant' ? 'See all goods'
+    : facts?.kind === 'gatheringNode' ? 'See all possible spawns'
+    : 'More details';
   const proseLabels: Readonly<Record<string, true>> = {
     Starts: true, 'Turn In': true, To: true, From: true, Chance: true, Resource: true,
     Contents: true, Purpose: true, Action: true, Destination: true, Location: true, Banker: true, Property: true,
@@ -149,21 +147,21 @@
       {#if facts}
         {#if facts.placeName || facts.mapName}<p class="selection-place"><span>Place</span><strong>{facts.placeName ?? facts.mapName}</strong>{#if facts.placeName && facts.placeName !== facts.mapName}<small>Map: {facts.mapName}</small>{/if}</p>{/if}
         <section class="selection-section c-card selection-answer">
-          <div class="selection-answer-heading"><h3>{facts.answerHeading}</h3>{#if facts.kind === 'gatheringNode' && facts.answerHeading === 'Possible Spawns'}<span>Chance per spawn</span>{/if}</div>
+          <div class="selection-answer-heading"><h3>{facts.answerHeading}</h3>{#if facts.kind === 'gatheringNode' && facts.answerHeading === 'Possible spawns'}<span>Chance per spawn</span>{/if}</div>
           {#if facts.skillControl}<div class="selection-skill-control"><LevelControl id="map-spawner-skill-level" readerId={facts.skillControl.readerId} label={`${facts.skillControl.label} level`} min={1} max={facts.skillControl.max} fallback={facts.skillControl.level} compact slider={false} /></div>{/if}
           {#if answerRows.length}
             <div class="selection-rows">{#each answerRows as row}
               {@const display = displayRow(row)}
-              <div class="selection-row" class:prose={Boolean(proseLabels[row.label])}>{#if row.art}<img src={`${base}/data/${row.art.url}`} alt="" loading="lazy" />{:else if row.label === 'Possible Spawns' && context?.marker}<span class="selection-resource-icon" style:background={markerColorCss(context.marker)} aria-hidden="true">{@html markerGlyphSvg(context.marker)}</span>{/if}<span class="selection-row-label">{#if rowHref(row.ref)}<a href={rowHref(row.ref)}>{display.label}</a>{:else}{display.label}{/if}{#if display.detail}<small>{display.detail}</small>{/if}</span><strong>{display.value}</strong></div>
+              <div class="selection-row" class:prose={Boolean(proseLabels[row.label])} class:destination={facts.kind === 'flightMaster' && row.label === 'Flight'}>{#if facts.kind === 'flightMaster' && row.label === 'Flight'}<span>{row.value}</span>{:else}{#if row.art}<img src={`${base}/data/${row.art.url}`} alt="" loading="lazy" />{:else if row.label === 'Possible Spawns' && context?.marker}<span class="selection-resource-icon" style:background={markerColorCss(context.marker)} aria-hidden="true">{@html markerGlyphSvg(context.marker)}</span>{/if}<span class="selection-row-label">{#if rowHref(row.ref)}<a href={rowHref(row.ref)}>{display.label}</a>{:else}{display.label}{/if}{#if display.detail}<small>{display.detail}</small>{/if}</span><strong>{display.value}</strong>{/if}</div>
             {/each}</div>
-          {:else}<p class="selection-no-answer">{facts.kind === 'travelPoint' ? 'Destination Not Available' : 'No Further Details Available'}</p>{/if}
+          {:else}<p class="selection-no-answer">{facts.kind === 'travelPoint' ? 'Destination not available' : 'No further details available'}</p>{/if}
           {#if moreRows.length}<details class="selection-more"><summary>{moreLabel}</summary><div class="selection-rows">{#each moreRows as row}
             {@const display = displayRow(row)}
-            <div class="selection-row" class:prose={Boolean(proseLabels[row.label])}>{#if row.art}<img src={`${base}/data/${row.art.url}`} alt="" loading="lazy" />{:else if row.label === 'Possible Spawns' && context?.marker}<span class="selection-resource-icon" style:background={markerColorCss(context.marker)} aria-hidden="true">{@html markerGlyphSvg(context.marker)}</span>{/if}<span class="selection-row-label">{#if rowHref(row.ref)}<a href={rowHref(row.ref)}>{display.label}</a>{:else}{display.label}{/if}{#if display.detail}<small>{display.detail}</small>{/if}</span><strong>{display.value}</strong></div>
+            <div class="selection-row" class:prose={Boolean(proseLabels[row.label])} class:destination={facts.kind === 'flightMaster' && row.label === 'More Flights'}>{#if facts.kind === 'flightMaster' && row.label === 'More Flights'}<span>{row.value}</span>{:else}{#if row.art}<img src={`${base}/data/${row.art.url}`} alt="" loading="lazy" />{:else if row.label === 'Possible Spawns' && context?.marker}<span class="selection-resource-icon" style:background={markerColorCss(context.marker)} aria-hidden="true">{@html markerGlyphSvg(context.marker)}</span>{/if}<span class="selection-row-label">{#if rowHref(row.ref)}<a href={rowHref(row.ref)}>{display.label}</a>{:else}{display.label}{/if}{#if display.detail}<small>{display.detail}</small>{/if}</span><strong>{display.value}</strong>{/if}</div>
           {/each}</div></details>{/if}
         </section>
         {#if stepSpots.length > 1}
-          <section class="selection-section c-card" aria-label="Other Spots"><h3>Other Spots</h3>
+          <section class="selection-section c-card" aria-label="Other spots"><h3>Other spots</h3>
             <div class="selection-navigation">
               <button type="button" aria-label="Previous Spot" disabled={!previous} on:click={(event) => previous && step(previous, event)}>‹</button>
               <span>Spot {formatNumber(spotIndex + 1)} of {formatNumber(stepSpots.length)}</span>
@@ -172,7 +170,7 @@
           </section>
         {/if}
         {#if context}
-          <section class="selection-section c-card selection-at-spot" class:reserve-height={stepSpots.length > 1} aria-label="At This Spot"><h3>At This Spot</h3>
+          <section class="selection-section c-card selection-at-spot" class:reserve-height={stepSpots.length > 1} aria-label="At this spot"><h3>At this spot</h3>
             {#if context.members.length > 1}
               <div class="selection-members">{#each context.members as member, index (member.placementId)}
                 <button type="button" aria-current={member.placementId === context.selected.placementId ? 'true' : undefined} aria-label={spotMemberLabel(member, context.members)} on:click={(event) => onSelectPlacement(member.placementId, event.currentTarget, event.detail === 0)}>{spotMemberLabel(member, context.members)}</button>
@@ -187,6 +185,6 @@
     {#if pageHref}<div class="selection-actions"><a class="selection-page" href={pageHref}>{pageAction} ↗</a></div>{/if}
     <span class="sr-only" aria-live="polite">{announced}</span>
   {:else}
-    <div class="details-empty"><span class="eyebrow">Map Spots</span><h2>Explore the Map</h2><p>Select a marker or result to see what is here, where else to find it, and what you can get.</p></div>
+    <div class="details-empty"><span class="eyebrow">Map Spots</span><h2>Explore the map</h2><p>Select a marker or result to see what is here, where else to find it, and what you can get.</p></div>
   {/if}
 </aside>

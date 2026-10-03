@@ -140,7 +140,7 @@ test('generic resource options use exact place IDs, a verified spawner, and the 
   const data = { maps: [{ mapSpaceId: 'world-surface', label: 'World Surface' }], placements: ordered } as unknown as Parameters<typeof deriveSelectionFacts>[0]['data'];
   const context = { ...input, selected: ore, documents, data };
   const atOne = deriveSelectionFacts(context);
-  expect(atOne.answerHeading).toBe('Possible Spawns');
+  expect(atOne.answerHeading).toBe('Possible spawns');
   expect(atOne.placeName).toBe('Coalway Woods');
   expect(atOne.stepperPlacementIds).toEqual([other.placementId, ore.placementId]);
   expect(atOne.skillControl).toEqual({ readerId: 'skill:skills:7', label: 'Mining', max: 101, level: 1 });
@@ -266,6 +266,37 @@ test('a merchant preserves published currency and a generic resource does not pr
   expect(resource.answerRows).toEqual([{ label: 'Resource', value: 'The resource can vary here.' }]);
 });
 
+test('a flight master uses the selected stop rather than a shared description or another stop’s routes', () => {
+  const skywarden = placement('veilpiercer', ['flightPoint'], {
+    label: 'Veilpiercer Staging Grounds Flight Point', entityKeys: ['npcs:399'],
+  });
+  const skywardenPage = { kind: 'npcs', document: {
+    ref: { key: 'npcs:399', kind: 'npcs', name: 'Skywarden', slug: 'skywarden' },
+    art: {}, description: "Flight master at Aradia's Camp.", facts: { roles: ['flightPoint'], stats: [] }, variants: [],
+    places: [{ label: 'Veilpiercer Staging Grounds', placementIds: [skywarden.placementId] }],
+    locations: [{ label: 'Veilpiercer Staging Grounds', placements: [{ placementId: skywarden.placementId }], variants: ['veilpiercer'] }],
+    flights: [
+      { stop: { name: "Aradia's Camp", master: { key: 'npcs:399', variant: 'aradias' } },
+        destinations: [{ destination: { name: 'Wrong Stop' }, fare: 0, direct: true }] },
+      { stop: { name: 'Veilpiercer Staging Grounds', master: { key: 'npcs:399', variant: 'veilpiercer' } },
+        destinations: [
+          { destination: { name: "Edric Waylan's Camp" }, fare: 0, direct: false },
+          { destination: { name: 'Fort Duskwatch' }, fare: 0, direct: true },
+          { destination: { name: "Aradia's Camp" }, fare: 0, direct: true },
+        ] },
+    ],
+  } } as unknown as Extract<StaticDocument, { kind: 'npcs' }>;
+  const facts = deriveSelectionFacts({ ...input, selected: skywarden, page: skywardenPage });
+  expect(facts.title).toBe('Skywarden');
+  expect(facts.summary).toBe('Flight master at Veilpiercer Staging Grounds.');
+  expect(facts.answerHeading).toBe('Flights from here');
+  expect(facts.answerRows).toEqual([
+    { label: 'Flight', value: 'Fort Duskwatch · Free · Direct' },
+    { label: 'Flight', value: "Aradia's Camp · Free · Direct" },
+    { label: 'Flight', value: "Edric Waylan's Camp · Free" },
+  ]);
+});
+
 test('unmapped travel points never inherit a flight itinerary', () => {
   const travel = placement('646130', ['travelPoint'], { label: 'Travel Point', entityKeys: [], travelEnabled: true });
   const facts = deriveSelectionFacts({ ...input, selected: travel, page: null });
@@ -333,10 +364,10 @@ test('flight routes and quest starts stay at their matching NPC location', () =>
     ],
   } } as unknown as Extract<StaticDocument, { kind: 'npcs' }>;
   const facts = deriveSelectionFacts({ ...input, selected: skywarden, page: npc });
-  expect(facts.answerRows.map((row) => row.value)).toEqual(['Oakenvale', 'Fort Duskwatch · Free · Direct']);
+  expect(facts.answerRows.map((row) => row.value)).toEqual(['Fort Duskwatch · Free · Direct']);
   expect(facts.placeName).toBe('Lake Thaldrin');
   const elsewhere = deriveSelectionFacts({ ...input, selected: placement('other-skywarden', ['flightPoint'], { label: 'Skywarden', entityKeys: ['npcs:399'] }), page: npc });
-  expect(elsewhere.answerRows.some((row) => row.label === 'To')).toBe(false);
+  expect(elsewhere.answerRows.some((row) => row.label === 'Flight')).toBe(false);
 
   const giver = placement('d67986283aefe3465cb956c3707a7e102c4e8b508720c1001a24cee1ce507fd3', ['questGiver'], { label: 'Mara Dreggs', entityKeys: ['npcs:287'] });
   const giverPage = { kind: 'npcs', document: {
@@ -366,7 +397,7 @@ test('specific gathering yields require a matching node spot, not just a matchin
     expect.objectContaining({ label: 'May Gather', value: 'Deepiron Ore × 1–2 · 100% per gather' }),
   ]));
   const conditional = deriveSelectionFacts({ ...input, selected: { ...nodeSpot, label: 'Ore Vein', entityKeys: [] }, page: nodePage });
-  expect(conditional.answerHeading).toBe('Possible Spawns');
+  expect(conditional.answerHeading).toBe('Possible spawns');
   expect(conditional.summary).toBe('One of these resources can appear here.');
   expect(conditional.answerRows).toEqual([{ label: 'Possible Spawns', value: 'Deepiron Vein · Chance not confirmed', ref: nodePage.document.ref }]);
   const another = deriveSelectionFacts({ ...input, selected: placement('generic', ['oreVein'], { label: 'Ore Vein', entityKeys: ['gatheringNodes:deepiron-vein'] }), page: nodePage });

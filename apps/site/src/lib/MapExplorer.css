@@ -54,6 +54,7 @@ button, select { cursor: pointer; }
   .selection-row strong { flex: 0 0 6.8rem; color: var(--c-accent-strong); font-weight: 700; text-align: right; }
   .selection-row.prose .selection-row-label { flex: 0 0 5.3rem; }
   .selection-row.prose strong { flex: 1; min-width: 0; text-align: left; color: var(--c-text); }
+  .selection-row.destination > span { min-width: 0; color: var(--c-text); overflow-wrap: anywhere; }
   .selection-no-answer { color: var(--c-text-dim); font-size: var(--c-text-small); }
   .selection-more { margin-top: .6rem; border-top: 1px solid var(--c-line); padding-top: .6rem; }
   .selection-more summary { color: var(--c-accent-strong); cursor: pointer; font-size: var(--c-text-small); font-weight: 600; }

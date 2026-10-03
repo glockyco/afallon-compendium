@@ -110,10 +110,10 @@ const KIND_LABELS: Record<SelectionFactKind, string> = {
   property: 'Property Sign', itemSource: 'Item Source', object: 'Map Object',
 };
 const ANSWERS: Record<SelectionFactKind, string> = {
-  creature: 'Drops', boss: 'Boss Drops', merchant: 'Goods for Sale', questGiver: 'Quests Here', banker: 'Bank Location',
-  flightMaster: 'Flights from Here', container: 'Contents', gatheringNode: 'Gathering',
-  craftingStation: 'Crafting Here', travelPoint: 'Travel', place: 'About This Place', altar: 'Corruption Altar',
-  challengeStone: 'Begin a Challenge', heroicConsole: 'Heroic Tier', property: 'Property Details', itemSource: 'How to Get This Item', object: 'About This Spot',
+  creature: 'Drops', boss: 'Boss Drops', merchant: 'Goods for Sale', questGiver: 'Quests here', banker: 'Bank Location',
+  flightMaster: 'Flights from here', container: 'Contents', gatheringNode: 'Gathering',
+  craftingStation: 'Crafting here', travelPoint: 'Travel', place: 'About this place', altar: 'Corruption Altar',
+  challengeStone: 'Begin a challenge', heroicConsole: 'Heroic Tier', property: 'Property Details', itemSource: 'How to get this item', object: 'About this spot',
 };
 
 const RESOURCE_CATEGORIES = ['oreVein', 'herb', 'mushroom', 'fishingSpot'] as const;
@@ -133,7 +133,7 @@ function possibleSpawns(result: SelectionFacts, selected: PublicPlacement, nodes
   readerLevels: Readonly<Record<string, number>>, data: PublicationData | null,
   add: (label: string, value: string, ref?: Ref, art?: ArtRef, more?: boolean) => void): void {
   if (!nodes.length) return;
-  result.answerHeading = 'Possible Spawns';
+  result.answerHeading = 'Possible spawns';
   result.summary = 'One of these resources can appear here.';
   const place = nodes.flatMap((page) => page.document.places).find((row) => row.mapSpaceId === selected.mapSpaceId && row.placementIds.includes(selected.placementId));
   result.placeName = place?.label ?? null;
@@ -214,6 +214,10 @@ export function deriveSelectionFacts({ selected, page, itemPage = null, itemSour
     const npc = entityPage.document;
     const location = npc.locations.find((row) => row.placements.some((spot) => spot.placementId === selected.placementId));
     result.placeName = placeAt(npc.places, selected.placementId) ?? location?.label ?? null;
+    if (kind === 'flightMaster') {
+      result.title = npc.ref.name;
+      result.summary = result.placeName ? `Flight master at ${result.placeName}.` : null;
+    }
     const variant = location && npc.variants.find((row) => row.key && selected.entityKeys.includes(row.key));
     result.art = variant?.portrait ?? npc.art.portrait ?? npc.ref.portrait ?? npc.art.icon ?? npc.ref.icon ?? null;
     const level = selected.level ?? location?.level ?? variant?.level ?? npc.facts.level;
@@ -249,8 +253,8 @@ export function deriveSelectionFacts({ selected, page, itemPage = null, itemSour
         return master?.key && master.variant ? location.variants.includes(master.variant) : npc.flights?.length === 1;
       }) ?? [];
       for (const flight of flights) {
-        add('From', flight.stop.name);
-        for (const [index, destination] of flight.destinations.entries()) add(index < 3 ? 'To' : 'More Destinations', `${destination.destination.name}${destination.fare !== undefined ? ` · ${destination.fare === 0 ? 'Free' : `${formatNumber(destination.fare)} ${destination.currency ? nameOf(destination.currency) : 'Fare'}`}` : ''}${destination.direct ? ' · Direct' : ''}`, destination.destination.master, undefined, index >= 3);
+        const destinations = [...flight.destinations].sort((left, right) => Number(right.direct) - Number(left.direct));
+        for (const [index, destination] of destinations.entries()) add(index < 4 ? 'Flight' : 'More Flights', `${destination.destination.name}${destination.fare !== undefined ? ` · ${destination.fare === 0 ? 'Free' : `${formatNumber(destination.fare)} ${destination.currency ? nameOf(destination.currency) : 'Fare'}`}` : ''}${destination.direct ? ' · Direct' : ''}`, undefined, undefined, index >= 4);
       }
     } else if (kind === 'banker') add('Banker', npc.ref.name, npc.ref);
     else if (kind === 'object') for (const quest of (location?.quests ?? []).slice(0, 3)) add(quest.role === 'gives' ? 'Starts' : 'Turn In', nameOf(quest.counterpart), quest.counterpart);
@@ -379,7 +383,7 @@ export function deriveSelectionFacts({ selected, page, itemPage = null, itemSour
   }
   if (result.coLocatedPlacementIds.length === 0) result.coLocatedPlacementIds = [selected.placementId];
   if (!result.placeName && item && source) result.placeName = source.place;
-  if (!result.summary && entityPage?.document.description && kind !== 'itemSource') result.summary = entityPage.document.description;
+  if (!result.summary && entityPage?.document.description && kind !== 'itemSource' && kind !== 'flightMaster') result.summary = entityPage.document.description;
   if (kind === 'creature' && selected.movement.some((movement) => movement.kind === 'roaming' && !movement.usePois && movement.distance > 0)) {
     result.summary = 'Roams within this circle.';
   }

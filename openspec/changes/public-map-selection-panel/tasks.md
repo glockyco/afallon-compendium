@@ -33,5 +33,10 @@
 ## 6. Refine Contextual Actions and Movement
 
 - [x] 6.1 Show a single chance-per-spawn column label with one-line percentages and linked node icons, and replace the slider with the shared level control once available on main.
-- [x] 6.2 Open only an exact entity page or one known content page as the primary action; keep page-less selections usable without a generic list action. Preserve container contents when an effective per-open chance is unknown.
+- [x] 6.2 Open only the selected entity or inbound item's own page as the primary action; keep page-less selections usable without a generic list or contained-item action. Preserve container contents when an effective per-open chance is unknown.
 - [x] 6.3 Give place and map names an explicit separator, keep selected roaming boundaries subtle and explain them in the panel, and inspect updated screenshots in Firefox and Chromium with a production build and strict change validation.
+
+## 7. Match Flight Identity and Panel Copy
+
+- [x] 7.1 Name flight masters by their matched NPC, describe the selected stop rather than another stop, and show direct destinations first without repeated origins or destination labels.
+- [x] 7.2 Use sentence case for phrase-like panel headings and disclosures; verify a page-less purse retains its linked contents without a primary Gold action in Firefox and Chromium.
