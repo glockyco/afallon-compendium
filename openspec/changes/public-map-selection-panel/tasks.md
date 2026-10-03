@@ -26,6 +26,12 @@
 
 ## 5. Complete Generic Resources and Consistent Map UI
 
-- [x] 5.1 Join generic resource markers to published node options by exact placement ID; display linked exact or relative spawn chances at the visible remembered skill level, bound Other Spots to the matched place, and give page-less markers a useful full-page action. Test uncertainty and partial document failures.
+- [x] 5.1 Join generic resource markers to published node options by exact placement ID; display linked exact or relative spawn chances at the visible remembered skill level, bound Other Spots to the matched place, and link each node's own page without inventing a spawner page. Test uncertainty and partial document failures.
 - [x] 5.2 Replace unexplained co-located marker numbers, align answer headings, status/results counts and map label casing, and keep item quantities with names beside a fixed-width chance column.
 - [x] 5.3 Verify every marker kind at 1440px and 390px in Firefox and Chromium, inspect screenshots at full resolution, verify production build and deployment assertion, and strictly validate the change.
+
+## 6. Refine Contextual Actions and Movement
+
+- [x] 6.1 Show a single chance-per-spawn column label with one-line percentages and linked node icons, and replace the slider with the shared level control once available on main.
+- [x] 6.2 Open only an exact entity page or one known content page as the primary action; keep page-less selections usable without a generic list action. Preserve container contents when an effective per-open chance is unknown.
+- [x] 6.3 Give place and map names an explicit separator, keep selected roaming boundaries subtle and explain them in the panel, and inspect updated screenshots in Firefox and Chromium with a production build and strict change validation.

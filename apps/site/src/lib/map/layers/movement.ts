@@ -40,9 +40,9 @@ export function createMovementLayers(
     pickable: false,
     getPosition: movement => movement.center, getRadius: movement => movement.radius,
     radiusUnits: "common", radiusMinPixels: 3, stroked: true, filled: true,
-    getFillColor: movement => selectedIds.has(movement.placementId) ? [250, 204, 21, 72] : hoveredIds.has(movement.placementId) ? [255, 255, 255, 62] : [70, 210, 190, 40],
-    getLineColor: movement => selectedIds.has(movement.placementId) ? [250, 204, 21, 255] : hoveredIds.has(movement.placementId) ? [255, 255, 255, 255] : [70, 210, 190, 220],
-    getLineWidth: movement => selectedIds.has(movement.placementId) ? 4 : hoveredIds.has(movement.placementId) ? 3 : 2,
+    getFillColor: movement => selectedIds.has(movement.placementId) ? [250, 204, 21, 12] : hoveredIds.has(movement.placementId) ? [255, 255, 255, 10] : [70, 210, 190, 8],
+    getLineColor: movement => selectedIds.has(movement.placementId) ? [250, 204, 21, 180] : hoveredIds.has(movement.placementId) ? [255, 255, 255, 140] : [70, 210, 190, 110],
+    getLineWidth: movement => selectedIds.has(movement.placementId) ? 2 : hoveredIds.has(movement.placementId) ? 2 : 1,
     lineWidthUnits: "pixels",
   }) : null;
   const layers: Layer[] = [];

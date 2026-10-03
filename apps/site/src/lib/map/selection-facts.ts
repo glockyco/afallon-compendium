@@ -274,17 +274,14 @@ export function deriveSelectionFacts({ selected, page, itemPage = null, itemSour
       result.summary = result.placeName ? `A ${selected.label.toLowerCase()} in ${result.placeName}.` : null;
       if (!selected.itemKeys.length) add('Contents', 'No items are listed for this container.');
       const oddsShown = new Set<number>();
-      let lacksChance = false;
       for (const entry of contents) {
         const { item: found, row, event } = entry;
         const chance = chanceOf(entry);
         const more = oddsShown.size >= 4 || oddsShown.has(chance) && contents.some((other) => chanceOf(other) < chance && !oddsShown.has(chanceOf(other)));
         if (!more) oddsShown.add(chance);
         const odds = sourceOdds(row, event);
-        if (!odds) lacksChance = true;
-        add(more ? 'More Contents' : 'May Contain', `${found.ref.name}${quantity(row)}${odds}`, found.ref, found.art.icon ?? found.ref.icon, more);
+        add(more ? 'More Contents' : 'May Contain', `${found.ref.name}${quantity(row)}${odds || ' · Chance unknown'}`, found.ref, found.art.icon ?? found.ref.icon, more);
       }
-      if (lacksChance) add('Chance', 'The chance per open is not known for every item.');
       if (selected.itemKeys.length) {
         const keys = new Set(selected.itemKeys);
         const matchingRows = contents.flatMap(({ row }) => row.places.flatMap((place) => place.placementIds));
@@ -383,6 +380,9 @@ export function deriveSelectionFacts({ selected, page, itemPage = null, itemSour
   if (result.coLocatedPlacementIds.length === 0) result.coLocatedPlacementIds = [selected.placementId];
   if (!result.placeName && item && source) result.placeName = source.place;
   if (!result.summary && entityPage?.document.description && kind !== 'itemSource') result.summary = entityPage.document.description;
+  if (kind === 'creature' && selected.movement.some((movement) => movement.kind === 'roaming' && !movement.usePois && movement.distance > 0)) {
+    result.summary = 'Roams within this circle.';
+  }
   if (!result.summary && result.placeName) {
     if (kind === 'creature') result.summary = selected.movement.some((movement) => movement.kind === 'roaming')
       ? `Roams ${result.placeName}.` : `Found in ${result.placeName}.`;

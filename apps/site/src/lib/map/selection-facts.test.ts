@@ -74,8 +74,7 @@ test('a coin purse retains its Gold range without inventing an open chance', () 
       availabilityIndex: 0, placementCount: 1, places: [{ label: 'Abandoned Quarry', mapSpaceId: purse.mapSpaceId, spotCount: 1, placementIds: [purse.placementId] }] }] } } as Extract<StaticDocument, { kind: 'items' }>;
   const facts = deriveSelectionFacts({ ...input, selected: purse, documents: new Map([['items:30', gold]]) });
   expect(facts.answerRows).toEqual([
-    expect.objectContaining({ label: 'May Contain', value: 'Gold × 35–60' }),
-    { label: 'Chance', value: 'The chance per open is not known for every item.' },
+    expect.objectContaining({ label: 'May Contain', value: 'Gold × 35–60 · Chance unknown' }),
   ]);
   expect(facts.placeName).toBe('Abandoned Quarry');
   expect(facts.chips).toContain('1 possible item');
@@ -248,6 +247,9 @@ test('a creature reports its published per-kill chance and respawn but does not 
     expect.objectContaining({ label: 'Drop', value: 'Fine String × 1–2 · 99.91% per kill' }),
   ]));
   expect(facts.disclosureRows.some((row) => row.label === 'Quest Objective')).toBe(false);
+  const circle = deriveSelectionFacts({ ...input, selected: { ...bandit,
+    movement: [{ kind: 'roaming', usePois: false, distance: 80 }] as unknown as PublicPlacement['movement'] }, page });
+  expect(circle.summary).toBe('Roams within this circle.');
 });
 
 test('a merchant preserves published currency and a generic resource does not promise one node', () => {

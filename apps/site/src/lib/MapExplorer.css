@@ -38,11 +38,15 @@ button, select { cursor: pointer; }
   .selection-section { margin: 0 0 1rem; }
   .selection-section.c-card { padding: .85rem .9rem; background: var(--c-surface-1); }
   .selection-section h3 { margin: 0 0 .65rem; color: var(--c-text-strong); font: 600 1.1rem/1.25 var(--c-serif); }
+  .selection-answer-heading { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+  .selection-answer-heading > span { flex: 0 0 6.8rem; color: var(--c-text-dim); font-size: .75rem; text-align: right; white-space: nowrap; }
   .selection-skill-control { margin: 0 0 .7rem; }
   .selection-rows { display: grid; min-width: 0; }
   .selection-row { display: flex; align-items: center; min-width: 0; gap: .5rem; padding: .45rem 0; border-bottom: 1px solid var(--c-line-soft); font-size: .82rem; }
   .selection-row:last-child { border-bottom: 0; }
   .selection-row img { flex: none; width: 2rem; height: 2rem; border: 1px solid var(--c-frame); border-radius: var(--c-radius-sm); object-fit: contain; background: var(--c-surface-sunken); }
+  .selection-resource-icon { display: inline-grid; flex: none; place-items: center; width: 2rem; height: 2rem; border: 1px solid var(--c-frame); border-radius: var(--c-radius-sm); color: white; }
+  .selection-resource-icon svg { width: 1.15rem; height: 1.15rem; }
   .selection-row-label { flex: 1; min-width: 0; color: var(--c-text); overflow-wrap: anywhere; }
   .selection-row-label small { margin-left: .25rem; color: var(--c-text-dim); white-space: nowrap; }
   .selection-row-label a { color: var(--c-text-strong); text-decoration: none; }
