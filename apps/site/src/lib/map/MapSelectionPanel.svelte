@@ -46,7 +46,7 @@
   $: selected = context?.selected ?? null;
   $: if (selected?.placementId !== lastSelection) {
     lastSelection = selected?.placementId ?? null;
-    if (selected) announced = `${selected.label}, ${context!.spotIndex + 1} of ${context!.spots.length}`;
+    if (selected) announced = `${selected.label}, spot ${stepSpots.findIndex((spot) => spot.placementId === selected.placementId) + 1} of ${stepSpots.length}`;
     if (!selected) sheet = 'half';
   }
   $: facts = selected ? deriveSelectionFacts({
@@ -57,7 +57,8 @@
   $: kind = targetPage ? registry.find((entry) => entry.kind === targetPage?.kind) : undefined;
   $: pageHref = targetPage && kind?.pages && targetPage.document.ref.slug ? `${base}/${kind.route}/${targetPage.document.ref.slug}/` : null;
   $: pageAction = targetPage ? `Open ${targetPage.document.ref.name} Page` : '';
-  $: stepSpots = facts && data ? facts.stepperPlacementIds.flatMap((id) => indexes.placementsById.get(id) ?? []) : context?.spots ?? [];
+  $: stepSpots = itemKey && !itemSource ? indexes.placementsByEntryKey.get(itemKey) ?? []
+    : facts && data ? facts.stepperPlacementIds.flatMap((id) => indexes.placementsById.get(id) ?? []) : context?.spots ?? [];
   $: spotIndex = selected ? stepSpots.findIndex((spot) => spot.placementId === selected.placementId) : -1;
   $: previous = spotIndex > 0 ? stepSpots[spotIndex - 1] : null;
   $: next = spotIndex >= 0 ? stepSpots[spotIndex + 1] ?? null : null;

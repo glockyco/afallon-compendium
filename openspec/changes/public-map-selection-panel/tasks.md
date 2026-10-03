@@ -52,3 +52,8 @@
 
 - [x] 9.1 Compare all eight published Skywarden stops with their matched flight routes, and name the stop and area together when they differ without repeating a place line.
 - [x] 9.2 Put the place above its muted map name on separate lines, use quiet highlighted rows for co-located choices, and leave at least 8px between the close control and kind-row separator. Inspect Firefox and Chromium screenshots at 1440px and 390px, then validate the production build and deployment assertion.
+
+## 10. Complete Item-Only Arrivals and Keyboard Focus
+
+- [x] 10.1 Select and frame the first source spot from an item-page link, retain the item and source-specific first answer, and step through all published item spots when no source row is specified. Preserve exact row scope when one is specified; keep the item named through chest, merchant, and altar sources.
+- [x] 10.2 Focus the selected heading for keyboard readers without a visible outline on static text, and mark the selected co-located row with a quiet left accent. Verify Firefox and Chromium at desktop and phone sizes with production build, deployment assertion, and strict change validation.

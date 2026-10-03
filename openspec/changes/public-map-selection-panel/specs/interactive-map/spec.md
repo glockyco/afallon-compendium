@@ -93,15 +93,23 @@ For a generic resource marker, the panel SHALL identify the node options proven 
 - **WHEN** a reader searches for an entity and presses Enter before or after search results finish loading
 - **THEN** the first matching map result becomes the selected spot with its answer visible and the map framed around it
 
+#### Scenario: Search selection moves focus without a decorative heading ring
+- **WHEN** a search action selects a spot and focuses the panel heading for screen readers
+- **THEN** the heading receives focus without drawing a visible outline around non-interactive text
+
 #### Scenario: Search result activation selects and frames a spot
 - **WHEN** a reader clicks or keyboard-activates a search result
 - **THEN** that result becomes the selected map spot and the map frames it rather than leaving the camera on the whole world
 - **AND** a flight master's result and hover preview use the same NPC name as its selection panel while distinguishing the stop
 
 #### Scenario: An item link has no selected spot
-- **WHEN** a reader opens an item source link before choosing a map spot
-- **THEN** the panel identifies the item whose sources are displayed and counts the matching published spots
-- **AND** selecting one source shows that spot's facts while retaining the item's source context
+- **WHEN** a reader opens Show on Map from an item page without a selected spot or source row
+- **THEN** the first published source spot is selected and framed with the item named and its matching item-source answer visible
+- **AND** the item and selected spot remain in the URL, while the stepper covers all the item's published source spots
+
+#### Scenario: The selected marker shares a location
+- **WHEN** several markers occupy the same position and one is selected
+- **THEN** their chooser uses quiet rows with a subtle left accent on the selected row rather than a full highlighted border
 
 #### Scenario: A reader selects an overlapping spot
 - **WHEN** several published spots share exactly one position

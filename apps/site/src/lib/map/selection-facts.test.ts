@@ -49,6 +49,20 @@ test('an item link answers only the selected exact source, retaining its per-ope
   expect(facts.answerRows.some((row) => row.value.includes('35%'))).toBe(false);
 });
 
+test('an item-only map link keeps the item named while identifying each selected source', () => {
+  const chestFacts = deriveSelectionFacts({ ...input, itemPage: item });
+  expect(`${chestFacts.kindLabel} ${chestFacts.title}`).toBe('Source for Novice Plate Chest');
+  expect(chestFacts.answerRows[0]).toMatchObject({ label: 'This Spot', value: 'Novice Plate Chest × 1 · 8% per open' });
+  expect(chestFacts.chips).toEqual([]);
+
+  const merchant = placement('merchant', ['merchant'], { label: 'Blacksmith', entityKeys: ['npcs:296'], itemKeys: ['items:16'] });
+  const sold = { ...item, document: { ...item.document, soldBy: [{ counterpart: { key: 'npcs:296', kind: 'npcs', name: 'Blacksmith' },
+    price: { amount: 100, currency: { key: 'currencies:0', kind: 'currencies', name: 'Gold Coin' } } }] } } as unknown as Extract<StaticDocument, { kind: 'items' }>;
+  const wares = deriveSelectionFacts({ ...input, selected: merchant, itemPage: sold });
+  expect(wares.title).toBe('Novice Plate Chest');
+  expect(wares.answerRows[0]).toMatchObject({ label: 'For Sale', value: 'Novice Plate Chest · 100 Gold Coin' });
+});
+
 test('a matching chest shows available items; absent documents do not imply empty loot', () => {
   const known = deriveSelectionFacts({ ...input, documents: new Map([['items:16', item]]) });
   expect(known.answerRows[0]).toMatchObject({ label: 'May Contain', value: 'Novice Plate Chest × 1 · 8% per open', ref });

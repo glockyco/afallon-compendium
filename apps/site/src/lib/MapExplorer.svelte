@@ -60,6 +60,7 @@
   let view: MapViewState = { target: [0, 0, 0], zoom: -1 };
   let adapterReady = false;
   let detailOrigin: HTMLElement | null = null;
+  let pendingFocusObserver: MutationObserver | null = null;
   let authoring = false;
   let panelCollapsed = false;
   let resultsCollapsed = false;
@@ -185,6 +186,17 @@
       void tick().then(() => keepSelectionVisible(first));
     }
   }
+  $: if ((mapReady || mapUnavailable) && selectedPage?.kind === 'items' && itemKey && !selectedId
+    && !searchNeedle && (!itemSource || sourcePlacementIds) && resultPlacements.length) {
+    const first = resultPlacements[0]!;
+    const explicitView = inboundLink?.itemKey === itemKey && Boolean(inboundLink.view);
+    fittedInboundLink = true;
+    controller?.dispatch({ type: 'replace', state: { ...state, selectedPlacementId: first.placementId } }, 'replace');
+    if (!explicitView) {
+      frameSelected(first);
+      void tick().then(() => keepSelectionVisible(first));
+    }
+  }
   $: if (pendingSearchSelection && searchNeedle === pendingSearchSelection && searchState.status === 'loaded'
     && mapState.status === 'loaded' && (mapReady || mapUnavailable)) {
     pendingSearchSelection = null;
@@ -263,6 +275,7 @@
     inboundLink = initialLink.state;
     controller.start(inboundLink);
     return () => {
+      pendingFocusObserver?.disconnect();
       disposed = true;
       window.removeEventListener('popstate', onPopState);
       window.removeEventListener('keydown', onKeydown);
@@ -401,10 +414,12 @@
       return;
     }
     if (!origin || !detailsPanel?.contains(origin)) detailOrigin = origin;
+    pendingFocusObserver?.disconnect();
+    pendingFocusObserver = null;
     hoveredId = null;
     pendingSearchSelection = null;
     controller?.dispatch({ type: 'select-placement', placementId }, 'push');
-    if (keyboard && !step) void focusDetails();
+    if (keyboard && !step) void focusDetails(placementId);
     if (frame || (origin && resultList?.contains(origin))) frameSelected(placement);
     void tick().then(() => keepSelectionVisible(placement, step));
   }
@@ -432,9 +447,22 @@
     setMapView({ target: [x + (width / 2 - desiredX) / scale, y - (height / 2 - desiredY) / scale, view.target[2]], zoom: view.zoom });
   }
 
-  async function focusDetails(): Promise<void> {
+  async function focusDetails(placementId: string): Promise<void> {
     await tick();
-    detailsPanel?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+    const panel = detailsPanel;
+    if (!panel) return;
+    const attempt = (): boolean => {
+      if (controller?.snapshot.state.selectedPlacementId !== placementId) return true;
+      const heading = panel.querySelector<HTMLElement>('.selection-heading h2');
+      if (!heading) return false;
+      heading.focus({ preventScroll: true });
+      pendingFocusObserver?.disconnect();
+      pendingFocusObserver = null;
+      return true;
+    };
+    if (attempt()) return;
+    pendingFocusObserver = new MutationObserver(() => { attempt(); });
+    pendingFocusObserver.observe(panel, { childList: true, subtree: true });
   }
 
 
@@ -549,6 +577,8 @@
   async function closeDetails(): Promise<void> {
     const origin = detailOrigin;
     detailOrigin = null;
+    pendingFocusObserver?.disconnect();
+    pendingFocusObserver = null;
     controller?.dispatch({ type: 'close-details' }, 'push');
     await tick();
     const focusTarget = origin?.isConnected ? origin : resultList?.querySelector<HTMLElement>('.results-actions button') ?? (searchInput?.isConnected ? searchInput : null);

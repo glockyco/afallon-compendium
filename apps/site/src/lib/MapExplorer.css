@@ -24,6 +24,7 @@ button, select { cursor: pointer; }
   .selection-heading { display: flex; align-items: flex-start; gap: .75rem; margin-top: .7rem; }
   .selection-heading > div { min-width: 0; }
   .selection-heading h2 { margin: 0; color: var(--c-text-strong); font: 700 1.6rem/1.15 var(--c-serif); overflow-wrap: anywhere; }
+  .selection-heading h2:focus { outline: none; }
   .selection-heading h2.long-name { font-size: 1.25rem; text-wrap: balance; }
   .selection-art { flex: none; width: 3.6rem; height: 3.6rem; border: 1px solid var(--c-frame); border-radius: var(--c-radius-sm); object-fit: cover; }
   .selection-description { margin: .25rem 0 0; color: var(--c-text-soft); font-size: var(--c-text-small); line-height: 1.4; }
@@ -66,7 +67,8 @@ button, select { cursor: pointer; }
   .selection-navigation button:not(:disabled):hover { border-color: var(--c-accent-line); color: var(--c-accent); }
   .selection-members { display: grid; gap: .15rem; }
   .selection-members button { min-height: 40px; width: 100%; padding: .35rem .5rem; border: 1px solid var(--c-line); border-radius: 0; background: var(--c-surface-1); color: var(--c-text); text-align: left; }
-  .selection-members button:hover, .selection-members button[aria-current='true'] { border-color: var(--c-accent-line); background: var(--c-surface-2); }
+  .selection-members button:hover { background: var(--c-surface-2); }
+  .selection-members button[aria-current='true'] { border-left: 3px solid var(--c-accent-line); padding-left: calc(.5rem - 2px); background: var(--c-surface-2); }
   .selection-members button:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 1px; }
   .selection-alone { color: var(--c-text-dim); font-size: var(--c-text-small); }
   .selection-guide { display: block; margin: .75rem 0; font-size: var(--c-text-small); }

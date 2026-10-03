@@ -61,6 +61,14 @@ function priced(amount: number, currency: Ref): string {
 function availability(item: Extract<StaticDocument, { kind: 'items' }>['document'], index: number): string[] {
   return (item.sourceAvailabilities[index] ?? []).flatMap((rule) => rule.requirements.flatMap((group) => group.requirements.map((requirement) => requirement.label)));
 }
+function sourceAtSpot(item: Extract<StaticDocument, { kind: 'items' }>['document'], selected: PublicPlacement): string | null {
+  for (const collection of ['gatheredFrom', 'inContainers', 'collectedFrom'] as const) {
+    const index = item[collection].findIndex((row) => idsAt(row.places, selected.placementId));
+    if (index !== -1) return `${collection}:${index}`;
+  }
+  return null;
+}
+
 function rowsForSource(item: Extract<StaticDocument, { kind: 'items' }>['document'], source: string, selected: PublicPlacement): { row: ContainerRow | GatherRow; event: 'open' | 'gather' | 'collect'; place: string | null } | null {
   const match = /^(inContainers|collectedFrom|gatheredFrom):([0-9]+)$/.exec(source);
   if (!match) return null;
@@ -184,14 +192,18 @@ function possibleSpawns(result: SelectionFacts, selected: PublicPlacement, nodes
 export function deriveSelectionFacts({ selected, page, itemPage = null, itemSource = null, data = null, indexes, documents = new Map(), coLocated = [], readerLevels = {} }: SelectionFactsInput): SelectionFacts {
   const entityPage = matchesPage(selected, page) ? page : null;
   const item = itemPage?.kind === 'items' ? itemPage.document : page?.kind === 'items' ? page.document : null;
-  const source = item && itemSource ? rowsForSource(item, itemSource, selected) : null;
-  const kind = source ? 'itemSource' : placementKind(selected);
+  const itemAtSpot = Boolean(item && selected.itemKeys.includes(item.ref.key));
+  const sourceKey = itemSource ?? (item && itemAtSpot ? sourceAtSpot(item, selected) : null);
+  const source = item && sourceKey ? rowsForSource(item, sourceKey, selected) : null;
+  const sale = item && itemAtSpot && !source && !itemSource && selected.categories.includes('merchant')
+    ? item.soldBy.find((row) => selected.entityKeys.includes(row.counterpart.key ?? '')) : null;
+  const kind = source || sale || (itemAtSpot && !itemSource) ? 'itemSource' : placementKind(selected);
   const mapName = (data?.maps.find((map) => map.mapSpaceId === selected.mapSpaceId)?.label ?? selected.mapSpaceId.replace(/[-_]+/g, ' ')).replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
   const result: SelectionFacts = {
-    kind, kindLabel: source ? 'Source for' : kind === 'container' && selected.label.toLowerCase().includes('chest') ? 'Chest' : KIND_LABELS[kind], title: source && item ? item.ref.name : spotTitle(selected, indexes),
-    art: source && item ? item.art.icon ?? item.ref.icon ?? null : entityPage?.document.art.portrait ?? entityPage?.document.art.artwork ?? entityPage?.document.art.icon ?? entityPage?.document.ref.icon ?? null,
+    kind, kindLabel: kind === 'itemSource' ? 'Source for' : kind === 'container' && selected.label.toLowerCase().includes('chest') ? 'Chest' : KIND_LABELS[kind], title: kind === 'itemSource' && item ? item.ref.name : spotTitle(selected, indexes),
+    art: kind === 'itemSource' && item ? item.art.icon ?? item.ref.icon ?? null : entityPage?.document.art.portrait ?? entityPage?.document.art.artwork ?? entityPage?.document.art.icon ?? entityPage?.document.ref.icon ?? null,
     summary: null, chips: [], answerHeading: ANSWERS[kind], answerRows: [], disclosureRows: [], placeName: kind === 'flightMaster' ? spotPlace(selected) : null, mapName,
-    stepperPlacementIds: source && item ? [...itemSourcePlacementIds(item, itemSource!)].filter((id) => indexes.placementsById.has(id)) : [],
+    stepperPlacementIds: source && item && itemSource ? [...itemSourcePlacementIds(item, itemSource)].filter((id) => indexes.placementsById.has(id)) : [],
     coLocatedPlacementIds: [...new Set(coLocated.map((placement) => placement.placementId))],
   };
   if (kind === 'flightMaster' && result.placeName) result.summary = `Flight master at ${result.placeName}.`;
@@ -210,7 +222,15 @@ export function deriveSelectionFacts({ selected, page, itemPage = null, itemSour
     if (!chance) add('Chance', 'Chance varies');
     if ('availabilityIndex' in row) for (const requirement of availability(item, row.availabilityIndex)) add('Requires', requirement, undefined, undefined, true);
     if ('requirements' in row) for (const group of row.requirements) for (const requirement of group.requirements) add('Requires', requirement.label, undefined, undefined, true);
-    if (row.placementCount > 0) result.chips.push(`${formatNumber(row.placementCount)} ${row.placementCount === 1 ? 'spot' : 'spots'}`);
+    if (itemSource && row.placementCount > 0) result.chips.push(`${formatNumber(row.placementCount)} ${row.placementCount === 1 ? 'spot' : 'spots'}`);
+  }
+  if (sale && item) {
+    result.placeName = entityPage?.kind === 'npcs' ? placeAt(entityPage.document.places, selected.placementId) : null;
+    result.summary = `Sold by ${nameOf(sale.counterpart)}${result.placeName ? ` in ${result.placeName}` : ''}.`;
+    add('For Sale', `${item.ref.name} · ${priced(sale.price.amount, sale.price.currency)}`, item.ref, item.art.icon ?? item.ref.icon);
+  } else if (kind === 'itemSource' && !source && item) {
+    result.summary = `Found at ${selected.label}.`;
+    add('This Spot', item.ref.name, item.ref, item.art.icon ?? item.ref.icon);
   }
   if (entityPage?.kind === 'npcs' && kind !== 'itemSource') {
     const npc = entityPage.document;
