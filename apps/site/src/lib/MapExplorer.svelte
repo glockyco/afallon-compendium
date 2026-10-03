@@ -32,7 +32,7 @@
   import { canonicalLayerIds, NO_IMAGERY_LAYER_ID } from './map/layer-policy';
   import { framePlacements } from './map/map-navigation';
   import { coincidentPlacements } from './map/render-data';
-  import { clearWorldOffsetOverrides, downloadWorldOffsets, effectiveMapDelta, loadWorldOffsetOverrides, saveWorldOffsetOverrides, placementInViewport, NO_WORLD_OVERRIDES, type WorldOffsetOverrides } from './map/world-layout';
+  import { clearWorldOffsetOverrides, downloadWorldOffsets, effectiveMapDelta, effectivePlacementPosition, loadWorldOffsetOverrides, saveWorldOffsetOverrides, placementInViewport, NO_WORLD_OVERRIDES, type WorldOffsetOverrides } from './map/world-layout';
   import type { PublicPlacement, PublicRelease, PublicationData, StaticDocument } from '@afallon/contracts/public';
 
   /** The release of the selected publication. The map sidebar names it with its patch notes. */
@@ -67,6 +67,7 @@
   let worldOffsetOverrides: WorldOffsetOverrides = {};
   let inboundLink: MapState | null = null;
   let fittedInboundLink = false;
+  let initialMarkerAdjusted: string | null = null;
   const initialIndexes = emptySearchIndexes();
   const initialDocuments: ReadonlyMap<string, StaticDocument> = new Map();
   const idleRequest = { status: 'idle' } as const;
@@ -156,12 +157,13 @@
   $: previewMarker = previewMarkerId ? markerFor(previewMarkerId) : null;
   $: selectedDocumentKey = itemKey ?? selectedEntityKey ?? placeKey ?? selectedPlacement?.entityKeys.find((key) => documents.has(key)) ?? null;
   $: selectedPage = selectedDocumentKey ? documents.get(selectedDocumentKey) ?? null : null;
+  $: selectedEntityPage = selectedPlacement?.entityKeys.map((key) => documents.get(key)).find((document) => document && document.kind !== 'items') ?? null;
   $: sourcePlacementIds = itemSource && selectedPage?.kind === 'items' ? itemSourcePlacementIds(selectedPage.document, itemSource) : null;
   $: selectedPlace = selectedPage?.kind === 'places' ? selectedPage.document : null;
   $: selectedRegionIds = selectedPlace?.space?.regionIds ?? [];
   $: resultPlacements = derivedResults.results;
   $: rankedResults = rankResults(searchNeedle, resultPlacements);
-  $: selectedContext = selectionContext(selectedPlacement, publication, searchIndexes, effectiveOffsets, selectedPage);
+  $: selectedContext = selectionContext(selectedPlacement, publication, searchIndexes, effectiveOffsets, itemKey ? null : selectedPage);
   $: displayedResults = rankedResults.slice(0, resultLimit);
   $: highlightedPlacementIds = itemSource ? [...(sourcePlacementIds ?? [])] : nodePlace ? [...(nodePlaceIds ?? [])] : selectionHighlightIds(selectedPlacement, selectedEntityKey, itemKey, searchIndexes);
   $: matchingPlacementIds = new Set(matchingPlacements.map((placement) => placement.placementId));
@@ -274,6 +276,12 @@
     }
   }
 
+  $: if (mapReady && selectedPlacement && selectedId === inboundLink?.selectedPlacementId
+    && (fittedInboundLink || inboundLink.view) && initialMarkerAdjusted !== selectedPlacement.placementId) {
+    initialMarkerAdjusted = selectedPlacement.placementId;
+    void tick().then(() => keepSelectionVisible(selectedPlacement!));
+  }
+
   function acceptSnapshot(next: MapSnapshot): void {
     snapshot = next;
   }
@@ -358,13 +366,41 @@
     setMapView(centerView(publication.world));
   }
 
-  function selectPlacement(placementId: string, origin: HTMLElement | HTMLCanvasElement | null = null, keyboard = false): void {
+  function selectPlacement(placementId: string, origin: HTMLElement | HTMLCanvasElement | null = null, keyboard = false, step = false): void {
     const placement = searchIndexes.placementsById.get(placementId);
     if (!placement) return;
+    if (origin === canvas && selectedId === placementId) {
+      void closeDetails();
+      return;
+    }
     if (!origin || !detailsPanel?.contains(origin)) detailOrigin = origin;
     hoveredId = null;
     controller?.dispatch({ type: 'select-placement', placementId }, 'push');
-    if (keyboard) void focusDetails();
+    if (keyboard && !step) void focusDetails();
+    void tick().then(() => keepSelectionVisible(placement, step));
+  }
+
+  function keepSelectionVisible(placement: PublicPlacement, step = false): void {
+    if (!publication || !adapter || !mapReady || !canvas || !detailsPanel) return;
+    const canvasRect = canvas.getBoundingClientRect();
+    const panelRect = detailsPanel.getBoundingClientRect();
+    const width = canvasRect.width;
+    const height = canvasRect.height;
+    if (!width || !height) return;
+    const scale = 2 ** view.zoom;
+    const [x, y] = effectivePlacementPosition(publication, placement, effectiveOffsets);
+    const panelOverlapsCanvas = panelRect.left < canvasRect.right && panelRect.right > canvasRect.left;
+    const visibleBottom = panelOverlapsCanvas ? Math.min(canvasRect.bottom, panelRect.top) : canvasRect.bottom;
+    const visibleHeight = Math.max(0, visibleBottom - canvasRect.top);
+    const screenX = canvasRect.left + width / 2 + (x - view.target[0]) * scale;
+    const screenY = canvasRect.top + height / 2 - (y - view.target[1]) * scale;
+    const hidden = screenX < canvasRect.left + 28 || screenX > canvasRect.right - 28
+      || screenY < canvasRect.top + 28 || screenY > visibleBottom - 28;
+    if (!step && !hidden) return;
+    const narrowStrip = panelOverlapsCanvas && visibleHeight <= 120;
+    const desiredY = panelOverlapsCanvas && visibleHeight > 40 ? visibleHeight / 2 : height / 2;
+    const desiredX = narrowStrip ? Math.min(width * .3, width - 90) : width / 2;
+    setMapView({ target: [x + (width / 2 - desiredX) / scale, y - (height / 2 - desiredY) / scale, view.target[2]], zoom: view.zoom });
   }
 
   async function focusDetails(): Promise<void> {
@@ -501,7 +537,7 @@
   {#if loading}
     <main class="initial-loading" role="status"><div class="loading-indicator"><div class="spinner" aria-hidden="true"></div><span>Loading map…</span></div></main>
   {:else if loadError && !publication}
-    <main class="state-card error" role="alert"><h1>Map unavailable</h1><p>{loadError}</p><p class="muted">The publication request failed. There is no fallback dataset.</p><button type="button" on:click={() => controller?.retry('map')}>Retry map data</button></main>
+    <main class="state-card error" role="alert"><h1>Map Unavailable</h1><p>{loadError}</p><p class="muted">Map data could not be loaded. Try again.</p><button type="button" on:click={() => controller?.retry('map')}>Retry Map Data</button></main>
   {:else if publication}
     <main class="workspace" class:sidebar-collapsed={panelCollapsed}>
       <MapSidebar
@@ -540,10 +576,12 @@
         />
       </section>
 
-      <MapSelectionPanel bind:detailsPanel context={selectedContext} page={selectedPage} {itemKey} sourceCount={resultPlacements.length} countsPending={resultsPending} {registry} {mapSpaceLabels}
+      <MapSelectionPanel bind:detailsPanel context={selectedContext} page={itemKey ? selectedEntityPage : selectedPage} itemPage={itemKey ? selectedPage : null} {itemKey} {itemSource}
+        data={publication} indexes={searchIndexes} {documents} sourceCount={resultPlacements.length} countsPending={resultsPending} {registry} {mapSpaceLabels}
         hasSelection={Boolean(selectedPlacement || selectedEntityKey || itemKey || placeKey || staleSelection)}
         loading={detailLoading} error={detailError} {staleSelection} onClose={closeDetails}
-        onRetry={() => controller?.retry('detail')} onSelectPlacement={selectPlacement} />
+        onRetry={() => controller?.retry('detail')} onSelectPlacement={selectPlacement}
+        onSheetChange={() => { if (selectedPlacement) keepSelectionVisible(selectedPlacement); }} />
     </main>
   {/if}
 </div>

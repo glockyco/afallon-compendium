@@ -1,90 +1,177 @@
 <script lang="ts">
   import { base } from '$app/paths';
   import { dev } from '$app/environment';
-  import type { PublicKindEntry, StaticDocument } from '@afallon/contracts/public';
-  import { markerColorCss } from './marker-registry';
-  import { markerGlyphSvg } from './icon-sheet';
+  import { tick } from 'svelte';
+  import type { PublicKindEntry, PublicPlacement, StaticDocument } from '@afallon/contracts/public';
+  import type { SearchIndexes } from '../map-search';
+  import type { PublicationData } from '@afallon/contracts/public';
   import { formatNumber } from '../format';
   import MapDevelopmentDetails from './MapDevelopmentDetails.svelte';
+  import { deriveSelectionFacts } from './selection-facts';
   import type { SelectionContext } from './selection-context';
 
   export let detailsPanel: HTMLElement;
   export let context: SelectionContext | null;
   export let page: StaticDocument | null;
+  export let itemPage: StaticDocument | null;
   export let itemKey: string | null;
+  export let itemSource: string | null;
   export let sourceCount: number;
   export let countsPending: boolean;
   export let registry: PublicKindEntry[];
   export let mapSpaceLabels: Readonly<Record<string, string>>;
+  export let data: PublicationData | null;
+  export let indexes: SearchIndexes;
+  export let documents: ReadonlyMap<string, StaticDocument>;
   export let loading: boolean;
   export let error: string;
   export let staleSelection: string;
   export let hasSelection: boolean;
   export let onRetry: () => void;
   export let onClose: () => void;
-  export let onSelectPlacement: (placementId: string, origin: HTMLElement, keyboard?: boolean) => void;
+  export let onSelectPlacement: (placementId: string, origin: HTMLElement, keyboard?: boolean, step?: boolean) => void;
+  export let onSheetChange: () => void;
 
-  $: kind = page ? registry.find((entry) => entry.kind === page?.kind) : undefined;
-  $: pageHref = page && kind?.pages && page.document.ref.slug ? `${base}/${kind.route}/${page.document.ref.slug}/` : null;
-  $: itemName = itemKey && page?.kind === 'items' ? page.document.ref.name : null;
+  type SheetState = 'peek' | 'half' | 'full';
+  let sheet: SheetState = 'half';
+  let content: HTMLDivElement;
+  let touchStartY: number | null = null;
+  let touchStartX: number | null = null;
+  let lastSelection: string | null = null;
+  let announced = '';
+  $: selected = context?.selected ?? null;
+  $: if (selected?.placementId !== lastSelection) {
+    lastSelection = selected?.placementId ?? null;
+    if (selected) announced = `${selected.label}, ${context!.spotIndex + 1} of ${context!.spots.length}`;
+    if (!selected) sheet = 'half';
+  }
+  $: facts = selected ? deriveSelectionFacts({
+    selected, page: page?.kind === 'items' ? null : page, itemPage, itemSource,
+    data, indexes, documents, coLocated: context?.members ?? [],
+  }) : null;
+  $: kind = (itemKey && itemPage ? registry.find((entry) => entry.kind === itemPage?.kind) : page ? registry.find((entry) => entry.kind === page?.kind) : undefined);
+  $: targetPage = itemKey && itemPage ? itemPage : page;
+  $: pageHref = targetPage && kind?.pages && targetPage.document.ref.slug ? `${base}/${kind.route}/${targetPage.document.ref.slug}/` : null;
+  $: stepSpots = facts && data ? facts.stepperPlacementIds.flatMap((id) => indexes.placementsById.get(id) ?? []) : context?.spots ?? [];
+  $: spotIndex = selected ? stepSpots.findIndex((spot) => spot.placementId === selected.placementId) : -1;
+  $: previous = spotIndex > 0 ? stepSpots[spotIndex - 1] : null;
+  $: next = spotIndex >= 0 ? stepSpots[spotIndex + 1] ?? null : null;
+  $: answerRows = facts?.answerRows.slice(0, 4) ?? [];
+  $: moreRows = [...(facts?.answerRows.slice(4) ?? []), ...(facts?.disclosureRows ?? [])];
+  $: moreLabel = facts?.kind === 'creature' || facts?.kind === 'boss' ? 'See All Drops'
+    : facts?.kind === 'container' ? 'See All Contents'
+    : facts?.kind === 'merchant' ? 'See All Goods'
+    : 'More Details';
+
+  function rowHref(ref: { kind: string; slug?: string | null } | undefined): string | null {
+    const entry = registry.find((candidate) => candidate.kind === ref?.kind);
+    return entry?.pages && ref?.slug ? `${base}/${entry.route}/${ref.slug}/` : null;
+  }
+  function displayRow(row: { label: string; value: string; ref?: { name: string } }): { label: string; detail: string; value: string } {
+    const itemFact = /^(Drop|More Drops|May Contain|More Contents|For Sale|More Goods|May Gather|More Materials|This Spot|Also Inside|Can Make|More Recipes)$/.test(row.label);
+    if (!itemFact || !row.ref?.name || !row.value.startsWith(row.ref.name)) return { label: row.label, detail: '', value: row.value };
+    const remainder = row.value.slice(row.ref.name.length).trim();
+    const [detail, ...odds] = remainder.split(' · ');
+    return { label: row.ref.name, detail: odds.length ? detail ?? '' : '', value: odds.length ? odds.join(' · ') : detail ?? '' };
+  }
+  async function step(spot: PublicPlacement, event: MouseEvent): Promise<void> {
+    const origin = event.currentTarget as HTMLButtonElement;
+    onSelectPlacement(spot.placementId, origin, event.detail === 0, true);
+    announced = `${spot.label}, spot ${stepSpots.findIndex((candidate) => candidate.placementId === spot.placementId) + 1} of ${stepSpots.length}`;
+    await tick();
+    const focusTarget = origin.disabled ? detailsPanel.querySelector<HTMLButtonElement>('.selection-navigation button:not(:disabled)') : origin;
+    focusTarget?.focus({ preventScroll: true });
+  }
+  function onTouchStart(event: TouchEvent): void {
+    if (!(event.target as HTMLElement).closest('.sheet-grip')) return;
+    touchStartY = event.touches[0]?.clientY ?? null;
+    touchStartX = event.touches[0]?.clientX ?? null;
+  }
+  function onTouchEnd(event: TouchEvent): void {
+    const end = event.changedTouches[0];
+    if (touchStartY === null || touchStartX === null || !end) return;
+    const delta = end.clientY - touchStartY;
+    if (Math.abs(delta) > 45 && Math.abs(delta) > Math.abs(end.clientX - touchStartX)) {
+      const states: SheetState[] = ['peek', 'half', 'full'];
+      const index = states.indexOf(sheet) + (delta < 0 ? 1 : -1);
+      if (index < 0) onClose();
+      else changeSheet(states[Math.min(index, 2)]!);
+    }
+    touchStartY = null;
+    touchStartX = null;
+  }
+  function changeSheet(nextState: SheetState): void {
+    sheet = nextState;
+    content?.scrollTo({ top: 0 });
+    requestAnimationFrame(onSheetChange);
+  }
 </script>
 
-<aside class="details-panel selection-panel" class:open={hasSelection} class:item-only={Boolean(itemKey && !context)} bind:this={detailsPanel} aria-label={itemKey && !context ? 'Item Sources' : 'Selected Map Spot'}>
+<aside class="details-panel selection-panel" class:open={hasSelection} class:item-only={Boolean(itemKey && !context)} data-sheet={sheet} bind:this={detailsPanel} aria-label={itemKey && !context ? 'Item Sources' : 'Selected Map Spot'} on:touchstart={onTouchStart} on:touchend={onTouchEnd} on:transitionend={(event) => { if (event.target === detailsPanel && event.propertyName === 'height') onSheetChange(); }}>
   {#if hasSelection}
+    <div class="sheet-grip">
+      <button type="button" class="sheet-handle" aria-label={sheet === 'full' ? 'Show Half Sheet' : 'Expand Sheet'} on:click={() => changeSheet(sheet === 'full' ? 'half' : sheet === 'half' ? 'full' : 'half')}><span aria-hidden="true"></span></button>
+      <div class="sheet-options" aria-label="Sheet Height"><button type="button" aria-pressed={sheet === 'peek'} on:click={() => changeSheet('peek')}>Peek</button><button type="button" aria-pressed={sheet === 'half'} on:click={() => changeSheet('half')}>Half</button><button type="button" aria-pressed={sheet === 'full'} on:click={() => changeSheet('full')}>Full</button></div>
+    </div>
     <div class="selection-summary">
       <div class="details-header">
-        <div><span class="eyebrow">{itemKey && !context ? 'Sources Of' : 'Selected Spot'}</span><h2 tabindex="-1">{context?.selected.label ?? page?.document.ref.name ?? (itemKey ? 'Item Sources' : 'Selection')}</h2></div>
-        <button type="button" class="close-button" on:click={onClose}>Close</button>
+        <div><span class="eyebrow">{facts?.kindLabel ?? (itemKey ? 'Item Sources' : 'Selected Spot')}</span></div>
+        <button type="button" class="close-button" aria-label="Close Selection" on:click={onClose}>×</button>
       </div>
-      {#if context}
-        <div class="selection-identity">
-          {#if context.marker}<span class="marker-badge" style:background={markerColorCss(context.marker)} aria-hidden="true">{@html markerGlyphSvg(context.marker)}</span>{/if}
-          <div>
-            {#if context.meta}<p class="selection-meta">{context.meta}</p>{/if}
-            {#if context.placeName}<p class="selection-place"><span>Place</span><strong>{context.placeName}</strong></p>{/if}
-            <p class="selection-place"><span>Map</span><strong>{context.mapName}</strong></p>
-          </div>
+      <div class="selection-heading">
+        {#if facts?.art}<img src={`${base}/data/${facts.art.url}`} alt="" class="selection-art" />{/if}
+        <div><h2 tabindex="-1">{facts?.title ?? page?.document.ref.name ?? (itemKey ? 'Item Sources' : 'Selection')}</h2>
+          {#if facts?.summary}<p class="selection-description">{facts.summary}</p>
+          {:else if itemKey && !context}<p class="selection-description">Choose a spot to see how to get this item.</p>{/if}
         </div>
-        {#if itemName}<p class="selection-source-context">Source For <strong>{itemName}</strong></p>{/if}
-      {:else if itemKey}
-        <div class="selection-source-row">
-          <p class="selection-source-count">{#if countsPending}Finding Spots…{:else}{formatNumber(sourceCount)} {sourceCount === 1 ? 'Spot' : 'Spots'}{/if}</p>
-          {#if pageHref}<a class="selection-page" href={pageHref}>Open Page</a>{/if}
-        </div>
-      {/if}
+      </div>
+      {#if facts?.chips.length}<div class="selection-chips">{#each facts.chips as chip}<span>{chip}</span>{/each}</div>{/if}
+      {#if itemKey && !context}<p class="selection-source-count">{#if countsPending}Finding Spots…{:else}{formatNumber(sourceCount)} {sourceCount === 1 ? 'Spot' : 'Spots'}{/if}</p>{/if}
     </div>
-    <div class="selection-content">
+    <div class="selection-content" bind:this={content} aria-busy={loading}>
       {#if staleSelection}<div class="stale-warning" role="alert"><p>{staleSelection}</p></div>{/if}
       {#if error}<div class="stale-warning" role="alert"><p>{error}</p><button type="button" class="inline-link" on:click={onRetry}>Retry Details</button></div>{/if}
-      {#if loading && !page}<p class="muted" role="status">Loading Details…</p>{/if}
-      {#if context}
-        {#if context.marker?.description}<p class="selection-description">{context.marker.description}</p>{/if}
-        {#if context.marker?.guide}<a class="c-link" href={`${base}${context.marker.guide.href}`}>{context.marker.guide.label}</a>{/if}
-        {#if context.spots.length > 1}
-          <section class="selection-section" aria-label="Other Spots">
-            <h3>Other Spots</h3>
-            <p>Spot {formatNumber(context.spotIndex + 1)} of {formatNumber(context.spots.length)}</p>
+      {#if loading && !page && !facts?.answerRows.length}<p class="muted" role="status">Loading Details…</p>{/if}
+      {#if facts}
+        {#if facts.placeName || facts.mapName}<p class="selection-place"><span>Place</span><strong>{facts.placeName ?? facts.mapName}</strong>{#if facts.placeName && facts.placeName !== facts.mapName}<small>{facts.mapName}</small>{/if}</p>{/if}
+        <section class="selection-section c-card selection-answer">
+          <h3>{facts.answerHeading}</h3>
+          {#if answerRows.length}
+            <div class="selection-rows">{#each answerRows as row}
+              {@const display = displayRow(row)}
+              <div class="selection-row">{#if row.art}<img src={`${base}/data/${row.art.url}`} alt="" loading="lazy" />{/if}<span class="selection-row-label">{#if rowHref(row.ref)}<a href={rowHref(row.ref)}>{display.label}</a>{:else}{display.label}{/if}{#if display.detail}<small>{display.detail}</small>{/if}</span><strong>{display.value}</strong></div>
+            {/each}</div>
+          {:else}<p class="selection-no-answer">{facts.kind === 'travelPoint' ? 'Destination Not Available' : 'No Further Details Available'}</p>{/if}
+          {#if moreRows.length}<details class="selection-more"><summary>{moreLabel}</summary><div class="selection-rows">{#each moreRows as row}
+            {@const display = displayRow(row)}
+            <div class="selection-row">{#if row.art}<img src={`${base}/data/${row.art.url}`} alt="" loading="lazy" />{/if}<span class="selection-row-label">{#if rowHref(row.ref)}<a href={rowHref(row.ref)}>{display.label}</a>{:else}{display.label}{/if}{#if display.detail}<small>{display.detail}</small>{/if}</span><strong>{display.value}</strong></div>
+          {/each}</div></details>{/if}
+        </section>
+        {#if stepSpots.length > 1}
+          <section class="selection-section c-card" aria-label="Other Spots"><h3>Other Spots</h3>
             <div class="selection-navigation">
-              <button type="button" disabled={!context.previous} on:click={(event) => context?.previous && onSelectPlacement(context.previous.placementId, event.currentTarget, event.detail === 0)}>Previous</button>
-              <button type="button" disabled={!context.next} on:click={(event) => context?.next && onSelectPlacement(context.next.placementId, event.currentTarget, event.detail === 0)}>Next</button>
+              <button type="button" aria-label="Previous Spot" disabled={!previous} on:click={(event) => previous && step(previous, event)}>‹</button>
+              <span>Spot {formatNumber(spotIndex + 1)} of {formatNumber(stepSpots.length)}</span>
+              <button type="button" aria-label="Next Spot" disabled={!next} on:click={(event) => next && step(next, event)}>›</button>
             </div>
           </section>
         {/if}
-        {#if context.members.length > 1}
-          <section class="selection-section" aria-label="Spots At This Location">
-            <h3>{formatNumber(context.members.length)} Spots Here</h3>
-            <div class="selection-members">
-              {#each context.members as member, index (member.placementId)}
+        {#if context}
+          <section class="selection-section c-card selection-at-spot" aria-label="At This Spot"><h3>At This Spot</h3>
+            {#if context.members.length > 1}
+              <div class="selection-members">{#each context.members as member, index (member.placementId)}
                 <button type="button" aria-current={member.placementId === context.selected.placementId ? 'true' : undefined} aria-label={`${member.label}, Spot ${index + 1} of ${context.members.length}`} on:click={(event) => onSelectPlacement(member.placementId, event.currentTarget, event.detail === 0)}>{member.label}{#if context.members.some((other) => other !== member && other.label === member.label)} {' · '}{index + 1}{/if}</button>
-              {/each}
-            </div>
+              {/each}</div>
+            {:else}<p class="selection-alone">No other markers at this spot.</p>{/if}
           </section>
         {/if}
+        {#if context?.marker?.guide}<a class="c-link selection-guide" href={`${base}${context.marker.guide.href}`}>{context.marker.guide.label}</a>{/if}
       {/if}
-      {#if pageHref && (context || !itemKey)}<a class="selection-page" href={pageHref}>Open Page</a>{/if}
       {#if dev}<MapDevelopmentDetails {page} selectedPlacement={context?.selected ?? null} {registry} {mapSpaceLabels} />{/if}
     </div>
+    {#if pageHref}<div class="selection-actions"><a class="selection-page" href={pageHref}>Open {targetPage?.document.ref.name} Page ↗</a></div>{/if}
+    <span class="sr-only" aria-live="polite">{announced}</span>
   {:else}
-    <div class="details-empty"><span class="eyebrow">Map Spots</span><p>Select a marker or a result to see its place, other spots, and page.</p></div>
+    <div class="details-empty"><span class="eyebrow">Map Spots</span><h2>Explore The Map</h2><p>Select a marker or result to see what is here, where else to find it, and what you can get.</p></div>
   {/if}
 </aside>

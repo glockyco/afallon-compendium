@@ -42,12 +42,12 @@ Camera gestures SHALL NOT add or remove entries from the keyboard-accessible res
 
 ### Requirement: Production selections keep the map full width
 
-Production SHALL offer a public selection panel with the selected spot's player-facing facts, map name, published page link when available, other published spots of the same entity, and independently selectable members at precisely the same position. The panel SHALL NOT expose raw document data, coordinates, development detail, or authoring controls. On desktop a permanently reserved right-hand column SHALL prevent selection from resizing or shifting the map; on phones the panel SHALL open as a bottom sheet without covering the selected marker or changing the map viewport. Closing the panel SHALL leave the camera untouched. Selection, filtering, hover, search, and URL state SHALL continue; a stale or failed selection SHALL explain the problem and offer clear or retry. Keyboard selection SHALL focus the panel and Escape SHALL close it and return focus to the selection origin.
+Production SHALL offer a public selection panel with the selected spot's player-facing facts, map name, published page link when available, other published spots of the same entity, and independently selectable members at precisely the same position. The panel SHALL NOT expose raw document data, coordinates, development detail, or authoring controls. Its first answer SHALL vary by selected kind: creature and boss combat facts and per-kill drops; merchant stock and prices; quest-giver starts and turn-ins; banker service; flight-master routes and published fares; container contents and per-open chances; conditional gathering-node requirements and yields; crafting-station recipes; place range and notable contents; travel-point identity without an unverified destination; and verified altar, challenge-stone, heroic-console, and property facts where a matching published relation exists. The panel SHALL show only facts supported by the selected placement and joined publication documents, with linked full pages and expandable secondary lists where available. Chance SHALL state its applicable per-kill, per-open, or per-gather denominator, and node yield SHALL NOT be misrepresented as generic spawner odds. An inbound item-source row SHALL retain the item and exact source-row identity and SHALL navigate only that row's published placement IDs, show the requested item's chance, quantity, restrictions, and denominator before other rewards, and count co-located placements separately from distinct positions. Other entity spots SHALL use that entity's published spots; same-position different entities SHALL remain independently selectable, not masquerade as distinct travel destinations. Previous and Next SHALL stop at the ends and SHALL update selection, URL, highlight, and camera together without losing item-source context, focus, or sheet scroll position. On desktop a permanently reserved right-hand column SHALL prevent selection from resizing or shifting the canvas, with independently scrollable content and a persistent page action. On phones the panel SHALL open at a useful half-sheet state and support peek, half, and near-full states; its content SHALL scroll independently of the map, retain a persistent page action, honor safe areas and reduced motion, and keep visible map context. A phone half-sheet MAY overlay the lower canvas and results without resizing the canvas; selection SHALL leave the live camera untouched while the selected marker is visible and adjust the camera only as needed to reveal an occluded selected marker. Closing the panel SHALL leave the camera untouched. Selection, filtering, hover, search, and URL state SHALL continue; a stale or failed selection SHALL explain the problem and offer clear or retry. Keyboard selection SHALL focus the panel and Escape SHALL close it and return focus to the selection origin.
 
 #### Scenario: A production reader selects a marker
 - **WHEN** a marker is selected in production
 - **THEN** the map retains its selection, highlight, and URL state
-- **AND** the public panel shows the selected spot without changing the map viewport or camera
+- **AND** the public panel shows the selected spot without changing the canvas dimensions, and leaves the camera in place unless a phone sheet would occlude the selected marker
 
 #### Scenario: A stale link is opened in production
 - **WHEN** the selected placement is absent from the publication
@@ -56,11 +56,11 @@ Production SHALL offer a public selection panel with the selected spot's player-
 
 #### Scenario: A reader navigates an entity's spots
 - **WHEN** an entity has several published spots and the reader chooses Previous or Next in the panel
-- **THEN** the selected spot changes in a deterministic published order while the camera remains under the reader's control
+- **THEN** the selected spot changes in a deterministic published order and the camera moves to reveal it, with Previous and Next disabled at their respective ends
 
 #### Scenario: A phone reader steps between spots
 - **WHEN** a reader uses Previous or Next in the phone sheet
-- **THEN** the selected spot's facts remain visible with its title while the spot navigation stays usable
+- **THEN** the selected spot's facts remain visible with its title while the spot navigation stays usable and sheet scroll position and focus remain stable
 
 #### Scenario: An item link has no selected spot
 - **WHEN** a reader opens an item source link before choosing a map spot
@@ -74,4 +74,28 @@ Production SHALL offer a public selection panel with the selected spot's player-
 #### Scenario: A phone reader closes a selected spot
 - **WHEN** the public sheet is open and the reader presses Escape
 - **THEN** the sheet closes and focus returns to the originating control when it remains available
-- **AND** the selected marker was never hidden by the sheet
+- **AND** closing leaves the camera untouched and restores the unobstructed map view
+
+#### Scenario: A reader inspects a creature or service marker
+- **WHEN** a creature, boss, merchant, quest giver, banker, or flight master is selected
+- **THEN** the first answer uses its verified combat, drops, wares, quests, service, or routes respectively rather than one generic metadata list
+- **AND** a quest objective, route, fare, or item link appears only when the corresponding published relation supports it
+
+#### Scenario: A reader inspects an object or place
+- **WHEN** a container, gathering spawner, crafting station, travel point, place, altar, challenge stone, heroic console, or property sign is selected
+- **THEN** the first answer uses exact matched published contents, conditional yields, recipes, place facts, or mechanics as applicable
+- **AND** a generic spawner does not promise a particular node, and an unlinked travel point or challenge stone does not acquire an invented destination or cost
+
+#### Scenario: A reader follows an exact item-source row
+- **WHEN** the map opens with an item and a published source-row identity, and the reader steps through its spots
+- **THEN** the requested item's chance, quantity, availability, and correct event denominator appear before unrelated rewards when published
+- **AND** Previous and Next traverse only that source row's published placement IDs, preserve the item and row in the URL, and do not wrap at either end
+
+#### Scenario: A reader changes phone sheet state
+- **WHEN** the reader opens a selected marker on a phone and moves the sheet between half, peek, and full
+- **THEN** half initially shows the kind-specific answer, peek retains identity and one useful fact, and full leaves a narrow strip of map context
+- **AND** sheet content scrolls independently with a persistent page action, without chaining content scroll into map gestures
+
+#### Scenario: A desktop reader opens and closes selection
+- **WHEN** a reader selects and then closes a marker on desktop
+- **THEN** the reserved panel column keeps the same width and the map canvas does not shift, while the page action remains available as panel content scrolls

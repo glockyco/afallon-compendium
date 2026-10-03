@@ -16,3 +16,10 @@
 ## 3. Validate And Publish Change
 
 - [x] 3.1 Validate both OpenSpec deltas strictly, run scoped tests and a production build, check entity/placement/search/category/overlap/hover and page-link paths in both browsers, inspect screenshots and staged verify script status 0.
+
+## 4. Redesign Kind-Specific Selection
+
+- [x] 4.1 Derive verified per-kind first answers from selected placement, matched publication documents and reverse relations: creature/boss combat and per-kill drops, merchant stock, quest-giver roles, banker service, flight routes, container contents, conditional gathering yields, crafting stations, places, travel markers, mechanics objects, and property facts. Leave unsupported quests, destinations, fares, node identities and costs absent.
+- [x] 4.2 Resolve an inbound item's exact published source row and placement IDs; display its chance with event denominator, quantity, restrictions and requested item before other rewards. Scope Previous/Next to that row, disable ends, keep co-located members distinct, and preserve item/source URL, selected highlight, camera targeting, focus and panel scroll on steps.
+- [x] 4.3 Keep the desktop panel as a stable right column with scrollable facts and persistent full-page action. Implement phone peek, half and near-full sheet states, independent content scroll, safe-area spacing, reduced-motion transitions and accessible controls; leave the canvas size unchanged and adjust the camera only when the sheet occludes the selected marker.
+- [x] 4.4 Verify the changed selection and source-row paths against published creature, container, generic gathering and item-source examples in the running map at desktop and phone sizes; confirm history restoration, same-position choices, absent relations, page-less objects, keyboard/close behavior and development-only inspector. Strictly validate both deltas and run scoped checks after implementation is integrated.

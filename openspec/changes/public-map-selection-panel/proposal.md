@@ -1,17 +1,17 @@
 ## Why
-A selected map spot currently has no persistent player-facing context in production. The development-only inspector cannot serve readers, and its raw placement data must remain private to development. The map explorer also combines URL camera intent, filtering and selection presentation in one component, making the new panel difficult to change safely.
+A selected map spot now has a public panel, but its generic fact line does not answer why a reader selected a creature, merchant, chest, resource, travel marker, or exact item source. On a phone the panel's useful details compete with map space. The development-only inspector cannot serve readers, and its raw placement data must remain private to development.
 
 ## What Changes
-- Extract pure link/camera intent, result filtering and counting, and selection context into tested modules without changing existing map navigation behavior.
-- Show a public selection panel with the selected spot's existing preview facts, place, other published spots for the same entity, exact-overlap members, and an Open Page link when published.
-- Retain raw documents, coordinates and authoring inspection only in development builds. Keep map dimensions stable as selection opens or closes on desktop and phone; support keyboard focus and Escape return.
-- Frame inbound item source, place, and node links around their published spots when no explicit view is provided. Make dense item-source highlight rings readable without obscuring nearby markers.
-- Keep results independent of camera movements and provide a way to reveal additional spots beyond the initial list without rendering every spot at once.
+- Keep the extracted URL camera intent, result filtering, and selection context and redesign the public selection panel around each marker kind's published answer: combat and drops, stock, quests, services, container contents, conditional resources, station recipes, travel, place, and mechanics or property facts where verified.
+- Join item-source links to their exact published source row and placement IDs. Preserve requested item, source chance, quantity, restrictions, and per-kill/per-open/per-gather denominator; never borrow data from a coincident marker or infer a missing destination, quest, or generic node identity.
+- Keep source-specific Previous and Next, same-coordinate member choices, publication URLs, highlight and camera coordinated, with disabled ends and stable focus and panel scroll.
+- Retain raw documents, coordinates, and authoring inspection only in development builds. Keep the desktop canvas stable in a reserved right-column layout and present phone selection as a map-preserving peek, half, or full sheet with a persistent action and independently scrolling content.
+- Retain inbound framing, readable dense highlights, and camera-independent results with accessible pagination and fixed-height search feedback.
 
 ## Capabilities
 ### Modified Capabilities
-- `interactive-map`: Selection opens a public, accessible panel without camera movement or resizing.
-- `static-publication`: The public selection panel uses published player-facing information while authoring details remain development-only.
+- `interactive-map`: Selection opens a kind-specific, accessible public panel; exact source navigation, phone sheet states, and stable desktop layout preserve map context.
+- `static-publication`: The public selection panel uses verified published player-facing facts and exact source-row relations while authoring details remain development-only.
 
 ## Impact
-MapExplorer, its small map components and pure helpers, styling, unit tests and the two specification deltas. No publication schema or dynamic service changes.
+MapExplorer, its selection panel, supporting map components and pure helpers, styling, scoped checks and browser verification, and the two specification deltas. No publication schema or dynamic service changes.

@@ -241,12 +241,17 @@ export class MapController {
     const generation = ++this.#selectionGeneration;
     let staleSelection = '';
     const placement = state.selectedPlacementId ? indexes.placementsById.get(state.selectedPlacementId) : undefined;
-    if (state.selectedPlacementId && this.#base && !placement) staleSelection = 'This link refers to a location that is not in the loaded publication.';
-    if (this.#search && state.entityKey && !this.#search.entriesByKey.has(state.entityKey)) staleSelection = `This link refers to an entity that is not in the loaded publication: ${state.entityKey}.`;
-    if (this.#search && state.itemKey && !this.#search.entriesByKey.has(state.itemKey)) staleSelection = `This link refers to an item that is not in the loaded publication: ${state.itemKey}.`;
-    if (this.#search && state.placeKey && this.#search.entriesByKey.get(state.placeKey)?.ref.kind !== 'places') staleSelection = `This link refers to a place that is not in the loaded publication: ${state.placeKey}.`;
+    if (state.selectedPlacementId && this.#base && !placement) staleSelection = 'This map spot is no longer available.';
+    if (this.#search && state.entityKey && !this.#search.entriesByKey.has(state.entityKey)) staleSelection = 'This map entry is no longer available.';
+    if (this.#search && state.itemKey && !this.#search.entriesByKey.has(state.itemKey)) staleSelection = 'This item cannot be found on the map.';
+    if (this.#search && state.placeKey && this.#search.entriesByKey.get(state.placeKey)?.ref.kind !== 'places') staleSelection = 'This place cannot be found on the map.';
 
     const entryKeys = new Set(placement?.entityKeys ?? []);
+    // Container placements have no page of their own. Their item set is the exact
+    // reverse lookup needed to show this chest's contents and per-open chances.
+    if (placement?.categories.includes('container')) for (const itemKey of placement.itemKeys) entryKeys.add(itemKey);
+    if (placement?.categories.includes('corruptionAltar')) entryKeys.add('mechanics:corruption');
+    if (placement?.categories.includes('heroicConsole')) entryKeys.add('mechanics:heroic-tier');
     if (state.entityKey) entryKeys.add(state.entityKey);
     if (state.itemKey) entryKeys.add(state.itemKey);
     if (state.placeKey) entryKeys.add(state.placeKey);
