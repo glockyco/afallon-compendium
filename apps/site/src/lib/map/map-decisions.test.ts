@@ -27,6 +27,7 @@ test('URL repair and initial camera intent preserve an explicit saved view and m
   const restored = restoredLink(new URL('https://example.test/map/?amp;selected=bandit-a&x=1&y=2&z=0&zoom=1'));
   expect(restored.repaired).toBe(true);
   expect(restored.state.selectedPlacementId).toBe('bandit-a');
+  expect(restored.state.view).toEqual({ target: [1, 2, 0], zoom: 1 });
   expect(inboundCameraView(restored.state, indexes, data, {}, 390, 500)).toBeNull();
   expect(inboundCameraView({ ...DEFAULT_MAP_STATE, selectedPlacementId: 'removed' }, indexes, data, {}, 390, 500)).toBeNull();
   expect(boundsView(data.world.bounds, 390, 500).target).toEqual([0, 0, 0]);
@@ -42,7 +43,17 @@ test('inbound item, source, entity, and place links frame only their published s
   expect(inboundCameraView({ ...DEFAULT_MAP_STATE, placeKey: 'places:world' }, indexes, data, {}, 390, 500, { placeIds: new Set(['bandit-a']) })?.target).toEqual([0, 0, 0]);
   expect(inboundCameraView({ ...DEFAULT_MAP_STATE, entityKey: 'gatheringNodes:herb', nodePlace: 'world-herb' }, indexes, data, {}, 390, 500, { nodeIds: new Set(['bandit-b']) })?.target).toEqual([100, 0, 0]);
   expect(inboundCameraView({ ...item, view: { target: [8, 9, 0], zoom: 0 } }, indexes, data, {}, 390, 500)).toBeNull();
-  expect(framed.zoom).toBeLessThanOrEqual(1);
+  expect(framed.zoom).toBe(-1);
+});
+
+test('inbound links to widely separated sources retain the full fitted view', () => {
+  const distant = spot('far-bandit', 'enemy', 2000);
+  const distantIndexes = { ...indexes, placementsByEntryKey: new Map([['npcs:distant', [banditA, distant]]]) };
+  const view = inboundCameraView({ ...DEFAULT_MAP_STATE, entityKey: 'npcs:distant' }, distantIndexes, data, {}, 390, 500)!;
+  expect(view.target).toEqual([1000, 0, 0]);
+  expect(view.zoom).toBeLessThan(-1);
+  expect(Math.abs(banditA.position[0] - view.target[0])).toBeLessThan(390 / 2 ** view.zoom / 2);
+  expect(Math.abs(distant.position[0] - view.target[0])).toBeLessThan(390 / 2 ** view.zoom / 2);
 });
 
 test('filtering keeps stable all-map results while category counts ignore category selection', () => {

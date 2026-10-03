@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import type { PublicPlacement, StaticDocument, StaticRootManifest, PublicSearchEntry } from '@afallon/contracts/public';
+import type { PublicPlacement, PublicationData, StaticDocument, StaticRootManifest, PublicSearchEntry } from '@afallon/contracts/public';
 import { MapController } from '../map-controller';
 import type { MapDataLoader } from '../map-data';
 import { DEFAULT_MAP_STATE } from '../map-state';
@@ -325,7 +325,22 @@ test('a flight master uses the selected stop rather than a shared description or
 test('unmapped travel points never inherit a flight itinerary', () => {
   const travel = placement('646130', ['travelPoint'], { label: 'Travel Point', entityKeys: [], travelEnabled: true });
   const facts = deriveSelectionFacts({ ...input, selected: travel, page: null });
-  expect(facts.answerRows).toEqual([{ label: 'Destination', value: 'No destination is listed for this travel point.' }]);
+  expect(facts.answerRows).toEqual([{ label: 'Destination', value: 'Destination not available.' }]);
+});
+
+test('a disabled cave doorway still shows its resolved destination and destination map', () => {
+  const cave = placement('cave-door', ['travelPoint'], { label: 'Cave', mapSpaceId: 'world-surface',
+    travel: { enabled: false, transitionId: 'cave-teleport', destination: { status: 'resolved', mapSpaceId: 'glacier-cave', position: [100, 100] } } });
+  const arrival = placement('arrival', ['travelPoint'], { label: 'Return Point', mapSpaceId: 'glacier-cave', position: [122, 105] });
+  const published = { maps: [{ mapSpaceId: 'glacier-cave', label: 'Ice cave 1 chillwind' }], placements: [cave, arrival],
+    regions: [{ id: 'area', mapSpaceId: 'glacier-cave', name: 'Glacier Cave', shape: 'box', polygon: [[0, 0], [200, 0], [200, 200], [0, 200]] }] } as PublicationData;
+  const placeRef = { key: 'scenes:44', kind: 'places', name: 'Glacier Cave', slug: 'glacier-cave' } as const;
+  const known = { ...indexes, placementsById: new Map([[cave.placementId, cave], [arrival.placementId, arrival]]),
+    entriesByKey: new Map([['scenes:44', { ref: placeRef }]]) } as unknown as SearchIndexes;
+  const facts = deriveSelectionFacts({ ...input, selected: cave, page: null, data: published, indexes: known });
+  expect(facts.answerRows).toEqual([{ label: 'Destination', value: 'Glacier Cave', ref: placeRef }, { label: 'Map', value: 'Ice Cave 1 Chillwind' }]);
+  expect(facts.chips).toContain('Disabled');
+  expect(facts.travelTarget?.placementId).toBe(arrival.placementId);
 });
 
 test('altar and console show category-specific actions, but precise mechanic relations require an exact spot', () => {

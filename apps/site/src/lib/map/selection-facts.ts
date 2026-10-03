@@ -3,7 +3,8 @@ import type { SearchIndexes } from '../map-search';
 import { alternativeText, durationRangeText, eventChanceText, formatDuration, formatNumber, nameOf, npcLevelText, rangeText } from '../format';
 import { itemSourcePlacementIds } from '../map-state';
 import { markerFor } from './marker-registry';
-import { spotPlace, spotTitle } from './selection-context';
+import { mapLabel, spotPlace, spotTitle } from './selection-context';
+import { resolveTravelDestination, type TravelDestinationContext } from './travel-destination';
 
 export type SelectionFactKind = 'creature' | 'boss' | 'merchant' | 'questGiver' | 'banker' | 'flightMaster' | 'container' | 'gatheringNode' | 'craftingStation' | 'travelPoint' | 'place' | 'altar' | 'challengeStone' | 'heroicConsole' | 'property' | 'itemSource' | 'object';
 export interface FactRow { label: string; value: string; ref?: EntityRef; art?: ArtRef }
@@ -22,6 +23,7 @@ export interface SelectionFacts {
   stepperPlacementIds: string[];
   coLocatedPlacementIds: string[];
   skillControl?: { readerId: string; label: string; max: number; level: number };
+  travelTarget?: TravelDestinationContext;
 }
 export interface SelectionFactsInput {
   selected: PublicPlacement;
@@ -198,7 +200,7 @@ export function deriveSelectionFacts({ selected, page, itemPage = null, itemSour
   const sale = item && itemAtSpot && !source && !itemSource && selected.categories.includes('merchant')
     ? item.soldBy.find((row) => selected.entityKeys.includes(row.counterpart.key ?? '')) : null;
   const kind = source || sale || (itemAtSpot && !itemSource) ? 'itemSource' : placementKind(selected);
-  const mapName = (data?.maps.find((map) => map.mapSpaceId === selected.mapSpaceId)?.label ?? selected.mapSpaceId.replace(/[-_]+/g, ' ')).replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+  const mapName = mapLabel(data?.maps.find((map) => map.mapSpaceId === selected.mapSpaceId)?.label ?? selected.mapSpaceId.replace(/[-_]+/g, ' '));
   const result: SelectionFacts = {
     kind, kindLabel: kind === 'itemSource' ? 'Source for' : kind === 'container' && selected.label.toLowerCase().includes('chest') ? 'Chest' : KIND_LABELS[kind], title: kind === 'itemSource' && item ? item.ref.name : spotTitle(selected, indexes),
     art: kind === 'itemSource' && item ? item.art.icon ?? item.ref.icon ?? null : entityPage?.document.art.portrait ?? entityPage?.document.art.artwork ?? entityPage?.document.art.icon ?? entityPage?.document.ref.icon ?? null,
@@ -373,9 +375,13 @@ export function deriveSelectionFacts({ selected, page, itemPage = null, itemSour
     }
   }
   if (kind === 'travelPoint') {
-    // The map travel tuple marks an arrival, not an outbound route. Only an
-    // explicit place entrance tied to this placement could name a destination.
-    add('Destination', 'No destination is listed for this travel point.');
+    if (selected.travel?.enabled === false) result.chips.push('Disabled');
+    const destination = data ? resolveTravelDestination(selected, data, indexes) : null;
+    if (destination) {
+      result.travelTarget = destination;
+      add('Destination', destination.placeName ?? destination.mapName, destination.placeRef ?? undefined);
+      if (destination.placeName && destination.placeName !== destination.mapName) add('Map', destination.mapName);
+    } else add('Destination', 'Destination not available.');
   }
   if (kind === 'altar') {
     const guide = documents.get('mechanics:corruption');

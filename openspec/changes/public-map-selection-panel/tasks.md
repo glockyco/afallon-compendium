@@ -57,3 +57,10 @@
 
 - [x] 10.1 Select and frame the first source spot from an item-page link, retain the item and source-specific first answer, and step through all published item spots when no source row is specified. Preserve exact row scope when one is specified; keep the item named through chest, merchant, and altar sources.
 - [x] 10.2 Focus the selected heading for keyboard readers without a visible outline on static text, and mark the selected co-located row with a quiet left accent. Verify Firefox and Chromium at desktop and phone sizes with production build, deployment assertion, and strict change validation.
+
+## 11. Match Travel, Fact Links, Arrivals and Cyclic Navigation
+
+- [x] 11.1 Verify a published travel transition's target against the exporter and game data, name its resolved destination place and map, mark disabled transitions, and frame a published destination doorway or exact arrival area without selecting an unrelated marker.
+- [x] 11.2 Reuse EntityLink and its nonblocking hover tooltip for published items, bosses, quests, places and gathering nodes in primary and expanded panel rows. Inspect both browser layouts and movement among adjacent links.
+- [x] 11.3 Cap automatic selected and multi-spot arrivals at zoom -1 unless a wider fit is needed, retaining explicit URL views and manual fit behavior. Inspect Bandit, an item source and a dungeon place at desktop and phone widths.
+- [x] 11.4 Wrap Previous and Next between first and last published spots, including exact item-source rows. Keep both buttons enabled for two or more spots, and test URL, item context and focus across the wrap in Firefox and Chromium.

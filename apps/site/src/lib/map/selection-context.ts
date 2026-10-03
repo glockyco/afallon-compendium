@@ -34,6 +34,15 @@ export function spotPlace(placement: PublicPlacement): string | null {
     ? placement.label.slice(0, -suffix.length) : null;
 }
 
+const MAP_MINOR_WORD = /^(a|an|and|at|by|for|from|in|of|on|or|the|to|with)$/;
+const MAP_TITLE_WORDS = /\b[a-z]+/g;
+
+/** Some published basemap labels are sentence case; keep short joining words lower in map titles. */
+export function mapLabel(label: string): string {
+  return label.replace(MAP_TITLE_WORDS, (word, offset: number) =>
+    offset > 0 && MAP_MINOR_WORD.test(word) ? word : `${word[0]!.toUpperCase()}${word.slice(1)}`);
+}
+
 export function placementPreviewMeta(placement: PublicPlacement): string {
   return [
     ...placement.categories.map((category) => markerFor(category).label).filter((label) => label !== placement.label),
@@ -89,8 +98,8 @@ export function selectionContext(selected: PublicPlacement | null, data: Publica
     placeName: publishedPlace(page, selected.placementId),
     spots,
     spotIndex: index,
-    previous: index > 0 ? spots[index - 1]! : null,
-    next: index >= 0 && index < spots.length - 1 ? spots[index + 1]! : null,
+    previous: index >= 0 && spots.length > 1 ? spots[(index - 1 + spots.length) % spots.length]! : null,
+    next: index >= 0 && spots.length > 1 ? spots[(index + 1) % spots.length]! : null,
     members: coincidentPlacements(data.placements, selected, data, offsets),
   };
 }

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import type { PublicPlacement, PublicationData, StaticDocument } from '@afallon/contracts/public';
 import { emptySearchIndexes } from '../map-search';
-import { selectionContext, spotMemberLabel, spotPlace, spotTitle } from './selection-context';
+import { mapLabel, selectionContext, spotMemberLabel, spotPlace, spotTitle } from './selection-context';
 
 const spot = (id: string, x: number, entityKeys: string[] = [], category: 'enemy' | 'container' = 'enemy'): PublicPlacement => ({
   placementId: id, position: [x, 0], mapSpaceId: 'world', label: id, categories: [category], entityKeys, itemKeys: [], movement: [], searchText: id,
@@ -15,18 +15,20 @@ const placements = [first, second, third, chest, unrelated];
 const data = { placements, maps: [{ mapSpaceId: 'world', label: 'Afallon' }], world: { offsets: [{ mapSpaceId: 'world', worldX: 0, worldY: 0 }] } } as PublicationData;
 const indexes = { ...emptySearchIndexes(), placementsByEntryKey: new Map([['npcs:bandit', [first, second, third]]]) };
 
-test('other spots retain publication order with bounded previous and next', () => {
+test('other spots retain publication order and wrap in both directions', () => {
   const start = selectionContext(first, data, indexes, {})!;
   const middle = selectionContext(second, data, indexes, {})!;
   const end = selectionContext(third, data, indexes, {})!;
-  expect(start.previous).toBeNull();
+  expect(start.previous?.placementId).toBe(third.placementId);
   expect(start.next?.placementId).toBe(second.placementId);
   expect(middle.spots.map((placement) => placement.placementId)).toEqual([first, second, third].map((placement) => placement.placementId));
   expect(middle.spotIndex).toBe(1);
   expect(middle.previous?.placementId).toBe(first.placementId);
   expect(middle.next?.placementId).toBe(third.placementId);
-  expect(end.next).toBeNull();
+  expect(end.next?.placementId).toBe(first.placementId);
   expect(middle.mapName).toBe('Afallon');
+  expect(selectionContext(chest, data, indexes, {})?.previous).toBeNull();
+  expect(selectionContext(chest, data, indexes, {})?.next).toBeNull();
 });
 
 test('exact-overlap groups expose every member but exclude nearby spots', () => {
@@ -55,6 +57,11 @@ test('flight results and hover name the NPC while identifying its particular sto
   expect(spotTitle(flight, indexes)).toBe("Aradia's Camp Flight Point");
   expect(spotTitle(chest, named)).toBe('Treasure Chest');
   expect(spotPlace(chest)).toBeNull();
+});
+
+test('map names use title case without capitalizing joining words', () => {
+  expect(mapLabel('Afallon surface')).toBe('Afallon Surface');
+  expect(mapLabel('Sanctum of the Veilpiercer')).toBe('Sanctum of the Veilpiercer');
 });
 
 

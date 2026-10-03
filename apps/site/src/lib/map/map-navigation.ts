@@ -61,3 +61,14 @@ export function framePlacements(
   for (const mapSpaceId of mapSpaceIds) imageryZoom = Math.min(imageryZoom, detailedZoomBySpace.get(mapSpaceId) ?? Infinity);
   return { target: [(minX + maxX) / 2, (minY + maxY) / 2, 0], zoom: Math.min(Math.log2(scale * 0.9), imageryZoom) };
 }
+
+export function arrivalView(
+  data: PublicationData,
+  placements: readonly PublicPlacement[],
+  offsets: WorldOffsetOverrides,
+  width: number,
+  height: number,
+): MapView | null {
+  const fitted = framePlacements(data, placements, offsets, width, height);
+  return fitted ? { ...fitted, zoom: Math.min(fitted.zoom, -1) } : null;
+}

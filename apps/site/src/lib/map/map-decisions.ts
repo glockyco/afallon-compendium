@@ -4,7 +4,7 @@ import { getCategoryCounts } from '../map-search';
 import type { MapState, MapView } from '../map-state';
 import { readMapUrl, repairMapUrl } from '../map-state';
 import type { MarkerId } from './marker-registry';
-import { entityResults, framePlacements, linkedPlacements } from './map-navigation';
+import { arrivalView, entityResults, linkedPlacements } from './map-navigation';
 import type { WorldOffsetOverrides } from './world-layout';
 
 export function restoredLink(url: URL): { url: URL; state: MapState; repaired: boolean } {
@@ -20,7 +20,7 @@ export function boundsView(bounds: PublicationData['world']['bounds'], width: nu
 }
 
 export function inboundCameraView(link: MapState, indexes: SearchIndexes, data: PublicationData, offsets: WorldOffsetOverrides, width: number, height: number, filters: { sourceIds?: ReadonlySet<string> | null; placeIds?: ReadonlySet<string> | null; nodeIds?: ReadonlySet<string> | null } = {}): MapView | null {
-  return framePlacements(data, linkedPlacements(link, indexes, filters), offsets, width, height);
+  return arrivalView(data, linkedPlacements(link, indexes, filters), offsets, width, height);
 }
 
 export interface MapResultsOptions {

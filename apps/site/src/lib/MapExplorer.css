@@ -60,11 +60,11 @@ button, select { cursor: pointer; }
   .selection-more { margin-top: .6rem; border-top: 1px solid var(--c-line); padding-top: .6rem; }
   .selection-more summary { color: var(--c-accent-strong); cursor: pointer; font-size: var(--c-text-small); font-weight: 600; }
   .selection-more .selection-rows { margin-top: .45rem; }
+  .selection-travel-action { min-height: 40px; margin-top: .65rem; }
   .selection-navigation { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
   .selection-navigation span { text-align: center; font-size: var(--c-text-small); font-weight: 600; }
   .selection-navigation button { min-width: 40px; min-height: 40px; padding: .4rem .65rem; border: 1px solid var(--c-line-strong); border-radius: var(--c-radius-sm); background: var(--c-surface-2); color: var(--c-text); font-size: 1.3rem; line-height: 1; }
-  .selection-navigation button:disabled { opacity: .45; cursor: default; }
-  .selection-navigation button:not(:disabled):hover { border-color: var(--c-accent-line); color: var(--c-accent); }
+  .selection-navigation button:hover { border-color: var(--c-accent-line); color: var(--c-accent); }
   .selection-members { display: grid; gap: .15rem; }
   .selection-members button { min-height: 40px; width: 100%; padding: .35rem .5rem; border: 1px solid var(--c-line); border-radius: 0; background: var(--c-surface-1); color: var(--c-text); text-align: left; }
   .selection-members button:hover { background: var(--c-surface-2); }

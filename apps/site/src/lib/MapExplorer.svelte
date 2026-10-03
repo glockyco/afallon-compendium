@@ -30,7 +30,7 @@
   } from './map/marker-registry';
   import { MAX_VIEW_ZOOM, MIN_VIEW_ZOOM } from './map/interaction';
   import { canonicalLayerIds, NO_IMAGERY_LAYER_ID } from './map/layer-policy';
-  import { framePlacements } from './map/map-navigation';
+  import { arrivalView } from './map/map-navigation';
   import { coincidentPlacements } from './map/render-data';
   import { clearWorldOffsetOverrides, downloadWorldOffsets, effectiveMapDelta, effectivePlacementPosition, loadWorldOffsetOverrides, saveWorldOffsetOverrides, NO_WORLD_OVERRIDES, type WorldOffsetOverrides } from './map/world-layout';
   import type { PublicPlacement, PublicRelease, PublicationData, StaticDocument } from '@afallon/contracts/public';
@@ -354,22 +354,17 @@
     return boundsView(bounds, canvas?.clientWidth || 640, canvas?.clientHeight || 480);
   }
 
-  function fitPlacementIds(ids: ReadonlySet<string>, mapSpaceId: string): void {
-    if (!publication || !adapter || !mapReady) return;
-    const spots = publication.placements.filter((placement) => placement.mapSpaceId === mapSpaceId && ids.has(placement.placementId));
-    const framed = framePlacements(publication, spots, effectiveOffsets, canvas.clientWidth || 640, canvas.clientHeight || 480);
-    if (framed) setMapView({ target: [...framed.target] as [number, number, number], zoom: framed.zoom });
-  }
 
   function fitMapSpace(mapSpaceId: string): void {
     if (!publication || !adapter || !mapReady) return;
     const map = publication.maps.find((candidate) => candidate.mapSpaceId === mapSpaceId);
     if (!map) return;
     const delta = effectiveMapDelta(publication, mapSpaceId, effectiveOffsets);
-    setMapView(centerBounds({
+    const framed = centerBounds({
       min: { x: map.bounds.min.x + delta.worldX, y: map.bounds.min.y + delta.worldY },
       max: { x: map.bounds.max.x + delta.worldX, y: map.bounds.max.y + delta.worldY },
-    }));
+    });
+    setMapView({ ...framed, zoom: Math.min(framed.zoom, -1) });
   }
 
 
@@ -402,8 +397,14 @@
 
   function frameSelected(placement: PublicPlacement): void {
     if (!publication || !adapter || !mapReady) return;
-    const framed = framePlacements(publication, [placement], effectiveOffsets, canvas.clientWidth || 640, canvas.clientHeight || 480);
+    const framed = arrivalView(publication, [placement], effectiveOffsets, canvas.clientWidth || 640, canvas.clientHeight || 480);
     if (framed) setMapView({ target: [...framed.target] as [number, number, number], zoom: framed.zoom });
+  }
+
+  function frameTravelDestination(mapSpaceId: string, position: readonly [number, number]): void {
+    if (!publication || !adapter || !mapReady) return;
+    const delta = effectiveMapDelta(publication, mapSpaceId, effectiveOffsets);
+    setMapView({ target: [position[0] + delta.worldX, position[1] + delta.worldY, 0], zoom: -1 });
   }
 
   function selectPlacement(placementId: string, origin: HTMLElement | HTMLCanvasElement | null = null, keyboard = false, step = false, frame = false): void {
@@ -636,7 +637,7 @@
         data={publication} indexes={searchIndexes} {documents} sourceCount={resultPlacements.length} countsPending={resultsPending} {registry} {mapSpaceLabels}
         hasSelection={Boolean(selectedPlacement || selectedEntityKey || itemKey || placeKey || staleSelection)}
         loading={detailLoading} error={detailError} {staleSelection} onClose={closeDetails}
-        onRetry={() => controller?.retry('detail')} onSelectPlacement={selectPlacement}
+        onRetry={() => controller?.retry('detail')} onSelectPlacement={selectPlacement} onFrameDestination={frameTravelDestination}
         onSheetChange={() => { if (selectedPlacement) keepSelectionVisible(selectedPlacement); }} />
     </main>
   {/if}
