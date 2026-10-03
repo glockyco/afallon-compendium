@@ -13,6 +13,8 @@
   export let previewPlacement: PublicPlacement | null;
   export let previewMarker: MarkerDefinition | null;
   export let previewGroup: PublicPlacement[];
+  export let displayName: (placement: PublicPlacement) => string;
+  export let displayPlace: (placement: PublicPlacement) => string | null;
   export let previewSelected = false;
   export let countsPending = false;
   export let resultCount: number;
@@ -21,7 +23,8 @@
   export let onFit: () => void;
   export let onSelectPlacement: (placementId: string, origin: HTMLElement, keyboard?: boolean) => void;
 
-  $: previewMeta = previewPlacement ? placementPreviewMeta(previewPlacement) : '';
+  $: previewPlace = previewPlacement ? displayPlace(previewPlacement) : null;
+  $: previewMeta = previewPlacement ? `${previewPlace ? `${previewPlace} · ` : ''}${placementPreviewMeta(previewPlacement)}` : '';
 </script>
 
 <div class="map-frame">
@@ -36,7 +39,7 @@
         <div class="hover-preview" class:has-guide={(previewSelected && Boolean(previewMarker?.guide)) || previewGroup.length > 1}>
           <div class="preview-title">
             {#if previewMarker}<span class="marker-badge" style:background={markerColorCss(previewMarker)} aria-hidden="true">{@html markerGlyphSvg(previewMarker)}</span>{/if}
-            <strong>{previewPlacement.label}</strong>
+            <strong>{displayName(previewPlacement)}</strong>
           </div>
           {#if previewMeta}<span class="preview-meta">{previewMeta}</span>{/if}
           {#if previewGroup.length > 1}

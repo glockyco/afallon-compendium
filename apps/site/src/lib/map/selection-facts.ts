@@ -3,6 +3,7 @@ import type { SearchIndexes } from '../map-search';
 import { alternativeText, durationRangeText, eventChanceText, formatDuration, formatNumber, nameOf, npcLevelText, rangeText } from '../format';
 import { itemSourcePlacementIds } from '../map-state';
 import { markerFor } from './marker-registry';
+import { spotPlace, spotTitle } from './selection-context';
 
 export type SelectionFactKind = 'creature' | 'boss' | 'merchant' | 'questGiver' | 'banker' | 'flightMaster' | 'container' | 'gatheringNode' | 'craftingStation' | 'travelPoint' | 'place' | 'altar' | 'challengeStone' | 'heroicConsole' | 'property' | 'itemSource' | 'object';
 export interface FactRow { label: string; value: string; ref?: EntityRef; art?: ArtRef }
@@ -187,12 +188,13 @@ export function deriveSelectionFacts({ selected, page, itemPage = null, itemSour
   const kind = source ? 'itemSource' : placementKind(selected);
   const mapName = (data?.maps.find((map) => map.mapSpaceId === selected.mapSpaceId)?.label ?? selected.mapSpaceId.replace(/[-_]+/g, ' ')).replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
   const result: SelectionFacts = {
-    kind, kindLabel: source ? 'Source for' : kind === 'container' && selected.label.toLowerCase().includes('chest') ? 'Chest' : KIND_LABELS[kind], title: source && item ? item.ref.name : selected.label,
+    kind, kindLabel: source ? 'Source for' : kind === 'container' && selected.label.toLowerCase().includes('chest') ? 'Chest' : KIND_LABELS[kind], title: source && item ? item.ref.name : spotTitle(selected, indexes),
     art: source && item ? item.art.icon ?? item.ref.icon ?? null : entityPage?.document.art.portrait ?? entityPage?.document.art.artwork ?? entityPage?.document.art.icon ?? entityPage?.document.ref.icon ?? null,
-    summary: null, chips: [], answerHeading: ANSWERS[kind], answerRows: [], disclosureRows: [], placeName: null, mapName,
+    summary: null, chips: [], answerHeading: ANSWERS[kind], answerRows: [], disclosureRows: [], placeName: kind === 'flightMaster' ? spotPlace(selected) : null, mapName,
     stepperPlacementIds: source && item ? [...itemSourcePlacementIds(item, itemSource!)].filter((id) => indexes.placementsById.has(id)) : [],
     coLocatedPlacementIds: [...new Set(coLocated.map((placement) => placement.placementId))],
   };
+  if (kind === 'flightMaster' && result.placeName) result.summary = `Flight master at ${result.placeName}.`;
   const add = (label: string, value: string | null | undefined, ref?: Ref, art?: ArtRef, more = false) => {
     if (value) (more ? result.disclosureRows : result.answerRows).push({ label, value, ...(ref?.key !== null && ref !== undefined ? { ref } : {}), ...(art ? { art } : {}) });
   };
@@ -216,7 +218,7 @@ export function deriveSelectionFacts({ selected, page, itemPage = null, itemSour
     result.placeName = placeAt(npc.places, selected.placementId) ?? location?.label ?? null;
     if (kind === 'flightMaster') {
       result.title = npc.ref.name;
-      result.summary = result.placeName ? `Flight master at ${result.placeName}.` : null;
+      result.summary = `Flight master at ${spotPlace(selected) ?? result.placeName ?? result.mapName}.`;
     }
     const variant = location && npc.variants.find((row) => row.key && selected.entityKeys.includes(row.key));
     result.art = variant?.portrait ?? npc.art.portrait ?? npc.ref.portrait ?? npc.art.icon ?? npc.ref.icon ?? null;

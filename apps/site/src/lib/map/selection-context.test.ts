@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import type { PublicPlacement, PublicationData, StaticDocument } from '@afallon/contracts/public';
 import { emptySearchIndexes } from '../map-search';
-import { selectionContext, spotMemberLabel } from './selection-context';
+import { selectionContext, spotMemberLabel, spotPlace, spotTitle } from './selection-context';
 
 const spot = (id: string, x: number, entityKeys: string[] = [], category: 'enemy' | 'container' = 'enemy'): PublicPlacement => ({
   placementId: id, position: [x, 0], mapSpaceId: 'world', label: id, categories: [category], entityKeys, itemKeys: [], movement: [], searchText: id,
@@ -45,6 +45,16 @@ test('co-located members identify the kind of repeated spot or a distinguishing 
   const different = [{ ...same[0]!, level: { min: 15, max: 20, scales: true } }, { ...same[1]!, level: { min: 21, max: 25, scales: true } }];
   expect(spotMemberLabel(different[0]!, different)).toContain('Level 15–20');
   expect(spotMemberLabel(chest, [chest, second])).toBe(chest.label);
+});
+
+test('flight results and hover name the NPC while identifying its particular stop', () => {
+  const flight = { ...first, label: "Aradia's Camp Flight Point", categories: ['flightPoint'], entityKeys: ['npcs:399'] } as PublicPlacement;
+  const named = { ...indexes, entriesByKey: new Map([['npcs:399', { ref: { key: 'npcs:399', kind: 'npcs', name: 'Skywarden' } }]]) } as unknown as typeof indexes;
+  expect(spotTitle(flight, named)).toBe('Skywarden');
+  expect(spotPlace(flight)).toBe("Aradia's Camp");
+  expect(spotTitle(flight, indexes)).toBe("Aradia's Camp Flight Point");
+  expect(spotTitle(chest, named)).toBe('Treasure Chest');
+  expect(spotPlace(chest)).toBeNull();
 });
 
 

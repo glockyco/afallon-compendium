@@ -18,6 +18,22 @@ export interface SelectionContext {
   members: readonly PublicPlacement[];
 }
 
+/** Flight-point labels name stops; the linked NPC provides the character's identity. */
+export function spotTitle(placement: PublicPlacement, indexes: SearchIndexes): string {
+  if (!placement.categories.includes('flightPoint')) return placement.label;
+  for (const key of placement.entityKeys) {
+    const entry = indexes.entriesByKey.get(key);
+    if (entry?.ref.kind === 'npcs') return entry.ref.name;
+  }
+  return placement.label;
+}
+
+export function spotPlace(placement: PublicPlacement): string | null {
+  const suffix = ' Flight Point';
+  return placement.categories.includes('flightPoint') && placement.label.endsWith(suffix)
+    ? placement.label.slice(0, -suffix.length) : null;
+}
+
 export function placementPreviewMeta(placement: PublicPlacement): string {
   return [
     ...placement.categories.map((category) => markerFor(category).label).filter((label) => label !== placement.label),

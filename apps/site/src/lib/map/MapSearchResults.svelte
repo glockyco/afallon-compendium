@@ -16,6 +16,8 @@
   export let searching: boolean;
   export let selectedPlacementId: string | null;
   export let summaryFor: (placement: PublicPlacement) => ResultSummary;
+  export let displayName: (placement: PublicPlacement) => string;
+  export let displayPlace: (placement: PublicPlacement) => string | null;
   export let onToggle: () => void;
   export let onShowMore: () => void;
   export let onSelectPlacement: (placementId: string, origin: HTMLElement, keyboard?: boolean) => void;
@@ -38,7 +40,9 @@
     {#if !pending && !error && placementCount === 0}<p class="empty">{searching ? 'No map locations match this search.' : 'No map locations are visible with the selected categories.'}</p>{:else}
       <ol class="result-list">{#each displayedResults as placement (placement.placementId)}
         {@const summary = summaryFor(placement)}
-        <li><button data-result type="button" class:selected-result={placement.placementId === selectedPlacementId} on:click={(event) => onSelectPlacement(placement.placementId, event.currentTarget, event.detail === 0)} on:mouseenter={() => onHover(placement)} on:mouseleave={onClearHover} on:focus={() => onHover(placement)} on:blur={onClearHover}><span class="marker-badge" style:background={markerColorCss(summary.marker)} aria-hidden="true">{@html markerGlyphSvg(summary.marker)}</span><span class="result-copy"><strong>{placement.label}</strong>{#if summary.categories !== placement.label}<small>{summary.categories}</small>{/if}</span></button></li>
+        {@const title = displayName(placement)}
+        {@const place = displayPlace(placement)}
+        <li><button data-result type="button" class:selected-result={placement.placementId === selectedPlacementId} on:click={(event) => onSelectPlacement(placement.placementId, event.currentTarget, event.detail === 0)} on:mouseenter={() => onHover(placement)} on:mouseleave={onClearHover} on:focus={() => onHover(placement)} on:blur={onClearHover}><span class="marker-badge" style:background={markerColorCss(summary.marker)} aria-hidden="true">{@html markerGlyphSvg(summary.marker)}</span><span class="result-copy"><strong>{title}</strong>{#if place || summary.categories !== title}<small>{place ? `${place} · ${summary.categories}` : summary.categories}</small>{/if}</span></button></li>
       {/each}</ol>
       {#if !pending && !error && totalResults > displayedResults.length}<button type="button" class="quiet-button more-results" on:click={onShowMore}>Show More Spots</button>{/if}
     {/if}

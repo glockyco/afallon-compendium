@@ -288,6 +288,9 @@ test('a flight master uses the selected stop rather than a shared description or
   } } as unknown as Extract<StaticDocument, { kind: 'npcs' }>;
   const facts = deriveSelectionFacts({ ...input, selected: skywarden, page: skywardenPage });
   expect(facts.title).toBe('Skywarden');
+  const namedIndexes = { ...indexes, entriesByKey: new Map([['npcs:399', { ref: skywardenPage.document.ref }]]) } as unknown as SearchIndexes;
+  const pending = deriveSelectionFacts({ ...input, selected: skywarden, page: null, indexes: namedIndexes });
+  expect(pending).toMatchObject({ title: 'Skywarden', placeName: 'Veilpiercer Staging Grounds', summary: 'Flight master at Veilpiercer Staging Grounds.' });
   expect(facts.summary).toBe('Flight master at Veilpiercer Staging Grounds.');
   expect(facts.answerHeading).toBe('Flights from here');
   expect(facts.answerRows).toEqual([
@@ -295,6 +298,14 @@ test('a flight master uses the selected stop rather than a shared description or
     { label: 'Flight', value: "Aradia's Camp · Free · Direct" },
     { label: 'Flight', value: "Edric Waylan's Camp · Free" },
   ]);
+  const aradia = { ...skywarden, label: "Aradia's Camp Flight Point" };
+  const aradiaPage = { ...skywardenPage, document: { ...skywardenPage.document,
+    places: [{ label: 'Coalway Swamp', placementIds: [aradia.placementId] }],
+    locations: [{ label: 'Coalway Swamp', placements: [{ placementId: aradia.placementId }], variants: ['aradias'] }],
+  } } as unknown as typeof skywardenPage;
+  const aradiaFacts = deriveSelectionFacts({ ...input, selected: aradia, page: aradiaPage });
+  expect(aradiaFacts.summary).toBe("Flight master at Aradia's Camp.");
+  expect(aradiaFacts.placeName).toBe('Coalway Swamp');
 });
 
 test('unmapped travel points never inherit a flight itinerary', () => {

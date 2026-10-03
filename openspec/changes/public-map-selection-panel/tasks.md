@@ -40,3 +40,10 @@
 
 - [x] 7.1 Name flight masters by their matched NPC, describe the selected stop rather than another stop, and show direct destinations first without repeated origins or destination labels.
 - [x] 7.2 Use sentence case for phrase-like panel headings and disclosures; verify a page-less purse retains its linked contents without a primary Gold action in Firefox and Chromium.
+
+## 8. Complete Detail Links and Search Activation
+
+- [x] 8.1 Choose and frame the first published spot for an entity-only map link, preserving its entity filter, selected spot URL, full panel answer, and same-entity stepper.
+- [x] 8.2 Make Search Enter select and frame the first loaded result, and clicking a result frame that selected spot.
+- [x] 8.3 Name flight points by the linked NPC in results and hover preview, with each stop distinguishable in secondary context.
+- [x] 8.4 Open Bandit from its detail-page map link, search Skywarden with Enter and click, and inspect 1440px and phone screenshots in Firefox and Chromium. Validate the production build and deployment assertion.

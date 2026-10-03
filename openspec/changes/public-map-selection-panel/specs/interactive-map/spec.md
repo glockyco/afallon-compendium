@@ -74,6 +74,20 @@ For a generic resource marker, the panel SHALL identify the node options proven 
 - **WHEN** a reader uses Previous or Next in the phone sheet
 - **THEN** the selected spot's facts remain visible with its title while the spot navigation stays usable and sheet scroll position and focus remain stable
 
+#### Scenario: An entity map link chooses a spot
+- **WHEN** a reader follows Show on Map from an entity page without a selected spot
+- **THEN** the first published spot is selected, framed, and shown with its kind-specific answer, page action, and other spots
+- **AND** the entity filter and selected spot remain in the URL
+
+#### Scenario: Search Enter selects the first result
+- **WHEN** a reader searches for an entity and presses Enter before or after search results finish loading
+- **THEN** the first matching map result becomes the selected spot with its answer visible and the map framed around it
+
+#### Scenario: Search result activation selects and frames a spot
+- **WHEN** a reader clicks or keyboard-activates a search result
+- **THEN** that result becomes the selected map spot and the map frames it rather than leaving the camera on the whole world
+- **AND** a flight master's result and hover preview use the same NPC name as its selection panel while distinguishing the stop
+
 #### Scenario: An item link has no selected spot
 - **WHEN** a reader opens an item source link before choosing a map spot
 - **THEN** the panel identifies the item whose sources are displayed and counts the matching published spots

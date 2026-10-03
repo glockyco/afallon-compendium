@@ -14,7 +14,7 @@
   import MapCanvasShell from './map/MapCanvasShell.svelte';
   import MapSearchResults from './map/MapSearchResults.svelte';
   import { restoredLink, boundsView, inboundCameraView, deriveMapResults } from './map/map-decisions';
-  import { selectionContext } from './map/selection-context';
+  import { selectionContext, spotPlace, spotTitle } from './map/selection-context';
   import MapSidebar from './map/MapSidebar.svelte';
   import type { ResultSummary } from './map-search-types';
   import type { LayerOption } from './map/MapLayerControls.svelte';
@@ -67,6 +67,7 @@
   let inboundLink: MapState | null = null;
   let fittedInboundLink = false;
   let initialMarkerAdjusted: string | null = null;
+  let pendingSearchSelection: string | null = null;
   const initialIndexes = emptySearchIndexes();
   const initialDocuments: ReadonlyMap<string, StaticDocument> = new Map();
   const idleRequest = { status: 'idle' } as const;
@@ -173,6 +174,24 @@
   $: hoveredPlacementIds = hoveredId ? [hoveredId] : [];
   $: resultsPending = mapState.status !== 'loaded' || Boolean((selectedEntityKey || searchNeedle) && searchState.status !== 'loaded') || Boolean(itemSource && selectedPage?.kind !== 'items') || Boolean(selectedNode && selectedPage?.kind !== 'gatheringNodes');
   $: resultsError = searchState.status === 'error' ? searchState.message : '';
+  $: if ((mapReady || mapUnavailable) && searchState.status === 'loaded' && selectedEntityKey && !selectedId
+    && !itemKey && !placeKey && !searchNeedle && resultPlacements.length) {
+    const first = resultPlacements[0]!;
+    const explicitView = inboundLink?.entityKey === selectedEntityKey && Boolean(inboundLink.view);
+    fittedInboundLink = true;
+    controller?.dispatch({ type: 'replace', state: { ...state, selectedPlacementId: first.placementId } }, 'replace');
+    if (!explicitView) {
+      frameSelected(first);
+      void tick().then(() => keepSelectionVisible(first));
+    }
+  }
+  $: if (pendingSearchSelection && searchNeedle === pendingSearchSelection && searchState.status === 'loaded'
+    && mapState.status === 'loaded' && (mapReady || mapUnavailable)) {
+    pendingSearchSelection = null;
+    const first = rankedResults[0];
+    if (first) selectPlacement(first.placementId, searchInput, true, false, true);
+  }
+  $: if (pendingSearchSelection && searchState.status === 'error') pendingSearchSelection = null;
 
   function handleMapError(message: string): void {
     if (WEBGL_STARTUP_FAILURE.test(message)) {
@@ -353,6 +372,10 @@
     return searchIndexes.placementSummaries.get(placement.placementId) ?? summarizePlacements([placement], 'interactiveObject');
   }
 
+  function displaySpotName(placement: PublicPlacement): string {
+    return spotTitle(placement, searchIndexes);
+  }
+
   function setMapView(next: MapViewState): void {
     view = next;
     adapter?.setView(next);
@@ -364,7 +387,13 @@
     setMapView(centerView(publication.world));
   }
 
-  function selectPlacement(placementId: string, origin: HTMLElement | HTMLCanvasElement | null = null, keyboard = false, step = false): void {
+  function frameSelected(placement: PublicPlacement): void {
+    if (!publication || !adapter || !mapReady) return;
+    const framed = framePlacements(publication, [placement], effectiveOffsets, canvas.clientWidth || 640, canvas.clientHeight || 480);
+    if (framed) setMapView({ target: [...framed.target] as [number, number, number], zoom: framed.zoom });
+  }
+
+  function selectPlacement(placementId: string, origin: HTMLElement | HTMLCanvasElement | null = null, keyboard = false, step = false, frame = false): void {
     const placement = searchIndexes.placementsById.get(placementId);
     if (!placement) return;
     if (origin === canvas && selectedId === placementId) {
@@ -373,8 +402,10 @@
     }
     if (!origin || !detailsPanel?.contains(origin)) detailOrigin = origin;
     hoveredId = null;
+    pendingSearchSelection = null;
     controller?.dispatch({ type: 'select-placement', placementId }, 'push');
     if (keyboard && !step) void focusDetails();
+    if (frame || (origin && resultList?.contains(origin))) frameSelected(placement);
     void tick().then(() => keepSelectionVisible(placement, step));
   }
 
@@ -509,14 +540,10 @@
     controller?.dispatch({ type: 'select-categories', categories: next }, 'push');
   }
 
-  async function submitSearch(): Promise<void> {
+  function submitSearch(): void {
+    pendingSearchSelection = query.trim().toLocaleLowerCase() || null;
     controller?.dispatch({ type: 'search', field: 'query', query }, 'push');
-    if (resultsCollapsed) {
-      setResultsCollapsed(false);
-      await tick();
-    }
-    const first = resultList?.querySelector<HTMLButtonElement>('button[data-result]');
-    first?.focus();
+    if (resultsCollapsed) setResultsCollapsed(false);
   }
 
   async function closeDetails(): Promise<void> {
@@ -556,6 +583,7 @@
 
       <section class:results-collapsed={resultsCollapsed} class="map-column" aria-label="Interactive Map">
         <MapCanvasShell bind:canvas {mapReady} {mapUnavailable} {previewPlacement} {previewMarker} {previewGroup} previewSelected={Boolean(previewPlacement && selectedId === previewPlacement.placementId)}
+          displayName={displaySpotName} displayPlace={spotPlace}
           countsPending={resultsPending} resultCount={rankedResults.length} onSelectPlacement={selectPlacement}
           onZoomIn={() => setMapView({ ...view, zoom: Math.min(MAX_VIEW_ZOOM, view.zoom + 0.5) })}
           onZoomOut={() => setMapView({ ...view, zoom: Math.max(MIN_VIEW_ZOOM, view.zoom - 0.5) })} onFit={fitMap}
@@ -568,6 +596,7 @@
         <MapSearchResults bind:resultList collapsed={resultsCollapsed} {displayedResults} totalResults={rankedResults.length}
           pending={resultsPending} error={resultsError} onRetry={() => controller?.retry('search')}
           resultLimit={resultLimit} placementCount={resultPlacements.length} searching={Boolean(searchNeedle)}
+          displayName={displaySpotName} displayPlace={spotPlace}
           selectedPlacementId={selectedId} summaryFor={resultSummary} onToggle={toggleResults}
           onSelectPlacement={selectPlacement} onHover={setResultHover} onClearHover={clearResultHover} onShowMore={() => (resultLimit += RESULT_LIMIT)}
         />
