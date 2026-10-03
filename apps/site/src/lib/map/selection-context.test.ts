@@ -1,0 +1,51 @@
+import { expect, test } from 'bun:test';
+import type { PublicPlacement, PublicationData, StaticDocument } from '@afallon/contracts/public';
+import { emptySearchIndexes } from '../map-search';
+import { selectionContext } from './selection-context';
+
+const spot = (id: string, x: number, entityKeys: string[] = [], category: 'enemy' | 'container' = 'enemy'): PublicPlacement => ({
+  placementId: id, position: [x, 0], mapSpaceId: 'world', label: id, categories: [category], entityKeys, itemKeys: [], movement: [], searchText: id,
+}) as unknown as PublicPlacement;
+const first = spot('Bandit One', 10, ['npcs:bandit']);
+const second = spot('Bandit Two', 20, ['npcs:bandit']);
+const third = spot('Bandit Three', 30, ['npcs:bandit']);
+const chest = spot('Treasure Chest', 20, [], 'container');
+const unrelated = spot('Another Enemy', 21);
+const placements = [first, second, third, chest, unrelated];
+const data = { placements, maps: [{ mapSpaceId: 'world', label: 'Afallon' }], world: { offsets: [{ mapSpaceId: 'world', worldX: 0, worldY: 0 }] } } as PublicationData;
+const indexes = { ...emptySearchIndexes(), placementsByEntryKey: new Map([['npcs:bandit', [first, second, third]]]) };
+
+test('other spots retain publication order with bounded previous and next', () => {
+  const start = selectionContext(first, data, indexes, {})!;
+  const middle = selectionContext(second, data, indexes, {})!;
+  const end = selectionContext(third, data, indexes, {})!;
+  expect(start.previous).toBeNull();
+  expect(start.next?.placementId).toBe(second.placementId);
+  expect(middle.spots.map((placement) => placement.placementId)).toEqual([first, second, third].map((placement) => placement.placementId));
+  expect(middle.spotIndex).toBe(1);
+  expect(middle.previous?.placementId).toBe(first.placementId);
+  expect(middle.next?.placementId).toBe(third.placementId);
+  expect(end.next).toBeNull();
+  expect(middle.mapName).toBe('Afallon');
+});
+
+test('exact-overlap groups expose every member but exclude nearby spots', () => {
+  const context = selectionContext(second, data, indexes, {})!;
+  expect(context.members.map((member) => member.placementId)).toEqual([second.placementId, chest.placementId]);
+  expect(context.members).not.toContain(unrelated);
+  expect(selectionContext(chest, data, indexes, {})?.spots.map((placement) => placement.placementId)).toEqual([chest.placementId]);
+  expect(selectionContext(null, data, indexes, {})).toBeNull();
+});
+
+test('place context names a published area only when its row contains the selected spot', () => {
+  const npc = { kind: 'npcs', document: { places: [
+    { label: 'Coalway Woods', placementIds: [first.placementId] },
+    { label: 'Everleaf', placementIds: [second.placementId] },
+  ] } } as unknown as StaticDocument;
+  expect(selectionContext(second, data, indexes, {}, npc)?.placeName).toBe('Everleaf');
+  expect(selectionContext(third, data, indexes, {}, npc)?.placeName).toBeNull();
+  const item = { kind: 'items', document: { gatheredFrom: [], inContainers: [
+    { places: [{ label: 'Afallon Chest', placementIds: [chest.placementId] }] },
+  ], collectedFrom: [] } } as unknown as StaticDocument;
+  expect(selectionContext(chest, data, indexes, {}, item)?.placeName).toBe('Afallon Chest');
+});

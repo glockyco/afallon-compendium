@@ -4,7 +4,8 @@
   import { markerColorCss, markerFor, type MarkerDefinition } from './marker-registry';
   import { markerGlyphSvg } from './icon-sheet';
   import type { PublicPlacement } from '@afallon/contracts/public';
-  import { alternativeText, formatNumber, npcLevelText } from '../format';
+  import { formatNumber } from '../format';
+  import { placementPreviewMeta } from './selection-context';
 
   export let canvas: HTMLCanvasElement;
   export let mapReady: boolean;
@@ -20,15 +21,9 @@
   export let onZoomIn: () => void;
   export let onZoomOut: () => void;
   export let onFit: () => void;
-  export let onSelectPlacement: (placementId: string, origin: HTMLElement) => void;
+  export let onSelectPlacement: (placementId: string, origin: HTMLElement, keyboard?: boolean) => void;
 
-  $: previewMeta = previewPlacement ? [
-    ...previewPlacement.categories.map((category) => markerFor(category).label).filter((label) => label !== previewPlacement.label),
-    previewPlacement.level ? `Level ${npcLevelText(previewPlacement.level)}` : '',
-    previewPlacement.alternative ? alternativeText(previewPlacement.alternative.chance, previewPlacement.alternative.options) : '',
-    previewPlacement.movement.some((movement) => movement.kind === 'patrol') ? 'Patrolling' : '',
-    previewPlacement.movement.some((movement) => movement.kind === 'roaming') ? 'Roaming' : '',
-  ].filter(Boolean).join(' · ') : '';
+  $: previewMeta = previewPlacement ? placementPreviewMeta(previewPlacement) : '';
 </script>
 
 <div class="map-frame">
@@ -50,7 +45,7 @@
             <div class="preview-group" aria-label="Spots At This Location">
               <span>{previewGroup.length} Spots Here</span>
               {#each previewGroup as placement, index (placement.placementId)}
-                <button type="button" aria-label={`${placement.label}, spot ${index + 1} of ${previewGroup.length}`} on:click={(event) => onSelectPlacement(placement.placementId, event.currentTarget)}>{placement.label}{#if previewGroup.some((other) => other !== placement && other.label === placement.label)} {' · '}{index + 1}{/if}</button>
+                <button type="button" aria-label={`${placement.label}, Spot ${index + 1} of ${previewGroup.length}`} on:click={(event) => onSelectPlacement(placement.placementId, event.currentTarget, event.detail === 0)}>{placement.label}{#if previewGroup.some((other) => other !== placement && other.label === placement.label)} {' · '}{index + 1}{/if}</button>
               {/each}
             </div>
           {/if}

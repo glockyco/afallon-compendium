@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import type { PublicPlacement, PublicationData } from '@afallon/contracts/public';
 import { emptySearchIndexes } from '../map-search';
-import { entityResults, framePlacements, linkedPlacements, visibleResults } from './map-navigation';
+import { entityResults, framePlacements, linkedPlacements } from './map-navigation';
 
 const map = {
   world: { offsets: [{ mapSpaceId: 'surface', worldX: 0, worldY: 0 }, { mapSpaceId: 'dungeon', worldX: 1000, worldY: 0 }] },
@@ -64,7 +64,5 @@ test('entity results include every linked enemy despite default category and vie
   const all = [...visibleByDefault, ...bandits];
   const entity = entityResults(all, 'npcs:27', indexes);
   expect(entity.map((placement) => placement.placementId)).toEqual(['bandit-a', 'bandit-b', 'bandit-c']);
-  expect(visibleResults(entity, [bandits[0]!], { search: false, entityKey: 'npcs:27', mapUnavailable: false, hasViewport: true })).toEqual(entity);
-  expect(visibleResults(all, visibleByDefault, { search: false, entityKey: null, mapUnavailable: false, hasViewport: true })).toEqual(visibleByDefault);
   expect(entityResults(all, 'npcs:missing', indexes)).toEqual([]);
 });

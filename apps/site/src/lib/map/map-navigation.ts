@@ -1,18 +1,24 @@
 import type { PublicPlacement, PublicationData } from '@afallon/contracts/public';
-import type { MapView } from '../map-state';
+import type { MapState, MapView } from '../map-state';
 import type { SearchIndexes } from '../map-search';
 import { effectiveMapDelta, type WorldOffsetOverrides } from './world-layout';
 
 export function linkedPlacements(
-  link: Pick<MapViewLink, 'selectedPlacementId' | 'entityKey' | 'view'>,
+  link: Pick<MapViewLink, 'selectedPlacementId' | 'entityKey' | 'view'> & Partial<Pick<MapState, 'itemKey' | 'itemSource' | 'placeKey' | 'nodePlace'>>,
   indexes: SearchIndexes,
+  filters: { sourceIds?: ReadonlySet<string> | null; placeIds?: ReadonlySet<string> | null; nodeIds?: ReadonlySet<string> | null } = {},
 ): readonly PublicPlacement[] {
   if (link.view) return [];
   if (link.selectedPlacementId) {
     const placement = indexes.placementsById.get(link.selectedPlacementId);
     return placement ? [placement] : [];
   }
-  return link.entityKey ? indexes.placementsByEntryKey.get(link.entityKey) ?? [] : [];
+  if (link.placeKey) return filters.placeIds ? [...filters.placeIds].flatMap((id) => indexes.placementsById.get(id) ?? []) : [];
+  const key = link.itemKey ?? link.entityKey;
+  const spots = key ? indexes.placementsByEntryKey.get(key) ?? [] : [];
+  if ((link.itemSource && !filters.sourceIds) || (link.nodePlace && !filters.nodeIds)) return [];
+  const ids = link.itemSource ? filters.sourceIds : link.nodePlace ? filters.nodeIds : null;
+  return ids ? spots.filter((placement) => ids.has(placement.placementId)) : spots;
 }
 
 type MapViewLink = { selectedPlacementId: string | null; entityKey: string | null; view: MapView | null };
@@ -54,12 +60,4 @@ export function framePlacements(
   let imageryZoom = Infinity;
   for (const mapSpaceId of mapSpaceIds) imageryZoom = Math.min(imageryZoom, detailedZoomBySpace.get(mapSpaceId) ?? Infinity);
   return { target: [(minX + maxX) / 2, (minY + maxY) / 2, 0], zoom: Math.min(Math.log2(scale * 0.9), imageryZoom) };
-}
-
-export function visibleResults(
-  matching: readonly PublicPlacement[],
-  inView: readonly PublicPlacement[],
-  options: { search: boolean; entityKey: string | null; mapUnavailable: boolean; hasViewport: boolean },
-): readonly PublicPlacement[] {
-  return !options.search && !options.entityKey && !options.mapUnavailable && options.hasViewport ? inView : matching;
 }
