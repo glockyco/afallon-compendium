@@ -297,12 +297,14 @@ test("a root reaches documents and artwork through graph edges and passes semant
     search: [ref("compendium.static-search.v6", "9".repeat(64)) as never],
     coverage: ref("compendium.static-coverage.v4", "e".repeat(64)) as never,
     exclusions: ref("compendium.static-exclusions.v2", "a".repeat(64)) as never,
+    planner: ref("compendium.static-planner.v1", "b".repeat(64)) as never,
   };
   Assert(StaticRootManifestSchema, root);
   Assert(StaticSearchIndexSchema, search); Assert(StaticKindListSchema, itemList);
   const values = new Map<string, StaticResource>([
     [root.search[0]!.path, search], [root.lists.items![0]!.path, itemList], [root.lists.npcs![0]!.path, npcList], [root.coverage.path, coverage],
     [root.exclusions.path, { schemaVersion: "compendium.static-exclusions.v2", ...identity, exclusions: [{ key: "items:417", reason: "test-record" }] }],
+    [root.planner.path, { schemaVersion: "compendium.static-planner.v1", ...identity, races: [], classes: [], trees: [], pointTypes: [], gaps: [] }],
     [itemReference.path, itemDocument], [npcReference.path, npcDocument as never], [root.maps[0]!.parts[0]!.path, map as never], [root.maps[0]!.imagery.path, imagery as never],
   ]);
   const rootEdges = staticResourceEdges(root).map((edge) => edge.path);

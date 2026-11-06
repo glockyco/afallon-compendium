@@ -27,6 +27,7 @@ const root: StaticRootManifest = {
   search: [{ ...reference, schemaId: "compendium.static-search.v6" }],
   coverage: reference,
   exclusions: { ...reference, schemaId: "compendium.static-exclusions.v2" },
+  planner: { ...reference, schemaId: "compendium.static-planner.v1" },
 };
 const coverage: StaticCoverage = {
   schemaVersion: "compendium.static-coverage.v4",

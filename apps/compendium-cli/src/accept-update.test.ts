@@ -105,6 +105,7 @@ async function fixture(options: FixtureOptions = {}): Promise<Fixture> {
   const search = await writeStaticJson(store, "compendium.static-search.v6", { schemaVersion: "compendium.static-search.v6", ...resourceIdentity, part: 0, entries: [] });
   const coverage = await writeStaticJson(store, "compendium.static-coverage.v4", { schemaVersion: "compendium.static-coverage.v4", ...resourceIdentity, pages: [], mapCount: 1, placementCount: 0, gaps: [] });
   const exclusions = await writeStaticJson(store, "compendium.static-exclusions.v2", { schemaVersion: "compendium.static-exclusions.v2", ...resourceIdentity, exclusions: [] });
+  const planner = await writeStaticJson(store, "compendium.static-planner.v1", { schemaVersion: "compendium.static-planner.v1", ...resourceIdentity, races: [], classes: [], trees: [], pointTypes: [], gaps: [] });
   const bounds = { min: { x: 0, y: 0 }, max: { x: 1, y: 1 } };
   const releaseNotes = await registerReleaseNotes(store, "Afallon 0.16.2"), otherNotes = await registerReleaseNotes(store, "Hotfix #19");
   const dataDate = options.dataDate ?? "2026-09-20";
@@ -122,6 +123,7 @@ async function fixture(options: FixtureOptions = {}): Promise<Fixture> {
     search: [search.reference],
     coverage: coverage.reference,
     exclusions: exclusions.reference,
+    planner: planner.reference,
   };
   const publicationObject = await store.putBytes(bytes(`${canonicalJson(publication)}\n`));
   const publicationRun = await beginArtifactRun(store, {
