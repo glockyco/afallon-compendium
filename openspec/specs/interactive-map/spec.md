@@ -322,6 +322,7 @@ Every group member SHALL be reachable by pointer and keyboard.
 #### Scenario: Grouped marker accessibility
 - **WHEN** A reader navigates a marker group using a pointer and then a keyboard.
 - **THEN** Every member is reachable with either input method.
+
 ### Requirement: One registry owns marker presentation
 
 Markers SHALL use recognizable glyph icons from the project's icon set, drawn as a glyph on a colored background, consistent with the sibling maps.
@@ -411,6 +412,7 @@ Render order SHALL be semantic, from terrain and areas, through paths and ranges
 #### Scenario: Semantic render order
 - **WHEN** Terrain, areas, paths, ranges, ordinary markers, important markers, and highlights overlap.
 - **THEN** They render in that semantic order, ending with selection and hover highlights.
+
 ### Requirement: Published maps share one world
 
 The map SHALL place published game-map spaces in one navigable world.
@@ -547,6 +549,7 @@ The label SHALL move with the map and remain legible without covering its terrai
 #### Scenario: Map label movement and legibility
 - **WHEN** A map is moved and viewed at its working zoom.
 - **THEN** Its label moves with it and remains legible without covering its terrain.
+
 ### Requirement: Travel connections are drawn on the world map
 
 Where a travel point has a resolved destination, the map SHALL draw a line from its marker to that destination and a mark at the destination.
@@ -815,3 +818,23 @@ The map SHALL leave search indexes unloaded until a reader focuses or types in t
 #### Scenario: A reader follows an item link
 - **WHEN** a saved map link names an item whose document has not loaded
 - **THEN** the map loads the search indexes and item document to resolve the item spots
+
+### Requirement: Results need only essential map parts
+
+The map SHALL show results, category counts, the total spot count and spot search once every essential map part is loaded and validated, without waiting for geometry or imagery manifests. The canvas SHALL stay in its loading state until map-data readiness. A geometry or imagery failure after results appear SHALL leave the results usable and show a retryable map-data error in the map area.
+
+#### Scenario: Geometry and imagery are still loading
+- **WHEN** every essential map part is validated but declared geometry or an imagery manifest for an initial visible map space is pending
+- **THEN** results, category counts and the total spot count show their values
+- **AND** the canvas shows its loading state and draws no markers
+
+#### Scenario: Geometry fails after results appear
+- **WHEN** results are shown and a declared geometry part fails to load
+- **THEN** the results remain usable
+- **AND** the map area shows a retryable map-data error instead of a loading state
+- **AND** a successful retry makes the map ready without reloading the validated map parts
+
+#### Scenario: Results before the canvas reports a camera
+- **WHEN** results are shown before the canvas has reported its camera
+- **THEN** results list every matching spot
+- **AND** after the map is ready they list the matching spots in view
