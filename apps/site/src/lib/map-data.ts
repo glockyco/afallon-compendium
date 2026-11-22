@@ -1,4 +1,5 @@
-import { Check, Errors } from "typebox/value";
+import { Compile, type Validator } from "typebox/compile";
+import { Errors } from "typebox/value";
 import type { Static, TSchema } from "typebox";
 import {
   PUBLICATION_SCHEMA_VERSION,
@@ -35,6 +36,10 @@ export type MapFetch = (input: RequestInfo | URL, init?: RequestInit) => Promise
 export type MapRequestState =
   | { status: "idle" | "loading" | "loaded" }
   | { status: "error"; message: string };
+
+// Startup validates several megabytes of map JSON. A compiled validator checks it many times faster than the
+// interpreting `Check`, and falls back to interpretation where the page forbids generated code.
+const validators = new WeakMap<TSchema, Validator>();
 
 export interface LoadedMapData {
   mapSpaceId: string;
@@ -250,7 +255,11 @@ export class MapDataLoader {
       if (sha256 !== expected.sha256) throw new Error(`Map resource hash mismatch: ${path}.`);
     }
     const value: unknown = JSON.parse(new TextDecoder().decode(bytes));
-    if (!Check(schema, value)) {
+    // The cache stores each schema's own compiled validator, so the entry for `schema` validates `T`.
+    const cached = validators.get(schema) as Validator<{}, T> | undefined;
+    const validator = cached ?? Compile<T, Validator<{}, T>>(schema);
+    if (!cached) validators.set(schema, validator);
+    if (!validator.Check(value)) {
       // A resource that passes its hash but not its schema comes from a publication that this client cannot read. A
       // schema identity mismatch means that the staged publication was built for another version of the site.
       const [first] = Errors(schema, value);

@@ -120,6 +120,20 @@ test('corruption guide preloads the item page named by its published default ref
   expect(data.counts.get(data.documents.get('item:a')!.path)).toBeUndefined();
 });
 
+test('rejects resources that fail their schema and names a publication staged for another site version', async () => {
+  const data = fixture();
+  data.bodies.set('publication.json', JSON.stringify({ ...data.root, schemaVersion: 'compendium.static-root.v7' }));
+  await expect(data.loader.loadRoot()).rejects.toThrow(/does not match its schema: publication\.json at \/schemaVersion.*built for another version of the site/);
+
+  const shape = fixture();
+  const [part] = shape.root.maps[0]!.parts;
+  const body = JSON.parse(shape.bodies.get(part!.path)!);
+  const broken = shape.register({ ...body, placements: [['place:a', 'not a position']] });
+  shape.root.maps[0]!.parts = [broken, shape.root.maps[0]!.parts[1]!];
+  shape.bodies.set('publication.json', JSON.stringify(shape.root));
+  await expect(shape.loader.loadMap('map')).rejects.toThrow(/does not match its schema: resources\/[a-f0-9]{64}\.json at \/placements\/0/);
+});
+
 test('loads all geometry before first render and retries a failed geometry resource with the map', async () => {
   const data = fixture();
   const original = data.root.maps[0]!;
