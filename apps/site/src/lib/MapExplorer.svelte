@@ -51,6 +51,8 @@
   let adapter: MapAdapter | null = null;
   let renderer: MapRendererController | null = null;
   let mapReady = false;
+  // The workspace renders on mount rather than in the prerendered page, because the stored panel state decides its layout.
+  let mounted = false;
   let mapUnavailable = false;
   let rendererError = '';
   let hoveredId: string | null = null;
@@ -85,7 +87,6 @@
   $: detailLoading = snapshot?.detail.status === 'loading';
   $: detailError = snapshot?.detail.status === 'error' ? snapshot.detail.message : '';
   $: staleSelection = snapshot?.staleSelection ?? '';
-  $: loading = !publication && mapState.status !== 'error';
   $: loadError = mapState.status === 'error' ? mapState.message : rendererError;
   $: if (layerIds !== state.layerIds) layerIds = state.layerIds;
   $: if (categoryIds !== state.categories) categoryIds = state.categories;
@@ -135,7 +136,8 @@
   $: markerSections = MARKER_SECTION_ORDER.map((section) => ({
     id: section,
     label: MARKER_SECTION_LABELS[section],
-    markers: MARKER_IDS.filter((category) => publishedCounts[category] > 0 || categories.includes(category)).map((category) => markerFor(category)).filter((marker) => marker.section === section),
+    // Before map data arrives every category is listed with a pending count, so the list keeps its rows when the data loads.
+    markers: MARKER_IDS.filter((category) => !publication || publishedCounts[category] > 0 || categories.includes(category)).map((category) => markerFor(category)).filter((marker) => marker.section === section),
   })).filter((section) => section.markers.length > 0);
   $: effectiveOffsets = authoring ? worldOffsetOverrides : NO_WORLD_OVERRIDES;
   $: viewportPlacements = publication ? matchingPlacements.filter((placement) => placementInViewport(publication!, placement, effectiveOffsets, viewportBounds)) : [];
@@ -193,6 +195,7 @@
     } catch {
       // Expanded panels are a safe default when browser storage is unavailable.
     }
+    mounted = true;
     const onPopState = () => controller?.navigate(readAndRepairMapUrl(new URL(window.location.href)));
     const onKeydown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLocaleLowerCase() === 'k') {
@@ -492,15 +495,15 @@
 
 
 <div class="map-shell">
-  {#if loading}
+  {#if !mounted}
     <main class="initial-loading" role="status"><div class="loading-indicator"><div class="spinner" aria-hidden="true"></div><span>Loading map…</span></div></main>
   {:else if loadError && !publication}
     <main class="state-card error" role="alert"><h1>Map unavailable</h1><p>{loadError}</p><p class="muted">The publication request failed. There is no fallback dataset.</p><button type="button" on:click={() => controller?.retry('map')}>Retry map data</button></main>
-  {:else if publication}
+  {:else}
     <main class="workspace" class:with-details={dev} class:has-details={dev && Boolean(selectedPlacement || selectedEntityKey || itemKey || placeKey || staleSelection)} class:sidebar-collapsed={panelCollapsed}>
       <MapSidebar
         collapsed={panelCollapsed} logoBase={base} {release} bind:searchInput {query} sections={markerSections} {categories} {categoryCounts} countsPending={resultsPending}
-        placementCount={allMapPlacements.length} {isDefaultCategories} {layerOptions} {tileLayerOptions} {gameMapOptions}
+        placementCount={publication ? allMapPlacements.length : null} {isDefaultCategories} {layerOptions} {tileLayerOptions} {gameMapOptions}
         {visibleTileLayerIds} {visibleGameMapIds} {capturedChecked} {capturedPartial} {gameMapsChecked} {gameMapsPartial}
         {showConnections} {showMovement} {showZones} {markerSize} {authoring} {worldOffsetOverrides} onToggle={togglePanel}
         onQuery={(next) => controller?.setQuery('query', next)} onSubmitSearch={submitSearch}
