@@ -285,7 +285,7 @@
       if (disposed) return;
       renderer = new module.MapRendererController(handleMapError);
       adapter = await renderer.replace(canvas, view, {
-        onViewChange(nextView, bounds) { hoveredId = null; view = nextView; viewportBounds = bounds; controller?.scheduleView(nextView); },
+        onViewChange(nextView, bounds) { hoveredId = null; view = nextView; viewportBounds = bounds; controller?.scheduleView(nextView); controller?.ensureImagery(bounds); },
         onSelect(placementId) { selectPlacement(placementId, canvas); },
         onHover(placementId) { hoveredId = placementId; },
         onWorldOffsetChange(changedMapSpaceId, offset) { worldOffsetOverrides = { ...worldOffsetOverrides, [changedMapSpaceId]: offset }; saveWorldOffsetOverrides(worldOffsetOverrides); },
