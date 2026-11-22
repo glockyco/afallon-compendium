@@ -160,18 +160,32 @@ export class MapController {
         ? [state.view.target[0] - 720 / scale, state.view.target[1] - 450 / scale, state.view.target[0] + 720 / scale, state.view.target[1] + 450 / scale]
         : null);
       const visibleSpaces = bounds ? new Set(root.maps.filter(({ bounds: map }) => map.min.x <= bounds[2] && map.max.x >= bounds[0] && map.min.y <= bounds[3] && map.max.y >= bounds[1]).map(({ mapSpaceId }) => mapSpaceId)) : undefined;
-      const [maps, geometry] = await Promise.all([
-        this.#loader.loadMaps(visibleSpaces),
-        Promise.all(root.maps.map(async ({ mapSpaceId }) => [mapSpaceId, await this.#loader.loadGeometry(mapSpaceId)] as const)),
+      // Results need only the validated map parts. They load first, so they do not share bandwidth with the larger
+      // imagery and geometry, and map data stays loading until those are validated too.
+      const spaces = root.maps.map(({ mapSpaceId }) => mapSpaceId);
+      const placementMaps = await this.#loader.loadMaps(new Set());
+      if (this.#disposed) return;
+      this.#root = root;
+      this.#maps = placementMaps;
+      this.#base = mapPublicationData(root, placementMaps);
+      this.#geometry = new Map();
+      this.#compose();
+      this.#selectionKey = '';
+      this.#selectionEffects();
+      this.#emit();
+      const [imagery, geometry] = await Promise.all([
+        Promise.all(spaces.filter((id) => !visibleSpaces || visibleSpaces.has(id)).map(async (id) => [id, await this.#loader.loadImagery(id)] as const)),
+        Promise.all(spaces.map(async (id) => [id, await this.#loader.loadGeometry(id)] as const)),
       ]);
       if (this.#disposed) return;
-      for (const [mapSpaceId, parts] of geometry) {
-        const known = new Set(maps.find((map) => map.mapSpaceId === mapSpaceId)?.placements.map((placement) => placement.placementId) ?? []);
-        for (const part of parts) for (const placement of part.placements) {
+      for (const [mapSpaceId, geometryParts] of geometry) {
+        const known = new Set(placementMaps.find((map) => map.mapSpaceId === mapSpaceId)?.placements.map((placement) => placement.placementId) ?? []);
+        for (const part of geometryParts) for (const placement of part.placements) {
           if (!known.delete(placement.placementId)) throw new Error(`Geometry has an unknown or duplicate placement ${placement.placementId}.`);
         }
       }
-      this.#root = root;
+      const imageryBySpace = new Map(imagery);
+      const maps = placementMaps.map((map) => ({ ...map, imagery: imageryBySpace.get(map.mapSpaceId) ?? null }));
       this.#maps = maps;
       this.#geometry = new Map(geometry);
       this.#base = mapPublicationData(root, maps);
@@ -182,8 +196,6 @@ export class MapController {
           ? ['game-maps'] : resolveLayerIds(this.#snapshot.state.layerIds, this.#base.tileLayers) }),
       };
       this.#compose();
-      this.#selectionKey = '';
-      this.#selectionEffects();
       if (this.#imageryBounds) this.ensureImagery(this.#imageryBounds);
     } catch (error) {
       if (!this.#disposed) this.#snapshot = { ...this.#snapshot, map: failed(error) };

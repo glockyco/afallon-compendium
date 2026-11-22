@@ -134,7 +134,7 @@ test('rejects resources that fail their schema and names a publication staged fo
   await expect(shape.loader.loadMap('map')).rejects.toThrow(/does not match its schema: resources\/[a-f0-9]{64}\.json at \/placements\/0/);
 });
 
-test('loads all geometry before first render and retries a failed geometry resource with the map', async () => {
+test('shows results from map parts while geometry is pending, and retries failed geometry without refetching parts', async () => {
   const data = fixture();
   const original = data.root.maps[0]!;
   const areaRadius = 4;
@@ -161,7 +161,9 @@ test('loads all geometry before first render and retries a failed geometry resou
   try {
     controller.start(readMapUrl(''));
     const failed = await until((snapshot) => snapshot.map.status === 'error');
-    expect(failed.publication).toBeNull();
+    // Results stay usable from the validated parts, without the geometry that failed.
+    expect(failed.publication?.placements.map((placement) => placement.placementId)).toEqual(['place:a', 'place:b']);
+    expect(failed.publication?.placements.every((placement) => placement.movement.length === 0)).toBe(true);
     expect(geometryReferences.map(({ path }) => data.counts.get(path))).toEqual([1, 1]);
     data.overrides.delete(remoteGeometry);
     controller.retry('map');
@@ -169,6 +171,33 @@ test('loads all geometry before first render and retries a failed geometry resou
     expect(recovered.publication?.placements.every((placement) => placement.areas.length === 1)).toBe(true);
     expect(recovered.publication?.placements.filter((placement) => placement.movement.length > 0).map((placement) => placement.placementId)).toEqual(['place:a', 'place:b']);
     expect(geometryReferences.map(({ path }) => data.counts.get(path))).toEqual([1, 2]);
+    expect(data.root.maps.map(({ parts }) => data.counts.get(parts[0]!.path))).toEqual([1, 1]);
+  } finally { controller.dispose(); }
+});
+
+test('publishes results before geometry and imagery, and marks map data loaded only after both', async () => {
+  const data = fixture();
+  const map = data.root.maps[0]!;
+  const geometry = data.register({ schemaVersion: 'compendium.static-geometry.v1', ...data.identity, mapSpaceId: 'map', part: 0, placements: [], connections: [] });
+  data.root.maps = [{ ...map, optionalGeometry: [geometry] }];
+  data.bodies.set('publication.json', JSON.stringify(data.root));
+  const geometryGate = responseGate();
+  const imageryGate = responseGate();
+  data.overrides.set(geometry.path, () => geometryGate.promise);
+  data.overrides.set(map.imagery.path, () => imageryGate.promise);
+  const { controller, until } = observe(data.loader);
+  try {
+    controller.start(readMapUrl(''));
+    const early = await until((snapshot) => snapshot.publication !== null);
+    expect(early.map.status).toBe('loading');
+    expect(early.publication?.placements.map((placement) => placement.placementId)).toEqual(['place:a', 'place:b']);
+    expect(early.publication?.tileLayers).toEqual([]);
+    geometryGate.resolve(new Response(data.bodies.get(geometry.path)));
+    await data.loader.loadGeometry('map');
+    expect(controller.snapshot.map.status).toBe('loading');
+    imageryGate.resolve(new Response(data.bodies.get(map.imagery.path)));
+    const ready = await until((snapshot) => snapshot.map.status === 'loaded');
+    expect(ready.publication?.tileLayers.map((layer) => layer.id)).toEqual(['game']);
   } finally { controller.dispose(); }
 });
 

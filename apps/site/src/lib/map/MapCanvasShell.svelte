@@ -9,6 +9,8 @@
   export let canvas: HTMLCanvasElement;
   export let mapReady: boolean;
   export let mapUnavailable: boolean;
+  /** Map data failed after results appeared. The map area shows the error instead of a loading state. */
+  export let dataFailed = false;
   export let previewPlacement: PublicPlacement | null;
   export let previewMarker: MarkerDefinition | null;
   export let previewGroup: PublicPlacement[];
@@ -36,7 +38,7 @@
   {#if mapUnavailable}
     <div class="map-unavailable" role="alert"><div><h2>Interactive map unavailable</h2><p>This browser could not start the map's WebGL2 renderer.</p><a href="https://get.webgl.org/webgl2/" target="_blank" rel="noreferrer">Check WebGL2 support</a></div></div>
   {:else}
-    {#if !mapReady}<div class="map-loading" role="status"><div class="loading-indicator"><div class="spinner" aria-hidden="true"></div><span>Loading map…</span></div></div>{/if}
+    {#if !mapReady && !dataFailed}<div class="map-loading" role="status"><div class="loading-indicator"><div class="spinner" aria-hidden="true"></div><span>Loading map…</span></div></div>{/if}
     <div class="map-top-overlay">
       <div class="map-controls"><button class="icon-button" type="button" aria-label="Zoom in" disabled={!mapReady} on:click={onZoomIn}>+</button><button class="icon-button" type="button" aria-label="Zoom out" disabled={!mapReady} on:click={onZoomOut}>−</button><button type="button" disabled={!mapReady} on:click={onFit}>Fit map</button><a class="kofi-button" href="https://ko-fi.com/wowmuch" aria-label="Support on Ko-fi" title="Support on Ko-fi"><KofiGlyph /><span>Support</span></a></div>
       {#if previewPlacement}

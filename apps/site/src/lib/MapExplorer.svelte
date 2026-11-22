@@ -165,7 +165,7 @@
   $: adapterPlacements = extraSelection || extraRelatedPlacements.length
     ? [...matchingPlacements, ...(extraSelection ? [extraSelection] : []), ...extraRelatedPlacements] : matchingPlacements;
   $: hoveredPlacementIds = hoveredId ? [hoveredId] : [];
-  $: resultsPending = mapState.status !== 'loaded' || Boolean((selectedEntityKey || searchNeedle) && searchState.status !== 'loaded') || Boolean(itemSource && selectedPage?.kind !== 'items') || Boolean(selectedNode && selectedPage?.kind !== 'gatheringNodes');
+  $: resultsPending = !publication || Boolean((selectedEntityKey || searchNeedle) && searchState.status !== 'loaded') || Boolean(itemSource && selectedPage?.kind !== 'items') || Boolean(selectedNode && selectedPage?.kind !== 'gatheringNodes');
   $: resultsError = searchState.status === 'error' ? searchState.message : '';
 
   function handleMapError(message: string): void {
@@ -276,7 +276,8 @@
     snapshot = next;
   }
 
-  $: if (publication && !rendererStarting && !renderer && !mapUnavailable) void startRenderer().catch((error: unknown) => {
+  // Results appear with the map parts, but the canvas waits for imagery and geometry so it never draws a partial map.
+  $: if (publication && mapState.status === 'loaded' && !rendererStarting && !renderer && !mapUnavailable) void startRenderer().catch((error: unknown) => {
     if (disposed) return;
     mapUnavailable = true;
     rendererError = error instanceof Error ? error.message : String(error);
@@ -523,14 +524,14 @@
       {#if !panelCollapsed}<button class="panel-backdrop" type="button" aria-label="Close map controls" on:click={togglePanel}></button>{/if}
 
       <section class:results-collapsed={resultsCollapsed} class="map-column" aria-label="Interactive map">
-        <MapCanvasShell bind:canvas {mapReady} {mapUnavailable} {previewPlacement} {previewMarker} {previewGroup} previewSelected={Boolean(previewPlacement && selectedId === previewPlacement.placementId)}
+        <MapCanvasShell bind:canvas {mapReady} {mapUnavailable} dataFailed={mapState.status === 'error'} {previewPlacement} {previewMarker} {previewGroup} previewSelected={Boolean(previewPlacement && selectedId === previewPlacement.placementId)}
           countsPending={resultsPending} matchingCount={matchingPlacements.length} viewportCount={viewportPlacements.length} showsExtraSelection={Boolean(extraSelection)} onSelectPlacement={selectPlacement}
           onZoomIn={() => setMapView({ ...view, zoom: Math.min(MAX_VIEW_ZOOM, view.zoom + 0.5) })}
           onZoomOut={() => setMapView({ ...view, zoom: Math.max(MIN_VIEW_ZOOM, view.zoom - 0.5) })} onFit={fitMap}
         />
         <!-- A renderer error, such as one tile that fails to decode, leaves the rest of the map usable, so a reader can
-             dismiss it. A publication error has no dismissal because the map has nothing to show. -->
-        {#if loadError && publication && !mapUnavailable}<div class="inline-error" role="alert">{loadError}{#if loadError === rendererError} <button type="button" on:click={() => (rendererError = '')}>Dismiss</button>{/if}</div>{/if}
+             dismiss it. A map-data error, such as failed geometry, leaves the results usable and can be retried. -->
+        {#if loadError && publication && !mapUnavailable}<div class="inline-error" role="alert">{loadError}{#if loadError === rendererError} <button type="button" on:click={() => (rendererError = '')}>Dismiss</button>{:else} <button type="button" on:click={() => controller?.retry('map')}>Retry map data</button>{/if}</div>{/if}
         <!-- Without a production details panel a stale or failed selection would be silent, and the
              map spec requires a stale link to explain itself rather than select something else. -->
         {#if !dev && staleSelection}<p class="inline-error" role="alert">{staleSelection} <button type="button" on:click={closeDetails}>Clear selection</button></p>{/if}
