@@ -53,6 +53,7 @@
   let mapReady = false;
   // The workspace renders on mount rather than in the prerendered page, because the stored panel state decides its layout.
   let mounted = false;
+  let rendererModule: Promise<typeof import('./map-renderer')> | null = null;
   let mapUnavailable = false;
   let rendererError = '';
   let hoveredId: string | null = null;
@@ -196,6 +197,10 @@
       // Expanded panels are a safe default when browser storage is unavailable.
     }
     mounted = true;
+    rendererModule = import('./map-renderer');
+    // startRenderer awaits the same import and reports its failure. This handler only keeps the early download from
+    // reporting an unhandled rejection before the map data arrives.
+    rendererModule.catch(() => undefined);
     const onPopState = () => controller?.navigate(readAndRepairMapUrl(new URL(window.location.href)));
     const onKeydown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLocaleLowerCase() === 'k') {
@@ -284,7 +289,7 @@
       if (disposed || !publication) return;
       const requestedView = controller?.snapshot.state.view;
       view = requestedView ? { target: [...requestedView.target] as [number, number, number], zoom: requestedView.zoom } : centerView(publication.world);
-      const module = await import('./map-renderer');
+      const module = await (rendererModule ??= import('./map-renderer'));
       if (disposed) return;
       renderer = new module.MapRendererController(handleMapError);
       adapter = await renderer.replace(canvas, view, {
