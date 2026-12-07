@@ -1,7 +1,7 @@
 import type { Database } from "bun:sqlite";
 import { Assert, AssertError } from "typebox/value";
 import { ArtifactStore, type ObjectWriteProtection } from "@afallon/artifacts";
-import { queryCatalogEntities, queryCatalogFacts, queryCatalogFullEntities, queryCatalogRelations, queryChallengeStoneRoutes, queryQuestRewardTypes, querySpawnCandidateNpcs, queryWorldLootTables } from "@afallon/catalog";
+import { queryCatalogEntities, queryCatalogFacts, queryCatalogFullEntities, queryCatalogRelations, queryChallengeStoneRoutes, queryQuestRewardTypes, querySpawnCandidateNpcs, queryWorldLootTables, type CatalogQueryResult } from "@afallon/catalog";
 import {
   PUBLICATION_DOCUMENT_BUDGET,
   STATIC_DOCUMENT_SCHEMA_IDS,
@@ -22,14 +22,17 @@ import {
   type PublicSearchEntry,
   type StaticDocument,
   type PublicationExclusion,
+  type UnreleasedExclusion,
   type PublicationEffectDisplayName,
   type StaticKindList,
   type StaticCoverage,
   type StaticSearchIndex,
 } from "@afallon/contracts/public";
+import type { CatalogEntityRow, CatalogFacts, CatalogRelations } from "@afallon/contracts/catalog";
 import { generateArtworkResources } from "./artwork";
 import { corruptionRewards } from "./corruption-rewards";
 import { readerCoverage } from "./coverage";
+import { assertNoUnreleasedMentions } from "./unreleased";
 import { usableTeleports } from "./connections";
 import { projectPublicDocuments } from "./documents";
 import { projectClothLoot } from "./documents/cloth";
@@ -255,6 +258,21 @@ export function attachChallengeStonePages(documents: Map<string, PublicDocument>
   }
 }
 
+/** The catalog queries that publication reads more than once. */
+export interface CatalogSnapshot {
+  entities: CatalogQueryResult<CatalogEntityRow[]>;
+  facts: CatalogQueryResult<CatalogFacts>;
+  relations: CatalogQueryResult<CatalogRelations>;
+  spawnCandidates: CatalogQueryResult<string[]>;
+}
+
+export function queryCatalogSnapshot(db: Database): CatalogSnapshot {
+  const snapshot = { entities: queryCatalogEntities(db), facts: queryCatalogFacts(db), relations: queryCatalogRelations(db), spawnCandidates: querySpawnCandidateNpcs(db) };
+  assertSameIdentity(snapshot.entities, snapshot.facts, "Fact");
+  assertSameIdentity(snapshot.entities, snapshot.relations, "Relation");
+  assertSameIdentity(snapshot.entities, snapshot.spawnCandidates, "Spawn candidate");
+  return snapshot;
+}
 
 export async function generateIndexResources(
   db: Database,
@@ -269,14 +287,16 @@ export async function generateIndexResources(
   placeVariants: ReadonlyMap<string, PlaceVariant> = new Map(),
   overworldMapSpaceIds: ReadonlySet<string> = new Set(),
   effectDisplayNames: readonly PublicationEffectDisplayName[] = [],
+  unreleased: readonly UnreleasedExclusion[] = [],
+  catalog: CatalogSnapshot = queryCatalogSnapshot(db),
 ): Promise<GeneratedIndexResources> {
-  const entities = queryCatalogEntities(db), facts = queryCatalogFacts(db), catalogRelations = queryCatalogRelations(db);
-  assertSameIdentity(entities, facts, "Fact");
-  assertSameIdentity(entities, catalogRelations, "Relation");
+  const { entities, facts, relations: catalogRelations, spawnCandidates } = catalog;
   // Place names and place pages read only the teleports that a player can use.
   const usable = { ...catalogRelations.records, transitions: usableTeleports(catalogRelations.records.transitions, mapExtents) };
-  // No page shows a row for an excluded record, and excluded records take no part in names.
-  const excluded = new Set(exclusions.map((exclusion) => exclusion.key));
+  // No page shows a row for an excluded record, and excluded records take no part in names. Unreleased records are
+  // excluded too, and no published resource may name them at all.
+  const unreleasedKeys = new Set(unreleased.map((exclusion) => exclusion.key));
+  const excluded = new Set([...exclusions.map((exclusion) => exclusion.key), ...unreleasedKeys]);
   const relations = { ...catalogRelations, records: withoutExcludedRelations(usable, excluded) };
   const identity = { buildId: entities.buildId, catalogId: entities.catalogId };
   // Talent bonuses are not entities, but class pages show their icons.
@@ -288,12 +308,10 @@ export async function generateIndexResources(
   const spawnedLevels = new Map([...levelsByRecord].map(([key, levels]) => [key, levelUnion(levels)!] as const));
   const effectWorldChecks = worldEffectChecks(db);
   const references = buildEntityReferences(entities.records, { facts: facts.records, relations: relations.records, artByEntity: artwork.artByEntity, excluded,
-    npcLevels: spawnedLevels, effectWorldSources, effectDisplayNames });
+    unreleased: unreleasedKeys, npcLevels: spawnedLevels, effectDisplayNames, effectWorldSources });
   const refs = new Map(references.refs);
   const publishedKeys = new Set(refs.keys());
   // Each exclusion must still hold in this catalog, so the check reads the relations before exclusion.
-  const spawnCandidates = querySpawnCandidateNpcs(db);
-  assertSameIdentity(entities, spawnCandidates, "Spawn candidate");
   assertExclusionEvidence(exclusions, { entities: entities.records, facts: facts.records, relations: usable, spawnCandidates: new Set(spawnCandidates.records), startingGear: startingGearByItem(entities.records, facts.records, refs), placementIdsByKey, excluded,
     lootItemKeys: new Set((db.query("SELECT DISTINCT e.item_entity_key AS itemKey FROM loot_entries e JOIN loot_bindings b ON b.loot_table_id = e.loot_table_id").all() as Array<{ itemKey: string }>).map((row) => row.itemKey)) });
   const catalogPlacements = new Map(relations.records.placements.map((placement) => [placement.placementId, placement]));
@@ -305,7 +323,7 @@ export async function generateIndexResources(
   const consoleLocations = heroicConsoleLocations(db, publishedPlacements, refs);
   const heroicConsolesByPlace = new Map<string, HeroicConsoleLocation["spot"][]>();
   for (const { place, spot } of consoleLocations) heroicConsolesByPlace.set(place.key, [...heroicConsolesByPlace.get(place.key) ?? [], spot]);
-  const conditions = conditionsById(relations.records.conditions), resolve = createReferenceResolver(refs);
+  const conditions = conditionsById(relations.records.conditions), resolve = createReferenceResolver(refs, unreleasedKeys);
   const nodeDocuments = projectGatheringNodeDocuments(facts.records, relations.records, { resolve, conditions, placements: publishedPlacements,
     requirements: (conditionIds) => requirementsFor(conditionIds, conditions, resolve) });
   const stoneRoutes = queryChallengeStoneRoutes(db, facts.records.corruption?.heartRequirements?.map((row) => row.sourceId) ?? []);
@@ -333,6 +351,7 @@ export async function generateIndexResources(
   attachChallengeStonePages(publicDocuments, facts.records.corruption?.heart?.entityKey ?? null, stoneUses);
   mergeEquivalentEffects(publicDocuments, refs);
 
+  assertNoUnreleasedMentions([...publicDocuments].map(([key, document]) => [key, document]));
   const documents = new Map<string, GeneratedStaticResource<StaticDocument>>();
   for (const [key, document] of publicDocuments) {
     if (!document.ref.slug || !Object.hasOwn(STATIC_DOCUMENT_SCHEMA_IDS, document.ref.kind)) throw new Error(`Document has no registered page kind: ${key}.`);
@@ -354,6 +373,7 @@ export async function generateIndexResources(
   const publicationIssues = auditPublicTooltipCoverage(facts.records, relations.records, publicDocuments, schemaIdByKey, excluded);
 
   const listValues = buildKindLists(identity, PUBLIC_KIND_REGISTRY, publicDocuments, facts.records, refs, excluded, queryQuestRewardTypes(db).records);
+  assertNoUnreleasedMentions([...listValues].map(([kind, values]) => [`the ${kind} list`, values]));
   const lists = new Map<string, GeneratedStaticResource<StaticKindList>[]>();
   for (const [kind, values] of listValues) {
     const resources: GeneratedStaticResource<StaticKindList>[] = [];
@@ -382,6 +402,7 @@ export async function generateIndexResources(
       document: resource.reference as PublicSearchEntry["document"],
     });
   }
+  assertNoUnreleasedMentions(entries.map((entry) => [`the search entry of ${entry.ref.key}`, entry]));
   const search: GeneratedStaticResource<StaticSearchIndex>[] = [];
   for (const value of partitionStaticRecords(entries, (partEntries, part): StaticSearchIndex => ({ schemaVersion: "compendium.static-search.v6", ...identity, part, entries: partEntries }))) {
     Assert(StaticSearchIndexSchema, value);

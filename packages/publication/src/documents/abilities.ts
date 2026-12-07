@@ -17,12 +17,12 @@ export function projectAbilityPage(page: PublishedPage, input: DocumentProjectio
   const versions = page.versions.map((version) => {
     const keys = version.members.map((member) => member.entityKey), keySet = new Set(keys);
     const fact = factsByKey.get(keys[0]!)!;
-    const usedBy = mergeRefs(input.facts.npcs.filter((npc) => phaseAbilities(npc).some((phase) => phase.abilities.some((ability) => ability.ability.entityKey !== null && keySet.has(ability.ability.entityKey))))
+    const usedBy = mergeRefs(input.facts.npcs.filter((npc) => !input.excluded?.has(npc.entityKey) && phaseAbilities(npc).some((phase) => phase.abilities.some((ability) => ability.ability.entityKey !== null && keySet.has(ability.ability.entityKey))))
       .map((npc) => input.resolve({ entityKey: npc.entityKey, label: npc.entityKey })), input);
-    const usedByItems = mergeRefs(input.facts.items.filter((item) => item.actionAbilities.some((ability) => ability.ability.entityKey !== null && keySet.has(ability.ability.entityKey))
-      || item.gameActions.some((action) => action.type === "Ability" && action.target?.entityKey !== null && action.target?.entityKey !== undefined && keySet.has(action.target.entityKey)))
+    const usedByItems = mergeRefs(input.facts.items.filter((item) => !input.excluded?.has(item.entityKey) && (item.actionAbilities.some((ability) => ability.ability.entityKey !== null && keySet.has(ability.ability.entityKey))
+      || item.gameActions.some((action) => action.type === "Ability" && action.target?.entityKey !== null && action.target?.entityKey !== undefined && keySet.has(action.target.entityKey))))
       .map((item) => input.resolve({ entityKey: item.entityKey, label: item.entityKey })), input);
-    const taughtBy = mergeRefs(input.facts.items.filter((item) => item.actionAbilities.some((ability) => ability.ability.entityKey !== null && keySet.has(ability.ability.entityKey)))
+    const taughtBy = mergeRefs(input.facts.items.filter((item) => !input.excluded?.has(item.entityKey) && item.actionAbilities.some((ability) => ability.ability.entityKey !== null && keySet.has(ability.ability.entityKey)))
       .map((item) => input.resolve({ entityKey: item.entityKey, label: item.entityKey })), input);
     const icon = input.artByEntity.get(keys[0]!)?.icon;
     const mechanics = progression.get(keys[0]!);

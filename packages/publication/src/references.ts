@@ -10,6 +10,7 @@ import { abilityVersions, npcVariantFields } from "./variants";
 import { isPlayerStat } from "./documents/stats";
 import type { EffectWorldSource } from "./documents/projection";
 import { effectPageKeys, effectFallbackName } from "./documents/effects";
+import { unreleasedName } from "./unreleased";
 
 export interface ReferenceBuildContext {
   facts?: CatalogFacts;
@@ -17,8 +18,10 @@ export interface ReferenceBuildContext {
   artByEntity?: ReadonlyMap<string, Art>;
   /** The level of each creature record over its published placements. */
   npcLevels?: ReadonlyMap<string, PublicLevel>;
-  /** The records that the reviewed exclusion list keeps out of the publication. */
+  /** The records that the reviewed exclusion list or an unreleased content group keeps out of the publication. */
   excluded?: ReadonlySet<string>;
+  /** The excluded records of unreleased content groups. Their names are a marker that no published resource may hold. */
+  unreleased?: ReadonlySet<string>;
   effectWorldSources?: readonly EffectWorldSource[];
   effectDisplayNames?: readonly PublicationEffectDisplayName[];
 }
@@ -385,7 +388,8 @@ export function buildEntityReferences(entities: readonly CatalogEntityRow[], con
     const kind = excluded.has(entity.entityKey) ? publicKindForCatalogKind(entity.kind) : null;
     if (kind !== null) {
       const icon = kind === "effects" ? context.artByEntity?.get(entity.entityKey)?.icon : undefined;
-      refs.push([entity.entityKey, { key: entity.entityKey, kind, name: reviewedNames.get(entity.entityKey) ?? baseName(entity, kind), ...(icon ? { icon } : {}) }]);
+      const name = context.unreleased?.has(entity.entityKey) ? unreleasedName(entity.entityKey) : reviewedNames.get(entity.entityKey) ?? baseName(entity, kind);
+      refs.push([entity.entityKey, { key: entity.entityKey, kind, name, ...(icon ? { icon } : {}) }]);
     }
   }
   // Recipes have no pages: their links use the product's Crafting section or the skill's anchored row. A link keeps the
@@ -432,6 +436,8 @@ export function resolveCatalogEndpoint(refs: ReadonlyMap<string, EntityRef>, end
   return { key: null, label: plainText(endpoint.label ?? endpoint.entityKey ?? "") || "Unknown" };
 }
 
-export function createReferenceResolver(refs: ReadonlyMap<string, EntityRef>): (endpoint: CatalogEndpoint) => Ref {
-  return (endpoint) => resolveCatalogEndpoint(refs, endpoint);
+/** Resolves catalog endpoints. A withheld unreleased record of any kind resolves to its marker name. */
+export function createReferenceResolver(refs: ReadonlyMap<string, EntityRef>, unreleased: ReadonlySet<string> = new Set()): (endpoint: CatalogEndpoint) => Ref {
+  return (endpoint) => endpoint.entityKey !== null && unreleased.has(endpoint.entityKey)
+    ? { key: null, label: unreleasedName(endpoint.entityKey) } : resolveCatalogEndpoint(refs, endpoint);
 }

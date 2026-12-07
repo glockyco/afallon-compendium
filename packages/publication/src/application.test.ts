@@ -32,9 +32,25 @@ test("a candidate leaves out each excluded record, lists it, and passes the grap
     // The publisher verifies the graph of the candidate before it returns, so a returned candidate passed the check.
     const excluding = await publishFromPlan(store, await withPresentation(store, plan, (presentation) => { presentation.exclusions = [devRing]; }), { ...options, select: false });
     expect(await searchKeys(excluding)).toEqual(["items:1"]);
-    expect((await values(excluding, "compendium.static-exclusions.v1")).map((resource: { exclusions: unknown }) => resource.exclusions)).toEqual([[{ key: "items:417", reason: "test-record" }]]);
+    expect((await values(excluding, "compendium.static-exclusions.v2")).map((resource: { exclusions: unknown }) => resource.exclusions)).toEqual([[{ key: "items:417", reason: "test-record" }]]);
     await expect(publishFromPlan(store, await withPresentation(store, plan, (presentation) => { presentation.exclusions = [{ ...devRing, key: "items:999" }]; }), { ...options, select: false }))
       .rejects.toThrow("Exclusion items:999 (test-record) names a record that the catalog lacks.");
+  } finally { await rm(root, { recursive: true, force: true }); }
+}, 60_000);
+
+test("a candidate withholds an unreleased group and lists its seed with the group", async () => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), "afallon-publish-unreleased-")));
+  try {
+    const { store, plan, options } = await publicationFixture(root, "build", false, true);
+    const values = async (candidate: Awaited<ReturnType<typeof publishFromPlan>>, schemaId: string) => await Promise.all(candidate.resources
+      .filter((resource) => resource.reference.schemaId === schemaId).map(async (resource) => JSON.parse(await readFile(store.objectPath(resource.identity.sha256), "utf8"))));
+    const group = { id: "sylvan-thickets", label: "Sylvan Thickets", evidence: "The 0.16.7 patch notes say the region did not ship.", seeds: ["items:417"] };
+    const candidate = await publishFromPlan(store, await withPresentation(store, plan, (presentation) => { presentation.unreleasedContent = [group]; }), { ...options, select: false });
+    expect((await values(candidate, "compendium.static-search.v6")).flatMap((part: { entries: Array<{ ref: { key: string } }> }) => part.entries.map((entry) => entry.ref.key))).toEqual(["items:1"]);
+    expect((await values(candidate, "compendium.static-exclusions.v2")).map((resource: { exclusions: unknown }) => resource.exclusions))
+      .toEqual([[{ key: "items:417", reason: "unreleased-content", group: "sylvan-thickets", role: "seed" }]]);
+    await expect(publishFromPlan(store, await withPresentation(store, plan, (presentation) => { presentation.unreleasedContent = [{ ...group, seeds: ["items:999"] }]; }), { ...options, select: false }))
+      .rejects.toThrow("Unreleased content group sylvan-thickets names a seed that the catalog lacks: items:999.");
   } finally { await rm(root, { recursive: true, force: true }); }
 }, 60_000);
 

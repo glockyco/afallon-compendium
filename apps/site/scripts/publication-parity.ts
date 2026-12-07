@@ -40,11 +40,28 @@ export interface PublicationSummary {
   artworkAssets: Set<string>;
   /** For each artwork file, the keys of the pages, list rows, and search entries that show it. */
   artworkOwners: Map<string, Set<string>>;
-  /** The keys that the reviewed exclusion list of this publication names. A baseline without the list has none. */
+  /** The keys that a reviewed exclusion or an unreleased content seed of this publication names. A baseline without the list has none. */
   excludedKeys: Set<string>;
+  /** The keys that this publication withholds only as dependents of unreleased content, with their group. */
+  dependentKeys: Map<string, string>;
   /** Derived copies omitted from the map and the host object that proves each one. */
   placementCopies: Map<string, string>;
   placementCount: number;
+}
+
+/**
+ * The withheld keys of an exclusions resource, read by field shape: v1 entries and reviewed v2 entries name a reviewed
+ * key, and unreleased v2 entries name a seed or a dependent of their group.
+ */
+function withheldKeys(entries: ReadonlyArray<Record<string, unknown>>): Pick<PublicationSummary, "excludedKeys" | "dependentKeys"> {
+  const excludedKeys = new Set<string>(), dependentKeys = new Map<string, string>();
+  for (const entry of entries) {
+    const key = text(entry.key);
+    if (!key) continue;
+    if (entry.role === "dependent") dependentKeys.set(key, text(entry.group));
+    else excludedKeys.add(key);
+  }
+  return { excludedKeys, dependentKeys };
 }
 
 /** A publication graph. A baseline from an earlier release uses the schemas of that release. */
@@ -196,7 +213,7 @@ export function summarizePublication(graph: PublicationView): PublicationSummary
     listKinds, declaredListKinds: new Set(array(root.kinds).map(object).filter((entry) => entry.list === true || entry.list === undefined && entry.pages === true).map((entry) => text(entry.kind))), pageKinds,
     artworkAssets: new Set([...graph.references.values()].filter((reference) => reference.schemaId === "image/webp" && reference.path.startsWith("art/")).map((reference) => reference.path)),
     artworkOwners,
-    excludedKeys: new Set(array(resource(root.exclusions).exclusions).map((entry) => text(object(entry).key)).filter(Boolean)),
+    ...withheldKeys(array(resource(root.exclusions).exclusions).map(object)),
     placementCopies: new Map(array(resource(root.exclusions).placementCopies).map((entry) => {
       const copy = object(entry);
       return [text(copy.placementId), text(copy.hostPlacementId)] as const;
@@ -228,9 +245,13 @@ function assertRegions(candidate: PublicationSummary, baseline: PublicationSumma
   assertContains(candidate.regionKeys, baseline.regionKeys, "map regions", (key) => kept.has(geometry(key)));
 }
 
-// The candidate may leave out an entity that its exclusion list names, and the artwork that only such entities showed.
+// The candidate may leave out an entity that a reviewed exclusion or an unreleased content seed names, and the artwork
+// that only such entities showed. A record that the candidate withholds only as a dependent of unreleased content does
+// not excuse a removal: released content leaves only through a reviewed key.
 function assertListedRemovals(candidate: PublicationSummary, baseline: PublicationSummary): void {
   const excluded = (key: string) => candidate.excludedKeys.has(key);
+  const dependents = [...baseline.entityKeys].filter((key) => !candidate.entityKeys.has(key) && !excluded(key) && candidate.dependentKeys.has(key));
+  if (dependents.length > 0) throw new Error(`Publication withdraws released records as dependents of unreleased content: ${dependents.map((key) => `${key} (${candidate.dependentKeys.get(key)})`).join(", ")}.`);
   assertContains(candidate.entityKeys, baseline.entityKeys, "published entities", (key) => excluded(key) || Boolean(candidate.redirectedPageKeys?.has(key)));
   assertContains(candidate.itemKeys, baseline.itemKeys, "searchable items", excluded);
   assertContains(candidate.artworkAssets, baseline.artworkAssets, "published artwork", (path) => {

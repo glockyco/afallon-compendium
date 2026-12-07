@@ -30,6 +30,7 @@ function summary(overrides: Partial<PublicationSummary> = {}): PublicationSummar
     artworkAssets: new Set([`art/${"a".repeat(64)}.webp`]),
     artworkOwners: new Map([[`art/${"a".repeat(64)}.webp`, new Set(["items:1"])]]),
     excludedKeys: new Set(),
+    dependentKeys: new Map(),
     placementCopies: new Map(),
     placementCount: 25,
     ...overrides,
@@ -56,11 +57,14 @@ function view(documents: ReadonlyArray<{ ref: { kind: string; key: string; icon?
   };
 }
 
-function withExclusions(publication: PublicationView, keys: readonly string[]): PublicationView {
+function withExclusions(publication: PublicationView, keys: readonly string[], unreleased: ReadonlyArray<{ key: string; role: "seed" | "dependent" }> = []): PublicationView {
   return {
     ...publication,
     publication: { ...publication.publication as object, exclusions: { path: "exclusions" } },
-    resources: new Map([...publication.resources, ["exclusions", { exclusions: keys.map((key) => ({ key, reason: "test-record" })) }]]),
+    resources: new Map([...publication.resources, ["exclusions", { exclusions: [
+      ...keys.map((key) => ({ key, reason: "test-record" })),
+      ...unreleased.map(({ key, role }) => ({ key, reason: "unreleased-content", group: "sylvan-thickets", role })),
+    ] }]]),
   };
 }
 
@@ -199,6 +203,17 @@ test("accepts only the removals that the exclusion list of the candidate names",
   // A same-build correction, which acceptance checks, applies the same rule.
   assertCorrectedPublicationParity(summarizePublication(withExclusions(view([ironBar]), ["items:417"])), baseline);
   expect(() => assertCorrectedPublicationParity(summarizePublication(view([ironBar])), baseline)).toThrow("published entities: items:417");
+});
+
+test("an unreleased seed excuses its removal and a dependent does not", () => {
+  const briarmaw = { ref: { kind: "npcs", key: "npcs:600" } }, potion = { ref: { kind: "items", key: "items:55" } }, ironBar = { ref: { kind: "items", key: "items:1" } };
+  const baseline = summarizePublication(view([briarmaw, potion, ironBar]));
+  assertNonRegressivePublication(summarizePublication(withExclusions(view([potion, ironBar]), [], [{ key: "npcs:600", role: "seed" }])), baseline);
+  expect(() => assertNonRegressivePublication(summarizePublication(withExclusions(view([ironBar]), [], [{ key: "npcs:600", role: "seed" }, { key: "items:55", role: "dependent" }])), baseline))
+    .toThrow("Publication withdraws released records as dependents of unreleased content: items:55 (sylvan-thickets).");
+  // A v1 baseline lists reviewed keys only, and a new dependent that the baseline never published is accepted.
+  const v1Baseline = summarizePublication(withExclusions(view([potion, ironBar]), ["items:417"]));
+  assertNonRegressivePublication(summarizePublication(withExclusions(view([potion, ironBar]), ["items:417"], [{ key: "items:1320", role: "dependent" }])), v1Baseline);
 });
 
 test("a removed effect needs a same-name surviving page and an explicit permanent redirect", () => {

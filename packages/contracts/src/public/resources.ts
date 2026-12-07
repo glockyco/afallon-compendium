@@ -184,7 +184,7 @@ export const PublicReleaseSchema = Type.Object({
 export type PublicRelease = Static<typeof PublicReleaseSchema>;
 
 export const StaticRootManifestSchema = Type.Object({
-  schemaVersion: Type.Literal("compendium.static-root.v8"),
+  schemaVersion: Type.Literal("compendium.static-root.v9"),
   ...StaticResourceIdentityFields,
   mode: Type.Union([Type.Literal("preview"), Type.Literal("release")]),
   complete: Type.Boolean(),
@@ -195,7 +195,7 @@ export const StaticRootManifestSchema = Type.Object({
   lists: Type.Record(Type.String({ pattern: "^[a-z][A-Za-z]*$" }), Type.Array(resourceReference("compendium.static-kind-list.v8"), { minItems: 1 })),
   search: Type.Array(resourceReference("compendium.static-search.v6"), { minItems: 1 }),
   coverage: resourceReference("compendium.static-coverage.v4"),
-  exclusions: resourceReference("compendium.static-exclusions.v1"),
+  exclusions: resourceReference("compendium.static-exclusions.v2"),
 }, { additionalProperties: false });
 export type StaticRootManifest = Static<typeof StaticRootManifestSchema>;
 
@@ -287,13 +287,21 @@ const exclusionReason = Type.Union([
 ]);
 export type ExclusionReason = Static<typeof exclusionReason>;
 
+// A record that an unreleased content group withholds: one of the group's reviewed seeds, or a dependent that only
+// withheld records provide.
+const unreleasedExclusion = Type.Object({
+  key: text, reason: Type.Literal("unreleased-content"), group: Type.String({ pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$" }),
+  role: Type.Union([Type.Literal("seed"), Type.Literal("dependent")]),
+}, { additionalProperties: false });
+export type UnreleasedExclusion = Static<typeof unreleasedExclusion>;
+
 // The records that the publication leaves out, with their reasons. Derived placement copies also record
 // their matching host object, so staging can distinguish intentional deduplication from missing map content.
 // The site does not load this audit resource.
 export const StaticExclusionsSchema = Type.Object({
-  schemaVersion: Type.Literal("compendium.static-exclusions.v1"),
+  schemaVersion: Type.Literal("compendium.static-exclusions.v2"),
   ...StaticResourceIdentityFields,
-  exclusions: Type.Array(Type.Object({ key: text, reason: exclusionReason }, { additionalProperties: false })),
+  exclusions: Type.Array(Type.Union([Type.Object({ key: text, reason: exclusionReason }, { additionalProperties: false }), unreleasedExclusion])),
   placementCopies: Type.Optional(Type.Array(Type.Object({ placementId: text, hostPlacementId: text }, { additionalProperties: false }))),
 }, { additionalProperties: false });
 export type StaticExclusions = Static<typeof StaticExclusionsSchema>;
@@ -355,18 +363,27 @@ export type PublicationPlan = Static<typeof PublicationPlanSchema>;
 export const PublicationExclusionSchema = Type.Object({ key: text, reason: exclusionReason, evidence: text }, { additionalProperties: false });
 export type PublicationExclusion = Static<typeof PublicationExclusionSchema>;
 
+// One reviewed group of content that the game holds but has not shipped, such as a region. The seeds are the records
+// where the group enters the catalog. The publication also withholds every record that only withheld records provide.
+export const UnreleasedContentGroupSchema = Type.Object({
+  id: Type.String({ pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$" }), label: text, evidence: text,
+  seeds: Type.Array(text, { minItems: 1 }),
+}, { additionalProperties: false });
+export type UnreleasedContentGroup = Static<typeof UnreleasedContentGroupSchema>;
+
 export const PublicationEffectDisplayNameSchema = Type.Object({
   key: Type.String({ pattern: "^effects:[0-9]+$" }), name: text, evidence: text,
 }, { additionalProperties: false });
 export type PublicationEffectDisplayName = Static<typeof PublicationEffectDisplayNameSchema>;
 
 export const PublicationPresentationSchema = Type.Object({
-  schemaVersion: Type.Literal("compendium.publication-presentation.v2"),
+  schemaVersion: Type.Literal("compendium.publication-presentation.v3"),
   ...StaticResourceIdentityFields,
   worldOffsets: Type.Array(PublicWorldOffsetSchema, { minItems: 1 }),
   spatialBounds: Type.Array(Type.Object({ mapSpaceId: text, minX: number, minY: number, maxX: number, maxY: number }, { additionalProperties: false }), { minItems: 1 }),
   capturedMapSpaceIds: Type.Array(text, { maxItems: 1, uniqueItems: true }),
   exclusions: Type.Array(PublicationExclusionSchema),
+  unreleasedContent: Type.Array(UnreleasedContentGroupSchema),
   effectDisplayNames: Type.Optional(Type.Array(PublicationEffectDisplayNameSchema)),
 }, { additionalProperties: false });
 export type PublicationPresentation = Static<typeof PublicationPresentationSchema>;
@@ -382,6 +399,17 @@ export function assertPublicationPresentation(value: unknown): asserts value is 
     if (keys.has(exclusion.key)) throw new Error(`Publication exclusions repeat a key: ${exclusion.key}.`);
     keys.add(exclusion.key);
   }
+  const groupIds = new Set<string>(), seeds = new Map<string, string>();
+  for (const group of value.unreleasedContent) {
+    if (groupIds.has(group.id)) throw new Error(`Unreleased content groups repeat an id: ${group.id}.`);
+    groupIds.add(group.id);
+    for (const seed of group.seeds) {
+      if (keys.has(seed)) throw new Error(`Unreleased content group ${group.id} seeds a reviewed exclusion: ${seed}.`);
+      const other = seeds.get(seed);
+      if (other !== undefined) throw new Error(`Unreleased content seed ${seed} is named by ${other === group.id ? `group ${other} twice` : `groups ${other} and ${group.id}`}.`);
+      seeds.set(seed, group.id);
+    }
+  }
   const effectKeys = new Set<string>();
   for (const effect of value.effectDisplayNames ?? []) {
     if (effectKeys.has(effect.key)) throw new Error(`Publication effect display names repeat a key: ${effect.key}.`);
@@ -390,20 +418,20 @@ export function assertPublicationPresentation(value: unknown): asserts value is 
 }
 
 schemaRegistry.register("compendium.publish-plan.v3", PublicationPlanSchema);
-schemaRegistry.register("compendium.publication-presentation.v2", PublicationPresentationSchema);
+schemaRegistry.register("compendium.publication-presentation.v3", PublicationPresentationSchema);
 
 // An explicit type that names each schema keeps the declaration small enough for the compiler to emit.
 export const STATIC_RESOURCE_SCHEMAS: typeof STATIC_COMPENDIUM_SCHEMAS & {
-  "compendium.static-root.v8": typeof StaticRootManifestSchema; "compendium.static-map.v4": typeof StaticMapShardSchema;
+  "compendium.static-root.v9": typeof StaticRootManifestSchema; "compendium.static-map.v4": typeof StaticMapShardSchema;
   "compendium.static-geometry.v1": typeof StaticGeometrySchema; "compendium.static-coverage.v4": typeof StaticCoverageSchema;
-  "compendium.static-imagery.v2": typeof StaticImagerySchema; "compendium.static-exclusions.v1": typeof StaticExclusionsSchema;
+  "compendium.static-imagery.v2": typeof StaticImagerySchema; "compendium.static-exclusions.v2": typeof StaticExclusionsSchema;
 } = {
-  "compendium.static-root.v8": StaticRootManifestSchema,
+  "compendium.static-root.v9": StaticRootManifestSchema,
   "compendium.static-map.v4": StaticMapShardSchema,
   "compendium.static-geometry.v1": StaticGeometrySchema,
   "compendium.static-coverage.v4": StaticCoverageSchema,
   "compendium.static-imagery.v2": StaticImagerySchema,
-  "compendium.static-exclusions.v1": StaticExclusionsSchema,
+  "compendium.static-exclusions.v2": StaticExclusionsSchema,
   ...STATIC_COMPENDIUM_SCHEMAS,
 };
 export type StaticResource = StaticRootManifest | StaticMapShard | StaticGeometry | StaticCoverage | StaticImagery | StaticExclusions | StaticCompendiumResource;
@@ -415,7 +443,7 @@ export function staticResourceSchema(schemaId: string): TSchema {
 
 export function staticResourceEdges(value: StaticResource): StaticResourceReference[] {
   switch (value.schemaVersion) {
-    case "compendium.static-root.v8": return [...value.maps.flatMap((map) => [...map.parts, ...map.optionalGeometry, map.imagery]), ...Object.values(value.lists).flat(), ...value.search, value.coverage, value.exclusions];
+    case "compendium.static-root.v9": return [...value.maps.flatMap((map) => [...map.parts, ...map.optionalGeometry, map.imagery]), ...Object.values(value.lists).flat(), ...value.search, value.coverage, value.exclusions];
     case "compendium.static-search.v6": return value.entries.flatMap((entry) => [
       ...(entry.document ? [entry.document] : []),
       ...[entry.ref.icon, entry.ref.portrait].filter((art) => art !== undefined)
@@ -430,7 +458,7 @@ export function staticResourceEdges(value: StaticResource): StaticResourceRefere
     case "compendium.static-map.v4":
     case "compendium.static-geometry.v1":
     case "compendium.static-coverage.v4":
-    case "compendium.static-exclusions.v1": return [];
+    case "compendium.static-exclusions.v2": return [];
     default:
       if (isStaticDocument(value)) return artEdges(value.document).map((art) => ({ path: art.url, sha256: art.sha256, bytes: art.bytes, schemaId: "image/webp" }));
       throw new Error("Unknown static resource kind.");

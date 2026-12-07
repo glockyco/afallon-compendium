@@ -54,7 +54,9 @@ Time the steps from the run manifests (`timestamps`) and, inside a scan, from th
 
 ## 6. Publish and check
 
-1. Register the reviewed presentation (world offsets, bounds, exclusions) for the new build. Its `catalogId` must match the catalog, or publish fails with "Static resource catalog mismatch".
+1. Register the reviewed presentation (`compendium.publication-presentation.v3`: world offsets, bounds, exclusions, unreleased content groups) for the new build. Its `catalogId` must match the catalog, or publish fails with "Static resource catalog mismatch".
+   - When the build holds content that has not shipped, such as a region that the notes say is still coming, ask whether to withhold it. `bun tools/update/list-unreleased-candidates.ts <candidate catalog> <accepted catalog>` lists the new records that nothing provides. Put the reviewed ones in an `unreleasedContent` group as seeds, with one evidence text for the group. Run the tool again with the presentation as a third argument: it lists everything the groups withhold and every new record that stays published. Publication withholds the same set.
+   - A seed that later gains a placement, a spawn, or a published provider fails publish and names its group. When the content ships, remove the group.
 2. `bun run compendium publish --store artifacts --output <root> --plan <plan> --candidate`, then write `<root>/selected.json` for the new publication.
 3. `bun run stage:production <root> <accepted publication directory> --verified-update` in every checkout whose development server is used, including the main checkout: staging writes into the `apps/site` of the checkout that runs it. Check the dev site in a browser at 1440 and 390 px: map, search, each entity kind, relations, artwork, coverage, and every risk area of the notes.
 

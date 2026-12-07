@@ -5,12 +5,14 @@ import { Writable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { Assert } from "typebox/value";
 import { ArtifactStore, type ObjectWriteProtection } from "@afallon/artifacts";
-import { queryCatalogEntities, queryCatalogMaps, type CatalogGateResult } from "@afallon/catalog";
+import { queryCatalogMaps, type CatalogGateResult } from "@afallon/catalog";
 import {
   StaticCoverageSchema,
   StaticExclusionsSchema,
   StaticRootManifestSchema,
   type PublicationExclusion,
+  type UnreleasedContentGroup,
+  type UnreleasedExclusion,
   type PublicationEffectDisplayName,
   type PublicRelease,
   type PublicWorldOffset,
@@ -21,13 +23,14 @@ import {
 import type { PublishedPlacement } from "./documents/projection";
 import { pagesOfRecords } from "./grouping";
 import { generateImageryResources } from "./imagery";
-import { generateIndexResources } from "./index-resources";
+import { generateIndexResources, queryCatalogSnapshot } from "./index-resources";
 import { assertCompleteTooltipCoverage } from "./tooltip-coverage";
 import { PUBLIC_KIND_REGISTRY } from "./kind-registry";
 import { generateMapShards } from "./map-shards";
 import { catalogPlaceVariants } from "./place-variants";
 import { writeStaticJson, type GeneratedStaticResource } from "./resources";
 import { verifyPublicationGraph, type PublicationCandidateAsset, type PublicationCandidateResource } from "./selection";
+import { unreleasedExclusions } from "./unreleased";
 
 export interface PublicationResourceGroup { resources: number; bytes: number; gzipBytes: number | null }
 export interface PublicationMeasurements {
@@ -57,6 +60,7 @@ export async function buildStaticPublication(
   exclusions: readonly PublicationExclusion[] = [],
   protection?: ObjectWriteProtection,
   effectDisplayNames: readonly PublicationEffectDisplayName[] = [],
+  unreleasedContent: readonly UnreleasedContentGroup[] = [],
 ): Promise<StaticPublicationBuildResult> {
   if (!gate.accepted) throw new Error("Publication candidate failed its catalog gate.");
   const imagery = await generateImageryResources(db, store, protection);
@@ -77,9 +81,15 @@ export async function buildStaticPublication(
   if (publishedOffsets.length !== publishedMapIds.size || new Set(publishedOffsets.map((offset) => offset.mapSpaceId)).size !== publishedMapIds.size) throw new Error("Publication requires one reviewed world offset per published map.");
   const publishedExtents = new Map([...gameMapByMap].map(([mapSpaceId, layer]) => [mapSpaceId, layer.extent] as const));
   // Map markers link creature pages, so the grouping of creature records into pages comes first. An excluded record has
-  // no page, so it takes no part in the grouping.
-  const excluded = new Set(exclusions.map((exclusion) => exclusion.key));
-  const pageOf = pagesOfRecords(queryCatalogEntities(db).records.filter((entity) => !excluded.has(entity.entityKey)), "npcs");
+  // no page, so it takes no part in the grouping. Unreleased content groups withhold their seeds and every record that
+  // only withheld records provide.
+  const catalog = queryCatalogSnapshot(db);
+  const unreleased: UnreleasedExclusion[] = unreleasedExclusions({
+    entities: catalog.entities.records, facts: catalog.facts.records, relations: catalog.relations.records,
+    spawnCandidates: new Set(catalog.spawnCandidates.records), groups: unreleasedContent, exclusions,
+  });
+  const excluded = new Set([...exclusions, ...unreleased].map((exclusion) => exclusion.key));
+  const pageOf = pagesOfRecords(catalog.entities.records.filter((entity) => !excluded.has(entity.entityKey)), "npcs");
   const variants = catalogPlaceVariants(db, publishedMapIds);
   const mapShards = await generateMapShards(db, store, pageOf, publishedOffsets, protection, publishedMapIds, publishedExtents, variants.copiedPlacementIds);
   const npcLevels = new Map(mapShards.flatMap((entry) => [...entry.npcLevels]));
@@ -106,7 +116,7 @@ export async function buildStaticPublication(
   // A page that names a placement that a fold merged links the marker that shows it.
   const spots = new Map(placements);
   for (const entry of mapShards) for (const [placementId, target] of entry.mergedInto) spots.set(placementId, placements.get(target)!);
-  const indexes = await generateIndexResources(db, store, spots, placementIdsByKey, regionIdsByMapSpace, npcLevels, publishedExtents, exclusions, protection, variants.byScene, new Set(capturedMapSpaceIds), effectDisplayNames);
+  const indexes = await generateIndexResources(db, store, spots, placementIdsByKey, regionIdsByMapSpace, npcLevels, publishedExtents, exclusions, protection, variants.byScene, new Set(capturedMapSpaceIds), effectDisplayNames, unreleased, catalog);
   const identity = queryCatalogMaps(db);
   assertCompleteTooltipCoverage(gate.complete, indexes.publicationIssues);
   const coverage: StaticCoverage = {
@@ -115,10 +125,10 @@ export async function buildStaticPublication(
   };
   Assert(StaticCoverageSchema, coverage);
   const coverageResource = await writeStaticJson(store, coverage.schemaVersion, coverage, protection);
-  // Staging parity reads reviewed entity exclusions and derived placement copies; the site loads neither.
+  // Staging parity reads the withheld records and derived placement copies; the site loads neither.
   const exclusionsValue: StaticExclusions = {
-    schemaVersion: "compendium.static-exclusions.v1", buildId: identity.buildId, catalogId: identity.catalogId,
-    exclusions: exclusions.map((exclusion) => ({ key: exclusion.key, reason: exclusion.reason })).sort((left, right) => left.key.localeCompare(right.key)),
+    schemaVersion: "compendium.static-exclusions.v2", buildId: identity.buildId, catalogId: identity.catalogId,
+    exclusions: [...exclusions.map((exclusion) => ({ key: exclusion.key, reason: exclusion.reason })), ...unreleased].sort((left, right) => left.key.localeCompare(right.key)),
     placementCopies: [...variants.copyHostByPlacement].sort(([left], [right]) => left.localeCompare(right))
       .map(([placementId, hostPlacementId]) => ({ placementId, hostPlacementId })),
   };
@@ -142,7 +152,7 @@ export async function buildStaticPublication(
     max: { x: Math.max(bounds.max.x, map.bounds.max.x), y: Math.max(bounds.max.y, map.bounds.max.y) },
   }), structuredClone(maps[0]!.bounds));
   const manifest: StaticRootManifest = {
-    schemaVersion: "compendium.static-root.v8", buildId: identity.buildId, catalogId: identity.catalogId, mode, complete: gate.complete, release,
+    schemaVersion: "compendium.static-root.v9", buildId: identity.buildId, catalogId: identity.catalogId, mode, complete: gate.complete, release,
     world: { mapSpaceId: "world", label: "Afallon", bounds: worldBounds, offsets: publishedOffsets, unplacedMapSpaceIds: [...allMapIds].filter((mapSpaceId) => !publishedMapIds.has(mapSpaceId)).sort() },
     maps, kinds: [...PUBLIC_KIND_REGISTRY], lists: Object.fromEntries([...indexes.lists].map(([kind, resources]) => [kind, resources.map((resource) => resource.reference)])),
     search: indexes.search.map((resource) => resource.reference), coverage: coverageResource.reference, exclusions: exclusionsResource.reference,

@@ -41,7 +41,7 @@ export function assertStaticPublicationSemantics(root: StaticRootManifest, value
   const coverage = values.get(root.coverage.path);
   if (coverage?.schemaVersion !== "compendium.static-coverage.v4") throw new Error("Publication coverage does not match its root.");
   const exclusions = values.get(root.exclusions.path);
-  if (exclusions?.schemaVersion !== "compendium.static-exclusions.v1") throw new Error("Publication exclusions do not match their root.");
+  if (exclusions?.schemaVersion !== "compendium.static-exclusions.v2") throw new Error("Publication exclusions do not match their root.");
   const excluded = new Set<string>();
   for (const exclusion of exclusions.exclusions) {
     if (excluded.has(exclusion.key)) throw new Error(`Duplicate publication exclusion: ${exclusion.key}.`);

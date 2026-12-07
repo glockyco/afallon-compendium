@@ -251,8 +251,10 @@ function applicationSources(key: string, input: EffectInput): EffectSource[] {
   const rows: EffectSource[] = [];
   const abilities = abilityFacts(facts);
   const roster = rosterMembers(facts);
+  // An excluded record is not a source row: a relation whose counterpart is excluded does not appear.
+  const shown = (sourceKey: string | null) => sourceKey === null || !input.excluded?.has(sourceKey);
   for (const applier of facts.progression.appliers) {
-    if (applier.effect !== key) continue;
+    if (applier.effect !== key || !shown(applier.source.entityKey)) continue;
     const fact = applier.source.entityKey ? abilities.get(applier.source.entityKey) ?? facts.progression.facts.find((candidate) => candidate.entityKey === applier.source.entityKey) : undefined;
     const targets = fact?.kind === "abilities" ? appliedAbilityTargets(applier, facts)
       : fact?.kind === "stats" ? fact.details.onHitEffects.filter((hit) => hit.effect.entityKey === key).map((hit) => readable(hit.target.name)) : [];
@@ -261,19 +263,19 @@ function applicationSources(key: string, input: EffectInput): EffectSource[] {
       ...(applier.rank !== null ? { rank: applier.rank } : {}), ...(applier.chance < 100 ? { chance: applier.chance } : {}), ...(target ? { target } : {}),
     });
   }
-  for (const item of facts.items) for (const action of item.gameActions) if (effectInAction(action.type, action.target) === key) rows.push({
+  for (const item of facts.items) if (shown(item.entityKey)) for (const action of item.gameActions) if (effectInAction(action.type, action.target) === key) rows.push({
     source: ref({ entityKey: item.entityKey, label: item.entityKey }, input), via: "Item Use",
     ...(action.chance > 0 && action.chance < 100 ? { chance: action.chance } : {}),
   });
   for (const item of facts.items) {
-    if (item.actionAbilities.some((row) => abilityApplies(row.ability.entityKey, row.rankIndex, key, abilities))
-      || item.gameActions.some((row) => row.type === "Ability" && abilityApplies(row.target?.entityKey ?? null, undefined, key, abilities)))
+    if (shown(item.entityKey) && (item.actionAbilities.some((row) => abilityApplies(row.ability.entityKey, row.rankIndex, key, abilities))
+      || item.gameActions.some((row) => row.type === "Ability" && abilityApplies(row.target?.entityKey ?? null, undefined, key, abilities))))
       rows.push({ source: ref({ entityKey: item.entityKey, label: item.entityKey }, input), via: "Item Ability" });
   }
-  for (const npc of facts.npcs) if (!roster.has(npc.entityKey) && npc.abilityPhases.some((phase) => phase.abilities.some((row) => abilityApplies(row.ability.entityKey, row.rankIndex, key, abilities))))
+  for (const npc of facts.npcs) if (shown(npc.entityKey) && !roster.has(npc.entityKey) && npc.abilityPhases.some((phase) => phase.abilities.some((row) => abilityApplies(row.ability.entityKey, row.rankIndex, key, abilities))))
     rows.push({ source: ref({ entityKey: npc.entityKey, label: npc.entityKey }, input), via: "NPC Ability" });
-  for (const invite of facts.adventurerInviteEffects) if (keyOf(invite.effect) === key) rows.push({ source: ref(invite.adventurer, input), via: "Invitation" });
-  for (const source of input.effectWorldSources ?? []) if (source.effectKey === key && source.family === "npcInvitation" && source.place) rows.push({ source: ref(source.place, input), via: "Invitation" });
+  for (const invite of facts.adventurerInviteEffects) if (keyOf(invite.effect) === key && shown(keyOf(invite.adventurer))) rows.push({ source: ref(invite.adventurer, input), via: "Invitation" });
+  for (const source of input.effectWorldSources ?? []) if (source.effectKey === key && source.family === "npcInvitation" && source.place && shown(keyOf(source.place))) rows.push({ source: ref(source.place, input), via: "Invitation" });
   const unique = new Map<string, EffectSource>();
   for (const row of rows) {
     const identity = row.source.key ?? row.source.label;

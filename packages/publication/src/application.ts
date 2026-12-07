@@ -197,7 +197,7 @@ async function withPublicationSelection<T>(referencePath: string, publicationPat
 export async function publishFromPlan(store: ArtifactStore, plan: PublicationPlan, options: PublicationApplicationOptions): Promise<PublicationApplicationResult> {
   Assert(PublicationPlanSchema, plan);
   const inputs = { catalogManifest: plan.catalog.manifest, catalog: plan.catalog.object, presentation: plan.presentation, releaseNotes: plan.release.releaseNotes };
-  const schemas = ["compendium.publish-plan.v3", "compendium.publication-presentation.v2", "compendium.static-root.v8"].map((id) => {
+  const schemas = ["compendium.publish-plan.v3", "compendium.publication-presentation.v3", "compendium.static-root.v9"].map((id) => {
     const schema = schemaRegistry.require(id);
     return { id: schema.id, sha256: schema.sha256 };
   });
@@ -234,7 +234,7 @@ export async function publishFromPlan(store: ArtifactStore, plan: PublicationPla
       const identity = queryCatalogMaps(db);
       assertStaticResourceIdentity({ buildId: plan.buildId, catalogId: plan.catalog.catalogId }, identity);
       gate = evaluateCatalogGate(db, { mode: plan.mode, expectedBuildId: plan.buildId, expectedCatalogId: plan.catalog.catalogId, referenceIntegrity: { verified: true, failures: [] }, spatialBounds: presentation.spatialBounds });
-      result = await buildStaticPublication(db, store, plan.mode, gate, release, presentation.worldOffsets, presentation.capturedMapSpaceIds, presentation.exclusions, lease, presentation.effectDisplayNames);
+      result = await buildStaticPublication(db, store, plan.mode, gate, release, presentation.worldOffsets, presentation.capturedMapSpaceIds, presentation.exclusions, lease, presentation.effectDisplayNames, presentation.unreleasedContent);
       db.close();
       db = undefined;
       await store.verify(plan.catalog.object);
