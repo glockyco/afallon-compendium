@@ -28,7 +28,7 @@ test("deploy uses the recorded rollback selection and rejects an unaccepted sele
       schemaVersion: "compendium.accepted-build.v2", acceptedAt: "2026-01-01T00:00:00.000Z", releaseVersion: "0.16.2", buildId: "current", publicationRoot: "local/accepted",
       report: selection,
       catalog: { catalogId, manifest: selection, object: selection },
-      publication: { manifest: selection, root: { sha256: publicationId, path: `resources/${publicationId}.json`, bytes: 42, schemaId: "compendium.static-root.v9" } },
+      publication: { manifest: selection, root: { sha256: publicationId, path: `resources/${publicationId}.json`, bytes: 42, schemaId: "compendium.static-root.v10" } },
       stage: { schemaVersion: "afallon.deployment.v2", publicationId, buildId: "current", catalogId, mode: "release", coverageComplete: true, selectionSha256: "c".repeat(64), publicationSha256: publicationId },
       rollback: { buildId: "prior", publicationId: priorId, selection },
     };

@@ -43,7 +43,7 @@ function fixture() {
   const planner = register({ schemaVersion: 'compendium.static-planner.v1', ...identity, races: [], classes: [], trees: [], pointTypes: [], gaps: ['external-knowledge-schedule-not-recorded'] });
   const bounds = { min: { x: 0, y: 0 }, max: { x: 256, y: 256 } };
   const root: StaticRootManifest = {
-    schemaVersion: 'compendium.static-root.v9', ...identity, mode: 'preview', complete: false,
+    schemaVersion: 'compendium.static-root.v10', ...identity, mode: 'preview', complete: false,
     release: { version: '0.16.2.1', dataDate: '2026-09-28', patchNotes: { title: 'Afallon 0.16.2.1', url: 'https://store.steampowered.com/news/app/2597810/view/1844115010501029', date: '2026-09-21' } },
     world: { mapSpaceId: 'world', label: 'Afallon', bounds, offsets: [{ mapSpaceId: 'map', worldX: 0, worldY: 0, source: 'native', status: 'placed' }], unplacedMapSpaceIds: [] },
     maps: [{ mapSpaceId: 'map', label: 'Map', bounds, parts, optionalGeometry: [], imagery }],

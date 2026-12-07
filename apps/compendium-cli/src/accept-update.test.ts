@@ -110,7 +110,7 @@ async function fixture(options: FixtureOptions = {}): Promise<Fixture> {
   const releaseNotes = await registerReleaseNotes(store, "Afallon 0.16.2"), otherNotes = await registerReleaseNotes(store, "Hotfix #19");
   const dataDate = options.dataDate ?? "2026-09-20";
   const publication: StaticRootManifest = {
-    schemaVersion: "compendium.static-root.v9",
+    schemaVersion: "compendium.static-root.v10",
     buildId: BUILD_ID,
     catalogId: CATALOG_ID,
     mode: "preview",
@@ -139,8 +139,8 @@ async function fixture(options: FixtureOptions = {}): Promise<Fixture> {
     inputs: {},
   });
   await publicationRun.addArtifact("publication.json", publicationObject, {
-    mediaType: "application/json", schemaId: "compendium.static-root.v9",
-    references: [map.identity, imagery.identity, search.identity, coverage.identity, exclusions.identity, tile]
+    mediaType: "application/json", schemaId: "compendium.static-root.v10",
+    references: [map.identity, imagery.identity, search.identity, coverage.identity, exclusions.identity, planner.identity, tile]
       .map(({ sha256, bytes }) => ({ kind: "object", content: { sha256, bytes } })),
   });
   await publicationRun.succeed();

@@ -116,7 +116,7 @@ export async function acceptUpdate(options: AcceptUpdateOptions): Promise<Accept
 
 async function accept(options: AcceptUpdateOptions, store: ArtifactStore, report: UpdateReport, reportBytes: Uint8Array, lease: ActiveArtifactLease): Promise<AcceptedBuildDescriptorV2> {
   const publicationRun = await resolveArtifactRun(store, report.artifacts.publication.content, { buildId: report.current.buildId, operation: "publish" });
-  const publicationOutput = publicationRun.outputs.find(output => output.name === "publication.json" && output.schemaId === "compendium.static-root.v9");
+  const publicationOutput = publicationRun.outputs.find(output => output.name === "publication.json" && output.schemaId === "compendium.static-root.v10");
   if (!publicationOutput) throw new Error("Accepted update report does not reference a successful static publication run.");
   const rootValue: unknown = JSON.parse(await readFile(store.objectPath(publicationOutput.content.sha256), "utf8"));
   Assert(StaticRootManifestSchema, rootValue);

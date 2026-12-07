@@ -41,7 +41,7 @@ test("catalog warnings name the accepted unreleased group and seed that gains a 
       const descriptor: AcceptedBuildDescriptor = {
         schemaVersion: "compendium.accepted-build.v1", acceptedAt: "2026-01-02T00:00:00Z", releaseVersion: plan.release.version, buildId: presentation.buildId,
         report: content, catalog: plan.catalog,
-        publication: { manifest: run.manifestIdentity!, root: { ...content, path: `resources/${sha256}.json`, schemaId: "compendium.static-root.v9" } },
+        publication: { manifest: run.manifestIdentity!, root: { ...content, path: `resources/${sha256}.json`, schemaId: "compendium.static-root.v10" } },
         stage: { schemaVersion: "afallon.deployment.v2", publicationId: sha256, buildId: presentation.buildId, catalogId, mode: "preview", coverageComplete: false, selectionSha256: sha256, publicationSha256: sha256 },
         rollback: null,
       };

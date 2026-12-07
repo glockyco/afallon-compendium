@@ -47,7 +47,7 @@ FROM conditions ORDER BY condition_id;
 
 ## Route-Scoped Payload
 
-`compendium.static-root.v9` registers `planner`, a content-addressed reference to `compendium.static-planner.v1`. Planner facts are a route-scoped resource, not an entity kind: no browse list, search entry, fake entity page or `PAGE_DOCUMENTS` kind is added. The static resource registry and graph validate its identity, bytes, hash, schema and artwork edges. Publication measurement records it as the separate `planner` group, outside essential map bytes.
+`compendium.static-root.v10` registers `planner`, a content-addressed reference to `compendium.static-planner.v1`. Planner facts are a route-scoped resource, not an entity kind: no browse list, search entry, fake entity page or `PAGE_DOCUMENTS` kind is added. The static resource registry and graph validate its identity, bytes, hash, schema and artwork edges. Publication measurement records it as the separate `planner` group, outside essential map bytes.
 
 The schema is [public/planner.ts](src/public/planner.ts); projection is [publication/planner.ts](../publication/src/planner.ts). The payload contains:
 

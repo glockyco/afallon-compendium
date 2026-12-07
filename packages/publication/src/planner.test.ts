@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { CatalogProgression } from "@afallon/contracts/catalog";
+import type { CatalogEndpoint, CatalogProgression } from "@afallon/contracts/catalog";
 import { projectPlanner, type PlannerConditionRow } from "./planner";
 
 function fixture() {
@@ -18,7 +18,7 @@ function fixture() {
     { id: "purchase", semantics: "requirements-template", sourceFieldPath: "node.template", payload: { groups: [{ checkCount: true, requiredCount: 2, requirements: [{ requirementType: "Bonus", conditionRule: "Optional", bonusID: 0, amount1: 3, boolBalue1: true, value: { value: 2, name: "EqualOrAbove" }, futureOperand: 17 }] }] } },
     { id: "use", semantics: "inline-requirements", sourceFieldPath: "rank.requirements", payload: { groups: [{ checkCount: false, requiredCount: 0, requirements: [{ requirementType: "Effect", effectID: 1 }] }] } },
   ];
-  const input = { facts: { progression, abilities: [] }, artByEntity: new Map(), resolve: (endpoint: { entityKey: string | null; label: string }) => endpoint.entityKey?.startsWith("classes:") ? { key: endpoint.entityKey, kind: "classes" as const, name: "Offered Class", slug: "offered-class" } : { key: null, label: endpoint.label } };
+  const input = { facts: { progression, abilities: [] }, artByEntity: new Map(), resolve: (endpoint: CatalogEndpoint) => endpoint.entityKey?.startsWith("classes:") ? { key: endpoint.entityKey, kind: "classes" as const, name: "Offered Class", slug: "offered-class" } : { key: null, label: endpoint.label ?? endpoint.entityKey ?? "" } };
   const identity = { buildId: "25653798", catalogId: "a".repeat(64) };
   return { input, identity, conditions, project: () => projectPlanner(identity, input, conditions) };
 }

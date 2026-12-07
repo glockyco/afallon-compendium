@@ -185,7 +185,7 @@ export const PublicReleaseSchema = Type.Object({
 export type PublicRelease = Static<typeof PublicReleaseSchema>;
 
 export const StaticRootManifestSchema = Type.Object({
-  schemaVersion: Type.Literal("compendium.static-root.v9"),
+  schemaVersion: Type.Literal("compendium.static-root.v10"),
   ...StaticResourceIdentityFields,
   mode: Type.Union([Type.Literal("preview"), Type.Literal("release")]),
   complete: Type.Boolean(),
@@ -424,12 +424,12 @@ schemaRegistry.register("compendium.publication-presentation.v3", PublicationPre
 
 // An explicit type that names each schema keeps the declaration small enough for the compiler to emit.
 export const STATIC_RESOURCE_SCHEMAS: typeof STATIC_COMPENDIUM_SCHEMAS & {
-  "compendium.static-root.v9": typeof StaticRootManifestSchema; "compendium.static-map.v4": typeof StaticMapShardSchema;
+  "compendium.static-root.v10": typeof StaticRootManifestSchema; "compendium.static-map.v4": typeof StaticMapShardSchema;
   "compendium.static-planner.v1": typeof StaticPlannerSchema;
   "compendium.static-geometry.v1": typeof StaticGeometrySchema; "compendium.static-coverage.v4": typeof StaticCoverageSchema;
   "compendium.static-imagery.v2": typeof StaticImagerySchema; "compendium.static-exclusions.v2": typeof StaticExclusionsSchema;
 } = {
-  "compendium.static-root.v9": StaticRootManifestSchema,
+  "compendium.static-root.v10": StaticRootManifestSchema,
   "compendium.static-planner.v1": StaticPlannerSchema,
   "compendium.static-map.v4": StaticMapShardSchema,
   "compendium.static-geometry.v1": StaticGeometrySchema,
@@ -447,7 +447,7 @@ export function staticResourceSchema(schemaId: string): TSchema {
 
 export function staticResourceEdges(value: StaticResource): StaticResourceReference[] {
   switch (value.schemaVersion) {
-    case "compendium.static-root.v9": return [...value.maps.flatMap((map) => [...map.parts, ...map.optionalGeometry, map.imagery]), ...Object.values(value.lists).flat(), ...value.search, value.coverage, value.exclusions, value.planner];
+    case "compendium.static-root.v10": return [...value.maps.flatMap((map) => [...map.parts, ...map.optionalGeometry, map.imagery]), ...Object.values(value.lists).flat(), ...value.search, value.coverage, value.exclusions, value.planner];
     case "compendium.static-planner.v1": return artEdges(value).map((art) => ({ path: art.url, sha256: art.sha256, bytes: art.bytes, schemaId: "image/webp" }));
     case "compendium.static-search.v6": return value.entries.flatMap((entry) => [
       ...(entry.document ? [entry.document] : []),
