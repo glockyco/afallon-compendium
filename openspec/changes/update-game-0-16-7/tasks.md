@@ -37,3 +37,4 @@
 ## 6. Acceptance
 
 - [ ] 6.1 Author the update report with the 0.16.7 risk areas and accept catalog and publication together after approval. Verify the accepted build and its rollback.
+  - Blocked by `exclude-unreleased-content`. The Sylvan Thickets records stay out of the publication until the region ships (decision of 2026-12-07), so the candidate is republished with an unreleased content group before acceptance. Draft report: `local/update-0-16-7/update-report-27015156-2.json`.
