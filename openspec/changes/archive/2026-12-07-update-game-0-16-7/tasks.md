@@ -36,5 +36,5 @@
 
 ## 6. Acceptance
 
-- [ ] 6.1 Author the update report with the 0.16.7 risk areas and accept catalog and publication together after approval. Verify the accepted build and its rollback.
-  - The Sylvan Thickets records stay out of the publication until the region ships (decision of 2026-12-07), through `exclude-unreleased-content`. Draft report to re-author for candidate 835d1b20: `local/update-0-16-7/author-update-report-27015156.ts`.
+- [x] 6.1 Author the update report with the 0.16.7 risk areas and accept catalog and publication together after approval. Verify the accepted build and its rollback.
+  - The Sylvan Thickets records stay out of the publication until the region ships (decision of 2026-12-07), through `exclude-unreleased-content`. Report `local/update-0-16-7/update-report-27015156-3.json` (author script `local/update-0-16-7/author-update-report-27015156.ts`), accepted into `local/compendium-v3-0-16-3-release-cd7e703f` with descriptor sha256 aa07abc2 and rollback to build 25653798.
