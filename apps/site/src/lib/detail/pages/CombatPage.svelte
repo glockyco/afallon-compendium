@@ -30,7 +30,8 @@
   const gearRule = (rule: MechanicsRule) => rule.id.startsWith('combat-gear-set-');
   const persistenceRule = (rule: MechanicsRule) => rule.id === 'effect-persistent-save';
   const requirementRule = (rule: MechanicsRule) => rule.id === 'effect-requirement-presence';
-  const scalingRule = (rule: MechanicsRule) => ['combat-damage-stat-scaling', 'combat-explicit-stat-scaling', 'combat-weapon-scaling'].includes(rule.id);
+  const scalingRule = (rule: MechanicsRule) => rule.id.startsWith('combat-scaling-example-') ||
+    ['combat-damage-stat-scaling', 'combat-explicit-stat-scaling', 'combat-weapon-scaling'].includes(rule.id);
   const specialized = ['building-stats', 'damage-and-defense', 'on-hit-effects', 'effects'];
 </script>
 

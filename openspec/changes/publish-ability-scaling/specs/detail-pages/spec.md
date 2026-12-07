@@ -6,7 +6,7 @@ For each ability version, the page SHALL link each applied effect's selected ran
 
 #### Scenario: Distinct Assassin effect ranks
 - **WHEN** a reader compares Brutal Slice and Vital Rend and opens their linked effect ranks
-- **THEN** each ability shows Intellect-scaled Magical damage, a flat 25, and its own 200% or 250% selected-weapon contribution, rather than Strength scaling inferred from the Slicing Damage label
+- **THEN** both abilities show Physical damage with 100% of Strength and 25 authored Slicing damage. Brutal Slice shows 200% of main-hand weapon damage, and Vital Rend shows 250% of both weapons' damage.
 
 #### Scenario: Applied effect chance remains separate
 - **WHEN** an ability version has a non-guaranteed application percentage for a scaling effect

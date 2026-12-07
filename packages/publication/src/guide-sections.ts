@@ -110,7 +110,7 @@ export const GUIDES: Record<MechanicsTopic, GuideText> = {
     sections: [
       { id: "building-stats", title: "Building your stats", lead: "Equipment, gems, talents, and gear set bonuses can raise your stats. Flat and percentage bonuses combine differently, and gear sets unlock tiers when you equip distinct pieces." },
       { id: "recovery", title: "Health and Resource Recovery", lead: "Health, Mana, Energy, and Endurance each have their own recovery amounts and intervals, in or out of combat. See the values below for each resource." },
-      { id: "damage-and-defense", title: "Damage and Defense", lead: "Armor and matching resistance reduce damage. Armor penetration and matching resistance penetration weaken those defenses." },
+      { id: "damage-and-defense", title: "Damage and Defense", lead: "Armor and matching resistance reduce damage. Armor penetration and matching resistance penetration weaken those defenses.", how: "How damage and healing scale" },
       { id: "critical-hits", title: "Critical Hits", lead: "Critical Hit Chance is a rating, not a flat percentage. Your level and the target's defense and level affect the chance to land a critical hit." },
       { id: "on-hit-effects", title: "On-Hit Effects", lead: "Eligible hits can trigger effects from on-hit stats. Each stat has a chance and cooldown, and its linked effects may also have their own chance." },
       { id: "effects", title: "Effects", lead: "Timed effects can change stats or deal damage and healing in pulses. Requirements can check whether an effect is active." },

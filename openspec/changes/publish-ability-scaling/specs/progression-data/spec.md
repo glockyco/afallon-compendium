@@ -4,9 +4,9 @@
 
 The catalog SHALL associate every damage/healing effect rank with each applicable stat's recorded identity, coefficient in percent, and contribution source.
 
-#### Scenario: Magical Slicing damage
-- **WHEN** Assassin effects 394 and 536 have Magical main damage type, custom Slicing Damage labels, no explicit damage-stat ID, flat damage 25, and weapon modifiers 200% and 250%
-- **THEN** the catalog assigns the applicable Magical base-damage stat (Intellect) contribution to both, not Strength or a second contribution from the custom label; it retains both distinct weapon percentages and their selected-weapon flags
+#### Scenario: Main and custom damage types differ
+- **WHEN** a rank has Physical main damage type, a custom Slicing Damage label, and no explicit damage-stat modifier
+- **THEN** the catalog assigns the Physical base-damage contribution from Strength, adds no contribution from the custom label, and retains the rank's weapon percentage and selected-weapon flags
 
 #### Scenario: Same stat from separate rules
 - **WHEN** the same stat applies once through a matching damage-type bonus and again through an explicit damage-stat modifier

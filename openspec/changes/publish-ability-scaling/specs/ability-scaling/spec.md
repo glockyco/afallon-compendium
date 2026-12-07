@@ -65,7 +65,7 @@ The public effect outcome and each applying ability's selected version SHALL exp
 
 #### Scenario: Assassin slicing abilities in the browser
 - **WHEN** a reader opens Assassin's Brutal Slice and Vital Rend abilities and their applied effects 394 and 536
-- **THEN** each relevant effect rank shows Magical damage scaling with Intellect, its authored 25 flat damage, and respectively 200% or 250% selected weapon damage; its custom Slicing Damage label does not reclassify it as physical Strength scaling, and the ability's matching version links the same rank-specific outcome
+- **THEN** each effect rank shows Physical damage with 100% of Strength and 25 authored Slicing damage. Brutal Slice shows 200% main-hand weapon damage, Vital Rend shows 250% from both weapons, and each ability links its matching effect rank.
 
 #### Scenario: Reverse player and creature sources
 - **WHEN** a reader follows Intellect from a published player ability or a published creature's ability to the stat page

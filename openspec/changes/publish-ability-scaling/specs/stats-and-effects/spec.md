@@ -4,9 +4,9 @@
 
 The Combat mechanics page SHALL explain that applicable base-damage-type, healing-type, Global Healing, and explicitly configured stat contributions add to an effect rank's authored flat amount.
 
-#### Scenario: Assassin runtime cross-check
-- **WHEN** a reader compares the verified Assassin tooltip probe at level 22 with Brutal Slice effect 394 and Vital Rend effect 536
-- **THEN** the guide explains why adding 20 Intellect raises each displayed tooltip total by 20 (124→144 and 146→166) while adding 20 Strength leaves those totals unchanged; the numeric tooltip examples are not described as guaranteed hits
+#### Scenario: Assassin examples match published damage parts
+- **WHEN** a reader compares the guide with the published Brutal Slice and Vital Rend damage details
+- **THEN** the abilities show Physical damage with 100% of Strength, and the guide describes that contribution, the authored Slicing damage, and the selected weapons without promising a hit total
 
 #### Scenario: Periodic effect changes with caster stats
 - **WHEN** a reader consults the guide for a damage-over-time or healing-over-time effect after a caster stat changes

@@ -14,4 +14,4 @@ Each supported damage/healing effect rank SHALL present its authored flat amount
 
 #### Scenario: Two effects have the same flat amount
 - **WHEN** Brutal Slice and Vital Rend effects each have 25 authored damage but use respectively 200% and 250% selected weapon damage
-- **THEN** their effect pages and previews preserve that distinction and show Magical/Intellect scaling independently of the custom Slicing Damage label
+- **THEN** their effect pages and previews preserve that distinction and show Physical damage with 100% of Strength independently of the custom Slicing Damage label
