@@ -26,15 +26,15 @@
 - [x] 4.1 Assemble the bootstrap catalog, author and register the coverage review, and assemble the final catalog. Compare it with the accepted catalog and explain every removal.
   - Evidence: bootstrap catalog cdbd36d4 (run 678434e6), coverage review 9205258c (run 58154e4a, 2,208 subjects), final catalog 3cb7d335 (run a70154d5, plan `local/update-0-16-7/catalog/catalog-27015156-1.json`). No record removed, 367 added. Removals and changed fields: `local/update-0-16-7/catalog-comparison-20261207.md`.
 - [x] 4.2 Register the presentation, publish the candidate, and stage it against the accepted publication.
-  - Evidence: presentation `local/update-0-16-7/presentation-27015156-1.json` (run 3232731a), publication 1389b9ad (run f6823800, root `local/compendium-v3-0-16-7-1`), staged with verified-update parity in the main checkout. Stonefield Basin and Sylvan Thickets stay excluded as unplaced records with 27015156 evidence.
+  - Evidence: presentation `local/update-0-16-7/presentation-27015156-2.json` (v3, run 72cac8be), publication 835d1b20 (run 84130ff2, root `local/compendium-v3-0-16-7-3`), staged with verified-update parity in the main checkout. The group Sylvan Thickets (104 NPCs, the quest South of the Greenwood, and the table World loot lvl 31-40 as seeds) withholds 366 records, and the group Stonefield Basin withholds its scene. The only new record still published is Shadow Ambush. Preview: `local/update-0-16-7/unreleased-preview-2.json`. The first candidates were 1389b9ad (run f6823800), which published the Sylvan records, and a run that failed because ability and effect pages listed withheld NPCs as users.
 
 ## 5. Verification
 
 - [x] 5.1 Check the staged site at 1440 and 390 px: map, search, each entity kind, relations, artwork, coverage, and every risk area of the notes.
-  - Evidence: the release, patch and data dates show on the home page. Every risk page and two pages of every kind render without horizontal overflow at both widths, except the Combat guide at 390 px, whose On-Hit Stats list overflows by 206 px as in production. Shadow Ambush has no effect page because no ability applies it. The Combat guide states it.
+  - Evidence: the release, patch and data dates show on the home page. Every risk page and two pages of every kind render without horizontal overflow at both widths, except the Combat guide at 390 px, whose On-Hit Stats list overflows by 206 px as in production. Shadow Ambush has no effect page because no ability applies it. The Combat guide states it. On candidate 835d1b20, search finds no Sylvan quest, NPC, or item, their pages return 404, the hub counts 1,195 items, and Major health Potion, Gold, and the Adventurer's Supply Pack keep their released sources without Sylvan rows.
 - [x] 5.2 Run `bun run check` and `openspec validate update-game-0-16-7 --strict`. The update changes no tracked code.
 
 ## 6. Acceptance
 
 - [ ] 6.1 Author the update report with the 0.16.7 risk areas and accept catalog and publication together after approval. Verify the accepted build and its rollback.
-  - Blocked by `exclude-unreleased-content`. The Sylvan Thickets records stay out of the publication until the region ships (decision of 2026-12-07), so the candidate is republished with an unreleased content group before acceptance. Draft report: `local/update-0-16-7/update-report-27015156-2.json`.
+  - The Sylvan Thickets records stay out of the publication until the region ships (decision of 2026-12-07), through `exclude-unreleased-content`. Draft report to re-author for candidate 835d1b20: `local/update-0-16-7/author-update-report-27015156.ts`.
