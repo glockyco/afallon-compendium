@@ -1,0 +1,47 @@
+import { createHash } from "node:crypto";
+import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, test } from "bun:test";
+import { ArtifactStore } from "@afallon/artifacts";
+import type { AcceptedBuildDescriptorV2 } from "@afallon/contracts";
+import { resolveDeploymentArgs } from "./deploy-production";
+import { stagePublication } from "./stage-publication";
+
+test("deploy uses the recorded rollback selection and rejects an unaccepted selection", async () => {
+  const repositoryRoot = await mkdtemp(join(await realpath(tmpdir()), "afallon-deploy-"));
+  try {
+    const store = new ArtifactStore(join(repositoryRoot, "artifacts"));
+    const publicationRoot = join(repositoryRoot, "local", "accepted");
+    const priorDirectory = join(publicationRoot, "publications", "prior");
+    await mkdir(priorDirectory, { recursive: true });
+    const priorRootBytes = Buffer.from('{"buildId":"prior"}');
+    const priorId = createHash("sha256").update(priorRootBytes).digest("hex");
+    await writeFile(join(priorDirectory, "publication.json"), priorRootBytes);
+    const { sha256, bytes } = await store.putBytes(Buffer.from(JSON.stringify({
+      root: { path: `resources/${priorId}.json`, sha256: priorId, bytes: priorRootBytes.length, schemaId: "compendium.static-root.v5" },
+      directory: "publications/prior",
+    })));
+    const selection = { sha256, bytes };
+    const publicationId = "a".repeat(64), catalogId = "b".repeat(64);
+    const descriptor: AcceptedBuildDescriptorV2 = {
+      schemaVersion: "compendium.accepted-build.v2", acceptedAt: "2026-01-01T00:00:00.000Z", releaseVersion: "0.16.2", buildId: "current", publicationRoot: "local/accepted",
+      report: selection,
+      catalog: { catalogId, manifest: selection, object: selection },
+      publication: { manifest: selection, root: { sha256: publicationId, path: `resources/${publicationId}.json`, bytes: 42, schemaId: "compendium.static-root.v9" } },
+      stage: { schemaVersion: "afallon.deployment.v2", publicationId, buildId: "current", catalogId, mode: "release", coverageComplete: true, selectionSha256: "c".repeat(64), publicationSha256: publicationId },
+      rollback: { buildId: "prior", publicationId: priorId, selection },
+    };
+    const descriptorPath = join(store.root, "accepted-build.json");
+    await writeFile(descriptorPath, JSON.stringify(descriptor));
+    const args = await resolveDeploymentArgs(repositoryRoot);
+    expect(args).toEqual({ publicationRoot, baselineRoot: priorDirectory, parity: "verified-update", expected: descriptor.stage });
+    await writeFile(join(publicationRoot, "selected.json"), '{"directory":"publications/prior"}');
+    expect(() => stagePublication(args.publicationRoot, repositoryRoot, args.baselineRoot, args.parity, args.expected)).toThrow("Selected publication does not match the accepted-build descriptor.");
+
+    const acceptedDirectory = join(publicationRoot, "publications", publicationId);
+    await mkdir(acceptedDirectory);
+    await writeFile(descriptorPath, JSON.stringify({ ...descriptor, rollback: null }));
+    expect(await resolveDeploymentArgs(repositoryRoot)).toEqual({ publicationRoot, baselineRoot: acceptedDirectory, parity: "strict", expected: descriptor.stage });
+  } finally { await rm(repositoryRoot, { recursive: true, force: true }); }
+});

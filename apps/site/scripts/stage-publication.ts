@@ -1,7 +1,9 @@
+import { createHash } from "node:crypto";
 import { chmodSync, cpSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
-import { hashFile, listFiles, parseJson } from "./deployment-files";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { canonicalJson } from "@afallon/contracts";
 import type { StaticResourceReference } from "@afallon/contracts/public";
+import { listFiles } from "./deployment-files";
 import { verifyPublicationGraph } from "./publication-graph";
 import { verifyPublicationParity, verifyUpdatePublicationParity } from "./publication-parity";
 import { deploymentPaths } from "../deployment-paths.mjs";
@@ -22,21 +24,41 @@ export interface DeploymentMetadata {
   publicationSha256: string;
 }
 
+export function selectedPublicationDirectory(root: string, directory: string): string {
+  const resolved = realpathSync(resolve(root, directory));
+  const boundary = relative(root, resolved);
+  if (!boundary || boundary === ".." || boundary.startsWith(`..${sep}`) || isAbsolute(boundary)) throw new Error("Selected publication directory escapes its root.");
+  return resolved;
+}
+
 export function stagePublication(
   publicationRoot: string,
   siteDir = resolve(import.meta.dirname, ".."),
   baselineRoot = process.env.PUBLICATION_BASELINE_ROOT,
   parity: "strict" | "verified-update" = "strict",
+  expected?: DeploymentMetadata,
 ): DeploymentMetadata {
   if (!baselineRoot) throw new Error("Publication parity requires PUBLICATION_BASELINE_ROOT or an explicit baseline root.");
   const root = realpathSync(resolve(publicationRoot));
-  const selectionPath = join(root, "selected.json");
-  const selection = parseJson<SelectedPublication>(selectionPath);
-  const publicDir = realpathSync(join(root, selection.directory));
-  if (relative(root, publicDir).startsWith("..")) throw new Error("Selected publication directory escapes its root.");
+  const selectionBytes = readFileSync(join(root, "selected.json"));
+  const selectionSha256 = createHash("sha256").update(selectionBytes).digest("hex");
+  if (expected && selectionSha256 !== expected.selectionSha256) throw new Error("Selected publication does not match the accepted-build descriptor.");
+  const selection = JSON.parse(selectionBytes.toString("utf8")) as SelectedPublication;
+  const publicDir = selectedPublicationDirectory(root, selection.directory);
   const graph = verifyPublicationGraph(publicDir, selection.root);
   const { publication, files, sha256: publicationSha256 } = graph;
   if (publication.mode === "release" && !publication.complete) throw new Error("A release publication must report complete coverage.");
+  const metadata: DeploymentMetadata = {
+    schemaVersion: "afallon.deployment.v2",
+    publicationId: selection.root.sha256,
+    buildId: publication.buildId,
+    catalogId: publication.catalogId,
+    mode: publication.mode,
+    coverageComplete: publication.complete,
+    selectionSha256,
+    publicationSha256,
+  };
+  if (expected && canonicalJson(metadata) !== canonicalJson(expected)) throw new Error("Staged publication does not match the accepted-build descriptor.");
   if (parity === "verified-update") {
     const redirects = new Map(readFileSync(join(siteDir, "static", "_redirects"), "utf8").trim().split("\n")
       .map((line) => line.trim().split(/\s+/) as [string, string, string])
@@ -62,16 +84,6 @@ export function stagePublication(
   rmSync(devData, { recursive: true, force: true });
   symlinkSync(relative(join(siteDir, "static"), stagedPublication), devData);
 
-  const metadata: DeploymentMetadata = {
-    schemaVersion: "afallon.deployment.v2",
-    publicationId: selection.root.sha256,
-    buildId: publication.buildId,
-    catalogId: publication.catalogId,
-    mode: publication.mode,
-    coverageComplete: publication.complete,
-    selectionSha256: hashFile(selectionPath),
-    publicationSha256,
-  };
   writeFileSync(join(paths.staticDir, "_deployment.json"), `${JSON.stringify(metadata)}\n`);
   return metadata;
 }

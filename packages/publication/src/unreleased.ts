@@ -250,16 +250,13 @@ export interface UnreleasedCheckInput extends ProviderGraphInput {
   exclusions: readonly PublicationExclusion[];
 }
 
-/**
- * The records that the groups withhold. The dependents are the greatest set within the records that seeds reach whose
- * every provider is a seed, a reviewed exclusion, or another dependent. A record with a world provider never is one.
- */
-export function unreleasedExclusions(input: UnreleasedCheckInput, graph: ProviderGraph = buildProviderGraph(input)): UnreleasedExclusion[] {
-  if (input.groups.length === 0) return [];
+function checkUnreleasedContent(input: UnreleasedCheckInput, graph: ProviderGraph, requireKnownSeeds: boolean) {
   const known = new Set(input.entities.map((entity) => entity.entityKey));
   const groupOfSeed = new Map(input.groups.flatMap((group) => group.seeds.map((seed) => [seed, group.id] as const)));
   const withheld = new Set([...input.exclusions.map((exclusion) => exclusion.key), ...groupOfSeed.keys()]);
-  for (const [seed, group] of groupOfSeed) if (!known.has(seed)) throw new Error(`Unreleased content group ${group} names a seed that the catalog lacks: ${seed}.`);
+  if (requireKnownSeeds) {
+    for (const [seed, group] of groupOfSeed) if (!known.has(seed)) throw new Error(`Unreleased content group ${group} names a seed that the catalog lacks: ${seed}.`);
+  }
 
   // Each dependent belongs to the group whose seeds reach it first, in group order.
   const groupOf = new Map<string, string>();
@@ -289,6 +286,7 @@ export function unreleasedExclusions(input: UnreleasedCheckInput, graph: Provide
   const placedScenes = new Set(input.relations.placements.map((placement) => placement.sceneKey));
   const mappedPlaces = new Set(input.facts.places.filter((place) => place.mapSpaceIds.length > 0).map((place) => place.entityKey));
   for (const [seed, group] of groupOfSeed) {
+    if (!known.has(seed)) continue;
     const reasons: string[] = [];
     if (placedScenes.has(seed)) reasons.push("the scene has a placement");
     if (mappedPlaces.has(seed)) reasons.push("the scene has a map space");
@@ -298,6 +296,22 @@ export function unreleasedExclusions(input: UnreleasedCheckInput, graph: Provide
     if (records.length) reasons.push(`it is provided by ${records.sort().join(", ")}`);
     if (reasons.length) failures.push(`${group} seed ${seed}: ${reasons.join("; ")}`);
   }
+  return { failures, groupOfSeed, groupOf, dependents };
+}
+
+/** Availability changes for accepted seeds in a candidate catalog. Missing seeds are not availability changes. */
+export function unreleasedSeedWarnings(input: UnreleasedCheckInput): string[] {
+  if (input.groups.length === 0) return [];
+  return checkUnreleasedContent(input, buildProviderGraph(input), false).failures;
+}
+
+/**
+ * The records that the groups withhold. The dependents are the greatest set within the records that seeds reach whose
+ * every provider is a seed, a reviewed exclusion, or another dependent. A record with a world provider never is one.
+ */
+export function unreleasedExclusions(input: UnreleasedCheckInput, graph: ProviderGraph = buildProviderGraph(input)): UnreleasedExclusion[] {
+  if (input.groups.length === 0) return [];
+  const { failures, groupOfSeed, groupOf, dependents } = checkUnreleasedContent(input, graph, true);
   if (failures.length) throw new Error(`Unreleased content seeds no longer hold: ${failures.join(". ")}.`);
 
   return [

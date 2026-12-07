@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "bun:test";
+import sharp from "sharp";
 import { acquireExclusiveStoreLock, ArtifactStore, beginArtifactRun, cleanArtifactStore, StoreBusyError } from "@afallon/artifacts";
 import {
   UPDATE_CHECK_AREAS,
@@ -13,6 +14,7 @@ import {
   type UpdateReport,
 } from "@afallon/contracts";
 import type { StaticRootManifest } from "@afallon/contracts/public";
+import { writeStaticJson } from "@afallon/publication";
 import { acceptedReleaseRoots, acceptUpdate, reportEvidence, type DeploymentMetadata } from "./accept-update";
 
 const BUILD_ID = "25419293";
@@ -21,11 +23,14 @@ const bytes = (value: string): Uint8Array => new TextEncoder().encode(value);
 const identity = (value: Uint8Array): ContentIdentity => ({ sha256: createHash("sha256").update(value).digest("hex"), bytes: value.byteLength });
 
 type Fixture = {
-  root: string;
+  repositoryRoot: string;
   storeRoot: string;
   reportPath: string;
-  publicationRoot: string;
-  baselineRoot: string;
+  acceptedRoot: string;
+  candidateAssetPath: string;
+  candidateAssetSha256: string;
+  candidateResourcePath: string;
+  candidateResourceSha256: string;
   siteDirectory: string;
   stageRoot: string;
   selectionPath: string;
@@ -64,7 +69,7 @@ function priorDescriptor(evidence: ContentIdentity, publication: ContentIdentity
   };
 }
 
-type FixtureOptions = { publishedVersion?: string; publishedReleaseNotes?: "report" | "other"; publishedArticle?: string; dataDate?: string };
+type FixtureOptions = { priorVersion?: "v1" | "v2"; publishedVersion?: string; publishedReleaseNotes?: "report" | "other"; publishedArticle?: string; dataDate?: string };
 
 // The update workflow registers its release notes: a register run whose input is the Steam news item.
 async function registerReleaseNotes(store: ArtifactStore, title: string): Promise<{ object: ContentIdentity; manifest: ContentIdentity }> {
@@ -79,8 +84,8 @@ async function registerReleaseNotes(store: ArtifactStore, title: string): Promis
 }
 
 async function fixture(options: FixtureOptions = {}): Promise<Fixture> {
-  const root = await mkdtemp(join(tmpdir(), "afallon-accept-update-"));
-  const storeRoot = join(root, "artifacts"), publicationRoot = join(root, "publication"), baselineRoot = join(root, "baseline"), siteDirectory = join(root, "site");
+  const root = await mkdtemp(join(await realpath(tmpdir()), "afallon-accept-update-"));
+  const storeRoot = join(root, "artifacts"), acceptedRoot = join(root, "publication"), siteDirectory = join(root, "site");
   const store = new ArtifactStore(storeRoot);
   const evidenceObject = await store.putBytes(bytes("reviewed evidence"));
   const evidence = { sha256: evidenceObject.sha256, bytes: evidenceObject.bytes };
@@ -88,7 +93,19 @@ async function fixture(options: FixtureOptions = {}): Promise<Fixture> {
   const catalogObject = await store.putBytes(bytes("catalog object"));
   const catalogManifest = { sha256: catalogManifestObject.sha256, bytes: catalogManifestObject.bytes };
   const sealedCatalog = { sha256: catalogObject.sha256, bytes: catalogObject.bytes };
-  const reference = { path: "resources/coverage.json", sha256: "a".repeat(64), bytes: 10, schemaId: "compendium.static-coverage.v4" as const };
+  const resourceIdentity = { buildId: BUILD_ID, catalogId: CATALOG_ID };
+  const map = await writeStaticJson(store, "compendium.static-map.v4", { schemaVersion: "compendium.static-map.v4", ...resourceIdentity, mapSpaceId: "world", part: 0, itemSets: [], placements: [], regions: [] });
+  const tile = await store.putBytes(await sharp({ create: { width: 256, height: 256, channels: 3, background: "black" } }).webp().toBuffer());
+  const candidateAssetPath = `assets/${tile.sha256}.webp`;
+  const imagery = await writeStaticJson(store, "compendium.static-imagery.v2", {
+    schemaVersion: "compendium.static-imagery.v2", ...resourceIdentity, mapSpaceId: "world", defaultLayerId: "game",
+    layers: [{ id: "game", mapSpaceId: "world", label: "Game", kind: "game-map", tileSize: 256, minZoom: 0, maxZoom: 0, extent: [0, 0, 1, 1],
+      tiles: [{ z: 0, x: 0, y: 0, url: candidateAssetPath, sha256: tile.sha256, bytes: tile.bytes, width: 256, height: 256, state: "captured", schemaId: "image/webp" }] }],
+  });
+  const search = await writeStaticJson(store, "compendium.static-search.v6", { schemaVersion: "compendium.static-search.v6", ...resourceIdentity, part: 0, entries: [] });
+  const coverage = await writeStaticJson(store, "compendium.static-coverage.v4", { schemaVersion: "compendium.static-coverage.v4", ...resourceIdentity, pages: [], mapCount: 1, placementCount: 0, gaps: [] });
+  const exclusions = await writeStaticJson(store, "compendium.static-exclusions.v2", { schemaVersion: "compendium.static-exclusions.v2", ...resourceIdentity, exclusions: [] });
+  const bounds = { min: { x: 0, y: 0 }, max: { x: 1, y: 1 } };
   const releaseNotes = await registerReleaseNotes(store, "Afallon 0.16.2"), otherNotes = await registerReleaseNotes(store, "Hotfix #19");
   const dataDate = options.dataDate ?? "2026-09-20";
   const publication: StaticRootManifest = {
@@ -98,13 +115,13 @@ async function fixture(options: FixtureOptions = {}): Promise<Fixture> {
     mode: "preview",
     complete: false,
     release: { version: options.publishedVersion ?? "0.16.2", dataDate, patchNotes: { title: "Afallon 0.16.2", url: options.publishedArticle ?? "https://store.steampowered.com/news/app/2597810/view/1844115010498690", date: "2026-09-20" } },
-    world: { mapSpaceId: "world", label: "Afallon", bounds: { min: { x: 0, y: 0 }, max: { x: 1, y: 1 } }, offsets: [{ mapSpaceId: "world", worldX: 0, worldY: 0, source: "native", status: "placed" }], unplacedMapSpaceIds: [] },
-    maps: [],
-    kinds: [{ kind: "items", label: "Item", plural: "Items", route: "items", icon: "item", pages: true, list: true, searchable: true, columns: [], facets: [] }],
-    lists: { items: [{ ...reference, schemaId: "compendium.static-kind-list.v8" }] },
-    search: [{ ...reference, schemaId: "compendium.static-search.v6" }],
-    coverage: reference,
-    exclusions: { ...reference, schemaId: "compendium.static-exclusions.v2" },
+    world: { mapSpaceId: "world", label: "Afallon", bounds, offsets: [{ mapSpaceId: "world", worldX: 0, worldY: 0, source: "native", status: "placed" }], unplacedMapSpaceIds: [] },
+    maps: [{ mapSpaceId: "world", label: "Afallon", bounds, parts: [map.reference], optionalGeometry: [], imagery: imagery.reference }],
+    kinds: [{ kind: "items", label: "Item", plural: "Items", route: "items", icon: "item", pages: true, list: false, searchable: true, columns: [], facets: [] }],
+    lists: {},
+    search: [search.reference],
+    coverage: coverage.reference,
+    exclusions: exclusions.reference,
   };
   const publicationObject = await store.putBytes(bytes(`${canonicalJson(publication)}\n`));
   const publicationRun = await beginArtifactRun(store, {
@@ -119,7 +136,11 @@ async function fixture(options: FixtureOptions = {}): Promise<Fixture> {
     diagnosticRevision: "test",
     inputs: {},
   });
-  await publicationRun.addArtifact("publication.json", publicationObject, { mediaType: "application/json", schemaId: "compendium.static-root.v9" });
+  await publicationRun.addArtifact("publication.json", publicationObject, {
+    mediaType: "application/json", schemaId: "compendium.static-root.v9",
+    references: [map.identity, imagery.identity, search.identity, coverage.identity, exclusions.identity, tile]
+      .map(({ sha256, bytes }) => ({ kind: "object", content: { sha256, bytes } })),
+  });
   await publicationRun.succeed();
   const publicationManifest = publicationRun.manifestIdentity;
   await publicationRun.release();
@@ -149,21 +170,22 @@ async function fixture(options: FixtureOptions = {}): Promise<Fixture> {
   await writeFile(reportPath, `${canonicalJson(report)}\n`);
 
   const candidatePublicationId = publicationObject.sha256;
-  await mkdir(join(publicationRoot, "publications", candidatePublicationId), { recursive: true });
-  await mkdir(baselineRoot, { recursive: true });
-  const selectionPath = join(publicationRoot, "selected.json"), descriptorPath = join(storeRoot, "accepted-build.json"), stageRoot = join(siteDirectory, ".stage", "production");
+  const selectionPath = join(acceptedRoot, "selected.json"), descriptorPath = join(storeRoot, "accepted-build.json"), stageRoot = join(siteDirectory, ".stage", "production");
   const priorPublication = { ...publication, buildId: "25153357", catalogId: "d".repeat(64) } satisfies StaticRootManifest;
   const priorPublicationBytes = bytes(`${canonicalJson(priorPublication)}\n`), priorPublicationIdentity = identity(priorPublicationBytes), priorPublicationId = priorPublicationIdentity.sha256;
   const priorRoot = { path: `resources/${priorPublicationId}.json`, ...priorPublicationIdentity, schemaId: "compendium.static-root.v5" as const };
   const priorSelectionBytes = bytes(`${canonicalJson({ root: priorRoot, directory: `publications/${priorPublicationId}` })}\n`), priorSelectionIdentity = identity(priorSelectionBytes);
-  await mkdir(join(publicationRoot, "publications", priorPublicationId), { recursive: true });
-  await writeFile(join(publicationRoot, "publications", priorPublicationId, "publication.json"), priorPublicationBytes);
+  await mkdir(join(acceptedRoot, "publications", priorPublicationId), { recursive: true });
+  await writeFile(join(acceptedRoot, "publications", priorPublicationId, "publication.json"), priorPublicationBytes);
   await mkdir(stageRoot, { recursive: true });
   await writeFile(join(stageRoot, "version.txt"), "prior stage");
   await writeFile(selectionPath, priorSelectionBytes);
-  const priorDescriptorBytes = bytes(`${canonicalJson(priorDescriptor(evidence, priorPublicationIdentity, priorSelectionIdentity))}\n`), priorDescriptorIdentity = identity(priorDescriptorBytes);
+  const v1 = priorDescriptor(evidence, priorPublicationIdentity, priorSelectionIdentity);
+  const prior = options.priorVersion === "v1" ? v1 : { ...v1, schemaVersion: "compendium.accepted-build.v2", publicationRoot: "publication" };
+  const priorDescriptorBytes = bytes(`${canonicalJson(prior)}\n`), priorDescriptorIdentity = identity(priorDescriptorBytes);
   await writeFile(descriptorPath, priorDescriptorBytes);
-  return { root, storeRoot, reportPath, publicationRoot, baselineRoot, siteDirectory, stageRoot, selectionPath, descriptorPath, candidatePublicationId, priorPublicationId, priorDescriptorBytes, priorDescriptorIdentity, priorSelectionBytes, priorSelectionIdentity };
+  return { repositoryRoot: root, storeRoot, reportPath, acceptedRoot, siteDirectory, stageRoot, selectionPath, descriptorPath, candidatePublicationId, priorPublicationId, priorDescriptorBytes, priorDescriptorIdentity, priorSelectionBytes, priorSelectionIdentity,
+    candidateAssetPath, candidateAssetSha256: tile.sha256, candidateResourcePath: imagery.reference.path, candidateResourceSha256: imagery.identity.sha256 };
 }
 
 async function successfulStage(value: Fixture): Promise<DeploymentMetadata> {
@@ -182,20 +204,34 @@ async function successfulStage(value: Fixture): Promise<DeploymentMetadata> {
   };
 }
 
-test("accepts one candidate with compare-and-swap and retained rollback identity", async () => {
+test("accepts a store-only candidate using the v2 descriptor and the current selection", async () => {
   const value = await fixture();
   try {
     let stageCalls = 0;
     const store = new ArtifactStore(value.storeRoot);
+    const candidateDirectory = join(value.acceptedRoot, "publications", value.candidatePublicationId);
+    expect(await Bun.file(join(candidateDirectory, "publication.json")).exists()).toBe(false);
     const accepted = await acceptUpdate({
       ...value,
       expectedDescriptorSha256: value.priorDescriptorIdentity.sha256,
       // Clean cannot start while acceptance holds the cited evidence that the descriptor will name.
-      stage: async () => { stageCalls++; expect(() => acquireExclusiveStoreLock(store)).toThrow(StoreBusyError); return successfulStage(value); },
+      stage: async (root, _site, baseline, parity) => {
+        stageCalls++;
+        expect(() => acquireExclusiveStoreLock(store)).toThrow(StoreBusyError);
+        expect(root).toBe(value.acceptedRoot);
+        expect(baseline).toBe(join(value.acceptedRoot, "publications", value.priorPublicationId));
+        expect(parity).toBe("verified-update");
+        for (const [file, sha256] of [["publication.json", value.candidatePublicationId], [value.candidateResourcePath, value.candidateResourceSha256], [value.candidateAssetPath, value.candidateAssetSha256]] as const) {
+          expect(identity(await readFile(join(candidateDirectory, file))).sha256).toBe(sha256);
+        }
+        return successfulStage(value);
+      },
     });
     expect(stageCalls).toBe(1);
     acquireExclusiveStoreLock(store).release();
     expect(accepted).toMatchObject({
+      schemaVersion: "compendium.accepted-build.v2",
+      publicationRoot: "publication",
       buildId: BUILD_ID,
       catalog: { catalogId: CATALOG_ID },
       publication: { root: { sha256: value.candidatePublicationId } },
@@ -208,33 +244,54 @@ test("accepts one candidate with compare-and-swap and retained rollback identity
 
     await expect(acceptUpdate({ ...value, expectedDescriptorSha256: "0".repeat(64), stage: async () => { stageCalls++; return successfulStage(value); } })).rejects.toThrow(/compare-and-swap/);
     expect(stageCalls).toBe(1);
-  } finally { await rm(value.root, { recursive: true, force: true }); }
+  } finally { await rm(value.repositoryRoot, { recursive: true, force: true }); }
 });
 
 test("clean keeps the accepted release, its cited evidence, and its rollback objects when no rule keeps them", async () => {
-  const value = await fixture();
+  const value = await fixture({ priorVersion: "v1" });
   try {
-    const accepted = await acceptUpdate({ ...value, expectedDescriptorSha256: value.priorDescriptorIdentity.sha256, stage: async () => successfulStage(value) });
+    const stage = async () => successfulStage(value);
+    await expect(acceptUpdate({ ...value, stage })).rejects.toThrow("requires --publication-root");
+    const accepted = await acceptUpdate({ ...value, publicationRoot: value.acceptedRoot, expectedDescriptorSha256: value.priorDescriptorIdentity.sha256, stage });
+    expect(accepted.publicationRoot).toBe("publication");
     const store = new ArtifactStore(value.storeRoot);
     const unrelated = await store.putBytes(bytes("unrelated object"));
     const release = await acceptedReleaseRoots(store);
     expect(release.buildId).toBe(BUILD_ID);
+    expect(release.warnings).not.toContain(`replaced: descriptor ${value.priorDescriptorIdentity.sha256} is unreadable`);
     await cleanArtifactStore(store, () => ({ roots: release.roots, retainedRunIds: [], isCurrentBuild: () => false, productOperations: new Set() }), { apply: true });
     const report = validateUpdateReport(JSON.parse(await readFile(value.reportPath, "utf8")));
     const kept = [accepted.report, accepted.catalog.manifest, accepted.catalog.object, accepted.publication.manifest, accepted.publication.root, accepted.rollback!.selection, accepted.rollback!.acceptedDescriptor!, ...reportEvidence(report)];
     for (const identity of kept) expect(await Bun.file(store.objectPath(identity.sha256)).exists()).toBe(true);
     expect(await Bun.file(store.objectPath(unrelated.sha256)).exists()).toBe(false);
-  } finally { await rm(value.root, { recursive: true, force: true }); }
+  } finally { await rm(value.repositoryRoot, { recursive: true, force: true }); }
 });
 
 test("retains a selected publication without a prior accepted descriptor", async () => {
   const value = await fixture();
   try {
     await rm(value.descriptorPath);
-    const accepted = await acceptUpdate({ ...value, expectedDescriptorSha256: null, stage: async () => successfulStage(value) });
+    const accepted = await acceptUpdate({ ...value, publicationRoot: value.acceptedRoot, expectedDescriptorSha256: null, stage: async () => successfulStage(value) });
     expect(accepted.rollback).toEqual({ selection: value.priorSelectionIdentity, buildId: "25153357", publicationId: value.priorPublicationId });
     expect(await readFile(new ArtifactStore(value.storeRoot).objectPath(value.priorSelectionIdentity.sha256), "utf8")).toBe(new TextDecoder().decode(value.priorSelectionBytes));
-  } finally { await rm(value.root, { recursive: true, force: true }); }
+  } finally { await rm(value.repositoryRoot, { recursive: true, force: true }); }
+});
+
+test("checks strict parity against the candidate when there is no prior selection", async () => {
+  const value = await fixture();
+  try {
+    await rm(value.descriptorPath);
+    await rm(value.selectionPath);
+    const accepted = await acceptUpdate({
+      ...value, publicationRoot: value.acceptedRoot, expectedDescriptorSha256: null,
+      stage: async (_root, _site, baseline, parity) => {
+        expect(baseline).toBe(join(value.acceptedRoot, "publications", value.candidatePublicationId));
+        expect(parity).toBe("strict");
+        return successfulStage(value);
+      },
+    });
+    expect(accepted.rollback).toBeNull();
+  } finally { await rm(value.repositoryRoot, { recursive: true, force: true }); }
 });
 
 test("restores the selected publication, descriptor, and stage when staging fails", async () => {
@@ -253,7 +310,7 @@ test("restores the selected publication, descriptor, and stage when staging fail
     expect(await readFile(value.descriptorPath, "utf8")).toBe(new TextDecoder().decode(value.priorDescriptorBytes));
     expect(await readFile(join(value.stageRoot, "version.txt"), "utf8")).toBe("prior stage");
     acquireExclusiveStoreLock(new ArtifactStore(value.storeRoot)).release();
-  } finally { await rm(value.root, { recursive: true, force: true }); }
+  } finally { await rm(value.repositoryRoot, { recursive: true, force: true }); }
 });
 
 test("rejects a publication whose release is not the release of the update report", async () => {
@@ -271,7 +328,7 @@ test("rejects a publication whose release is not the release of the update repor
       await expect(acceptUpdate({ ...value, stage: async () => { stageCalls++; return successfulStage(value); } })).rejects.toThrow(message);
       expect(stageCalls).toBe(0);
       expect(await readFile(value.descriptorPath, "utf8")).toBe(new TextDecoder().decode(value.priorDescriptorBytes));
-    } finally { await rm(value.root, { recursive: true, force: true }); }
+    } finally { await rm(value.repositoryRoot, { recursive: true, force: true }); }
   }
 });
 
@@ -287,5 +344,5 @@ test("rejects incomplete report evidence before staging", async () => {
     expect(await readFile(value.selectionPath, "utf8")).toBe(new TextDecoder().decode(value.priorSelectionBytes));
     expect(await readFile(value.descriptorPath, "utf8")).toBe(new TextDecoder().decode(value.priorDescriptorBytes));
     expect(await readFile(join(value.stageRoot, "version.txt"), "utf8")).toBe("prior stage");
-  } finally { await rm(value.root, { recursive: true, force: true }); }
+  } finally { await rm(value.repositoryRoot, { recursive: true, force: true }); }
 });

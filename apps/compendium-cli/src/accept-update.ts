@@ -1,11 +1,11 @@
 import { createHash, randomUUID } from "node:crypto";
-import { lstat, mkdir, open, readFile, rename, rm } from "node:fs/promises";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { mkdir, open, readFile, realpath, rename, rm } from "node:fs/promises";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { Assert } from "typebox/value";
 import { ArtifactStore, createArtifactLease, resolveArtifactRun, type ActiveArtifactLease, type RetentionRoot } from "@afallon/artifacts";
-import { AcceptedBuildDescriptorSchema, canonicalJson, validateUpdateReport, type AcceptedBuildDescriptor, type ContentIdentity, type UpdateReport } from "@afallon/contracts";
-import { PublicationPlanSchema, StaticResourceReferenceSchema, StaticRootManifestSchema } from "@afallon/contracts/public";
-import { publicationRelease } from "@afallon/publication";
+import { AcceptedBuildDescriptorSchema, AcceptedBuildDescriptorV2Schema, canonicalJson, validateUpdateReport, type AcceptedBuildDescriptor, type AcceptedBuildDescriptorV2, type ArtifactRunManifest, type ContentIdentity, type UpdateReport } from "@afallon/contracts";
+import { PublicationPlanSchema, StaticResourceReferenceSchema, StaticRootManifestSchema, staticResourceEdges, staticResourceSchema, type StaticResource, type StaticRootManifest } from "@afallon/contracts/public";
+import { materializePublication, publicationRelease, type PublicationCandidateAsset, type PublicationCandidateResource } from "@afallon/publication";
 export interface DeploymentMetadata {
   schemaVersion: "afallon.deployment.v2";
   publicationId: string;
@@ -20,11 +20,11 @@ export interface DeploymentMetadata {
 export interface AcceptUpdateOptions {
   storeRoot: string;
   reportPath: string;
-  publicationRoot: string;
-  baselineRoot: string;
+  publicationRoot?: string;
+  repositoryRoot?: string;
   siteDirectory?: string;
   expectedDescriptorSha256?: string | null;
-  stage: (publicationRoot: string, siteDirectory: string, baselineRoot: string) => Promise<DeploymentMetadata>;
+  stage: (publicationRoot: string, siteDirectory: string, baselineRoot: string, parity: "strict" | "verified-update") => Promise<DeploymentMetadata>;
 }
 
 async function optionalBytes(path: string): Promise<Buffer | null> {
@@ -34,7 +34,7 @@ async function optionalBytes(path: string): Promise<Buffer | null> {
 
 function identity(bytes: Uint8Array): ContentIdentity { return { sha256: createHash("sha256").update(bytes).digest("hex"), bytes: bytes.byteLength }; }
 
-async function describeRollback(publicationRoot: string, selectionBytes: Buffer | null, acceptedDescriptor: ContentIdentity | null, prior: AcceptedBuildDescriptor | null): Promise<AcceptedBuildDescriptor["rollback"]> {
+async function describeRollback(publicationRoot: string, selectionBytes: Buffer | null, acceptedDescriptor: ContentIdentity | null, prior: AcceptedBuildDescriptor | null): Promise<{ directory: string; descriptor: NonNullable<AcceptedBuildDescriptor["rollback"]> } | null> {
   if (!selectionBytes) {
     if (prior) throw new Error("Accepted-build descriptor exists without a selected publication.");
     return null;
@@ -45,10 +45,10 @@ async function describeRollback(publicationRoot: string, selectionBytes: Buffer 
   // The rollback target was published by an earlier release, so its root can use an older schema. Rollback needs
   // only its identity and build, so it reads the root by shape instead of by today's root schema.
   if (!/^compendium\.static-root\.v\d+$/.test(parsed.root.schemaId)) throw new Error("Selected publication has an unsupported root schema.");
-  const rootPath = resolve(publicationRoot, parsed.directory, "publication.json");
-  const boundary = relative(publicationRoot, rootPath);
-  if (boundary === "" || boundary.startsWith("..") || isAbsolute(boundary)) throw new Error("Selected publication root escapes the publication directory.");
-  const rootBytes = await readFile(rootPath), rootIdentity = identity(rootBytes);
+  const directory = await realpath(resolve(publicationRoot, parsed.directory));
+  const boundary = relative(publicationRoot, directory);
+  if (boundary === "" || boundary === ".." || boundary.startsWith(`..${sep}`) || isAbsolute(boundary)) throw new Error("Selected publication directory escapes the publication root.");
+  const rootBytes = await readFile(join(directory, "publication.json")), rootIdentity = identity(rootBytes);
   if (rootIdentity.sha256 !== parsed.root.sha256 || rootIdentity.bytes !== parsed.root.bytes) throw new Error("Selected publication root identity does not match its file.");
   const rootValue: unknown = JSON.parse(rootBytes.toString("utf8"));
   if (!rootValue || typeof rootValue !== "object" || !("buildId" in rootValue) || typeof rootValue.buildId !== "string") throw new Error("Selected publication root has no build.");
@@ -56,7 +56,7 @@ async function describeRollback(publicationRoot: string, selectionBytes: Buffer 
   if (prior && (prior.buildId !== rootValue.buildId || prior.publication.root.sha256 !== rootIdentity.sha256 || prior.publication.root.bytes !== rootIdentity.bytes || prior.stage.selectionSha256 !== selectionIdentity.sha256 || prior.stage.publicationSha256 !== rootIdentity.sha256)) {
     throw new Error("Accepted-build descriptor does not match the selected publication.");
   }
-  return { selection: selectionIdentity, ...(acceptedDescriptor ? { acceptedDescriptor } : {}), buildId: rootValue.buildId, publicationId: rootIdentity.sha256 };
+  return { directory, descriptor: { selection: selectionIdentity, ...(acceptedDescriptor ? { acceptedDescriptor } : {}), buildId: rootValue.buildId, publicationId: rootIdentity.sha256 } };
 }
 
 async function replace(path: string, bytes: Uint8Array): Promise<void> {
@@ -69,13 +69,42 @@ async function replace(path: string, bytes: Uint8Array): Promise<void> {
   } finally { await rm(temporary, { force: true }); }
 }
 
+async function materializeCandidate(store: ArtifactStore, publicationRoot: string, root: StaticRootManifest, output: ArtifactRunManifest["outputs"][number]) {
+  const declaredObjects = new Map<string, ContentIdentity>();
+  for (const reference of output.references) if (reference.kind === "object") declaredObjects.set(reference.content.sha256, reference.content);
+  const resources: PublicationCandidateResource[] = [], assets: PublicationCandidateAsset[] = [];
+  const seen = new Map<string, string>();
+  const pending = staticResourceEdges(root);
+  for (let index = 0; index < pending.length; index++) {
+    const reference = pending[index]!;
+    const object = declaredObjects.get(reference.sha256);
+    if (!object || object.bytes !== reference.bytes) throw new Error(`Publish run does not reference ${reference.path}.`);
+    const seenSchema = seen.get(reference.path);
+    if (seenSchema !== undefined) {
+      if (seenSchema !== reference.schemaId) throw new Error(`Conflicting schemas for ${reference.path}.`);
+      continue;
+    }
+    seen.set(reference.path, reference.schemaId);
+    if (reference.schemaId === "image/webp") {
+      assets.push({ path: reference.path, identity: object });
+    } else {
+      const value: unknown = JSON.parse(await readFile(store.objectPath(object.sha256), "utf8"));
+      Assert(staticResourceSchema(reference.schemaId), value);
+      resources.push({ reference, identity: object });
+      for (const edge of staticResourceEdges(value as StaticResource)) pending.push(edge);
+    }
+  }
+  const reference = { path: `resources/${output.content.sha256}.json`, ...output.content, schemaId: root.schemaVersion };
+  return materializePublication(store, publicationRoot, { reference, identity: output.content }, resources, assets, { accepted: true, complete: root.complete });
+}
+
 /** Every store identity that an update report cites. Acceptance verifies them, and clean retains them. */
 export function reportEvidence(report: UpdateReport): ContentIdentity[] {
   const pointers = [report.artifacts.updateReceipt, report.artifacts.releaseNotes, report.artifacts.schemaSnapshot, report.artifacts.buildComparison, ...report.artifacts.scans, ...report.artifacts.reviewedInputs, report.artifacts.catalog, report.artifacts.publication, ...report.checks.flatMap(check => check.evidence), ...report.risks.flatMap(risk => risk.evidence)];
   return [...new Map(pointers.map(pointer => [`${pointer.content.sha256}:${pointer.content.bytes}`, pointer.content])).values()];
 }
 
-export async function acceptUpdate(options: AcceptUpdateOptions): Promise<AcceptedBuildDescriptor> {
+export async function acceptUpdate(options: AcceptUpdateOptions): Promise<AcceptedBuildDescriptorV2> {
   const store = new ArtifactStore(resolve(options.storeRoot));
   const reportBytes = new Uint8Array(await readFile(resolve(options.reportPath)));
   const report = validateUpdateReport(JSON.parse(new TextDecoder().decode(reportBytes)));
@@ -85,7 +114,7 @@ export async function acceptUpdate(options: AcceptUpdateOptions): Promise<Accept
   finally { await lease.release(); }
 }
 
-async function accept(options: AcceptUpdateOptions, store: ArtifactStore, report: UpdateReport, reportBytes: Uint8Array, lease: ActiveArtifactLease): Promise<AcceptedBuildDescriptor> {
+async function accept(options: AcceptUpdateOptions, store: ArtifactStore, report: UpdateReport, reportBytes: Uint8Array, lease: ActiveArtifactLease): Promise<AcceptedBuildDescriptorV2> {
   const publicationRun = await resolveArtifactRun(store, report.artifacts.publication.content, { buildId: report.current.buildId, operation: "publish" });
   const publicationOutput = publicationRun.outputs.find(output => output.name === "publication.json" && output.schemaId === "compendium.static-root.v9");
   if (!publicationOutput) throw new Error("Accepted update report does not reference a successful static publication run.");
@@ -108,28 +137,33 @@ async function accept(options: AcceptUpdateOptions, store: ArtifactStore, report
   const acceptedAt = new Date().toISOString();
   if (rootValue.release.dataDate > acceptedAt.slice(0, 10)) throw new Error(`Accepted publication data date ${rootValue.release.dataDate} is after the acceptance date.`);
 
-  const publicationRoot = resolve(options.publicationRoot), siteDirectory = resolve(options.siteDirectory ?? join(import.meta.dir, "../../site"));
-  const descriptorPath = join(store.root, "accepted-build.json"), selectionPath = join(publicationRoot, "selected.json"), stageRoot = join(siteDirectory, ".stage", "production");
-  const previousDescriptorBytes = await optionalBytes(descriptorPath), previousSelection = await optionalBytes(selectionPath);
+  const repositoryRoot = resolve(options.repositoryRoot ?? join(import.meta.dir, "../../.."));
+  const siteDirectory = resolve(options.siteDirectory ?? join(repositoryRoot, "apps/site"));
+  const descriptorPath = join(store.root, "accepted-build.json"), stageRoot = join(siteDirectory, ".stage", "production");
+  const previousDescriptorBytes = await optionalBytes(descriptorPath);
   const previousDescriptorIdentity = previousDescriptorBytes ? identity(previousDescriptorBytes) : null;
   if (options.expectedDescriptorSha256 !== undefined && options.expectedDescriptorSha256 !== (previousDescriptorIdentity?.sha256 ?? null)) throw new Error("Accepted-build compare-and-swap failed.");
   const priorValue: unknown = previousDescriptorBytes ? JSON.parse(previousDescriptorBytes.toString("utf8")) : null;
   if (priorValue !== null) Assert(AcceptedBuildDescriptorSchema, priorValue);
-  const prior = priorValue as AcceptedBuildDescriptor | null;
-  const rollback = await describeRollback(publicationRoot, previousSelection, previousDescriptorIdentity, prior);
-  const candidateDirectory = join(publicationRoot, "publications", publicationOutput.content.sha256);
-  const stat = await lstat(candidateDirectory);
-  if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error("Candidate publication directory is unavailable.");
-  const selection = { root: { path: `resources/${publicationOutput.content.sha256}.json`, sha256: publicationOutput.content.sha256, bytes: publicationOutput.content.bytes, schemaId: "compendium.static-root.v9" as const }, directory: `publications/${publicationOutput.content.sha256}` };
+  const recordedRoot = priorValue?.schemaVersion === "compendium.accepted-build.v2" ? resolve(repositoryRoot, priorValue.publicationRoot) : undefined;
+  const suppliedRoot = options.publicationRoot === undefined ? undefined : resolve(repositoryRoot, options.publicationRoot);
+  if (recordedRoot && suppliedRoot && recordedRoot !== suppliedRoot) throw new Error("--publication-root does not match the accepted-build descriptor.");
+  const rootPath = recordedRoot ?? suppliedRoot;
+  if (!rootPath) throw new Error("accept-update requires --publication-root when the prior descriptor does not record one.");
+  const selectionPath = join(rootPath, "selected.json");
+  const previousSelection = await optionalBytes(selectionPath);
+  const rollback = await describeRollback(previousSelection ? await realpath(rootPath) : rootPath, previousSelection, previousDescriptorIdentity, priorValue);
+  const selection = await materializeCandidate(store, rootPath, rootValue, publicationOutput);
   const selectionBytes = new TextEncoder().encode(`${canonicalJson(selection)}\n`), selectionIdentity = identity(selectionBytes);
   const stageBackup = `${stageRoot}.rollback-${randomUUID()}`;
-  let backedUp = false, selectionChanged = false, descriptorChanged = false;
+  let backedUp = false, selectionChanged = false, stageStarted = false, descriptorChanged = false;
   try {
     try { await rename(stageRoot, stageBackup); backedUp = true; }
     catch (error) { if (!(error && typeof error === "object" && "code" in error && error.code === "ENOENT")) throw error; }
     await replace(selectionPath, selectionBytes);
     selectionChanged = true;
-    const metadata = await options.stage(publicationRoot, siteDirectory, resolve(options.baselineRoot));
+    stageStarted = true;
+    const metadata = await options.stage(rootPath, siteDirectory, rollback?.directory ?? join(rootPath, selection.directory), rollback ? "verified-update" : "strict");
     if (metadata.buildId !== report.current.buildId || metadata.catalogId !== plan.catalog.catalogId || metadata.publicationId !== publicationOutput.content.sha256 || metadata.selectionSha256 !== selectionIdentity.sha256 || metadata.publicationSha256 !== publicationOutput.content.sha256 || metadata.coverageComplete !== rootValue.complete || metadata.mode !== rootValue.mode) {
       throw new Error("Staged production metadata does not match the accepted candidate.");
     }
@@ -137,14 +171,15 @@ async function accept(options: AcceptUpdateOptions, store: ArtifactStore, report
     const reportIdentity: ContentIdentity = { sha256: storedReport.sha256, bytes: storedReport.bytes };
     if (previousSelection) await store.putBytes(previousSelection, lease);
     if (previousDescriptorBytes) await store.putBytes(previousDescriptorBytes, lease);
-    const descriptor: AcceptedBuildDescriptor = {
-      schemaVersion: "compendium.accepted-build.v1", acceptedAt, releaseVersion: report.releaseVersion, buildId: report.current.buildId,
+    const descriptor: AcceptedBuildDescriptorV2 = {
+      schemaVersion: "compendium.accepted-build.v2", acceptedAt, releaseVersion: report.releaseVersion, buildId: report.current.buildId,
+      publicationRoot: relative(repositoryRoot, rootPath) || ".",
       report: reportIdentity,
       catalog: { catalogId: plan.catalog.catalogId, manifest: plan.catalog.manifest, object: plan.catalog.object },
       publication: { manifest: report.artifacts.publication.content, root: selection.root }, stage: metadata,
-      rollback,
+      rollback: rollback?.descriptor ?? null,
     };
-    Assert(AcceptedBuildDescriptorSchema, descriptor);
+    Assert(AcceptedBuildDescriptorV2Schema, descriptor);
     await replace(descriptorPath, new TextEncoder().encode(`${canonicalJson(descriptor)}\n`));
     descriptorChanged = true;
     if (backedUp) await rm(stageBackup, { recursive: true, force: true }).catch(() => undefined);
@@ -154,7 +189,7 @@ async function accept(options: AcceptUpdateOptions, store: ArtifactStore, report
       if (previousDescriptorBytes) await replace(descriptorPath, previousDescriptorBytes);
       else await rm(descriptorPath, { force: true });
     }
-    await rm(stageRoot, { recursive: true, force: true });
+    if (stageStarted) await rm(stageRoot, { recursive: true, force: true });
     if (backedUp) await rename(stageBackup, stageRoot);
     if (selectionChanged) {
       if (previousSelection) await replace(selectionPath, previousSelection);

@@ -81,13 +81,13 @@ bunx wrangler login
 cd ../..
 ```
 
-From the repository root, supply the baseline again because deployment stages the publication itself:
+After accepting the update, run this from the repository root:
 
 ```sh
-PUBLICATION_BASELINE_ROOT=<accepted-publication-directory> bun run compendium deploy <publication-root>
+bun run compendium deploy
 ```
 
-This command stages the selected publication, builds and validates the site, publishes its static files to Cloudflare, and smoke-tests production. It does not deploy a database or runtime game probes. `bun run rollback:production` uses Wrangler to roll back the deployed site.
+This command stages the accepted publication, checks it against the release it replaced, builds and validates the site, publishes its static files to Cloudflare, and smoke-tests production. `bun run rollback:production` uses Wrangler to roll back the deployed site.
 
 ## Change the project
 

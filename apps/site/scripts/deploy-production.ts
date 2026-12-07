@@ -1,25 +1,47 @@
 import { spawnSync } from "node:child_process";
 import { Resolver } from "node:dns/promises";
-import { readdirSync } from "node:fs";
+import { readFileSync, readdirSync, realpathSync } from "node:fs";
 import { request } from "node:https";
 import { join, resolve } from "node:path";
+import { Assert } from "typebox/value";
+import { ArtifactStore } from "@afallon/artifacts";
+import { AcceptedBuildDescriptorSchema } from "@afallon/contracts";
+import { StaticResourceReferenceSchema } from "@afallon/contracts/public";
 import { deploymentPaths } from "../deployment-paths.mjs";
-import { stagePublication, type DeploymentMetadata } from "./stage-publication.ts";
+import { hashFile, parseJson } from "./deployment-files";
+import { selectedPublicationDirectory, stagePublication, type DeploymentMetadata } from "./stage-publication.ts";
 
-const runArg = Bun.argv[2];
-const origin = Bun.argv[3] ?? "https://afallon.compendiums.org";
-if (!runArg) throw new Error("usage: deploy-production <selected-publication-root> [origin]");
+export async function resolveDeploymentArgs(repositoryRoot: string) {
+  const store = new ArtifactStore(join(repositoryRoot, "artifacts"));
+  const descriptor = parseJson<unknown>(join(store.root, "accepted-build.json"));
+  Assert(AcceptedBuildDescriptorSchema, descriptor);
+  if (descriptor.schemaVersion !== "compendium.accepted-build.v2") throw new Error("Deployment requires an accepted-build descriptor with a publication root. Pass --publication-root on the next acceptance.");
+  const publicationRoot = realpathSync(resolve(repositoryRoot, descriptor.publicationRoot));
+  if (!descriptor.rollback) return { publicationRoot, baselineRoot: selectedPublicationDirectory(publicationRoot, `publications/${descriptor.publication.root.sha256}`), parity: "strict" as const, expected: descriptor.stage };
 
-const siteDir = resolve(import.meta.dirname, "..");
-const metadata = stagePublication(resolve(process.cwd(), runArg), siteDir);
-run("bun", ["run", "build:production"]);
-run("bun", ["run", "assert:deployment"]);
-// Keep the deployment command explicit: this service has static assets and no Worker entry point.
-run("bun", ["run", "wrangler", "deploy"]);
-await smokeProduction(origin, metadata, siteDir);
-process.stdout.write(`Production smoke passed for publication ${metadata.publicationId}.\n`);
+  await store.verify(descriptor.rollback.selection);
+  const selection: unknown = JSON.parse(readFileSync(store.objectPath(descriptor.rollback.selection.sha256), "utf8"));
+  if (!selection || typeof selection !== "object" || !("directory" in selection) || typeof selection.directory !== "string" || !("root" in selection)) throw new Error("Rollback selection is invalid.");
+  Assert(StaticResourceReferenceSchema, selection.root);
+  const baselineRoot = selectedPublicationDirectory(publicationRoot, selection.directory);
+  if (selection.root.sha256 !== descriptor.rollback.publicationId || hashFile(join(baselineRoot, "publication.json")) !== descriptor.rollback.publicationId) throw new Error("Rollback publication does not match the accepted-build descriptor.");
+  return { publicationRoot, baselineRoot, parity: "verified-update" as const, expected: descriptor.stage };
+}
 
-function run(command: string, args: string[]): void {
+if (import.meta.main) {
+  if (Bun.argv.length !== 2) throw new Error("usage: deploy-production");
+  const siteDir = resolve(import.meta.dirname, "..");
+  const { publicationRoot, baselineRoot, parity, expected } = await resolveDeploymentArgs(resolve(siteDir, "../.."));
+  const metadata = stagePublication(publicationRoot, siteDir, baselineRoot, parity, expected);
+  run("bun", ["run", "build:production"], siteDir);
+  run("bun", ["run", "assert:deployment"], siteDir);
+  // Keep the deployment command explicit: this service has static assets and no Worker entry point.
+  run("bun", ["run", "wrangler", "deploy"], siteDir);
+  await smokeProduction("https://afallon.compendiums.org", metadata, siteDir);
+  process.stdout.write(`Production smoke passed for publication ${metadata.publicationId}.\n`);
+}
+
+function run(command: string, args: string[], siteDir: string): void {
   const result = spawnSync(command, args, {
     cwd: siteDir,
     stdio: "inherit",

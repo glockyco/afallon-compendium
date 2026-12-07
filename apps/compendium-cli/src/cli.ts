@@ -29,11 +29,11 @@ const HELP = `Usage:
   bun run compendium game-map --store DIRECTORY --plan FILE [--candidate]
   bun run compendium catalog --store DIRECTORY --plan FILE [--candidate]
   bun run compendium publish --store DIRECTORY --output DIRECTORY --plan FILE [--candidate]
-  bun run compendium accept-update --store DIRECTORY --report FILE --publication-root DIRECTORY --baseline-root DIRECTORY [--expected HASH|none]
+  bun run compendium accept-update --store DIRECTORY --report FILE [--publication-root DIRECTORY] [--expected HASH|none]
   bun run compendium align-world-layout --presentation FILE --offsets FILE --publication-root DIRECTORY --output FILE [--half-width NUMBER --half-height NUMBER]
   bun run compendium clean --store DIRECTORY [--apply] [--retain-run RUN ...]
   bun run compendium preview
-  bun run compendium deploy PUBLICATION_ROOT [ORIGIN]
+  bun run compendium deploy
 
 scan and capture use the configured HotRepl runtime. Other data commands are offline.
 register stores reviewed inputs or binary assets and reports immutable content identities.
@@ -43,7 +43,8 @@ preview builds and serves the staged production site with its response-header ru
 clean reports what the store no longer needs and removes it with --apply. It keeps the accepted and replaced
 releases, the selections and two newest catalog and publish runs of current builds, every other successful run of a
 current build, and each operation's newest failure. It refuses to run while another store command runs.
-deploy publishes the staged production build; it is never invoked by another command.`;
+accept-update needs --publication-root only when the prior descriptor does not record one.
+deploy stages and publishes the accepted release. No other command deploys it.`;
 
 const { values, positionals } = parseArgs({
   args: Bun.argv.slice(2), allowPositionals: true,
@@ -52,7 +53,7 @@ const { values, positionals } = parseArgs({
     plan: { type: "string", multiple: true }, output: { type: "string" },
     store: { type: "string" }, file: { type: "string" }, schema: { type: "string" },
     build: { type: "string" }, version: { type: "string" }, cpp2il: { type: "string" },
-    report: { type: "string" }, "publication-root": { type: "string" }, "baseline-root": { type: "string" }, expected: { type: "string" },
+    report: { type: "string" }, "publication-root": { type: "string" }, expected: { type: "string" },
     presentation: { type: "string" }, offsets: { type: "string" }, "half-width": { type: "string" }, "half-height": { type: "string" },
     candidate: { type: "boolean", default: false }, apply: { type: "boolean", default: false }, "retain-run": { type: "string", multiple: true },
   },
@@ -89,9 +90,9 @@ async function main(): Promise<void> {
   }
   if (command === "deploy") {
     allowOptions(command, []);
-    if (positionals.length < 2 || positionals.length > 3) throw new Error("deploy requires PUBLICATION_ROOT and accepts one optional ORIGIN.");
+    if (positionals.length !== 1) throw new Error("deploy does not accept operands.");
     const root = resolve(import.meta.dir, "../../..");
-    await runSiteCommand(["bun", resolve(root, "apps/site/scripts/deploy-production.ts"), resolve(positionals[1]!), ...(positionals[2] ? [positionals[2]] : [])], root);
+    await runSiteCommand(["bun", resolve(root, "apps/site/scripts/deploy-production.ts")], root);
     return;
   }
   if (positionals.length !== 1) throw new Error(`${command} does not accept positional operands.`);
@@ -124,13 +125,17 @@ async function main(): Promise<void> {
     return;
   }
   if (command === "accept-update") {
-    allowOptions(command, ["store", "report", "publication-root", "baseline-root", "expected"]);
-    if (!values.store || !values.report || !values["publication-root"] || !values["baseline-root"]) throw new Error("accept-update requires --store, --report, --publication-root, and --baseline-root.");
+    allowOptions(command, ["store", "report", "publication-root", "expected"]);
+    if (!values.store || !values.report) throw new Error("accept-update requires --store and --report.");
     const root = resolve(import.meta.dir, "../../..");
     const result = await acceptUpdate({
-      storeRoot: resolve(values.store), reportPath: resolve(values.report), publicationRoot: resolve(values["publication-root"]), baselineRoot: resolve(values["baseline-root"]), expectedDescriptorSha256: values.expected === "none" ? null : values.expected,
-      stage: async (publicationRoot, _siteDirectory, baselineRoot) => {
-        const child = Bun.spawn(["bun", resolve(root, "apps/site/scripts/stage-publication.ts"), publicationRoot, baselineRoot, "--verified-update"], { cwd: root, stdout: "pipe", stderr: "inherit" });
+      storeRoot: resolve(values.store), reportPath: resolve(values.report), repositoryRoot: root,
+      publicationRoot: values["publication-root"] === undefined ? undefined : resolve(values["publication-root"]),
+      expectedDescriptorSha256: values.expected === "none" ? null : values.expected,
+      stage: async (publicationRoot, _siteDirectory, baselineRoot, parity) => {
+        const args = ["bun", resolve(root, "apps/site/scripts/stage-publication.ts"), publicationRoot, baselineRoot];
+        if (parity === "verified-update") args.push("--verified-update");
+        const child = Bun.spawn(args, { cwd: root, stdout: "pipe", stderr: "inherit" });
         const output = await new Response(child.stdout).text();
         const exitCode = await child.exited;
         if (exitCode !== 0) throw new Error(`Production staging failed with exit code ${exitCode}.`);

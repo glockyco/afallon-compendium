@@ -84,8 +84,7 @@ const UpdateReportDefinition = Type.Object({
 export const UpdateReportSchema = schemaRegistry.register("compendium.update-report.v2", UpdateReportDefinition).schema;
 export type UpdateReport = Static<typeof UpdateReportSchema>;
 
-export const AcceptedBuildDescriptorSchema = schemaRegistry.register("compendium.accepted-build.v1", Type.Object({
-  schemaVersion: Type.Literal("compendium.accepted-build.v1"),
+const acceptedBuildFields = {
   acceptedAt: NonEmptyString,
   releaseVersion: NonEmptyString,
   buildId: NonEmptyString,
@@ -106,8 +105,19 @@ export const AcceptedBuildDescriptorSchema = schemaRegistry.register("compendium
     buildId: NonEmptyString,
     publicationId: Sha256,
   }, { additionalProperties: false })]),
+};
+const AcceptedBuildDescriptorV1Schema = schemaRegistry.register("compendium.accepted-build.v1", Type.Object({
+  schemaVersion: Type.Literal("compendium.accepted-build.v1"),
+  ...acceptedBuildFields,
 }, { additionalProperties: false })).schema;
+export const AcceptedBuildDescriptorV2Schema = schemaRegistry.register("compendium.accepted-build.v2", Type.Object({
+  schemaVersion: Type.Literal("compendium.accepted-build.v2"),
+  publicationRoot: Type.String({ pattern: "^(?!/|[A-Za-z]:)[^\\\\]+$" }),
+  ...acceptedBuildFields,
+}, { additionalProperties: false })).schema;
+export const AcceptedBuildDescriptorSchema = Type.Union([AcceptedBuildDescriptorV1Schema, AcceptedBuildDescriptorV2Schema]);
 export type AcceptedBuildDescriptor = Static<typeof AcceptedBuildDescriptorSchema>;
+export type AcceptedBuildDescriptorV2 = Static<typeof AcceptedBuildDescriptorV2Schema>;
 
 function assertUnique(values: readonly string[], label: string): void {
   if (new Set(values).size !== values.length) throw new Error(`Update report repeats a ${label}.`);
