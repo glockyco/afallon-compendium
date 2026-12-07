@@ -64,6 +64,7 @@ Every indexable HTML page SHALL expose a slash-consistent absolute canonical, de
 
 #### Scenario: A visitor requests an unknown address
 - **WHEN** the static host cannot find the address
+- **THEN** it returns a useful site 404 with HTTP 404 and noindex, rather than returning an indexable success response.
 
 #### Scenario: Honest crawl and sharing metadata
 - **WHEN** An indexable HTML page is requested.
