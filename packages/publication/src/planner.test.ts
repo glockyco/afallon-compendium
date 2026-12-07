@@ -75,8 +75,54 @@ test("keeps partially recorded ranks without guessing their default or cost", ()
   expect(node.gaps).toContain("rank-cost-missing");
 });
 
-test("does not transfer build-specific base-grant verification to an unknown build", () => {
+test("publishes the accepted build's authored gain without transferring native verification", () => {
   const data = fixture();
-  data.identity.buildId = "future";
-  expect(data.project().pointTypes[0]?.baseLevelGrant).toBeNull();
+  data.identity.buildId = "27015156";
+  data.identity.catalogId = "3cb7d335ffd5d9c5b685353b33d86ddda333552acb5b6e041b31a1a20d3b11d7";
+  const talentPoints = data.project().pointTypes.find((point) => point.key === "treePoints:0")!;
+  expect(talentPoints).toMatchObject({
+    startAmount: 1,
+    authoredMaxPoints: 180,
+    rawGainRules: [{ trigger: { value: 0, name: "characterLevelUp" }, amount: 3 }],
+    baseLevelGrant: null,
+    gaps: ["full-earned-total-not-verified", "base-level-grant-not-verified"],
+  });
+});
+
+test("keeps Resurrect's zero-cost rank and CombatState use condition separate from defaults and purchase gates", () => {
+  const data = fixture();
+  const target = { entityKey: "abilities:279", label: "Resurrect" };
+  data.input.facts.progression.facts.push({
+    entityKey: target.entityKey, name: target.label, kind: "abilities",
+    details: {
+      abilityType: { value: 0, name: "Normal" }, learnedByDefault: false, requiresRangedWeapon: false,
+      ranks: [{
+        rank: 0, unlockCost: 0, activationType: { value: 1, name: "Casted" }, castTime: 5,
+        channelTime: 0, cooldown: 0, usesGlobalCooldown: false, minRange: 0, maxRange: 15,
+        targetType: { value: 9, name: "TARGET_INSTANT" }, areaRadius: 0, coneDegree: 0, coneRange: 0,
+        projectileCount: 1, maxUnitsHit: 1, conditionId: "resurrect-use", effectsApplied: [], casterEffectsApplied: [],
+      }],
+    },
+  });
+  data.input.facts.progression.talentNodes.push({
+    tree: "talentTrees:0", nodeIndex: 1, nodeType: "ability", target, tier: 1, row: 1, conditionId: null,
+  });
+  data.conditions.push({
+    id: "resurrect-use", semantics: "inline-requirements", sourceFieldPath: "rank.requirements",
+    payload: { groups: [{ checkCount: false, requiredCount: 0, requirements: [{ requirementType: "CombatState", conditionRule: "Mandatory" }] }] },
+  });
+
+  const resurrect = data.project().trees[0]!.nodes[0]!;
+  expect(resurrect).toMatchObject({
+    index: 1,
+    target: { key: target.entityKey },
+    defaultRank: 0,
+    rankLimit: 1,
+    purchaseCondition: { id: null, groups: null, gaps: ["condition-not-recorded"] },
+    ranks: [{
+      rank: 1,
+      authoredCost: 0,
+      useEffectCondition: { groups: [{ requirements: [{ requirementType: "CombatState", conditionRule: "Mandatory" }] }] },
+    }],
+  });
 });

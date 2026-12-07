@@ -24,7 +24,7 @@ Reference pages explain individual game facts but cannot hold several named char
 
 ## Impact
 
-- Baseline: Afallon 0.16.3, Steam build 25653798, accepted catalog `d5b0b4b3e2161010e0de6fff10a2be305063990eb7c139080a9eb844edee0e15`. Published race offers determine playable classes; captured Berserker is not offered.
+- Baseline: Afallon 0.16.7, Steam build 27015156, accepted catalog `3cb7d335ffd5d9c5b685353b33d86ddda333552acb5b6e041b31a1a20d3b11d7`. Published race offers determine playable classes. Captured Berserker is not offered.
 - Contracts/publication: a route-scoped planner payload must expose per-rank costs and full purchase inputs omitted by class documents. Official data changes require provenance, verification, risks and rollback in a JSON audit record before acceptance.
 - Site: header character menu, `/planner/`, character-level consumers, class entry points, and storage readers at `apps/site/src/lib/reader-levels.ts:31` and `reader-gear-score.ts:13`.
 - Related changes reference this foundation by `build-character-planner` / `character-planner`: `plan-party` owns `party-planner`, `plan-character-gear` owns `character-gear`, and `show-save-progress` owns `save-progress`. They do not redefine the collection or link contract.

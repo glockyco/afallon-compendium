@@ -1,6 +1,6 @@
 ## Context
 
-See proposal.md for motivation and scope. The baseline is Afallon 0.16.3, Steam build 25653798, accepted catalog `d5b0b4b3e2161010e0de6fff10a2be305063990eb7c139080a9eb844edee0e15`. Published race offers contain six playable classes; captured Berserker is not offered. The accepted playable scope has 28 trees and 730 nodes. Current class documents omit per-rank costs and intermediate bonus rank data; their text is not a talent evaluator input.
+See proposal.md for motivation and scope. The baseline is Afallon 0.16.7, Steam build 27015156, accepted catalog `3cb7d335ffd5d9c5b685353b33d86ddda333552acb5b6e041b31a1a20d3b11d7`. The [planner reference](../../../packages/contracts/planner-reference.md) records the playable scope and evidence boundary. Class documents omit per-rank costs and intermediate bonus rank data, so their text is not a talent evaluator input.
 
 The approved plan is `local/mood-board/planner/notes.md`, Spec Plan. Evidence is in `local/update-0-16-3/research/planner-{link-encoding,talent-order,party-data,save-structure,gear-context,site-integration}-20261011.md` and `adventurer-generation-20261011.md`. The 115 roster adventurers are fixed authored identities; current levels, gear and journeys are per-character save state, not static roster facts.
 
@@ -14,9 +14,9 @@ The approved plan is `local/mood-board/planner/notes.md`, Spec Plan. Evidence is
 
 ### Publish complete route-scoped planner facts
 
-Use the existing contracts/publication graph and loader to publish offered races/classes, valid offers and level bounds, all linked trees and stable node indexes, positions/icons, complete per-rank costs/limits, default learned ranks, point types/base grants, raw node predicates and separately identified rank use/effect requirements. Do not parse class-page text or infer intermediate costs from endpoints. Compare directly with the accepted catalog and class documents; preserve missing facts as named gaps. The completed October 3 requirement/cost/grant investigations remain the behavior basis, rechecked for accepted-build parity.
+Use the existing contracts, publication graph and loader to publish offered races and classes, valid offers and level bounds, all linked trees and authored node indexes, positions and icons, complete per-rank costs and limits, default learned ranks, point types, raw node predicates and separately identified rank use/effect requirements. Publish a base grant only when verified for the build. Do not parse class-page text or infer intermediate costs from endpoints. Compare directly with the accepted catalog and class documents. Preserve missing facts as named gaps.
 
-The purchase evaluator distinguishes verified, blocked and unverified from preview/committed state. Mandatory and optional-count predicates use the confirmed native rules. Free starting ranks seed replay; external knowledge or future predicates without evidence remain unverified. Point types never share balances. Base Talent Points are `min(180, 1 + 3 * (level - 1))` for this build, not proof of full game-earned totals. Heroic Essence is activity-earned and `maxPoints: 0` is not a zero available balance. Unknown input stays Incomplete or Not Verified. Alternatives rejected: shipping a page-text parser, interpolating costs, or treating unknown modifiers as zero.
+The purchase evaluator distinguishes verified, blocked and unverified from preview and committed state. Verify purchase predicates, default learning, spending and point grants on the accepted build before asserting game legality. The authored point schedule does not establish a verified base grant or a full earned balance. Point types never share balances. An authored `maxPoints: 0` is not proof of a zero available balance. Unknown input stays Incomplete or Not Verified. Alternatives rejected: shipping a page-text parser, interpolating costs, or treating unknown modifiers as zero.
 
 ### Separate collection, workspace and context
 
