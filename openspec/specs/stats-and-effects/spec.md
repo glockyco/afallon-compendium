@@ -84,6 +84,7 @@ References to a published stat SHALL link its page.
 #### Scenario: Published stat references link stat pages
 - **WHEN** A published effect references a published stat.
 - **THEN** The stat reference links the stat's page.
+
 ### Requirement: Source-connected effects have navigable pages
 
 The publication SHALL page every effect that a published ability, item, on-hit stat, creature ability, invitation, world interaction, or named requirement applies or checks.
@@ -187,6 +188,7 @@ An on-hit stat's linked effect chance SHALL be distinguished from the stat's ear
 #### Scenario: On-hit effect chances distinguish the earlier stat roll
 - **WHEN** An effect page shows a linked effect chance from an on-hit stat.
 - **THEN** The linked effect chance is distinguished from the stat's earlier trigger roll.
+
 ### Requirement: Combat guide states only supported rules
 
 The Combat guide SHALL cover stat composition and bounds, gear set piece counting and cumulative tiers, recorded vitality recovery, damage and defenses, critical hits, on-hit effects, and timed effects with pulses, stat changes, persistence, and named requirement checks.
@@ -234,3 +236,67 @@ Stats, Effects, and Combat SHALL appear in their requested navigation groups and
 #### Scenario: Stats Effects and Combat appear in requested navigation
 - **WHEN** A reader views the requested navigation groups and the home page's guide list.
 - **THEN** Stats, Effects, and Combat appear in their requested navigation groups and in the home page's guide list.
+
+### Requirement: Combat explains supported ability scaling without promising combat outcomes
+
+The Combat mechanics page SHALL explain that applicable base-damage-type, healing-type, Global Healing, and explicitly configured stat contributions add to an effect rank's authored flat amount.
+
+#### Scenario: Assassin examples match published damage parts
+- **WHEN** a reader compares the guide with the published Brutal Slice and Vital Rend damage details
+- **THEN** the abilities show Physical damage with 100% of Strength, and the guide describes that contribution, the authored Slicing damage, and the selected weapons without promising a hit total
+
+#### Scenario: Periodic effect changes with caster stats
+- **WHEN** a reader consults the guide for a damage-over-time or healing-over-time effect after a caster stat changes
+- **THEN** it says each later pulse recalculates against the caster's current values and explains that the tooltip's current number does not fix future pulses
+
+#### Scenario: Combat explains supported ability scaling without promising combat outcomes
+- **WHEN** A reader consults the Combat mechanics page for an effect rank with applicable caster-stat contributions and an authored flat amount.
+- **THEN** The page explains that applicable base-damage-type, healing-type, Global Healing, and explicitly configured stat contributions add to the authored flat amount.
+
+### Requirement: Combat explains independent selected-weapon contributions
+
+The Combat mechanics page SHALL explain that a selected weapon contributes its recorded percentage of the relevant weapon roll independently.
+
+#### Scenario: Combat explains independent selected-weapon contributions
+- **WHEN** A reader consults the Combat mechanics page for an effect that includes a selected-weapon contribution.
+- **THEN** The page explains that the selected weapon contributes its recorded percentage of the relevant weapon roll independently.
+
+### Requirement: Combat distinguishes main and displayed damage types
+
+The Combat mechanics page SHALL distinguish main damage type from a custom displayed damage category.
+
+#### Scenario: Combat distinguishes main and displayed damage types
+- **WHEN** A reader consults the Combat mechanics page about an effect with a main damage type and a custom displayed damage category.
+- **THEN** The page distinguishes the main damage type from the custom displayed damage category.
+
+### Requirement: Combat explains flat-calculation suppression
+
+The Combat mechanics page SHALL explain flat-calculation suppression of implicit bonuses.
+
+#### Scenario: Combat explains flat-calculation suppression
+- **WHEN** A reader consults the Combat mechanics page about a flat-calculation effect rank.
+- **THEN** The page explains that flat calculation suppresses implicit bonuses.
+
+### Requirement: Combat explains current-stat periodic scaling
+
+The Combat mechanics page SHALL show that damage-over-time and healing-over-time pulses consult the caster's current applicable stats for each pulse rather than snapshotting application stats.
+
+#### Scenario: Combat explains current-stat periodic scaling
+- **WHEN** A reader consults the Combat mechanics page about how damage-over-time and healing-over-time pulses use caster stats.
+- **THEN** The page shows that each pulse consults the caster's current applicable stats rather than snapshotting application stats.
+
+### Requirement: Combat examples link scaling references
+
+Combat mechanics page examples SHALL link the relevant stats, abilities, and effects.
+
+#### Scenario: Combat examples link scaling references
+- **WHEN** A reader views a scaling example on the Combat mechanics page.
+- **THEN** The example links the relevant stats, abilities, and effects.
+
+### Requirement: Combat examples avoid guaranteed outcome claims
+
+No Combat mechanics page example SHALL assert a guaranteed hit, heal, or pulse total based only on the applicable stat contributions, authored flat amount, and selected weapon's recorded percentage of the relevant weapon roll.
+
+#### Scenario: Combat examples avoid guaranteed outcome claims
+- **WHEN** A reader views a Combat mechanics page example using stat contributions, an authored flat amount, and a selected-weapon contribution.
+- **THEN** The example does not assert a guaranteed hit, heal, or pulse total based only on those operands.

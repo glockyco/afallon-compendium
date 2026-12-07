@@ -130,6 +130,7 @@ Clean SHALL identify the root or rule that retains each kept run.
 #### Scenario: Kept runs identify their retention basis
 - **WHEN** Clean keeps a run because a retention rule retains it.
 - **THEN** Clean identifies the rule that retains the kept run.
+
 ### Requirement: Integrity verification has bounded memory use
 
 Object registration and hash verification SHALL stream bytes using memory bounded independently of object size. Run reuse SHALL verify referenced inputs, outputs, and dependency manifests before accepting them. A relocated artifact store SHALL resolve content identities and relative run references without original working directories.
@@ -211,6 +212,7 @@ Clean SHALL keep a run directory while a rule retains the run or while the run's
 #### Scenario: Retained or reachable runs keep their directories
 - **WHEN** No rule retains a run, but the run's manifest object is reachable.
 - **THEN** Clean keeps the run directory.
+
 ### Requirement: Retention roots protect selected and accepted results
 
 Clean SHALL treat the latest-success references of every current build as retention roots.
@@ -275,6 +277,7 @@ When the replaced release is incomplete, clean SHALL report it and SHALL NOT fai
 #### Scenario: Incomplete replaced releases are reported without failure
 - **WHEN** The replaced release is incomplete.
 - **THEN** Clean reports the incomplete replaced release without failing.
+
 ### Requirement: Retention rules keep each current build's newest products and its observations
 
 A build SHALL be current when any of these holds:
@@ -364,6 +367,7 @@ Applying clean SHALL remove the latest-success references of every build that is
 #### Scenario: Remove noncurrent latest-success references
 - **WHEN** Two noncurrent builds each have latest-success references and clean is applied.
 - **THEN** Clean removes the latest-success references of both builds.
+
 ### Requirement: Store maintenance excludes active operations
 
 A command SHALL hold the store's shared lock while it holds a lease or writes an object.
@@ -478,3 +482,16 @@ Clean SHALL NOT remove runtime ownership receipts, lock files, selection journal
 - **WHEN** a directory that no pipeline command creates exists under the store root
 - **THEN** clean reports it with its size
 - **AND** it leaves the directory in place
+
+### Requirement: Accepted build descriptors locate the publication root
+
+Acceptance SHALL write a `compendium.accepted-build.v2` descriptor with the publication root relative to the repository. It SHALL read v1 as a prior or rollback descriptor and require an explicit root only if the prior descriptor does not record one.
+
+#### Scenario: An existing descriptor has no root
+- **WHEN** an operator accepts a new release with a v1 prior descriptor
+- **THEN** acceptance requires the publication root and records its relative path in a v2 descriptor
+- **AND** clean can still read the retained v1 rollback descriptor
+
+#### Scenario: The prior descriptor has a root
+- **WHEN** an operator accepts a new release without a publication root argument and the prior descriptor is v2
+- **THEN** acceptance uses the root from the prior descriptor

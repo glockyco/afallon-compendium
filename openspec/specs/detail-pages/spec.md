@@ -1189,11 +1189,11 @@ An ability without an effect, description, learner, creature user, item use, or 
 
 #### Scenario: Effectful ability without a known user
 - **WHEN** a reader opens AoE Cursed
-- **THEN** its linked combat effects appear in the primary answer, the narrow game tooltip sits in the side column, and no empty users card appears
+- **THEN** its tooltip text and linked combat effects appear in the primary answer, with one missing-source line and no empty users section
 
 #### Scenario: Reciprocal applied effects
 - **WHEN** Beacon of Dawn applies Beacon of Dawn Hot to a target for 10 seconds
-- **THEN** Beacon of Dawn links the effect beside its tooltip and the effect links back to Beacon of Dawn under Applied by with the same rank and target
+- **THEN** Beacon of Dawn links the effect below its tooltip text and the effect links back to Beacon of Dawn under Applied by with the same rank and target
 
 #### Scenario: Multiple effects from one ability
 - **WHEN** an ability applies two effects with different ranks, chances, targets, or durations
@@ -1211,6 +1211,10 @@ An ability without an effect, description, learner, creature user, item use, or 
 #### Scenario: Versions learned by different classes
 - **WHEN** only the second of four Frostbolt versions is learned by the Wizard
 - **THEN** the Learned by row links Wizard under Version 2 and reads None under the others
+
+#### Scenario: Users of a single-version ability
+- **WHEN** a reader opens Shadowbolt, which 19 creatures use, and chooses Show all
+- **THEN** all 19 users appear in the Who learns and uses it section and no second Used by section repeats them
 
 #### Scenario: Ability pages compare versions
 - **WHEN** An ability has no effect, description, learner, creature user, item use, or applied effect at publication.
@@ -1234,35 +1238,35 @@ Other ability pages SHALL choose the tooltip version with most users and the fir
 
 ### Requirement: Known ability learners and users
 
-An ability with known learners or users SHALL identify them in its answer and put the game tooltip in the side column.
+Learners, creature users and item users SHALL appear once, in a Who learns and uses it section. Users SHALL show their first eight links.
 
 #### Scenario: Known ability learners and users
-- **WHEN** An ability has a known learner.
-- **THEN** The answer identifies the learner and the side column contains the game tooltip.
+- **WHEN** An ability has learners, creature users and item users, with more than eight users.
+- **THEN** Learners, creature users and item users appear once in Who learns and uses it, with users showing their first eight links.
 
 ### Requirement: Ability answer without known users
 
-An ability without a known learner or user SHALL give the applied effects or described outcome in the primary answer, keep the game tooltip narrow in the side column, and give one short missing-source line.
+An ability without a known learner or user SHALL add one short missing-source line to the answer.
 
 #### Scenario: Ability answer without known users
-- **WHEN** A published ability has a described outcome but no known learner or user.
-- **THEN** The primary answer gives the outcome, the side column keeps the game tooltip narrow, and one short missing-source line appears.
+- **WHEN** A published ability has no known learner or user.
+- **THEN** The answer includes one short missing-source line.
 
 ### Requirement: Ability tooltip costs and activation
 
-Costs and activation requirements SHALL remain in the tooltip.
+Costs and activation requirements SHALL remain in the tooltip text.
 
 #### Scenario: Ability tooltip costs and activation
 - **WHEN** An ability has costs and activation requirements.
-- **THEN** The tooltip retains both.
+- **THEN** The tooltip text retains both.
 
 ### Requirement: Linked applied-effect outcomes
 
-Applied effects SHALL appear as linked outcomes beside or below the game tooltip, with their ability rank, chance, target in player words, and duration in human units when published.
+Applied effects SHALL appear as linked outcomes in the answer, with their rank when the ability applies effects at more than one rank, chance, target in player words, and duration in human units when published.
 
 #### Scenario: Linked applied-effect outcomes
-- **WHEN** An ability applies an effect with published rank, chance, target, and duration.
-- **THEN** A linked outcome beside or below the tooltip shows that rank and chance, the target in player words, and duration in human units.
+- **WHEN** An ability applies effects at multiple ranks with published chances, targets and durations.
+- **THEN** The answer links the outcomes with their ranks and chances, targets in player words, and durations in human units.
 
 ### Requirement: Applied-effect evidence consistency
 
@@ -1282,11 +1286,11 @@ When multiple versions exist, a Versions section SHALL compare them side by side
 
 ### Requirement: Ability version comparison facts
 
-The Versions rows SHALL be the version's text, the effects it applies when any version applies effects, its use requirements and its learning classes when the versions differ in them, and its users when any version has users.
+The Versions rows SHALL be the version's text, the effects it applies when any version applies named effects that differ, its use requirements and its learning classes when the versions differ in them, and its users when any version has users.
 
 #### Scenario: Ability version comparison facts
-- **WHEN** Ability versions differ in use requirements and learning classes, and at least one applies effects and has users.
-- **THEN** Versions has rows for text, applied effects, use requirements, learning classes, and users.
+- **WHEN** Ability versions have differing named applied effects, use requirements and learning classes, and at least one version has users.
+- **THEN** Versions has rows for each version's text, applied effects, use requirements, learning classes and users.
 
 ### Requirement: Empty ability version values
 
@@ -1306,10 +1310,10 @@ Each version's users SHALL show their first eight links and a Show N more contro
 
 ### Requirement: All-version user expansion
 
-The answer's Show all link SHALL open every version's users.
+The Who learns and uses it section's Show all link SHALL open every version's users.
 
 #### Scenario: All-version user expansion
-- **WHEN** A reader follows the answer's Show all link.
+- **WHEN** A reader follows the Who learns and uses it section's Show all link for an ability with multiple versions.
 - **THEN** Every version's users open.
 
 ### Requirement: Teaching items and usable ranks
@@ -2757,3 +2761,123 @@ An item that World Loot can give SHALL have a World Loot section after Dropped b
 - **WHEN** a reader opens Jade Band
 - **THEN** Dropped by counts 13 creatures and states their shared loot-list rule once
 - **AND** World Loot shows one row for every creature level with about 0.24% per kill
+
+### Requirement: Ability versions describe their applied effect scaling
+
+For each ability version, the page SHALL link each applied effect's selected rank and summarize its supported caster-stat scaling, authored flat damage or healing, and selected-weapon percentage in the same version context as target and application chance.
+
+#### Scenario: Distinct Assassin effect ranks
+- **WHEN** a reader compares Brutal Slice and Vital Rend and opens their linked effect ranks
+- **THEN** both abilities show Physical damage with 100% of Strength and 25 authored Slicing damage. Brutal Slice shows 200% of main-hand weapon damage, and Vital Rend shows 250% of both weapons' damage.
+
+#### Scenario: Applied effect chance remains separate
+- **WHEN** an ability version has a non-guaranteed application percentage for a scaling effect
+- **THEN** the version shows the percentage as the effect's attempt to apply and presents scaling separately, without calling it a hit chance or a damage multiplier
+
+#### Scenario: Ability versions describe their applied effect scaling
+- **WHEN** A reader views an ability version with an applied effect.
+- **THEN** The page links the effect's selected rank and summarizes its supported caster-stat scaling, authored flat damage or healing, and selected-weapon percentage in the same version context as target and application chance.
+
+### Requirement: Ability versions use their selected rank's scaling
+
+Ability versions SHALL not borrow a different rank's scaling.
+
+#### Scenario: Ability versions use their selected rank's scaling
+- **WHEN** A reader views an ability version whose selected effect rank has different scaling from another rank.
+- **THEN** The version does not borrow the other rank's scaling.
+
+### Requirement: Ability versions keep application chance distinct from hit chance
+
+Ability versions SHALL not treat an effect-application percentage as chance to hit.
+
+#### Scenario: Ability versions keep application chance distinct from hit chance
+- **WHEN** A reader views an ability version with an effect-application percentage.
+- **THEN** The version does not present that percentage as chance to hit.
+
+### Requirement: Ability versions avoid fixed live outcome promises
+
+Ability versions SHALL not promise a fixed live combat outcome.
+
+#### Scenario: Ability versions avoid fixed live outcome promises
+- **WHEN** A reader views an ability version's damage or healing scaling.
+- **THEN** The version does not promise a fixed live combat outcome.
+
+### Requirement: Ability pages organize damage and healing parts
+
+An ability page SHALL show the parts of each applied effect's damage or healing in a Damage or Healing section of the main column, in the shared table style with one row per part and one column per rank when ranks differ, and state the damage type once.
+
+#### Scenario: Ability pages organize damage and healing parts
+- **WHEN** A reader views an ability page with applied effect damage or healing whose ranks differ.
+- **THEN** The main column's Damage or Healing section shows each applied effect's parts in the shared table style, with one row per part and one column per rank, and states the damage type once.
+
+### Requirement: Ability pages preserve game tooltip text
+
+The game's tooltip text SHALL stay verbatim on the ability page.
+
+#### Scenario: Ability pages preserve game tooltip text
+- **WHEN** An ability page displays the game's tooltip text.
+- **THEN** The displayed tooltip text is verbatim.
+
+### Requirement: Ability tooltips name contributing caster stats
+
+Beside the game's tooltip text, one line SHALL name the caster stats that add to the amount when exactly one damage or one healing calculation applies to the rank.
+
+#### Scenario: Ability tooltips name contributing caster stats
+- **WHEN** An ability page displays a rank's tooltip and exactly one damage calculation applies to the rank.
+- **THEN** One line beside the tooltip names the caster stats that add to the amount.
+
+### Requirement: Primary ability tooltip and effects
+
+The primary answer SHALL give the selected tooltip version's game tooltip text and its named applied effects.
+
+#### Scenario: Primary ability tooltip and effects
+- **WHEN** An ability's selected tooltip version has game tooltip text and named applied effects.
+- **THEN** The primary answer gives that version's game tooltip text and named applied effects.
+
+### Requirement: Verified ability scaling stats
+
+The primary answer SHALL give a line naming the caster stats that add to the selected tooltip version's damage or healing when one verified calculation applies to the rank.
+
+#### Scenario: Verified ability scaling stats
+- **WHEN** One verified calculation applies to an ability rank and identifies caster stats that add to the selected tooltip version's healing.
+- **THEN** The primary answer includes a line naming those caster stats.
+
+### Requirement: Ability use requirements placement
+
+Use requirements SHALL appear in the side column.
+
+#### Scenario: Ability use requirements placement
+- **WHEN** An ability has use requirements.
+- **THEN** The side column shows the use requirements.
+
+### Requirement: Conditional per-hit chance explanation
+
+The per-hit explanation of chance SHALL appear only when an effect has a chance.
+
+#### Scenario: Conditional per-hit chance explanation
+- **WHEN** An applied effect has no chance.
+- **THEN** No per-hit explanation of chance appears for that effect.
+
+### Requirement: Single-version users expand in place
+
+With a single version, a Show all control in the Who learns and uses it section SHALL reveal the remaining users in place rather than repeating them in a second section.
+
+#### Scenario: Single-version users expand in place
+- **WHEN** A reader chooses Show all for a single-version ability with more than eight users.
+- **THEN** The remaining users appear in place in Who learns and uses it rather than being repeated in a second section.
+
+### Requirement: Class pages show starting stats and growth
+
+A class page SHALL show a Stats table immediately after At a Glance when it has a published stat with a nonzero starting value or gain per level. The columns SHALL be Stat, Starting, and Per Level. The table SHALL show one row per qualifying stat, link its stat page, and use the same starting value and growth as the Class Stats table on that page. Percentage stats SHALL display a percent sign.
+
+#### Scenario: Assassin health growth
+- **WHEN** a reader opens Assassin with a Health gain of 12 per level
+- **THEN** the Stats table links Health and shows +12 under Per Level
+
+#### Scenario: No starting stats or growth
+- **WHEN** a class has no published stat with a nonzero starting value or gain per level
+- **THEN** the class page omits the Stats section
+
+#### Scenario: Percentage stat on a phone
+- **WHEN** a reader opens a class with a percentage stat at 390 px
+- **THEN** the table shows the percentage with its percent sign and fits without horizontal page scroll

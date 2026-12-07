@@ -236,6 +236,7 @@ The catalog SHALL stop when the canonical target of its plan has no `compendium.
 #### Scenario: Missing canonical v2 support evidence stops the catalog
 - **WHEN** The canonical target of a catalog plan has no support evidence.
 - **THEN** The catalog stops.
+
 ### Requirement: Races record the classes that they offer
 
 The catalog SHALL record for each race the classes that the race offers, in authored order. A class ID without a class record SHALL become a missing-reference issue, and SHALL NOT count as an offered class. The catalog SHALL derive the set of classes that at least one race offers.
@@ -298,6 +299,7 @@ Verified calculation rules SHALL carry recorded evidence through the catalog and
 #### Scenario: Verified calculation rules carry recorded evidence
 - **WHEN** A verified calculation rule passes through the catalog into the publication.
 - **THEN** The rule carries its recorded evidence through both the catalog and the publication.
+
 ### Requirement: Gathering nodes retain their world evidence
 
 The catalog SHALL retain each gathering node that a spawner option or a scene object gives, keyed by its name without rich-text tags.
@@ -449,6 +451,7 @@ A placement SHALL NOT alter rule evidence or operands.
 #### Scenario: Placements preserve evidence and operands
 - **WHEN** A placement is added to a rule with captured evidence and operands.
 - **THEN** The rule's evidence and operands remain unchanged.
+
 ### Requirement: Publication derives place counts and endpoint spawn shares
 
 The publication SHALL provide distinct known map-spot counts grouped by published place for gathering nodes and creature locations and total known spots for applicable item source routes.
@@ -525,6 +528,7 @@ Missing place or weight evidence SHALL not produce an invented count or probabil
 #### Scenario: Missing evidence does not produce counts or probabilities
 - **WHEN** Place evidence and weight evidence are missing for a source.
 - **THEN** The publication does not invent a count or probability from the missing evidence.
+
 ### Requirement: Game action owners retain their actions
 
 The catalog SHALL retain the game actions of every owner type in the order that the game reads them. Each action SHALL keep its owner identity, type, chance, node action, amount, target references, and requirement groups.
@@ -597,6 +601,7 @@ An unresolved owner or target SHALL remain visible as a coverage issue.
 #### Scenario: Unresolved owners and targets remain visible
 - **WHEN** A captured game action has an unresolved owner.
 - **THEN** The unresolved owner remains visible as a coverage issue.
+
 ### Requirement: World objects and scene components keep their item grants
 
 The catalog SHALL retain the chests that the visual effect of an interactable object or of an item action can spawn.
@@ -745,3 +750,79 @@ A setting that the scan cannot read SHALL stay an explicit issue and SHALL NOT t
 #### Scenario: Unreadable adventurer settings remain issues
 - **WHEN** The scan cannot read the maximum number of adventurers present in the world.
 - **THEN** That setting stays an explicit issue and has no default value.
+
+### Requirement: Effect ranks derive supported caster-stat contributions
+
+The catalog SHALL associate every damage/healing effect rank with each applicable stat's recorded identity, coefficient in percent, and contribution source.
+
+#### Scenario: Main and custom damage types differ
+- **WHEN** a rank has Physical main damage type, a custom Slicing Damage label, and no explicit damage-stat modifier
+- **THEN** the catalog assigns the Physical base-damage contribution from Strength, adds no contribution from the custom label, and retains the rank's weapon percentage and selected-weapon flags
+
+#### Scenario: Same stat from separate rules
+- **WHEN** the same stat applies once through a matching damage-type bonus and again through an explicit damage-stat modifier
+- **THEN** both supported contributions remain identifiable and their coefficients are additive rather than de-duplicated
+
+#### Scenario: Incomplete scan
+- **WHEN** one referenced bonus or stat cannot be resolved but the rank's base amount or another modifier is known
+- **THEN** the catalog preserves every known fact and reports unresolved references without replacing an unknown coefficient with zero or discarding the rank
+
+#### Scenario: Effect ranks derive supported caster-stat contributions
+- **WHEN** The catalog presents a damage or healing effect rank with applicable caster-stat contributions.
+- **THEN** The catalog associates the rank with each applicable stat's recorded identity, coefficient in percent, and contribution source.
+
+### Requirement: Effect ranks retain distinct authored facts
+
+The catalog SHALL retain authored flat amount, damage or healing type, explicit modifier, weapon percentage, and weapon-selection flags as distinct damage/healing effect rank facts.
+
+#### Scenario: Effect ranks retain distinct authored facts
+- **WHEN** The catalog presents a damage or healing effect rank with an authored flat amount, type, explicit modifier, weapon percentage, and weapon-selection flags.
+- **THEN** The catalog retains the authored flat amount, damage or healing type, explicit modifier, weapon percentage, and weapon-selection flags as distinct rank facts.
+
+### Requirement: Implicit damage matches main damage type
+
+Implicit damage contributions SHALL match the rank's main damage type to a stat's base-damage-type bonus, not its custom damage label.
+
+#### Scenario: Implicit damage matches main damage type
+- **WHEN** A damage rank's main damage type matches a stat's base-damage-type bonus and the rank has a different custom damage label.
+- **THEN** The implicit damage contribution matches the main damage type to the stat's base-damage-type bonus, not the custom damage label.
+
+### Requirement: Implicit healing matches the altered stat
+
+Implicit healing contributions SHALL match the rank's altered stat ID to the HEALING bonus target ID (recorded in the bonus's main damage type field), independently of the effect's custom healing label.
+
+#### Scenario: Implicit healing matches the altered stat
+- **WHEN** A healing rank's altered stat ID matches a HEALING bonus target ID recorded in the bonus's main damage type field and the effect has a custom healing label.
+- **THEN** The implicit healing contribution matches the altered stat ID to that HEALING bonus target ID independently of the custom healing label.
+
+### Requirement: Health healing includes Global Healing
+
+Implicit healing contributions SHALL include a GLOBAL_HEALING bonus when the altered stat is the configured Health stat.
+
+#### Scenario: Health healing includes Global Healing
+- **WHEN** A healing rank alters the configured Health stat and a GLOBAL_HEALING bonus applies.
+- **THEN** The implicit healing contributions include the GLOBAL_HEALING bonus.
+
+### Requirement: Explicit damage-stat modifiers contribute independently
+
+An explicit damage-stat modifier SHALL contribute the selected stat multiplied by its modifier divided by 100 independently of implicit entries.
+
+#### Scenario: Explicit damage-stat modifiers contribute independently
+- **WHEN** A rank has an explicit damage-stat modifier as well as implicit entries.
+- **THEN** The explicit modifier contributes the selected stat multiplied by its modifier divided by 100 independently of the implicit entries.
+
+### Requirement: Flat-calculation ranks preserve explicit modifiers
+
+A flat-calculation rank SHALL omit implicit bonuses but not its configured explicit modifier.
+
+#### Scenario: Flat-calculation ranks preserve explicit modifiers
+- **WHEN** A flat-calculation rank has implicit bonuses and a configured explicit modifier.
+- **THEN** The rank omits implicit bonuses and retains its configured explicit modifier.
+
+### Requirement: Skill modifiers reference skills
+
+A skill modifier SHALL refer to a skill, not a stat.
+
+#### Scenario: Skill modifiers reference skills
+- **WHEN** The catalog presents a rank with a skill modifier.
+- **THEN** The skill modifier refers to a skill, not a stat.
