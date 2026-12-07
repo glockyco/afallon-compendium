@@ -20,7 +20,7 @@ const PAGE_DOCUMENTS = {
   places: { schema: () => PublicPlaceSchema, schemaId: "compendium.static-place.v11" },
   properties: { schema: () => PublicPropertySchema, schemaId: "compendium.static-property.v4" },
   abilities: { schema: () => PublicAbilitySchema, schemaId: "compendium.static-ability.v8" },
-  classes: { schema: () => PublicClassSchema, schemaId: "compendium.static-class.v9" },
+  classes: { schema: () => PublicClassSchema, schemaId: "compendium.static-class.v10" },
   skills: { schema: () => PublicSkillSchema, schemaId: "compendium.static-skill.v6" },
   mechanics: { schema: () => PublicMechanicsSchema, schemaId: "compendium.static-mechanics.v19" },
   gatheringNodes: { schema: () => PublicGatheringNodeSchema, schemaId: "compendium.static-gathering-node.v6" },
@@ -862,7 +862,9 @@ export type StartingItemRow = Static<typeof StartingItemRowSchema>;
 export const LevelCurveSchema = Type.Object({ template: text, cap: count, rows: Type.Array(Type.Object({ level: count, toNext: count }, { additionalProperties: false }), { minItems: 1 }) }, { additionalProperties: false });
 export type LevelCurve = Static<typeof LevelCurveSchema>;
 export const PublicClassSchema = Type.Object({
-  ...documentBase, facts: ClassFactsSchema, trees: Type.Array(TalentTreeSchema), web: optional(TalentWebSchema), startingGear: Type.Array(StartingItemRowSchema), placedRules: Type.Array(PlacedRuleSchema),
+  ...documentBase, facts: ClassFactsSchema,
+  stats: Type.Array(Type.Object({ stat: EntityRefSchema, starting: number, growth: number, isPercent: Type.Boolean() }, { additionalProperties: false })),
+  trees: Type.Array(TalentTreeSchema), web: optional(TalentWebSchema), startingGear: Type.Array(StartingItemRowSchema), placedRules: Type.Array(PlacedRuleSchema),
 }, { additionalProperties: false });
 export type PublicClass = Static<typeof PublicClassSchema>;
 // `automatic` is false when a character does not receive the skill automatically.

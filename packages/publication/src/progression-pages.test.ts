@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { HEROIC_TIER_KEY } from "@afallon/contracts/catalog";
-import type { CatalogEntityRow, CatalogFacts, CatalogProgressionFact, CatalogRelations, CatalogRequirement, CatalogRequirementSpan, ProgressionAbility, ProgressionBonusRank, ProgressionClass, ProgressionEffect, ProgressionEffectRank, ProgressionPetStat, ProgressionSkill, CatalogMechanicsRule } from "@afallon/contracts/catalog";
+import type { CatalogEntityRow, CatalogFacts, CatalogProgressionFact, CatalogRelations, CatalogRequirement, CatalogRequirementSpan, ProgressionAbility, ProgressionBonusRank, ProgressionClass, ProgressionEffect, ProgressionEffectRank, ProgressionPetStat, ProgressionSkill, ProgressionStatRules, CatalogMechanicsRule } from "@afallon/contracts/catalog";
 import type { PublicAbility, PublicClass, PublicEffect, PublicItem, PublicSkill, PublicStat } from "@afallon/contracts/public";
 import { readerCoverage } from "./coverage";
 import { rankScaling } from "./documents/effects";
@@ -32,6 +32,9 @@ const classDetails = (autoAttack: string | null): ProgressionClass => ({ autoAtt
 const skillDetails = (maxLevel: number): ProgressionSkill => ({ automaticallyAdded: maxLevel > 0, maxLevel, levelTemplate: ref("levels:3", "GatheringSkillProgression"), stats: [], customStats: [], statListTemplate: null, startItems: [], actionAbilities: [] });
 const abilityDetails = (conditionId: string | null): ProgressionAbility => ({ abilityType: named(0, "Normal"), learnedByDefault: false, requiresRangedWeapon: false, ranks: [{ rank: 0, unlockCost: 0, activationType: named(0, "Instant"), castTime: 0, channelTime: 0, cooldown: 0, usesGlobalCooldown: true, minRange: 0, maxRange: 0, targetType: named(0, "Self"), areaRadius: 0, coneDegree: 0, coneRange: 0, projectileCount: 0, maxUnitsHit: 0, conditionId, effectsApplied: [], casterEffectsApplied: [] }] });
 const bonusRank = (rank: number, amount: number) => ({ rank, unlockCost: 1, isEmpty: false, emptyTooltip: null, conditionId: null, statEffects: [{ stat: ref("stats:125", "Block chance"), amount, isPercent: false }], petStatEffects: [] });
+const statRules: ProgressionStatRules = { minValue: null, maxValue: null, baseValue: 0, isPercentStat: false, isVitalityStat: false,
+  isPersistent: false, startPercentage: 0, regeneration: [], shiftsInSprint: false, shiftsInBlock: false,
+  uiCategory: "Offense", statCategory: "Offense", procCooldown: 0, statBonuses: [], onHitEffects: [] };
 const progressionFacts: CatalogProgressionFact[] = [
   { entityKey: "classes:0", name: "Shieldmaster", kind: "classes", details: classDetails("abilities:2") },
   { entityKey: "classes:5", name: "Assassin", kind: "classes", details: classDetails(null) },
@@ -102,9 +105,9 @@ const relations: CatalogRelations = {
   ],
 };
 
-function project() {
-  const references = buildEntityReferences(entities, { facts, relations });
-  const documents = projectPublicDocuments({ entities, facts, relations, references, resolve: createReferenceResolver(references.refs), artByEntity: new Map(), placements: new Map(), regionIdsByMapSpace: new Map(), npcLevels: new Map(), placementIdsByKey: new Map(), classWeapons: new Map([["classes:0", ["Shield"]]]) });
+function project(current = facts) {
+  const references = buildEntityReferences(current.entities, { facts: current, relations });
+  const documents = projectPublicDocuments({ entities: current.entities, facts: current, relations, references, resolve: createReferenceResolver(references.refs), artByEntity: new Map(), placements: new Map(), regionIdsByMapSpace: new Map(), npcLevels: new Map(), placementIdsByKey: new Map(), classWeapons: new Map([["classes:0", ["Shield"]]]) });
   return { refs: references.refs, documents };
 }
 
@@ -126,6 +129,47 @@ test("a class page shows its trees in order, talent ranks, requirements, and pro
   expect(breaker!.rows[2]!.requirements[0]?.requirements[0]?.spans[0]).toEqual({ ref: { key: "classes:0", kind: "classes", name: "Weighted Strikes", slug: "shieldmaster", variant: "talent-0-1" } });
   expect(shieldmaster.startingGear).toEqual([{ item: { key: "items:1", kind: "items", name: "Potion", slug: "potion" }, count: 2, equipped: false }]);
   expect("experience" in shieldmaster).toBe(false);
+});
+
+test("class and stat pages agree on starting stats and per-level growth", () => {
+  const health = ref("stats:0", "Health"), mana = ref("stats:121", "Mana"), block = ref("stats:125", "Block chance"), resistance = ref("stats:8", "Fire Resistance");
+  const custom = (stat: typeof health, addedValue: number, valuePerLevel: number, isPercent = false) => ({
+    stat, addedValue, valuePerLevel, isPercent, minValue: null, maxValue: null, startPercentage: null, chance: 100,
+  });
+  const definitions = [health, mana, block, resistance].map((stat): CatalogProgressionFact => ({
+    entityKey: stat.entityKey, name: stat.label, kind: "stats", details: { ...statRules, isPercentStat: stat === resistance },
+  }));
+  const { documents } = project({
+    ...facts, entities: [...entities, entity("stats", 0, "Health"), entity("stats", 8, "Fire Resistance")],
+    progression: { ...facts.progression, facts: [...progressionFacts.map((source): CatalogProgressionFact => {
+      if (source.kind !== "classes") return source;
+      if (source.entityKey === "classes:5") return { ...source, details: { ...source.details,
+        customStats: [custom(health, 0, 12), custom(resistance, 2, 0), custom(mana, 0, 0), custom(ref("stats:999", "No page"), 1, 0)],
+      } };
+      if (source.entityKey === "classes:0") return { ...source, details: { ...source.details,
+        stats: [{ stat: health, amount: 100, bonusPerLevel: 8, isPercent: false }, { stat: mana, amount: 2, bonusPerLevel: 0, isPercent: false }],
+        customStats: [custom(health, 25, 4), custom(mana, -2, 0), custom(block, 0, 0.5, true)],
+      } };
+      return source;
+    }), ...definitions] },
+  });
+  const assassin = documents.get("classes:5") as PublicClass;
+  const shieldmaster = documents.get("classes:0") as PublicClass;
+  expect(assassin.stats).toEqual([
+    { stat: expect.objectContaining({ key: resistance.entityKey, slug: "fire-resistance" }), starting: 2, growth: 0, isPercent: true },
+    { stat: expect.objectContaining({ key: health.entityKey, slug: "health" }), starting: 0, growth: 12, isPercent: false },
+  ]);
+  expect(shieldmaster.stats).toEqual([
+    { stat: expect.objectContaining({ key: block.entityKey, slug: "block-chance" }), starting: 0, growth: 0.5, isPercent: true },
+    { stat: expect.objectContaining({ key: health.entityKey, slug: "health" }), starting: 125, growth: 12, isPercent: false },
+  ]);
+  for (const character of [assassin, shieldmaster]) {
+    for (const { stat, starting, growth } of character.stats) {
+      const statPage = documents.get(stat.key) as PublicStat;
+      expect(statPage.sources.classes.find((row) => row.class.key === character.ref.key)).toEqual({ class: character.ref, starting, growth });
+    }
+  }
+  expect((documents.get(mana.entityKey) as PublicStat).sources.classes).toEqual([]);
 });
 
 test("an item names the offered classes that start with it, and coverage counts them as a source", () => {
@@ -243,9 +287,6 @@ test("an ability's applied rank publishes its real stat, weapon and flat contrib
     dispelEffectType: named(0, "None"), dispelEffectTag: null, dispelEffect: null,
     tauntFlatThreat: 0, resurrectHealthPercent: 0, statEffects: [], nestedEffects: [],
   };
-  const statRules = { minValue: null, maxValue: null, baseValue: 0, isPercentStat: false, isVitalityStat: false,
-    isPersistent: false, startPercentage: 0, regeneration: [], shiftsInSprint: false, shiftsInBlock: false,
-    uiCategory: "Offense", statCategory: "Offense", procCooldown: 0, statBonuses: [], onHitEffects: [] };
   const extra = [entity("abilities", 394, "Brutal Slice"), entity("effects", 394, "Brutal Slice damage"),
     entity("stats", 3, "Intellect"), entity("stats", 4, "Strength"), entity("stats", 0, "Health")];
   const applied = { effect: ref("effects:394", "Brutal Slice damage"), chance: 100, rank: 0, target: named(1, "Target"), delay: 0 };

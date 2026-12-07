@@ -1,4 +1,4 @@
-import { HEROIC_TIER_KEY, type CatalogCondition, type CatalogEndpoint, type CatalogEntityRow, type CatalogFacts, type CatalogProgressionFact, type ProgressionBonusRank, type ProgressionPetStat, type ProgressionStat } from "@afallon/contracts/catalog";
+import { HEROIC_TIER_KEY, type CatalogCondition, type CatalogEndpoint, type CatalogEntityRow, type CatalogFacts, type CatalogProgressionFact, type ProgressionBonusRank, type ProgressionClass, type ProgressionPetStat, type ProgressionStat } from "@afallon/contracts/catalog";
 import { type EntityRef, isEntityRef, type LearnerRow, type PublicClass, type Ref, type TalentPets, type TalentPoints, type TalentRank, type TalentTree, type TalentWeb } from "@afallon/contracts/public";
 import { placedRules, topicRef } from "../placed-rules";
 import { talentWebInputs, talentWebLayout } from "../talent-web";
@@ -124,6 +124,23 @@ function templateCap(template: CatalogEndpoint | null | undefined, input: Docume
   return fact?.kind === "levels" && fact.details.levels > 0 ? fact.details.levels : undefined;
 }
 
+export function classStatValues(details: ProgressionClass, statKey: string) {
+  let starting = 0, growth = 0, customStarting = 0, customGrowth = 0, isPercent = false;
+  for (const row of details.stats) if (row.stat.entityKey === statKey) {
+    starting += row.amount;
+    growth += row.bonusPerLevel;
+    isPercent ||= row.isPercent && (row.amount !== 0 || row.bonusPerLevel !== 0);
+  }
+  for (const row of details.customStats) if (row.stat.entityKey === statKey) {
+    customStarting += row.addedValue;
+    customGrowth += row.valuePerLevel;
+    isPercent ||= row.isPercent && (row.addedValue !== 0 || row.valuePerLevel !== 0);
+  }
+  starting += customStarting;
+  growth += customGrowth;
+  return starting !== 0 || growth !== 0 ? { starting, growth, isPercent } : undefined;
+}
+
 export function projectClass(entity: CatalogEntityRow, ref: EntityRef, input: DocumentProjectionInput, conditions: ReadonlyMap<string, CatalogCondition>): PublicClass {
   const progression = input.facts.progression, facts = new Map(progression.facts.map((fact) => [fact.entityKey, fact]));
   const fact = facts.get(entity.entityKey), details = fact?.kind === "classes" ? fact.details : undefined;
@@ -178,9 +195,26 @@ export function projectClass(entity: CatalogEntityRow, ref: EntityRef, input: Do
     ? [input.resolve({ entityKey: race.entityKey, label: displayName(race.name ?? "") })] : []);
   const highestLevel = templateCap(details?.levelTemplate, input);
   const autoAttack = optionalFactRef(input.resolve, details?.autoAttackAbility);
+  const stats: PublicClass["stats"] = [];
+  if (details) {
+    const statKeys = new Set<string>();
+    for (const rows of [details.stats, details.customStats]) {
+      for (const row of rows) if (row.stat.entityKey) statKeys.add(row.stat.entityKey);
+    }
+    for (const key of statKeys) {
+      const stat = input.references.refs.get(key);
+      if (stat?.kind !== "stats" || !stat.slug) continue;
+      const values = classStatValues(details, key);
+      if (!values) continue;
+      const definition = facts.get(key);
+      stats.push({ stat, ...values, isPercent: values.isPercent || (definition?.kind === "stats" && definition.details.isPercentStat) });
+    }
+    stats.sort((a, b) => a.stat.name.localeCompare(b.stat.name));
+  }
   return {
     ...baseDocument(entity, ref, input),
     facts: { races, weapons: [...(input.classWeapons?.get(entity.entityKey) ?? [])], ...(autoAttack ? { autoAttack } : {}), talentPoints, ...(highestLevel === undefined ? {} : { highestLevel }) },
+    stats,
     trees: projectedTrees,
     ...(web ? { web } : {}),
     startingGear: (details?.startItems ?? []).map((row) => ({ item: input.resolve(row.item), count: Math.max(0, row.count), equipped: row.equipped })),

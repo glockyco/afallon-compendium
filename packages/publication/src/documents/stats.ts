@@ -3,7 +3,7 @@ import { type EntityRef, isEntityRef, type PublicStat, type Ref } from "@afallon
 import { displayName } from "../text";
 import { phaseAbilities } from "../adventurers";
 import { appliedEffectsByAbility } from "./effects";
-import { talentAnchor } from "./classes";
+import { classStatValues, talentAnchor } from "./classes";
 import { baseDocument, type DocumentProjectionInput } from "./projection";
 
 // These captured records have neither an identified player-facing use nor meaningful explanatory text.
@@ -86,11 +86,8 @@ export function projectStat(entity: CatalogEntityRow, ref: EntityRef, input: Doc
   const classes: PublicStat["sources"]["classes"] = [];
   for (const source of progressing("classes").filter((row) => input.references.refs.get(row.entityKey)?.slug)) {
     if (source.kind !== "classes") continue;
-    const initial = source.details.stats.filter((row) => resolves(row.stat)).reduce((sum, row) => sum + row.amount, 0)
-      + source.details.customStats.filter((row) => resolves(row.stat)).reduce((sum, row) => sum + row.addedValue, 0);
-    const growth = source.details.stats.filter((row) => resolves(row.stat)).reduce((sum, row) => sum + row.bonusPerLevel, 0)
-      + source.details.customStats.filter((row) => resolves(row.stat)).reduce((sum, row) => sum + row.valuePerLevel, 0);
-    if (initial !== 0 || growth !== 0) classes.push({ class: refOf(source), starting: initial, growth });
+    const values = classStatValues(source.details, key);
+    if (values) classes.push({ class: refOf(source), starting: values.starting, growth: values.growth });
   }
   classes.sort((a, b) => (isEntityRef(a.class) ? a.class.name : a.class.label).localeCompare(isEntityRef(b.class) ? b.class.name : b.class.label));
   const grants: PublicStat["grants"] = [];

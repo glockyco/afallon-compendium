@@ -2,7 +2,7 @@
   import { base } from '$app/paths';
   import type { PublicClass, PublicKindEntry, StartingItemRow } from '@afallon/contracts/public';
   import EntityLink from '../../EntityLink.svelte';
-  import { formatNumber, nameOf } from '../../format';
+  import { formatNumber, nameOf, signedAmount } from '../../format';
   import { talentPointText } from '../../progression-format';
   import AnswerCard from '../AnswerCard.svelte';
   import DetailFrame from '../DetailFrame.svelte';
@@ -61,6 +61,20 @@
       <FactsCard facts={classFacts} title="At a Glance">
         {#if facts.races.length}<FactRow label="Races"><span class="race-links">{#each facts.races as race}<EntityLink ref={race} {registry} />{/each}</span></FactRow>{/if}
       </FactsCard>
+      {#if document.stats.length}<SideCard title="Stats" id="stats">
+        <table class="class-stats" aria-label="Class stats">
+          <thead><tr><th scope="col">Stat</th><th scope="col">Starting</th><th scope="col">Per Level</th></tr></thead>
+          <tbody>
+            {#each document.stats as row (row.stat.key)}
+              <tr>
+                <th scope="row"><EntityLink ref={row.stat} {registry} /></th>
+                <td>{formatNumber(row.starting)}{row.isPercent ? '%' : ''}</td>
+                <td>{row.growth === 0 ? (row.isPercent ? '0%' : '0') : signedAmount(row.growth, row.isPercent)}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </SideCard>{/if}
       {#if document.trees.length}<SideCard title="Talent Points">
         {#each facts.talentPoints as points}<p>{#if points.name !== commonPoints}<strong>{points.name}:</strong>{' '}{/if}{talentPointText(points)}</p>{/each}
         <h3>Points to learn every rank</h3>
@@ -108,6 +122,14 @@
   .side-content { display: grid; align-content: start; gap: 1rem; }
   .side-content strong { color: var(--c-text-strong); }
   .race-links { display: flex; justify-content: flex-start; flex-wrap: wrap; gap: .3rem .6rem; }
+  .class-stats { width: 100%; border-collapse: collapse; }
+  .class-stats :is(th, td) { padding: .35rem .25rem; text-align: right; }
+  .class-stats th:first-child { padding-left: 0; text-align: left; }
+  .class-stats :is(th, td):last-child { padding-right: 0; }
+  .class-stats thead { color: var(--c-text-mute); font-size: var(--c-text-label); }
+  .class-stats tbody tr { border-top: 1px solid var(--c-line-soft); }
+  .class-stats tbody th { overflow-wrap: anywhere; font-weight: 400; }
+  .class-stats td { font-variant-numeric: tabular-nums; white-space: nowrap; }
   h3 { margin: 1rem 0 .4rem; color: var(--c-text-mute); font-size: var(--c-text-label); font-weight: 600; }
   .tree-costs { display: grid; gap: .3rem; margin-bottom: .75rem; padding: 0; list-style: none; }
   .tree-costs li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 1rem; }
