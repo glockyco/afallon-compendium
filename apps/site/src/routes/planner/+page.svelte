@@ -80,12 +80,18 @@
   }
   $: ranks = new Map([
     ...[...(scope?.nodes.values() ?? [])].map(({ tree, node }) => [nodeAnchor({ tree: tree.key!, node: node.index }), String(node.defaultRank ?? '?')] as const),
-    ...(visibleEvaluation?.allocations ?? []).map(row => [nodeAnchor(row), String(row.rank ?? '?')] as const),
+    ...(visibleEvaluation?.allocations ?? []).filter(row => row.resolved).map(row => [nodeAnchor(row), String(row.rank ?? '?')] as const),
   ]);
   $: highlighted = build && evaluator && selected ? new Set(evaluator.dependencyChain(build, selected).nodes.map(nodeAnchor)) : undefined;
   $: if (active && namedCharacter !== active.id) { namedCharacter = active.id; editName = active.name; }
   function startSetup() { setup = true; setupName = ''; setupLevel = $characters.collection.draft?.level ?? 1; replacement = null; message = ''; }
   function selectNode(row: TalentPurchase) { selected = row; selectedTree = row.tree; }
+  function selectAllocation(row: TalentPurchase) {
+    if (!build || !scope || !evaluator) return;
+    const location = evaluator.replayNode(build, scope, row);
+    if (location) selectNode({ tree: location.tree.key!, node: location.node.index });
+    else if (build.catalog === evaluator.payload.catalogId) selectNode(row);
+  }
   function selectAnchor(anchor: string) {
     const row = scope && [...scope.nodes.values()].find(entry => nodeAnchor({ tree: entry.tree.key!, node: entry.node.index }) === anchor);
     if (row) selectNode({ tree: row.tree.key!, node: row.node.index });
@@ -245,16 +251,16 @@
                           <p>Talent Point purchases stay in the order you chose, including zero-cost ranks. Free starting ranks are not purchases.</p>
                           <ol>{#each levelPlan?.purchases ?? [] as purchase}
                             <li>
-                              <button type="button" on:click={() => selectNode(purchase)}>{scope.nodes.get(talentNodeKey(purchase))?.node.target.name ?? 'Unavailable talent'}</button>
+                              <button type="button" disabled={build.catalog !== payload.catalogId && !evaluator.replayNode(build, scope, purchase)} on:click={() => selectAllocation(purchase)}>{evaluator.replayNode(build, scope, purchase)?.node.target.name ?? 'Unavailable talent'}</button>
                               <small>Rank {purchase.rank ?? 'not verified'} · {purchase.cost === null ? 'Cost not verified' : `${purchase.cost} ${purchase.cost === 1 ? 'point' : 'points'}`} · {purchase.earliestLevel === null ? statusText(purchase.status) : `Earliest level ${purchase.earliestLevel}`}{purchase.stoppedByOrdinal !== null ? ' · Earlier choice stops this purchase' : ''}</small>
                             </li>
                           {/each}</ol>
                           {#if !build.talents.purchases.length}<p>No purchases yet. Select a talent to add its next verified rank.</p>{/if}
                         {:else}
                           <p>Purchase order is unknown. This snapshot retains final ranks without invented history.</p>
-                          <ul>{#each build.talents.ranks as row}<li><button type="button" on:click={() => selectNode(row)}>{scope.nodes.get(talentNodeKey(row))?.node.target.name ?? 'Unavailable talent'}</button> · Rank {row.rank}</li>{/each}</ul>
+                          <ul>{#each build.talents.ranks as row}<li><button type="button" disabled={build.catalog !== payload.catalogId && !evaluator.replayNode(build, scope, row)} on:click={() => selectAllocation(row)}>{evaluator.replayNode(build, scope, row)?.node.target.name ?? 'Unavailable talent'}</button> · Rank {row.rank}</li>{/each}</ul>
                         {/if}
-                        {#if build.heroic.length}<h3>Heroic Final Ranks</h3><ul>{#each build.heroic as row}<li><button type="button" on:click={() => selectNode(row)}>{scope.nodes.get(talentNodeKey(row))?.node.target.name ?? 'Unavailable talent'}</button> · Rank {row.rank}</li>{/each}</ul><p>Heroic Essence is not earned from character levels.</p>{/if}
+                        {#if build.heroic.length}<h3>Heroic Final Ranks</h3><ul>{#each build.heroic as row}<li><button type="button" disabled={build.catalog !== payload.catalogId && !evaluator.replayNode(build, scope, row)} on:click={() => selectAllocation(row)}>{evaluator.replayNode(build, scope, row)?.node.target.name ?? 'Unavailable talent'}</button> · Rank {row.rank}</li>{/each}</ul><p>Heroic Essence is not earned from character levels.</p>{/if}
                       </SideCard></div>
                     </div>
                   </div>

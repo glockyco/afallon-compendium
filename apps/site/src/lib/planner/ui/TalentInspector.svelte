@@ -15,7 +15,7 @@
   export let remove: () => void;
   $: scope = evaluator.scope(build);
   $: entry = selected ? scope.nodes.get(`${selected.tree}/${selected.node}`) : undefined;
-  $: allocation = selected ? evaluator.evaluate(build, { mode: previewMode ? 'preview' : 'committed' }).allocations.find(row => row.tree === selected?.tree && row.node === selected.node) : undefined;
+  $: allocation = selected ? evaluator.evaluate(build, { mode: previewMode ? 'preview' : 'committed' }).allocations.find(row => row.resolved === Boolean(entry) && row.tree === selected?.tree && row.node === selected.node) : undefined;
   $: next = selected ? evaluator.inspectNextRank(build, selected) : null;
   $: nextPointName = evaluator.payload.pointTypes.find(row => row.key === next?.pointType)?.name;
   $: selectedRank = allocation?.rank ?? entry?.node.defaultRank;
@@ -47,7 +47,7 @@
       </div>
     {/if}
     <!-- Keep action elements focusable as checks change; aria-disabled preserves keyboard focus through a write. -->
-    <div class="actions"><button type="button" aria-label={`Remove a rank of ${entry.node.target.name}`} aria-disabled={busy || !allocation?.selectedIncrements} on:click={() => { if (!busy && allocation?.selectedIncrements) remove(); }}>− Remove Rank</button><button type="button" aria-label={`Add a rank of ${entry.node.target.name}`} aria-disabled={busy || next.status !== 'verified'} on:click={() => { if (!busy && next?.status === 'verified') add(); }}>+ Add Rank</button></div>
+    <div class="actions"><button type="button" aria-label={`Remove a rank of ${entry.node.target.name}`} aria-disabled={busy || build.catalog !== evaluator.payload.catalogId || !allocation?.selectedIncrements} on:click={() => { if (!busy && build.catalog === evaluator.payload.catalogId && allocation?.selectedIncrements) remove(); }}>− Remove Rank</button><button type="button" aria-label={`Add a rank of ${entry.node.target.name}`} aria-disabled={busy || next.status !== 'verified'} on:click={() => { if (!busy && next?.status === 'verified') add(); }}>+ Add Rank</button></div>
     <p>Removing a rank edits this plan, not an in-game refund. Later choices stay visible and are checked again.</p>
   {:else if selected && next}
     <h3>Unavailable Talent</h3>

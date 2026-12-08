@@ -5,6 +5,9 @@ import type { PlannerBuild, TalentPurchase } from './build';
 import { baseTalentPoints, createTalentEvaluator, evaluatePurchaseCondition, talentNodeKey } from './talents';
 import { addTalentRank, adjacentTalentRuns, earliestWithBaseTalentPoints, reconstructTalentPurchases, removeTalentRank, resetTalentBuild, resetTalentTree } from './talents-order';
 import published from './talents.fixture.json';
+import { canonicalBuildJson, encodeBuildLink } from './build-link';
+import { createCharacterStore } from './characters';
+import { createPlannerPreview } from './preview';
 
 const catalog = 'd5b0b4b3e2161010e0de6fff10a2be305063990eb7c139080a9eb844edee0e15';
 const ref = (key: string, name = key) => ({ key, name });
@@ -297,5 +300,70 @@ test('all thirty-eight real missing-condition nodes remain unverified, independe
     expect(next.status).not.toBe('verified');
     expect(next.mode).toBe('preview');
     expect(addTalentRank(evaluator, plan, row, 'committed').changed).toBe(false);
+  }
+});
+
+test('links and saved builds replay only positively matched targets across catalogs', async () => {
+  const source = fixture(), current = fixture();
+  current.catalogId = 'c'.repeat(64);
+  current.trees[0]!.nodes = [
+    current.trees[0]!.nodes[0]!,
+    node(1, [9], { target: ref('abilities:278') }),
+    { ...source.trees[0]!.nodes[1]!, index: 8 },
+  ];
+  current.trees[2]!.nodes = [
+    node(7, [1], { target: ref('bonuses:80') }),
+    { ...source.trees[2]!.nodes[0]!, index: 9 },
+  ];
+  const retargeted = purchase(1), removed = purchase(2), heroic = { ...purchase(7, 'talentTrees:2'), rank: 2 };
+  const withoutSource = createTalentEvaluator(current);
+  const withSource = createTalentEvaluator(current, source);
+  const same = createTalentEvaluator(source);
+  for (const talents of [
+    { kind: 'ordered', purchases: [retargeted, retargeted, removed] },
+    { kind: 'unknown-order', ranks: [{ ...retargeted, rank: 2 }, { ...removed, rank: 1 }] },
+  ] satisfies PlannerBuild['talents'][]) {
+    const old = build([], { talents, heroic: [heroic], points: [{ type: 'treePoints:2', total: 40 }] });
+    const storage = new Map<string, string>();
+    const env = {
+      storage: () => ({ getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => { storage.set(key, value); } }),
+      locks: { request: async <T>(_name: string, action: () => Promise<T>) => action() },
+      localId: () => 'saved-character',
+    };
+    const characters = createCharacterStore(env);
+    await characters.initialize();
+    const preview = createPlannerPreview(characters, {
+      origin: 'https://example.test', clipboard: () => ({ writeText: async () => {} }),
+      resolve: candidate => ({ catalogChanged: true, unresolved: withoutSource.evaluate(candidate).unresolved.map(row => ({ key: talentNodeKey(row), description: 'Unavailable talent' })), unevaluated: [] }),
+    });
+    const link = await encodeBuildLink(old);
+    if (link.status !== 'ok') throw new Error(link.message);
+    await preview.navigate(new URL(link.value, 'https://example.test'));
+    expect(preview.snapshot().build).not.toBeNull();
+    expect(storage.size).toBe(0);
+    expect((await preview.saveAsNew('Old plan')).persisted).toBe(true);
+    const reloaded = createCharacterStore(env);
+    await reloaded.initialize();
+    for (const [mode, candidate] of [
+      ['preview', preview.snapshot().build!],
+      ['committed', reloaded.snapshot().collection.characters[0]!.build],
+    ] as const) {
+      expect(canonicalBuildJson(candidate)).toBe(canonicalBuildJson(old));
+      const refused = withoutSource.evaluate(candidate, { mode });
+      expect(refused.unresolved.map(talentNodeKey)).toEqual([retargeted, removed, heroic].map(talentNodeKey));
+      expect(refused.allocations.filter(row => row.resolved).map(row => row.node)).toEqual([0]);
+      expect(refused.allocations.find(row => row.node === heroic.node)).toMatchObject({ rank: 2, resolved: false });
+      expect(refused.balances.find(row => row.type === 'treePoints:0')?.spent).toBeNull();
+      const proven = withSource.evaluate(candidate, { mode });
+      expect(proven.unresolved).toEqual([removed]);
+      expect(proven.allocations.find(row => row.node === 8)).toMatchObject({ rank: 2, resolved: true, status: 'verified', mode });
+      expect(proven.heroic.find(row => row.node === 9)).toMatchObject({ rank: 2, resolved: true, status: 'verified', mode });
+      expect(proven.balances.find(row => row.type === 'treePoints:2')?.knownSpent).toBe(40);
+      expect(same.evaluate(candidate, { mode }).unresolved).toEqual([]);
+      if (talents.kind === 'ordered') {
+        expect(earliestWithBaseTalentPoints(withoutSource, candidate).prefix).toEqual([]);
+        expect(earliestWithBaseTalentPoints(withSource, candidate).prefix).toEqual([retargeted, retargeted]);
+      }
+    }
   }
 });

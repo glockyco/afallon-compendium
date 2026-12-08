@@ -57,7 +57,7 @@ export function earliestWithBaseTalentPoints(evaluator: TalentEvaluator, build: 
   const purchases: EarliestTalentPurchase[] = [], counts = new Map<string, number>();
   let spend = 0, previousLevel = bounds?.min ?? 1, stopped: EarliestTalentPurchase | null = null;
   for (const [index, row] of build.talents.purchases.entries()) {
-    const resolved = scope.nodes.get(talentNodeKey(row)), defaultRank = resolved?.node.defaultRank;
+    const resolved = evaluator.replayNode(build, scope, row), defaultRank = resolved?.node.defaultRank;
     const count = (counts.get(talentNodeKey(row)) ?? 0) + 1; counts.set(talentNodeKey(row), count);
     const rank = defaultRank === null || defaultRank === undefined ? null : defaultRank + count;
     let entry = evaluator.rankCheck(build, scope, known, row, rank, mode, index + 1);
@@ -111,6 +111,7 @@ export function addTalentRank(evaluator: TalentEvaluator, build: PlannerBuild, r
 
 /** Remove the last chosen increment of a node and replay later choices in place, including now-blocked dependencies. */
 export function removeTalentRank(evaluator: TalentEvaluator, build: PlannerBuild, row: TalentPurchase, mode: TalentMode = 'preview'): TalentEditResult {
+  if (build.catalog !== evaluator.payload.catalogId) return result(evaluator, build, build, mode, evaluator.inspectNextRank(build, row));
   const heroic = build.heroic.find(entry => talentNodeKey(entry) === talentNodeKey(row));
   const minimum = evaluator.scope(build).nodes.get(talentNodeKey(row))?.node.defaultRank ?? 0;
   if (heroic) {
