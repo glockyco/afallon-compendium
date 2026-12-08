@@ -3,7 +3,8 @@ import { type EntityRef, isEntityRef, type PublicStat, type Ref } from "@afallon
 import { displayName } from "../text";
 import { phaseAbilities } from "../adventurers";
 import { appliedEffectsByAbility } from "./effects";
-import { classStatValues, talentAnchor } from "./classes";
+import { talentAnchor } from "./classes";
+import { statContributionValues } from "./stat-contributions";
 import { baseDocument, type DocumentProjectionInput } from "./projection";
 
 // These captured records have neither an identified player-facing use nor meaningful explanatory text.
@@ -86,8 +87,9 @@ export function projectStat(entity: CatalogEntityRow, ref: EntityRef, input: Doc
   const classes: PublicStat["sources"]["classes"] = [];
   for (const source of progressing("classes").filter((row) => input.references.refs.get(row.entityKey)?.slug)) {
     if (source.kind !== "classes") continue;
-    const values = classStatValues(source.details, key);
-    if (values) classes.push({ class: refOf(source), starting: values.starting, growth: values.growth });
+    for (const { starting, growth, percentModifier } of statContributionValues(source.details.customStats, key)) {
+      classes.push({ class: refOf(source), starting, growth, isPercent: percentModifier || fact.details.isPercentStat });
+    }
   }
   classes.sort((a, b) => (isEntityRef(a.class) ? a.class.name : a.class.label).localeCompare(isEntityRef(b.class) ? b.class.name : b.class.label));
   const grants: PublicStat["grants"] = [];

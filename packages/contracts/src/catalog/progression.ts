@@ -17,7 +17,7 @@ export interface ProgressionAppliedEffect { effect: NormalizedReference; chance:
 export interface ProgressionClass {
   autoAttackAbility: NormalizedReference | null;
   levelTemplate: NormalizedReference | null;
-  // `stats` are the class's base stats with their growth per level. `customStats` override stat rules for the class.
+  // `stats` preserves the legacy rows. The player provider uses only `customStats`.
   // A class that uses a stat list template takes `customStats` from the template.
   stats: Array<ProgressionStat & { bonusPerLevel: number }>;
   customStats: ProgressionCustomStat[];
@@ -105,8 +105,21 @@ export interface ProgressionBonus { learnedByDefault: boolean; ranks: Progressio
 
 export interface ProgressionTalentTree { tiers: number; slotsPerTier: number; treePoint: NormalizedReference | null }
 export interface ProgressionSpellbook { sourceType: ProgressionEnum }
-// The classes that a race offers, in authored order. A class without a record keeps its id in the label and has no key.
-export interface ProgressionRace { offeredClasses: NormalizedReference[] }
+interface RaceStatList<T> {
+  complete: boolean;
+  rows: Array<T & { source: ProvenanceReference }>;
+}
+export interface RaceStatCapture {
+  legacy: RaceStatList<ProgressionStat>;
+  inline: RaceStatList<ProgressionCustomStat>;
+  useStatListTemplate: boolean;
+  template: { nativeId: number; name: string | null; fileName: string | null; sourceFieldPath: string; stats: RaceStatList<ProgressionCustomStat> } | null;
+}
+// The classes that a race offers are in authored order. Historical catalogs have no stat capture.
+export interface ProgressionRace {
+  offeredClasses: NormalizedReference[];
+  statCapture?: RaceStatCapture;
+}
 
 export interface ProgressionAbility {
   abilityType: ProgressionEnum; learnedByDefault: boolean; requiresRangedWeapon: boolean;

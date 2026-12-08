@@ -107,6 +107,23 @@ test("provider edges follow the reference families", () => {
   expect(buildProviderGraph({ ...input, relations: required }).providers.has("items:1")).toBe(false);
 });
 
+test("a race provides stats from its selected custom list, not legacy or inactive inline rows", () => {
+  const race = entity("races:6", "Dwarf"), legacy = entity("stats:2", "Mana");
+  const inline = entity("stats:27", "Strength"), selected = entity("stats:0", "Health");
+  const source = { path: "support.json", sha256: "a".repeat(64) };
+  const custom = (stat: string) => ({ stat: endpoint(stat), addedValue: 1, valuePerLevel: 0, isPercent: false, minValue: null, maxValue: null, startPercentage: null, chance: 100, source });
+  const current: CatalogFacts = { ...facts, progression: { ...facts.progression, facts: [{
+    entityKey: race.entityKey, name: race.name, kind: "races", details: { offeredClasses: [], statCapture: {
+      legacy: { complete: true, rows: [{ stat: endpoint(legacy.entityKey), amount: 1, isPercent: false, source }] },
+      inline: { complete: true, rows: [custom(inline.entityKey)] }, useStatListTemplate: true,
+      template: { nativeId: -1, name: null, fileName: "DwarfStats", sourceFieldPath: "Dwarf.StatListTemplate",
+        stats: { complete: true, rows: [custom(selected.entityKey)] } },
+    } },
+  }] } };
+  const graph = buildProviderGraph({ ...input, entities: [race, legacy, inline, selected], facts: current, relations });
+  expect(graph.provides.get(race.entityKey)).toEqual(new Set([selected.entityKey]));
+});
+
 test("a catalog reference outside the declared families fails the publication", () => {
   const unknown = { ...sylvanFacts, items: [{ entityKey: "items:1", favouriteNpc: endpoint("npcs:600") }] } as unknown as CatalogFacts;
   expect(unclassifiedReferencePaths({ entities, facts: unknown, relations })).toEqual(["facts.items[].favouriteNpc.entityKey"]);

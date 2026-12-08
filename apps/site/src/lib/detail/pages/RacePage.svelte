@@ -4,7 +4,9 @@
   import EntityLink from '../../EntityLink.svelte';
   import AnswerCard from '../AnswerCard.svelte';
   import DetailFrame from '../DetailFrame.svelte';
+  import Section from '../Section.svelte';
   import Sections from '../Sections.svelte';
+  import StatContributionsTable from '../StatContributionsTable.svelte';
   import LinkSection from '../sections/LinkSection.svelte';
   import TitleBlock from '../TitleBlock.svelte';
 
@@ -29,6 +31,13 @@
     </div>
 
     <Sections>
+      {#if document.stats.length}
+        <Section id="stats" title="Stats" line={document.statsIncomplete ? 'Some race stat data is unavailable for this build.' : undefined}>
+          <StatContributionsTable rows={document.stats} {registry} label="Race stats" signedStarting />
+        </Section>
+      {:else if document.statsIncomplete}
+        <p class="description">Race stat data is unavailable for this build.</p>
+      {/if}
       {#if document.adventurers.length}<LinkSection id="adventurers" title="Adventurers" refs={document.adventurers} {registry} line="The adventurers of this race." />{/if}
     </Sections>
   </DetailFrame>

@@ -1,5 +1,6 @@
 import type { CatalogEndpoint, CatalogEntityRow, CatalogFacts, CatalogRelations } from "@afallon/contracts/catalog";
 import type { PublicationExclusion, UnreleasedContentGroup, UnreleasedExclusion } from "@afallon/contracts/public";
+import { selectedRaceStats } from "./documents/stat-contributions";
 
 /**
  * Unreleased content groups. A provider edge `A -> B` means that A makes B available to a player: a giver its quest, a
@@ -47,6 +48,8 @@ const PROVIDER_PATHS = new Set([
   "facts.progression.appliers[].effect", "facts.progression.appliers[].source.entityKey",
   "facts.progression.facts[].details.autoAttackAbility.entityKey", "facts.progression.facts[].details.customStats[].stat.entityKey",
   "facts.progression.facts[].details.offeredClasses[].entityKey", "facts.progression.facts[].details.onHitEffects[].effect.entityKey",
+  "facts.progression.facts[].details.statCapture.inline.rows[].stat.entityKey",
+  "facts.progression.facts[].details.statCapture.template.stats.rows[].stat.entityKey",
   "facts.progression.facts[].details.ranks[].casterEffectsApplied[].effect.entityKey", "facts.progression.facts[].details.ranks[].effectsApplied[].effect.entityKey",
   "facts.progression.facts[].details.ranks[].lootTable.entityKey", "facts.progression.facts[].details.ranks[].nestedEffects[].effect.entityKey", "facts.progression.facts[].details.ranks[].pet.entityKey",
   "facts.progression.facts[].details.ranks[].statEffects[].stat.entityKey", "facts.progression.facts[].details.ranks[].teleportScene.entityKey",
@@ -94,6 +97,7 @@ const NON_PROVIDER_PATHS = new Set([
   "facts.progression.facts[].details.ranks[].scaling[].stat.entityKey", "facts.progression.facts[].details.relations[].faction.entityKey",
   "facts.progression.facts[].details.skillBonuses[].skill.entityKey", "facts.progression.facts[].details.statBonuses[].penetrationStat.entityKey",
   "facts.progression.facts[].details.statBonuses[].resistanceStat.entityKey", "facts.progression.facts[].details.statBonuses[].stat.entityKey",
+  "facts.progression.facts[].details.statCapture.legacy.rows[].stat.entityKey",
   "facts.progression.mechanicsRules[].links[].entityKey",
   "facts.properties[].currency.entityKey",
   "facts.questPickups[].origin.npc.entityKey", "facts.questPickups[].task.entityKey",
@@ -216,11 +220,17 @@ export function buildProviderGraph(input: ProviderGraphInput): ProviderGraph {
     switch (fact.kind) {
       case "classes": case "skills":
         if (fact.kind === "classes") edge(owner, keyOf(fact.details.autoAttackAbility));
-        for (const row of [...fact.details.stats, ...fact.details.customStats]) edge(owner, keyOf(row.stat));
+        if (fact.kind === "skills") for (const row of fact.details.stats) edge(owner, keyOf(row.stat));
+        for (const row of fact.details.customStats) edge(owner, keyOf(row.stat));
         for (const row of fact.details.startItems) edge(owner, keyOf(row.item));
         break;
       case "stats": for (const row of fact.details.onHitEffects) edge(owner, keyOf(row.effect)); break;
-      case "races": for (const row of fact.details.offeredClasses) edge(owner, keyOf(row)); break;
+      case "races": {
+        for (const row of fact.details.offeredClasses) edge(owner, keyOf(row));
+        const stats = selectedRaceStats(fact.details.statCapture);
+        if (stats) for (const row of stats.rows) edge(owner, keyOf(row.stat));
+        break;
+      }
       case "enchantments": for (const tier of fact.details.tiers) for (const row of tier.stats) edge(owner, keyOf(row.stat)); break;
       case "bonuses": for (const rank of fact.details.ranks) for (const row of rank.statEffects) edge(owner, keyOf(row.stat)); break;
       case "abilities": for (const rank of fact.details.ranks) for (const row of [...rank.effectsApplied, ...rank.casterEffectsApplied]) edge(owner, keyOf(row.effect)); break;

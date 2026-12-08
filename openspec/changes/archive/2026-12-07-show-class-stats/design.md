@@ -16,7 +16,7 @@ Publish the same numbers in both directions without introducing a second interpr
 
 ## Risks / Trade-offs
 
-Druid has entries in both lists, including Health and Intellect in both. Summing these lists is the existing assumption in the stat projection. It has not been verified against game behavior. Reuse the convention rather than presenting a different value on either page.
+The legacy and custom lists used by this change are not additive in the game. [Session 1, B07 and D05](../../../../local/research-0-16-7/session-1/results.md#druid-fixture) establishes the custom-only rule.
 
 ## Migration Plan
 

@@ -29,8 +29,8 @@
   ];
   const classColumns: RelationColumn<Class>[] = [
     { id: 'class', label: 'Class', value: (row) => 'name' in row.class ? row.class.name : row.class.label },
-    { id: 'starting', label: 'Starting', numeric: true, value: (row) => row.starting || undefined, sort: (row) => row.starting },
-    { id: 'growth', label: 'Per Level', numeric: true, value: (row) => row.growth || undefined, sort: (row) => row.growth },
+    { id: 'starting', label: 'Starting', numeric: true, value: (row) => row.starting, sort: (row) => row.starting },
+    { id: 'growth', label: 'Per Level', numeric: true, value: (row) => row.growth, sort: (row) => row.growth },
   ];
   const families = [
     { key: 'items', label: 'Items', types: ['fixedItems', 'randomItems'], columns: ['source', 'amount'] },
@@ -119,7 +119,7 @@
       </Section>{/if}
       {#if document.sources.classes.length}<Section id="class-stats" title="Class Stats" count={document.sources.classes.length} line="Starting value and the increase at each level.">
         <RelationTable columns={classPlan.columns} rows={document.sources.classes} label="Class stat growth"><svelte:fragment slot="cell" let:row let:column>
-          {#if column === 'class'}<EntityLink ref={row.class} {registry} />{:else if column === 'starting'}{row.starting ? signedAmount(row.starting) : ''}{:else if column === 'growth'}{row.growth ? signedAmount(row.growth) : ''}{/if}
+          {#if column === 'class'}<EntityLink ref={row.class} {registry} />{:else if column === 'starting'}{formatNumber(row.starting)}{row.isPercent ? '%' : ''}{:else if column === 'growth'}{row.growth ? signedAmount(row.growth, row.isPercent) : (row.isPercent ? '0%' : '0')}{/if}
         </svelte:fragment></RelationTable>
       </Section>{/if}
     </Sections>

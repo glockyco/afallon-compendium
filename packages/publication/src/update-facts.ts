@@ -1,7 +1,6 @@
 import type { CatalogEndpoint, CatalogEntityRow, CatalogFacts, CatalogRelations, ProgressionEffectRank } from "@afallon/contracts/catalog";
 import { categoryLabel, isEntityRef, isNamedEffect, type EffectScaling, type Price, type Ref, type RequirementGroup, type StatRow, type UpdateValue } from "@afallon/contracts/public";
 import { recordStats } from "./adventurers";
-import { classStatRows } from "./documents/classes";
 import { appliedEffectContext, appliedRankEffects, rankDamageLabels, rankScaling } from "./documents/effects";
 import { gearSetTiers } from "./documents/gear-sets";
 import { craftRecipeRows, itemCoreFacts, itemVendorOffer } from "./documents/items";
@@ -9,6 +8,7 @@ import { lootQuantity, tableChanceOf } from "./documents/loot";
 import { conditionsById, description, optionalChance, optionalCount, pushIndex, type ReferenceResolver, requirementsFor } from "./documents/projection";
 import { propertyFacts } from "./documents/properties";
 import { questReward } from "./documents/quests";
+import { selectedRaceStats, statContributionValues } from "./documents/stat-contributions";
 import { baseName } from "./grouping";
 import { displayName } from "./text";
 import { shownNpcStats } from "./variants";
@@ -232,11 +232,22 @@ export function projectUpdateFacts(catalog: ComparisonCatalog, { resolve, tainte
       fields.supported.add("setBonuses");
       for (const tier of gearSetTiers(set, resolve)) addStats(fields.entries(["setBonuses", "Set Bonuses"], { threshold: tier.equipped }), tier.stats);
     }
-    if (mechanics?.kind === "classes") {
-      const stats = fields.entries(["classStats", "Stats"]);
-      for (const { stat, starting, growth, isPercent } of classStatRows(mechanics.details, progression, statRef)) stats.push({ key: stat.key, subject: stat,
-        attrs: [[["starting", "Starting"], quantity(starting, isPercent ? "percent" : "number")],
-          [["perLevel", "Per Level"], quantity(growth, isPercent ? "percent" : "number")]] });
+    if (mechanics?.kind === "classes" || mechanics?.kind === "races") {
+      const race = mechanics.kind === "races" ? selectedRaceStats(mechanics.details.statCapture) : undefined;
+      const field = [mechanics.kind === "classes" ? "classStats" : "raceStats", "Stats"] as const;
+      if (mechanics.kind === "races" && !race?.complete) fields.unavailable.set(...field);
+      else {
+        const stats = fields.entries(field);
+        const custom = mechanics.kind === "classes" ? mechanics.details.customStats : race?.rows ?? [];
+        for (const { statKey, starting, growth, percentModifier } of statContributionValues(custom)) {
+          const stat = statRef(statKey);
+          if (stat?.kind !== "stats" || !stat.slug) continue;
+          const definition = progression.get(statKey);
+          const unit = percentModifier || (definition?.kind === "stats" && definition.details.isPercentStat) ? "percent" : "number";
+          stats.push({ key: `${statKey}:${percentModifier}`, subject: stat,
+            attrs: [[["starting", "Starting"], quantity(starting, unit)], [["perLevel", "Per Level"], quantity(growth, unit)]] });
+        }
+      }
     } else if (mechanics?.kind === "effects") {
       const effect = mechanics.details;
       fields.scalar(["effectType", "Effect type"], namedCategory(effect.effectType.name));

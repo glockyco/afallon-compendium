@@ -83,6 +83,43 @@ test("separates known empty rewards from unavailable capture", () => {
   expect(compare(fixture(rows), current).changes[0]?.facts).toMatchObject([{ field: "rewards", entries: [{ status: "added", subject: { name: "Apple" } }] }]);
 });
 
+test("class stat comparison excludes changes to legacy rows", () => {
+  const druid = row("classes:6", "Druid"), health = row("stats:0", "Health");
+  const snapshot = (legacy: number, growth: number) => fixture([druid, health], { progression: [{
+    entityKey: druid.entityKey, name: druid.name, kind: "classes", details: {
+      autoAttackAbility: null, levelTemplate: null, statListTemplate: null, skillBonuses: [], startItems: [], actionAbilities: [], allocationStatPoints: 0, allocatedStats: [],
+      stats: [{ stat: endpoint(health), amount: legacy, bonusPerLevel: legacy, isPercent: false }],
+      customStats: [{ stat: endpoint(health), addedValue: 0, valuePerLevel: growth, isPercent: false, minValue: null, maxValue: null, startPercentage: null, chance: 100 }],
+    },
+  }] });
+  expect(compare(snapshot(120, 20), snapshot(140, 20)).changes).toEqual([]);
+  expect(compare(snapshot(120, 20), snapshot(140, 22)).changes[0]?.facts).toMatchObject([
+    { field: "classStats", entries: [{ subject: { key: health.entityKey }, attributes: [{ field: "perLevel", before: { amount: 20 }, after: { amount: 22 } }] }] },
+  ]);
+});
+
+test("race stat comparison separates modes and does not report uncaptured contributions as additions", () => {
+  const dwarf = row("races:6", "Dwarf"), health = row("stats:0", "Health");
+  const custom = (addedValue: number, valuePerLevel: number, isPercent: boolean) => ({
+    stat: endpoint(health), addedValue, valuePerLevel, isPercent, minValue: null, maxValue: null, startPercentage: null,
+    chance: 100, source: { path: "support.json", sha256: "a".repeat(64) },
+  });
+  const snapshot = (growth?: number) => fixture([dwarf, health], { progression: [{
+    entityKey: dwarf.entityKey, name: dwarf.name, kind: "races",
+    details: { offeredClasses: [], ...(growth === undefined ? {} : { statCapture: {
+      legacy: { complete: true, rows: [] }, inline: { complete: true, rows: [custom(5, 0, true), custom(0, growth, false)] },
+      useStatListTemplate: false, template: null,
+    } }) },
+  }] });
+  const comparison = compare(snapshot(), snapshot(10));
+  expect(comparison.changes).toEqual([]);
+  expect(comparison.coverage.gaps.find(({ kind }) => kind === "races")?.facts).toContainEqual({ id: "raceStats", label: "Stats", reason: "unavailable" });
+  expect(compare(snapshot(10), snapshot(12)).changes[0]?.facts).toMatchObject([
+    { field: "raceStats", entries: [{ subject: { key: health.entityKey },
+      attributes: [{ field: "perLevel", before: { amount: 10, unit: "number" }, after: { amount: 12, unit: "number" } }] }] },
+  ]);
+});
+
 test("reports an NPC split in both pages, not an addition or removal", () => {
   const renamed = { ...twin, name: "Forest Warden" };
   const previous = fixture([grove, twin], { pages: [page(grove, twin)] });

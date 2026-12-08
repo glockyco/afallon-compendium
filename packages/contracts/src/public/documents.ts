@@ -27,9 +27,9 @@ const PAGE_DOCUMENTS = {
   gearSets: { schema: () => PublicGearSetSchema, schemaId: "compendium.static-gear-set.v1" },
   currencies: { schema: () => PublicCurrencySchema, schemaId: "compendium.static-currency.v1" },
   craftingStations: { schema: () => PublicCraftingStationSchema, schemaId: "compendium.static-crafting-station.v1" },
-  races: { schema: () => PublicRaceSchema, schemaId: "compendium.static-race.v1" },
+  races: { schema: () => PublicRaceSchema, schemaId: "compendium.static-race.v2" },
   factions: { schema: () => PublicFactionSchema, schemaId: "compendium.static-faction.v1" },
-  stats: { schema: () => PublicStatSchema, schemaId: "compendium.static-stat.v3" },
+  stats: { schema: () => PublicStatSchema, schemaId: "compendium.static-stat.v4" },
   effects: { schema: () => PublicEffectSchema, schemaId: "compendium.static-effect.v1" },
 } as const;
 export type PublicPageKind = keyof typeof PAGE_DOCUMENTS;
@@ -861,9 +861,12 @@ export type StartingItemRow = Static<typeof StartingItemRowSchema>;
 // Each row is the experience from its level to the next level, from the first level to the level before the cap.
 export const LevelCurveSchema = Type.Object({ template: text, cap: count, rows: Type.Array(Type.Object({ level: count, toNext: count }, { additionalProperties: false }), { minItems: 1 }) }, { additionalProperties: false });
 export type LevelCurve = Static<typeof LevelCurveSchema>;
+const statContributionValues = { starting: number, growth: number, isPercent: Type.Boolean() };
+const StatContributionRowSchema = Type.Object({ stat: EntityRefSchema, ...statContributionValues }, { additionalProperties: false });
+export type StatContributionRow = Static<typeof StatContributionRowSchema>;
 export const PublicClassSchema = Type.Object({
   ...documentBase, facts: ClassFactsSchema,
-  stats: Type.Array(Type.Object({ stat: EntityRefSchema, starting: number, growth: number, isPercent: Type.Boolean() }, { additionalProperties: false })),
+  stats: Type.Array(StatContributionRowSchema),
   trees: Type.Array(TalentTreeSchema), web: optional(TalentWebSchema), startingGear: Type.Array(StartingItemRowSchema), placedRules: Type.Array(PlacedRuleSchema),
 }, { additionalProperties: false });
 export type PublicClass = Static<typeof PublicClassSchema>;
@@ -1096,9 +1099,10 @@ export const PublicCraftingStationSchema = Type.Object({
 }, { additionalProperties: false });
 export type PublicCraftingStation = Static<typeof PublicCraftingStationSchema>;
 
-// A race: the classes it offers, the place where its characters start, and the adventurers of the race.
+// Missing or partial capture sets `statsIncomplete`. An empty complete list means there are no displayable contributions.
 export const PublicRaceSchema = Type.Object({
   ...documentBase, classes: Type.Array(RefSchema), start: optional(RefSchema), adventurers: Type.Array(RefSchema),
+  stats: Type.Array(StatContributionRowSchema), statsIncomplete: optional(Type.Literal(true)),
 }, { additionalProperties: false });
 export type PublicRace = Static<typeof PublicRaceSchema>;
 
@@ -1135,7 +1139,7 @@ export const PublicStatSchema = Type.Object({
     tier: optional(number), class: optional(RefSchema) }, { additionalProperties: false })),
   sources: Type.Object({ fixedItems: refs, randomItems: refs, gems: refs, sets: refs,
     talents: Type.Array(Type.Object({ talent: RefSchema, class: RefSchema }, { additionalProperties: false })),
-    effects: refs, classes: Type.Array(Type.Object({ class: RefSchema, starting: number, growth: number }, { additionalProperties: false })),
+    effects: refs, classes: Type.Array(Type.Object({ class: RefSchema, ...statContributionValues }, { additionalProperties: false })),
     enchantments: refs }, { additionalProperties: false }),
   scalesWith: Type.Object({ playerAbilities: refs, creatureAbilities: refs, otherAbilities: refs,
     playerEffects: refs, creatureEffects: refs, otherEffects: refs }, { additionalProperties: false }),

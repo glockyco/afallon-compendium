@@ -16,7 +16,8 @@ const indexed = <T extends TProperties>(row: TObject<T>) => list(Type.Object({ s
 const requirementGroups = Type.Object({ useRequirementsTemplate: boolean, groups: list(Type.Object({ groupIndex: integer, requirements: Type.Array(Type.Unknown()) }, { additionalProperties: true })), template: Type.Union([Type.Null(), Type.Object({ groups: Type.Array(Type.Unknown()) }, { additionalProperties: true })]) });
 const stat = indexed(Type.Object({ statId: integer, amount: number, isPercent: boolean }));
 const baseStat = indexed(Type.Object({ statId: integer, amount: number, isPercent: boolean, bonusPerLevel: number }));
-const customStat = indexed(Type.Object({ statId: integer, overrideMinValue: boolean, minValue: number, overrideMaxValue: boolean, maxValue: number, overrideStartPercentage: boolean, startPercentage: number, addedValue: number, valuePerLevel: number, isPercent: boolean, chance: number }));
+const customStatValue = Type.Object({ statId: integer, overrideMinValue: boolean, minValue: number, overrideMaxValue: boolean, maxValue: number, overrideStartPercentage: boolean, startPercentage: number, addedValue: number, valuePerLevel: number, isPercent: boolean, chance: number });
+const customStat = indexed(customStatValue);
 const statTemplate = Type.Union([Type.Null(), Type.Object({ nativeId: integer, name: nullableText, customStats: customStat })]);
 const startItems = indexed(Type.Object({ itemId: integer, count: integer, equipped: boolean }));
 const actionAbilities = indexed(Type.Object({ keyType: valueEnum, abilityId: integer }));
@@ -63,6 +64,8 @@ const AbilitySchema = Type.Object({
 for (const [name, schema] of [["class", ClassSchema], ["skill", SkillSchema], ["level-template", LevelSchema], ["effect", EffectSchema], ["enchantment", EnchantmentSchema], ["stat", StatSchema], ["faction", FactionSchema], ["tree-point", TreePointSchema], ["bonus", BonusSchema], ["talent-tree", TalentTreeSchema], ["spellbook", SpellbookSchema], ["race", RaceSchema], ["ability", AbilitySchema]] as const) schemaRegistry.register(`compendium.catalog-${name}-progression.v${["effect", "talent-tree", "race"].includes(name) ? 2 : 1}`, schema);
 schemaRegistry.register("compendium.catalog-race-progression.v3", raceWithStats);
 
+export function decodeRaceGameplay(value: unknown, reference: ArtifactReference, path: string, capturedStats: true): Static<typeof raceWithStats>;
+export function decodeRaceGameplay(value: unknown, reference: ArtifactReference, path: string, capturedStats: false): Static<typeof RaceSchema>;
 export function decodeRaceGameplay(value: unknown, reference: ArtifactReference, path: string, capturedStats: boolean) {
   const context = { objectId: reference.sha256, target: `${reference.path}${path}` };
   return capturedStats ? decodeContract(raceWithStats, value, context) : decodeContract(RaceSchema, value, context);
@@ -119,7 +122,15 @@ export function normalizeProgression(support: Support, reference: ArtifactRefere
   // The game's talent tooltip shows a talent's change as a percentage when the change or its stat is a percentage
   // (`AbilityTooltip.GenerateBonusTooltip`). Item stats follow the same rule.
   const talentStat = (row: { statId: number; amount: number; isPercent: boolean }, path: string): ProgressionStat => ({ stat: required("stats", row.statId, `${path}/statId`), amount: row.amount, isPercent: row.isPercent || (statPercent.get(row.statId) ?? false) });
-  const customStats = (value: Static<typeof customStat>, path: string): ProgressionCustomStat[] => rows(value, path).map(({ row, path: rowPath }) => ({ stat: required("stats", row.statId, `${rowPath}/statId`), minValue: row.overrideMinValue ? row.minValue : null, maxValue: row.overrideMaxValue ? row.maxValue : null, startPercentage: row.overrideStartPercentage ? row.startPercentage : null, addedValue: row.addedValue, valuePerLevel: row.valuePerLevel, isPercent: row.isPercent, chance: row.chance }));
+  const customStatRow = (row: Static<typeof customStatValue>, path: string): ProgressionCustomStat => ({ stat: required("stats", row.statId, `${path}/statId`), minValue: row.overrideMinValue ? row.minValue : null, maxValue: row.overrideMaxValue ? row.maxValue : null, startPercentage: row.overrideStartPercentage ? row.startPercentage : null, addedValue: row.addedValue, valuePerLevel: row.valuePerLevel, isPercent: row.isPercent, chance: row.chance });
+  const customStats = (value: Static<typeof customStat>, path: string): ProgressionCustomStat[] => rows(value, path).map(({ row, path: rowPath }) => customStatRow(row, rowPath));
+  function capturedStatList<T extends object, V>(value: Rows<T>, path: string, normalize: (row: T, path: string) => V) {
+    const available = rows(value, path);
+    return {
+      complete: Array.isArray(value) && available.length === value.length,
+      rows: available.map(({ row, path: rowPath }) => ({ ...normalize(row, rowPath), source: pointer(reference, rowPath) })),
+    };
+  }
   const effects = (value: Static<typeof applied>, path: string): ProgressionAppliedEffect[] => rows(value, path).map(({ row, path: rowPath }) => ({ effect: required("effects", row.effectId, `${rowPath}/effectId`), chance: row.chance, rank: row.effectRank, target: named(row.target, `${rowPath}/target`), delay: row.delay }));
   const recordName = (value: Static<typeof record>) => value === null ? null : value.name;
   // Requirement groups keep the payload shape of other conditions: `{ groups }`. A node that uses a template reads the
@@ -291,8 +302,25 @@ export function normalizeProgression(support: Support, reference: ArtifactRefere
     }
   });
   each("races", (key, gameplay, path) => {
-    const value = decodeRaceGameplay(gameplay, reference, path, support.schemaVersion === "compendium.support.v6");
-    fact({ entityKey: key, kind: "races", details: { offeredClasses: rows(value.availableClasses, `${path}/availableClasses`).map(({ row, path: rowPath }) => required("classes", row.classId, `${rowPath}/classId`)) } }, path);
+    const captured = support.schemaVersion === "compendium.support.v6" ? decodeRaceGameplay(gameplay, reference, path, true) : undefined;
+    const value = captured ?? decodeRaceGameplay(gameplay, reference, path, false);
+    const offeredClasses = rows(value.availableClasses, `${path}/availableClasses`).map(({ row, path: rowPath }) => required("classes", row.classId, `${rowPath}/classId`));
+    if (!captured) {
+      fact({ entityKey: key, kind: "races", details: { offeredClasses } }, path);
+      return;
+    }
+    const { stats, customStats, useStatListTemplate, statListTemplate } = captured;
+    if (useStatListTemplate && statListTemplate === null) {
+      const templatePath = `${path}/statListTemplate`;
+      blockers.push({ kind: "unavailable-progression-data", key: `support:${templatePath}`, detail: "No stat list template was captured for a race using one.", provenance: [pointer(reference, templatePath)] });
+    }
+    const legacy = capturedStatList(stats, `${path}/stats`, (row, rowPath) => ({ stat: required("stats", row.statId, `${rowPath}/statId`), amount: row.amount, isPercent: row.isPercent }));
+    const inline = capturedStatList(customStats, `${path}/customStats`, customStatRow);
+    const template = statListTemplate && {
+      nativeId: statListTemplate.nativeId, name: statListTemplate.name, fileName: statListTemplate.fileName, sourceFieldPath: statListTemplate.sourceFieldPath,
+      stats: capturedStatList(statListTemplate.customStats, `${path}/statListTemplate/customStats`, customStatRow),
+    };
+    fact({ entityKey: key, kind: "races", details: { offeredClasses, statCapture: { legacy, inline, useStatListTemplate, template } } }, path);
   });
   each("abilities", (key, gameplay, path) => {
     const value = decode(AbilitySchema, gameplay, path);

@@ -54,6 +54,42 @@ const fixture = support({
 const noPercentStats = new Map<number, boolean>();
 const entityNames = new Map<string, string | null>([["abilities:1", "Shield Slam"], ["abilities:2", "Strike"], ["recipes:12", "Stew"], ["stats:3", "Armor"], ["classes:0", "Shieldmaster"], ["skills:5", "Cooking"], ["talentTrees:0", "Bastion Breaker"], ["talentTrees:9", "Cooking Mastery"], ["effects:30", "Stun"]]);
 
+const customStat = (addedValue: number, valuePerLevel: number, isPercent = false) => ({
+  sourceIndex: 0, statId: 3, overrideMinValue: false, minValue: 0, overrideMaxValue: false, maxValue: 0,
+  overrideStartPercentage: false, startPercentage: 0, addedValue, valuePerLevel, isPercent, chance: 100,
+});
+
+test("class normalization selects the template custom list instead of the inline list", () => {
+  const classes = table([{ id: 0, name: "Shieldmaster", gameplay: {
+    ...classGameplay([], []), useStatListTemplate: true, customStats: [customStat(100, 8)],
+    statListTemplate: { nativeId: 4, name: "Warrior stats", customStats: [customStat(0, 20)] },
+  } }]);
+  const result = normalizeProgression(support({ classes }), reference, entityNames, noPercentStats, []);
+  const fact = result.progressionFacts.find((fact) => fact.kind === "classes");
+  expect(fact?.details.customStats).toMatchObject([{ stat: { entityKey: "stats:3" }, addedValue: 0, valuePerLevel: 20 }]);
+  expect(fact?.details.statListTemplate).toEqual({ nativeId: 4, name: "Warrior stats" });
+});
+
+test("race normalization retains both sources and distinguishes empty, partial and uncaptured lists", () => {
+  const base = { startingSceneId: -1, startingPositionId: -1, availableClasses: [] };
+  const old = normalizeProgression(support({ races: table([{ id: 2, name: "Dwarf", gameplay: base }]) }), reference, entityNames, noPercentStats, []);
+  expect(old.progressionFacts.find((fact) => fact.kind === "races")?.details.statCapture).toBeUndefined();
+  const nullRow = { sourceIndex: 1, unavailable: "Null stat", sourceFieldPath: "Dwarf.CustomStats[1]" };
+  const capture = { ...base, stats: [{ sourceIndex: 0, statId: 3, amount: 99, isPercent: false }], customStats: [customStat(5, 0, true), nullRow], useStatListTemplate: true,
+    statListTemplate: { nativeId: -1, name: null, fileName: "DwarfStats", sourceFieldPath: "Dwarf.StatListTemplate", customStats: [] } };
+  const modern: Support = { ...support({}), schemaVersion: "compendium.support.v6", gearAssets: { armorSlots: [], gemSocketTypes: [] },
+    tables: { races: [{ sourceKey: 2, entry: entry(2, "Dwarf"), gameplay: capture }] } };
+  const blockers: Blocker[] = [];
+  const result = normalizeProgression(modern, reference, entityNames, noPercentStats, blockers);
+  const facts = result.progressionFacts.find((fact) => fact.kind === "races")?.details.statCapture;
+  expect(facts?.legacy).toEqual({ complete: true, rows: [{ stat: { entityKey: "stats:3", label: "Armor" }, amount: 99, isPercent: false, source: { ...reference, pointer: "/tables/races/0/gameplay/stats/0" } }] });
+  expect(facts?.inline).toEqual({ complete: false, rows: [{ stat: { entityKey: "stats:3", label: "Armor" }, minValue: null, maxValue: null, startPercentage: null,
+    addedValue: 5, valuePerLevel: 0, isPercent: true, chance: 100, source: { ...reference, pointer: "/tables/races/0/gameplay/customStats/0" } }] });
+  expect(facts?.useStatListTemplate).toBe(true);
+  expect(facts?.template?.stats).toEqual({ complete: true, rows: [] });
+  expect(blockers).toContainEqual(expect.objectContaining({ detail: "Null stat at Dwarf.CustomStats[1]." }));
+});
+
 test("decodes effects, bonus ranks, and node requirements", () => {
   const blockers: Blocker[] = [];
   const rows = normalizeProgression(fixture, reference, entityNames, noPercentStats, blockers);

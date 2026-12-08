@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { HEROIC_TIER_KEY } from "@afallon/contracts/catalog";
-import type { CatalogEntityRow, CatalogFacts, CatalogProgressionFact, CatalogRelations, CatalogRequirement, CatalogRequirementSpan, ProgressionAbility, ProgressionBonusRank, ProgressionClass, ProgressionEffect, ProgressionEffectRank, ProgressionPetStat, ProgressionSkill, ProgressionStatRules, CatalogMechanicsRule } from "@afallon/contracts/catalog";
-import type { PublicAbility, PublicClass, PublicEffect, PublicItem, PublicSkill, PublicStat } from "@afallon/contracts/public";
+import type { CatalogEntityRow, CatalogFacts, CatalogProgressionFact, CatalogRelations, CatalogRequirement, CatalogRequirementSpan, ProgressionAbility, ProgressionBonusRank, ProgressionClass, ProgressionCustomStat, ProgressionEffect, ProgressionEffectRank, ProgressionPetStat, ProgressionSkill, ProgressionStatRules, CatalogMechanicsRule, RaceStatCapture } from "@afallon/contracts/catalog";
+import type { PublicAbility, PublicClass, PublicEffect, PublicItem, PublicRace, PublicSkill, PublicStat } from "@afallon/contracts/public";
 import { readerCoverage } from "./coverage";
 import { rankScaling } from "./documents/effects";
 import type { DocumentProjectionInput } from "./documents/projection";
@@ -35,6 +35,9 @@ const bonusRank = (rank: number, amount: number) => ({ rank, unlockCost: 1, isEm
 const statRules: ProgressionStatRules = { minValue: null, maxValue: null, baseValue: 0, isPercentStat: false, isVitalityStat: false,
   isPersistent: false, startPercentage: 0, regeneration: [], shiftsInSprint: false, shiftsInBlock: false,
   uiCategory: "Offense", statCategory: "Offense", procCooldown: 0, statBonuses: [], onHitEffects: [] };
+const customStat = (stat: ReturnType<typeof ref>, addedValue: number, valuePerLevel: number, isPercent = false): ProgressionCustomStat => ({
+  stat, addedValue, valuePerLevel, isPercent, minValue: null, maxValue: null, startPercentage: null, chance: 100,
+});
 const progressionFacts: CatalogProgressionFact[] = [
   { entityKey: "classes:0", name: "Shieldmaster", kind: "classes", details: classDetails("abilities:2") },
   { entityKey: "classes:5", name: "Assassin", kind: "classes", details: classDetails(null) },
@@ -131,11 +134,8 @@ test("a class page shows its trees in order, talent ranks, requirements, and pro
   expect("experience" in shieldmaster).toBe(false);
 });
 
-test("class and stat pages agree on starting stats and per-level growth", () => {
+test("class and stat pages agree on custom-only starting stats and per-level growth", () => {
   const health = ref("stats:0", "Health"), mana = ref("stats:121", "Mana"), block = ref("stats:125", "Block chance"), resistance = ref("stats:8", "Fire Resistance");
-  const custom = (stat: typeof health, addedValue: number, valuePerLevel: number, isPercent = false) => ({
-    stat, addedValue, valuePerLevel, isPercent, minValue: null, maxValue: null, startPercentage: null, chance: 100,
-  });
   const definitions = [health, mana, block, resistance].map((stat): CatalogProgressionFact => ({
     entityKey: stat.entityKey, name: stat.label, kind: "stats", details: { ...statRules, isPercentStat: stat === resistance },
   }));
@@ -144,11 +144,11 @@ test("class and stat pages agree on starting stats and per-level growth", () => 
     progression: { ...facts.progression, facts: [...progressionFacts.map((source): CatalogProgressionFact => {
       if (source.kind !== "classes") return source;
       if (source.entityKey === "classes:5") return { ...source, details: { ...source.details,
-        customStats: [custom(health, 0, 12), custom(resistance, 2, 0), custom(mana, 0, 0), custom(ref("stats:999", "No page"), 1, 0)],
+        customStats: [customStat(health, 0, 12), customStat(resistance, 2, 0), customStat(mana, 0, 0), customStat(ref("stats:999", "No page"), 1, 0)],
       } };
       if (source.entityKey === "classes:0") return { ...source, details: { ...source.details,
-        stats: [{ stat: health, amount: 100, bonusPerLevel: 8, isPercent: false }, { stat: mana, amount: 2, bonusPerLevel: 0, isPercent: false }],
-        customStats: [custom(health, 25, 4), custom(mana, -2, 0), custom(block, 0, 0.5, true)],
+        stats: [{ stat: health, amount: 120, bonusPerLevel: 18, isPercent: false }, { stat: mana, amount: 2, bonusPerLevel: 0, isPercent: false }],
+        customStats: [customStat(health, 0, 20), customStat(block, 0, 0.5, true)],
       } };
       return source;
     }), ...definitions] },
@@ -161,15 +161,46 @@ test("class and stat pages agree on starting stats and per-level growth", () => 
   ]);
   expect(shieldmaster.stats).toEqual([
     { stat: expect.objectContaining({ key: block.entityKey, slug: "block-chance" }), starting: 0, growth: 0.5, isPercent: true },
-    { stat: expect.objectContaining({ key: health.entityKey, slug: "health" }), starting: 125, growth: 12, isPercent: false },
+    { stat: expect.objectContaining({ key: health.entityKey, slug: "health" }), starting: 0, growth: 20, isPercent: false },
   ]);
   for (const character of [assassin, shieldmaster]) {
-    for (const { stat, starting, growth } of character.stats) {
+    for (const { stat, starting, growth, isPercent } of character.stats) {
       const statPage = documents.get(stat.key) as PublicStat;
-      expect(statPage.sources.classes.find((row) => row.class.key === character.ref.key)).toEqual({ class: character.ref, starting, growth });
+      expect(statPage.sources.classes.find((row) => row.class.key === character.ref.key)).toEqual({ class: character.ref, starting, growth, isPercent });
     }
   }
   expect((documents.get(mana.entityKey) as PublicStat).sources.classes).toEqual([]);
+});
+
+test("race pages keep start bonuses and flat growth separate and report incomplete capture", () => {
+  const health = ref("stats:121", "Mana"), block = ref("stats:125", "Block chance");
+  const authored = (row: ProgressionCustomStat) => ({ ...row, source: { path: "support.json", sha256: "a".repeat(64), pointer: "/customStats" } });
+  const inline = { complete: true, rows: [authored(customStat(health, 5, 0, true)), authored(customStat(health, 0, 10)),
+    authored(customStat(block, 2, 0)), authored(customStat(block, -2, 0)), authored(customStat(ref("stats:999", "No page"), 5, 0))] };
+  const capture: RaceStatCapture = {
+    legacy: { complete: true, rows: [{ stat: health, amount: 99, isPercent: false, source: inline.rows[0]!.source }] },
+    inline, useStatListTemplate: false, template: null,
+  };
+  function dwarf(statCapture?: RaceStatCapture) {
+    const progression = progressionFacts.map((fact): CatalogProgressionFact => fact.kind === "races"
+      ? { ...fact, details: { ...fact.details, statCapture } }
+      : fact);
+    for (const stat of [health, block]) progression.push({ entityKey: stat.entityKey, name: stat.label, kind: "stats", details: statRules });
+    return project({ ...facts, progression: { ...facts.progression, facts: progression } }).documents.get("races:1") as PublicRace;
+  }
+  const stats = [
+    { stat: expect.objectContaining({ key: health.entityKey, slug: "mana" }), starting: 5, growth: 0, isPercent: true },
+    { stat: expect.objectContaining({ key: health.entityKey, slug: "mana" }), starting: 0, growth: 10, isPercent: false },
+  ];
+  expect(dwarf(capture).stats).toEqual(stats);
+  expect(dwarf({ ...capture, inline: { ...inline, complete: false } })).toMatchObject({ stats, statsIncomplete: true });
+  expect(dwarf()).toMatchObject({ stats: [], statsIncomplete: true });
+  expect(dwarf({ ...capture, useStatListTemplate: true })).toMatchObject({ stats: [], statsIncomplete: true });
+  const emptyTemplate = dwarf({ ...capture, useStatListTemplate: true, template: {
+    nativeId: -1, name: "Base stats", fileName: null, sourceFieldPath: "Dwarf.StatListTemplate", stats: { complete: true, rows: [] },
+  } });
+  expect(emptyTemplate.stats).toEqual([]);
+  expect(emptyTemplate.statsIncomplete).toBeUndefined();
 });
 
 test("an item names the offered classes that start with it, and coverage counts them as a source", () => {

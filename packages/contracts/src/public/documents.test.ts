@@ -146,7 +146,7 @@ const fixtures: { [K in keyof typeof PUBLIC_DOCUMENT_SCHEMAS]: PublicDocument } 
     recipes: [{ recipe: { key: "recipes:81", kind: "recipes", name: "Aetherial Elixir" }, product: { ...item, variant: "crafting" }, requiredLevel: 1 }],
     places: [{ label: "Coalway", mapSpaceId: "coalway", spotCount: 1, placementIds: ["p1"] }] } satisfies PublicCraftingStation,
   races: { ...base, ref: { key: "races:6", kind: "races", name: "Dwarf", slug: "dwarf" }, classes: [{ key: "classes:0", kind: "classes", name: "Shieldmaster", slug: "shieldmaster" }],
-    start: { key: "scenes:22", kind: "places", name: "Abandoned Quarry", slug: "abandoned-quarry" }, adventurers: [boss] } satisfies PublicRace,
+    start: { key: "scenes:22", kind: "places", name: "Abandoned Quarry", slug: "abandoned-quarry" }, adventurers: [boss], stats: [] } satisfies PublicRace,
   factions: { ...base, ref: { key: "factions:1", kind: "factions", name: "Hostile", slug: "hostile" }, stances: [{ name: "Hated", points: 100, alignment: "enemy" }],
     relations: [{ faction: { key: "factions:0", kind: "factions", name: "Humans", slug: "humans" }, stance: "Hated", startingPoints: 0 }], members: 129, shownInReputation: false } satisfies PublicFaction,
   stats: { ...base, ref: { key: "stats:27", kind: "stats", name: "Strength", slug: "strength" },
