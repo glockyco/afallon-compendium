@@ -176,6 +176,7 @@ var hierarchyPath = new System.Func<UnityEngine.Transform, string>((transform) =
     return result;
 });
 
+var collectionStart = probeTiming == null ? 0L : System.Diagnostics.Stopwatch.GetTimestamp();
 var issues = new System.Collections.Generic.List<object>();
 var sources = new System.Collections.Generic.List<System.Collections.Generic.Dictionary<string, object>>();
 var sourceById = new System.Collections.Generic.Dictionary<int, System.Collections.Generic.Dictionary<string, object>>();
@@ -501,6 +502,7 @@ foreach (var terrain in allTerrains)
     });
 }
 
+probeTiming?.Invoke("capture.geometry.native", new { elapsedTicks = System.Diagnostics.Stopwatch.GetTimestamp() - collectionStart });
 return new
 {
     schemaVersion = "compendium.capture-geometry.v5",

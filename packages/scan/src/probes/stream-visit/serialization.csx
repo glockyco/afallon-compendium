@@ -14,7 +14,7 @@
         row["holdChanged"] = true;
         target.HoldLoaded(holdSecondsFloat);
     }
-    requestPreloadBatch();
+    requestPreloadBatch(probeTiming, 0);
 
     var startRows = new System.Collections.Generic.List<object>();
     foreach (var row in rows) startRows.Add(currentRow(row));
@@ -37,8 +37,8 @@ if ((int)stateForRequest["sceneHandle"] != requestedSceneHandle)
     throw new System.InvalidOperationException("sceneHandle does not match the stream visit key.");
 var stateRows = stateForRequest["rows"] as System.Collections.Generic.List<System.Collections.Generic.Dictionary<string, object>>;
 var stateCurrentRow = stateForRequest["currentRow"] as System.Func<System.Collections.Generic.Dictionary<string, object>, object>;
-var stateRequestPreloadBatch = stateForRequest["requestPreloadBatch"] as System.Action;
-var stateRestoreStep = stateForRequest["restorationDelegate"] as System.Func<bool>;
+var stateRequestPreloadBatch = stateForRequest["requestPreloadBatch"] as System.Action<System.Action<string, object>, int>;
+var stateRestoreStep = stateForRequest["restorationDelegate"] as System.Func<System.Action<string, object>, bool>;
 var stateRemove = stateForRequest["removeState"] as System.Action;
 if (stateRows == null || stateCurrentRow == null || stateRequestPreloadBatch == null || stateRestoreStep == null || stateRemove == null)
     throw new System.InvalidOperationException("The stream visit state is incomplete.");
@@ -56,7 +56,7 @@ if (action == "poll")
     }
     if (statePhase == "restoring")
     {
-        var restoreDoneFromPoll = stateRestoreStep();
+        var restoreDoneFromPoll = stateRestoreStep(probeTiming);
         var restoringRows = new System.Collections.Generic.List<object>();
         foreach (var row in stateRows) restoringRows.Add(stateCurrentRow(row));
         if (restoreDoneFromPoll)
@@ -70,6 +70,7 @@ if (action == "poll")
         return new { key = requestedKey, phase = "restoring", frame = UnityEngine.Time.frameCount, sceneHandle = requestedSceneHandle, rows = restoringRows.ToArray() };
     }
 
+    var retries = 0;
     foreach (var row in stateRows)
     {
         if ((string)row["skippedReason"] != null || (bool)row["initiallyLoaded"] || !(bool)row["preloadRequested"]) continue;
@@ -85,12 +86,14 @@ if (action == "poll")
             if ((int)row["requestCount"] >= maxRequestsPerSource)
                 throw new System.InvalidOperationException("A requested streamed asset stopped without producing an instance after " + (int)row["requestCount"] + " requests: " + (string)row["assetGuid"] + " (loader " + target.gameObject.name + ", active " + target.gameObject.activeInHierarchy + ", enabled " + target.enabled + ").");
             row["preloadRequested"] = false;
+            if (probeTiming != null) retries++;
         }
     }
-    stateRequestPreloadBatch();
+    stateRequestPreloadBatch(probeTiming, retries);
 
     var readyScene = sceneIsReady();
     var allReady = readyScene;
+    string lastIncompleteGuid = null;
     foreach (var row in stateRows)
     {
         if ((string)row["skippedReason"] != null) continue;
@@ -98,11 +101,15 @@ if (action == "poll")
         if (target == null || target.gameObject == null || getAsset(target) == null || getLoading(target) || !getHandle(target))
         {
             allReady = false;
+            if (probeTiming != null) lastIncompleteGuid = (string)row["assetGuid"];
             continue;
         }
         var initialRoot = row["initialRoot"] as UnityEngine.GameObject;
         if (initialRoot != null && getAsset(target).GetInstanceID() != initialRoot.GetInstanceID())
+        {
             allReady = false;
+            if (probeTiming != null) lastIncompleteGuid = (string)row["assetGuid"];
+        }
     }
     var readyFrame = (int)stateForRequest["readyObservedFrame"];
     if (!allReady)
@@ -123,6 +130,16 @@ if (action == "poll")
     {
         stateForRequest["phase"] = "loading";
     }
+    if (probeTiming != null)
+    {
+        int? firstAllReadyFrame = null;
+        if (allReady && !stateForRequest.ContainsKey("timingFirstAllReadyFrame"))
+        {
+            firstAllReadyFrame = UnityEngine.Time.frameCount;
+            stateForRequest["timingFirstAllReadyFrame"] = firstAllReadyFrame;
+        }
+        probeTiming("capture.stream.readiness.native", new { lastIncompleteGuid, firstAllReadyFrame, readyScene, allReady });
+    }
     var pollRows = new System.Collections.Generic.List<object>();
     foreach (var row in stateRows) pollRows.Add(stateCurrentRow(row));
     return new { key = requestedKey, phase = stateForRequest["phase"] as string, frame = UnityEngine.Time.frameCount, sceneHandle = requestedSceneHandle, rows = pollRows.ToArray() };
@@ -130,7 +147,7 @@ if (action == "poll")
 
 if (statePhase != "restoring")
     stateForRequest["phase"] = "restoring";
-var restoreDone = stateRestoreStep();
+var restoreDone = stateRestoreStep(probeTiming);
 var resultRows = new System.Collections.Generic.List<object>();
 foreach (var row in stateRows) resultRows.Add(stateCurrentRow(row));
 if (restoreDone)

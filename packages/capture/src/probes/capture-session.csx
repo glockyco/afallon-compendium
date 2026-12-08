@@ -332,6 +332,7 @@ if (captureAction == "start")
         // records it as hidden, and a later hold (such as the stream visit's) shows it in steps and
         // changes the frame after its baseline. So the session holds the centre of every chunk of the
         // scene and shows it at once with the game's own ShowChunksAround. The holds end at restoration.
+        var activationStart = probeTiming == null ? 0L : System.Diagnostics.Stopwatch.GetTimestamp();
         var sessionChunkHolds = state["chunkHolds"] as System.Collections.Generic.List<Il2CppSystem.IDisposable>;
         foreach (var chunkHider in UnityEngine.Object.FindObjectsOfType<Il2Cpp.ChunkHider>(true))
         {
@@ -374,6 +375,10 @@ if (captureAction == "start")
                 activatedRoots.Add(go);
             }
         }
+        probeTiming?.Invoke("capture.session.activation.native", new {
+            elapsedTicks = System.Diagnostics.Stopwatch.GetTimestamp() - activationStart,
+            chunkHolds = sessionChunkHolds.Count, activatedRoots = activatedRoots.Count
+        });
         fault("after-roots");
         var cameraGo = new UnityEngine.GameObject(resourcePrefix + ".Camera");
         state["cameraGo"] = cameraGo;
@@ -787,6 +792,7 @@ var auditFailure = (System.Exception)null;
 // Per tile: its verified camera frame, projection controls, and the raw frame already written.
 var tileResults = new System.Collections.Generic.List<(string TileId, object CameraFrame, object[] ProjectionSamples, object Raw, object RendererState)>();
 var writtenFrames = new System.Collections.Generic.List<string>();
+long cameraRenderTicks = 0, readPixelsTicks = 0, rawReadTicks = 0, rawHashTicks = 0, rawWriteTicks = 0, restoreFrameTicks = 0;
 object duringVisualState = null;
 var captureAmbientProbe = new UnityEngine.Rendering.SphericalHarmonicsL2();
 var captureAmbientColor = UnityEngine.QualitySettings.activeColorSpace == UnityEngine.ColorSpace.Linear ? ambient.linear : ambient;
@@ -908,17 +914,31 @@ try
         foreach (var pair in inactiveRoots) inactiveRootRows.Add(new { root = pair.Key, renderers = pair.Value });
         var rendererState = new { total = stateTotal, inactive = stateInactive, forcedOff = stateForcedOff, enabled = stateEnabled, tallForcedOff = stateTallForcedOff, tallEnabled = stateTallEnabled, inactiveRoots = inactiveRootRows.ToArray() };
         // The raw RGBA framebuffer, hashed here and encoded on the host.
+        var stepStart = probeTiming == null ? 0L : System.Diagnostics.Stopwatch.GetTimestamp();
         sessionCamera.Render();
+        if (probeTiming != null) cameraRenderTicks += System.Diagnostics.Stopwatch.GetTimestamp() - stepStart;
         verifyControlled();
         UnityEngine.RenderTexture.active = sessionRenderTexture;
+        if (probeTiming != null) stepStart = System.Diagnostics.Stopwatch.GetTimestamp();
         sessionTexture.ReadPixels(new UnityEngine.Rect(0, 0, captureWidth, captureHeight), 0, 0, false);
+        if (probeTiming != null)
+        {
+            var readComplete = System.Diagnostics.Stopwatch.GetTimestamp();
+            readPixelsTicks += readComplete - stepStart;
+            stepStart = readComplete;
+        }
         sessionTexture.Apply(false, false);
         var raw = (byte[])sessionTexture.GetRawTextureData();
+        if (probeTiming != null) rawReadTicks += System.Diagnostics.Stopwatch.GetTimestamp() - stepStart;
         if (raw == null || raw.Length != rawLength) throw new System.InvalidOperationException("The capture texture returned an unexpected raw byte count.");
         string rawHash;
+        if (probeTiming != null) stepStart = System.Diagnostics.Stopwatch.GetTimestamp();
         using (var digest = System.Security.Cryptography.SHA256.Create()) rawHash = System.BitConverter.ToString(digest.ComputeHash(raw)).Replace("-", "").ToLowerInvariant();
+        if (probeTiming != null) rawHashTicks += System.Diagnostics.Stopwatch.GetTimestamp() - stepStart;
         if (System.IO.File.Exists(tile.RawPath)) throw new System.IO.IOException("A raw frame destination already exists.");
+        if (probeTiming != null) stepStart = System.Diagnostics.Stopwatch.GetTimestamp();
         System.IO.File.WriteAllBytes(tile.RawPath, raw);
+        if (probeTiming != null) rawWriteTicks += System.Diagnostics.Stopwatch.GetTimestamp() - stepStart;
         writtenFrames.Add(tile.RawPath);
         tileResults.Add((tile.TileId, actualCameraFrame, projectionSamples.ToArray(), new { path = tile.RawPathArgument, sha256 = rawHash, byteSize = (long)raw.Length }, rendererState));
         if (!ownerConnected()) throw new System.OperationCanceledException("The runtime owner socket disconnected during capture.");
@@ -929,7 +949,9 @@ try
 catch (System.Exception error) { captureFailure = error; }
 finally
 {
+    var restorationStart = probeTiming == null ? 0L : System.Diagnostics.Stopwatch.GetTimestamp();
     try { restoreFrame(); } catch (System.Exception error) { restorationFailure = error; }
+    if (probeTiming != null) restoreFrameTicks = System.Diagnostics.Stopwatch.GetTimestamp() - restorationStart;
     try { renderTexturesAfter = renderTextureInventory(); } catch (System.Exception error) { if (restorationFailure == null) restorationFailure = error; }
     var afterVisualState = (object)null;
     try { afterVisualState = visualState(); }
@@ -961,6 +983,10 @@ if (captureFailure != null || restorationFailure != null) { foreach (var path in
 if (captureFailure != null) throw captureFailure;
 if (auditFailure != null) throw auditFailure;
 if (tileResults.Count != batch.Count) throw new System.InvalidOperationException("The capture did not render every tile of its batch.");
+probeTiming?.Invoke("capture.render.native", new {
+    tiles = batch.Count, bytes = (long)rawLength * batch.Count,
+    cameraRenderTicks, readPixelsTicks, rawReadTicks, rawHashTicks, rawWriteTicks, restoreFrameTicks
+});
 var captures = new System.Collections.Generic.List<object>();
 foreach (var result in tileResults)
 {

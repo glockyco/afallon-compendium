@@ -2,9 +2,11 @@ import { createWorldInventoryBundle } from "@afallon/scan/inventory";
 import { createSceneVisitBundle } from "@afallon/scan/visits";
 import captureSessionSource from "./probes/capture-session.csx" with { type: "text" };
 import captureVisualsSource from "./probes/capture-visuals.csx" with { type: "text" };
+import captureTimingSampleSource from "./probes/capture-timing-sample.csx" with { type: "text" };
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, open, readFile, rm } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { assertSchema, assertFiniteScalars, captureNumbersMatch } from "./capture-validation";
 import { tileBounds } from "./capture-geometry";
 import { isDeepStrictEqual } from "node:util";
@@ -390,6 +392,9 @@ async function capturePlan(
   })]));
 
   const run = await beginCaptureWorkspace(store, fingerprintInput);
+  const timing = runtime.timing;
+  const planRunId = run.run.runId;
+  timing?.("capture.plan.start", { planRunId, sweepRunId: sweep.run.run.runId, sceneNativeId: plan.sceneNativeId, mapSpaceId: plan.mapSpaceId, tiles: plan.tiles.length });
   const checkpoints = new Map<string, CaptureTileCheckpoint>();
   const reused = new Set<string>();
   const prepared: PreparedCapture = { workspace: run, plan, standingPoint, checkpoints, reused };
@@ -414,6 +419,8 @@ async function capturePlan(
 
     await mkdir(resolve(run.directory, "raw"), { recursive: true });
     const inventoryPath = resolve(run.directory, "raw/world-inventory.json");
+    const inventoryStarted = timing && performance.now();
+    timing?.("capture.inventory.start", { planRunId });
     const inventoryReply = await runtime.runProbe(await createWorldInventoryBundle(), inventoryPath, {
       parameters: { researchCharacter: config.character },
       captureContext: true,
@@ -431,6 +438,9 @@ async function capturePlan(
     const contextPath = "raw/world-inventory.context.json";
     await Bun.write(resolve(run.directory, contextPath), `${JSON.stringify(inventoryReply.observationContext, null, 2)}\n`);
     await registerArtifact(run, contextPath);
+
+    timing?.("capture.inventory.end", { planRunId, elapsedMs: performance.now() - inventoryStarted!,
+      frame: inventoryReply.observationContext.completed.frame, bytes: inventoryReply.reference.byteSize });
 
     const inventory = inventoryReply.value as WorldInventory;
     const sceneCatalog = collectSceneCatalog(identity.buildId, inventory);
@@ -467,6 +477,8 @@ async function capturePlan(
     const startPath = "capture-start.json";
     // Session start allocates the camera, light, and render texture while the scene it just
     // entered is still settling, so it uses the readiness budget rather than the per-call default.
+    const sessionStarted = timing && performance.now();
+    timing?.("capture.session.start", { planRunId });
     const startReply = await runtime.probe(probeSource, resolve(run.directory, startPath), { prelude, parameters: { action: "start", ...baseParameters }, timeoutMs: plan.readiness.timeoutMs });
     assertSchema(CaptureSessionSchema, startReply.value, "Capture start response");
     let session = startReply.value as CaptureSession;
@@ -476,6 +488,8 @@ async function capturePlan(
     const captureKey = session.key;
     await registerProbeArtifact(run, startPath, startReply.reference);
 
+    timing?.("capture.session.ready", { planRunId, sceneHandle, elapsedMs: performance.now() - sessionStarted!,
+      activatedRoots: session.activatedRoots, bytes: startReply.reference.byteSize });
     // Renders a batch of tiles under one readiness that covers them all, in one frame-local
     // probe: verifies each raw frame against its reported hash, encodes it on the host, and
     // registers the tile artifacts. The raw frame is intermediate bytes: its hash stays in the
@@ -500,6 +514,8 @@ async function capturePlan(
         if (!contains) throw new Error(`Capture tile "${tile.id}" lies outside its readiness frame.`);
         tileInputs.push({ tileId: tile.id, frame: captureFrame, rawPath: await toRuntimePath(config, resolve(run.directory, "tiles", `${tile.id}.rgba`)) });
       }
+      const renderStarted = timing && performance.now();
+      timing?.("capture.render.start", { planRunId, batchLabel, tiles: batch.length });
       const reply = await runtime.probe(probeSource, responsePath, {
         prelude,
         parameters: {
@@ -515,6 +531,7 @@ async function capturePlan(
         // readiness budget, not the per-call default.
         timeoutMs: plan.readiness.timeoutMs,
       });
+      timing?.("capture.render.reply", { planRunId, batchLabel, elapsedMs: performance.now() - renderStarted!, bytes: reply.reference.byteSize });
       assertSchema(CaptureSessionSchema, reply.value, `Capture response for batch "${batchLabel}"`);
       session = reply.value as CaptureSession;
       assertSession(session, runtime, captureKey, plan.sceneNativeId, plan.scenePath, sceneHandle, "ready");
@@ -534,17 +551,26 @@ async function capturePlan(
         assertFrameMatches(capture, captureFrame, tile.id);
         if (!isDeepStrictEqual(capture.cameraFrame, captureFrame)) throw new Error(`Capture response for tile "${tile.id}" disagrees with its frame.`);
         const rawPath = resolve(run.directory, "tiles", `${tile.id}.rgba`);
+        const encoding = timing && performance.now();
         const encoded = await encodeRawFrame(rawPath, capture.raw, plan.width, plan.height, tile.id);
+        timing?.("capture.render.encode", { planRunId, tileId: tile.id, elapsedMs: performance.now() - encoding!, bytes: encoded.byteLength });
         const pngPath = resolve(run.directory, "tiles", `${tile.id}.png`);
+        const writing = timing && performance.now();
         await Bun.write(pngPath, encoded);
+        timing?.("capture.render.write", { planRunId, tileId: tile.id, elapsedMs: performance.now() - writing!, bytes: encoded.byteLength });
         await rm(rawPath, { force: true });
+        const hashing = timing && performance.now();
         const png = await hashPng(pngPath, plan.width, plan.height, tile.id);
+        timing?.("capture.render.hash", { planRunId, tileId: tile.id, elapsedMs: performance.now() - hashing!, bytes: png.byteSize });
         const raster = registerRaster(capture, png);
         assertRestorationAudit(restoration, tile, session.key, capture.frame, plan.lighting);
+        const registering = timing && performance.now();
         const imageArtifact = await registerArtifact(run, `tiles/${tile.id}.png`, png.sha256);
         await Bun.write(resolve(run.directory, `tiles/${tile.id}.raster.json`), `${JSON.stringify(raster, null, 2)}\n`);
         const rasterArtifact = await registerArtifact(run, `tiles/${tile.id}.raster.json`);
         results.set(tile.id, { capture, responseArtifact, imageArtifact, restorationArtifact, rasterArtifact });
+        timing?.("capture.render.register", { planRunId, tileId: tile.id, elapsedMs: performance.now() - registering!,
+          imageBytes: imageArtifact.content.bytes, rasterBytes: rasterArtifact.content.bytes });
       }
       return results;
     };
@@ -584,6 +610,8 @@ async function capturePlan(
     }
 
     const restoredPath = "capture-restored.json";
+    const sessionRestoring = timing && performance.now();
+    timing?.("capture.session.restore.start", { planRunId });
     const restoredReply = await runtime.probe(probeSource, resolve(run.directory, restoredPath), {
       prelude,
       parameters: { action: "restore", key: session.key, ...baseParameters },
@@ -603,6 +631,7 @@ async function capturePlan(
       throw new Error("Capture cleanup receipt does not confirm native restoration.");
     }
     const captureCleanupArtifact = await registerArtifact(run, "capture-cleanup.json");
+    timing?.("capture.session.restore.end", { planRunId, elapsedMs: performance.now() - sessionRestoring!, frame: cleanup.frame });
 
     prepared.captureCleanup = captureCleanupArtifact.content;
     return prepared;
@@ -627,6 +656,17 @@ export async function capture(
   const finalScene = { nativeId: config.finalSceneNativeId, path: config.finalScenePath };
   plans.forEach(validateCapturePlan);
   if (config.mapSpaceProfile === undefined) throw new Error("Capture requires config.mapSpaceProfile.");
+  const timing = runtime.timing;
+  if (timing) {
+    const sample = async (label: string) => {
+      const started = performance.now();
+      const observation = await runtime.evaluate<Record<string, unknown>>(`new System.Func<object>(() => { ${captureTimingSampleSource} })()`);
+      timing("capture.idle.sample", { ...observation, label, roundTripMs: performance.now() - started });
+    };
+    await sample("before");
+    await delay(10_000, undefined, { signal: runtime.signal });
+    await sample("after");
+  }
   const sweepStore = new ArtifactStore(config.outputRoot);
   const inputLease = await createArtifactLease(sweepStore, { runId: randomUUID(), buildId: identity.buildId, operation: "capture-inputs", objects: [] });
   let sweepRun: CaptureWorkspace;
@@ -665,6 +705,8 @@ export async function capture(
     let key = previous?.key;
     let started: SceneVisit | undefined = previous;
     const transitionOrdinal = sweep.transitionOrdinal++;
+    const transitionStarted = timing && performance.now();
+    timing?.("capture.scene.start", { action, targetSceneNativeId, transitionOrdinal });
     // Stream restoration can briefly hold scene readiness after a completed plan. Poll that
     // existing visit before retargeting; retarget itself correctly rejects an unready scene.
     let retargetStarted = action !== "retarget";
@@ -704,6 +746,10 @@ export async function capture(
       if (finished) {
         const expectedScene = action === "restore" ? (state.finalSceneNativeId ?? started.sourceSceneNativeId) : targetSceneNativeId;
         if (!state.sceneReady || state.sceneNativeId !== expectedScene) throw new Error("Capture scene transition reached another scene.");
+        timing?.(action === "restore" ? "capture.scene.restored" : "capture.scene.ready", {
+          action, targetSceneNativeId, transitionOrdinal, frame: state.frame, sceneNativeId: state.sceneNativeId, sceneHandle: state.sceneHandle,
+          elapsedMs: performance.now() - transitionStarted!,
+        });
         return state;
       }
       nextAction = action === "restore" ? "restore" : "poll";
@@ -719,7 +765,10 @@ export async function capture(
     await sweep.run.run.setPhase("execution");
     for (const input of planInputs) await capturePlan(runtime, config, identity, input.plan, dirname(resolve(input.path)), sweep);
     if (sweep.visit !== undefined && sweep.visit.phase !== "restored") sweep.visit = await sweep.restore(plans.at(-1)!.readiness.timeoutMs);
+    const completing = timing && performance.now();
+    timing?.("capture.owner.complete.start", { sweepRunId: sweep.run.run.runId });
     await runtime.complete();
+    timing?.("capture.owner.complete.end", { sweepRunId: sweep.run.run.runId, elapsedMs: performance.now() - completing! });
     await sweep.run.run.setPhase("finalization");
     const cleanup = await registerSweepCleanup(runtime, sweep);
     for (const pending of sweep.pending) {
@@ -738,7 +787,10 @@ export async function capture(
       try { sweep.visit = await sweep.restore(plans.at(-1)!.readiness.timeoutMs); }
       catch (restoreError) { failures.push(restoreError); runtime.cancel(restoreError); }
     }
+    const closing = timing && performance.now();
+    timing?.("capture.owner.close.start", { sweepRunId: sweep.run.run.runId });
     try { await runtime.close(); } catch (cleanupError) { failures.push(cleanupError); }
+    finally { timing?.("capture.owner.close.end", { sweepRunId: sweep.run.run.runId, elapsedMs: performance.now() - closing! }); }
     // The proof attaches runtime cleanup to plan checkpoints. Without a prepared plan, the sweep
     // run keeps the runtime cleanup receipt itself below.
     let cleanup: ContentIdentity | undefined;

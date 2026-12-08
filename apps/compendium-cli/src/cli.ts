@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { Assert } from "typebox/value";
-import { capture, generateGameMap, generateTiles, validateCapturePlan } from "@afallon/capture";
+import { capture, generateGameMap, generateTiles, openCaptureTiming, validateCapturePlan } from "@afallon/capture";
 import { ArtifactStore } from "@afallon/artifacts";
 import { CapturePlanSchema, TilePlanSchema } from "@afallon/contracts";
 import "@afallon/contracts/public";
@@ -23,7 +23,7 @@ const HELP = `Usage:
   bun run compendium update --config FILE --version VERSION
   bun run compendium recover --config FILE --cpp2il FILE
   bun run compendium scan --config FILE --plan FILE [--candidate]
-  bun run compendium capture --config FILE --plan FILE [--plan FILE ...] [--candidate]
+  bun run compendium capture --config FILE --plan FILE [--plan FILE ...] [--candidate] [--timing-trace FILE]
   bun run compendium register --store DIRECTORY --build ID --file FILE [--schema ID] [--candidate]
   bun run compendium pyramid --store DIRECTORY --plan FILE [--candidate]
   bun run compendium game-map --store DIRECTORY --plan FILE [--candidate]
@@ -39,6 +39,7 @@ scan and capture use the configured HotRepl runtime. Other data commands are off
 register stores reviewed inputs or binary assets and reports immutable content identities.
 Plans reference objects in --store; local paths are transport arguments, not evidence identities.
 --candidate produces verified output without replacing successful references.
+--timing-trace writes capture diagnostics to a new JSON lines file outside the artifact store.
 preview builds and serves the staged production site with its response-header rules.
 clean reports what the store no longer needs and removes it with --apply. It keeps the accepted and replaced
 releases, the selections and two newest catalog and publish runs of current builds, every other successful run of a
@@ -55,6 +56,7 @@ const { values, positionals } = parseArgs({
     build: { type: "string" }, version: { type: "string" }, cpp2il: { type: "string" },
     report: { type: "string" }, "publication-root": { type: "string" }, expected: { type: "string" },
     presentation: { type: "string" }, offsets: { type: "string" }, "half-width": { type: "string" }, "half-height": { type: "string" },
+    "timing-trace": { type: "string" },
     candidate: { type: "boolean", default: false }, apply: { type: "boolean", default: false }, "retain-run": { type: "string", multiple: true },
   },
 });
@@ -175,7 +177,7 @@ async function main(): Promise<void> {
     }
     return;
   }
-  allowOptions(command, ["config", "plan", "candidate"]);
+  allowOptions(command, ["config", "plan", "candidate", ...(command === "capture" ? ["timing-trace"] : [])]);
   if (!values.config) throw new Error(`${command} requires --config.`);
   const requested = await Promise.all(planPaths.map(async path => ({ plan: await Bun.file(path).json() as unknown, path })));
   const scanPlan = command === "scan" ? validateScanPlanStructure(requested[0]!.plan) : null;
@@ -185,20 +187,32 @@ async function main(): Promise<void> {
     return { plan: input.plan, path: input.path };
   }) : [];
   const config = await loadConfig(values.config);
-  const identity = await buildIdentity(config);
-  const revision = await toolRevision();
-  await withRuntime(config, async runtime => {
-    if (command === "scan") {
-      const result = await runScanCommand(runtime, { config, buildId: identity.buildId, diagnosticRevision: revision, plan: scanPlan, select: !values.candidate });
-      console.log(JSON.stringify({ ok: result.manifest.status === "succeeded", buildId: identity.buildId,
-        manifestPath: result.manifestPath, manifest: result.manifest,
-        targets: result.targets.map(target => ({ identity: target.targetIdentity, outcome: target.outcome, diagnostics: target.diagnostics })) }, null, 2));
-      if (result.manifest.status !== "succeeded") throw new Error(`Scan failed; evidence is preserved in ${result.manifestPath}.`);
-      return;
-    }
-    const result = await capture(runtime, config, { ...identity, diagnosticRevision: revision }, capturePlans, { select: !values.candidate });
-    console.log(JSON.stringify({ ok: true, buildId: identity.buildId, ...result }, null, 2));
-  });
+  const trace = values["timing-trace"] === undefined ? undefined : openCaptureTiming(values["timing-trace"], config.outputRoot);
+  try {
+    const verifying = trace && performance.now();
+    trace?.record("build.verify.start");
+    const identity = await buildIdentity(config);
+    trace?.record("build.verify.end", { elapsedMs: performance.now() - verifying!, buildId: identity.buildId });
+    const revision = await toolRevision();
+    await withRuntime(config, async runtime => {
+      if (command === "scan") {
+        const result = await runScanCommand(runtime, { config, buildId: identity.buildId, diagnosticRevision: revision, plan: scanPlan, select: !values.candidate });
+        console.log(JSON.stringify({ ok: result.manifest.status === "succeeded", buildId: identity.buildId,
+          manifestPath: result.manifestPath, manifest: result.manifest,
+          targets: result.targets.map(target => ({ identity: target.targetIdentity, outcome: target.outcome, diagnostics: target.diagnostics })) }, null, 2));
+        if (result.manifest.status !== "succeeded") throw new Error(`Scan failed; evidence is preserved in ${result.manifestPath}.`);
+        return;
+      }
+      const result = await capture(runtime, config, { ...identity, diagnosticRevision: revision }, capturePlans, { select: !values.candidate });
+      console.log(JSON.stringify({ ok: true, buildId: identity.buildId, ...result }, null, 2));
+    }, trace?.record);
+    trace?.record("capture.command.end", { status: "succeeded" });
+  } catch (error) {
+    trace?.record("capture.command.end", { status: "failed" });
+    throw error;
+  } finally {
+    trace?.close();
+  }
 }
 
 await main();

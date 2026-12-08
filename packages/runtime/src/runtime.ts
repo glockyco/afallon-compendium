@@ -28,7 +28,13 @@ async function deadline<T>(operation: Promise<T>, milliseconds: number, expire: 
   }
 }
 
-export async function withRuntime<T>(config: CompendiumConfig, operation: (runtime: Runtime) => Promise<T>): Promise<T> {
+export type RuntimeTiming = (event: string, details?: Record<string, unknown>) => void;
+
+export async function withRuntime<T>(
+  config: CompendiumConfig,
+  operation: (runtime: Runtime) => Promise<T>,
+  timing?: RuntimeTiming,
+): Promise<T> {
   const lockPath = resolve(homedir(), ".cache/afallon-compendium/runtime-owner.sqlite");
   await mkdir(dirname(lockPath), { recursive: true, mode: 0o700 });
   const lock = new Database(lockPath, { create: true });
@@ -62,12 +68,15 @@ export async function withRuntime<T>(config: CompendiumConfig, operation: (runti
     const receiptPath = resolve(config.outputRoot, ".runtime", `${ownerToken}.json`);
     await mkdir(dirname(receiptPath), { recursive: true });
     if (interruption) throw interruption;
+    const connecting = timing && performance.now();
+    timing?.("runtime.connect.start");
     pending = connect({ url: config.hotreplUrl });
     session = await deadline(pending, config.timeoutMs, () => {
       void pending!.then(late => late.close(), () => {});
     });
+    timing?.("runtime.connect.end", { elapsedMs: performance.now() - connecting! });
     if (interruption) throw interruption;
-    runtime = new Runtime(config, session, ownerToken, receiptPath, ownerSource);
+    runtime = new Runtime(config, session, ownerToken, receiptPath, ownerSource, timing);
     await runtime.initialize();
     const owner = runtime;
     let onAbort: () => void;
@@ -122,6 +131,13 @@ interface ProbeExecution<T> {
   readonly compiled: boolean;
 }
 
+interface NativeProbeTiming {
+  event: string;
+  frame: number;
+  ticks: number;
+  details: unknown;
+}
+
 export class Runtime {
   readonly ownerSourceHash: string;
   private readonly abortController = new AbortController();
@@ -133,7 +149,7 @@ export class Runtime {
   private closing = false;
   private cleanup: Promise<RuntimeCleanupReceipt> | undefined;
 
-  constructor(readonly config: CompendiumConfig, private readonly session: Session, readonly ownerToken: string, readonly cleanupReceiptPath: string, private readonly ownerSource: string) {
+  constructor(readonly config: CompendiumConfig, private readonly session: Session, readonly ownerToken: string, readonly cleanupReceiptPath: string, private readonly ownerSource: string, readonly timing?: RuntimeTiming) {
     this.ownerSourceHash = createHash("sha256").update(ownerSource).digest("hex");
     this.removeEvictionListener = session.onSessionEvicted(event => this.cancel(new Error(`Runtime ownership lost: ${event.reason}.`)));
   }
@@ -153,11 +169,14 @@ export class Runtime {
     const product = await this.rawEvaluate<string>("UnityEngine.Application.productName");
     if (product !== "Afallon") throw new Error(`Expected Afallon, connected to ${JSON.stringify(product)}.`);
     this.receiptRuntimePath = await toRuntimePath(this.config, this.cleanupReceiptPath);
+    const claiming = this.timing && performance.now();
+    this.timing?.("runtime.claim.start");
     const report = await this.control("claim", "completed");
     if (report.token !== this.ownerToken || report.state !== "active") {
       throw new Error(`Runtime ownership is blocked: ${report.state}, ${report.reason}. ${report.cleanupErrors.join("; ")}`);
     }
     this.initialized = true;
+    this.timing?.("runtime.claim.end", { elapsedMs: performance.now() - claiming!, frame: report.frame });
   }
 
   private async rawEvaluate<T>(code: string, timeoutMs = this.config.timeoutMs): Promise<T> {
@@ -311,6 +330,7 @@ export class Runtime {
     await this.evaluateOwned(`new System.Func<object>(() => {
       ${context}
       var args = new Newtonsoft.Json.Linq.JObject();
+      System.Action<string, object> probeTiming = null;
       var compileOnly = true;
       if (compileOnly) return true;
       ${prelude}
@@ -336,16 +356,22 @@ export class Runtime {
   async runProbe<T extends TSchema>(bundle: ProbeBundle<T>, outputFile: string, options: Omit<ProbeOptions, "prelude"> = {}): Promise<ProbeResult<T>> {
     const probeKey = createHash("sha256").update(JSON.stringify([bundle.sha256, options.captureContext === true, this.config.character])).digest("hex");
     const result = await this.executeProbe<Static<T>>(bundle.source, probeKey, outputFile, options);
+    const validating = this.timing && performance.now();
     Assert(bundle.schema, result.value);
+    this.timing?.("probe.artifact.validate", { probe: relative(this.config.outputRoot, outputFile), elapsedMs: performance.now() - validating! });
     return { ...result, bundleSha256: bundle.sha256 };
   }
 
   private async executeProbe<T = unknown>(source: string, probeKey: string, outputFile: string, options: Omit<ProbeOptions, "prelude">): Promise<ProbeExecution<T>> {
+    const timing = this.timing;
+    const probe = timing && relative(this.config.outputRoot, outputFile);
     const output = await toRuntimePath(this.config, outputFile);
     const captureContext = options.captureContext === true;
     const delegateType = "System.Func<string, string, System.Action<System.Action>, System.Func<System.Action, System.Action>, System.Func<System.Func<bool>, System.Action>, object>";
     const compiled = !this.compiledProbes.has(probeKey);
     if (compiled) {
+      const compiling = timing && performance.now();
+      timing?.("probe.compile.start", { probe });
       const contextSetup = captureContext ? `
         var readObservationContext = new System.Func<object>(() => {
           var character = Il2CppBLINK.RPGBuilder.Characters.Character.Instance;
@@ -368,16 +394,32 @@ export class Runtime {
       await this.evaluate<boolean>(`new System.Func<object>(() => {
         object __compendiumProbeBody(string argsJson, string path, System.Action<System.Action> registerFrameCleanup, System.Func<System.Action, System.Action> registerRuntimeCleanup, System.Func<System.Func<bool>, System.Action> registerRuntimeCleanupWait) {
           ${contextSetup}
+          ${timing ? `
+          var timings = new System.Collections.Generic.List<object>();
+          var probeTiming = new System.Action<string, object>((eventName, details) => timings.Add(new {
+            @event = eventName, frame = UnityEngine.Time.frameCount, ticks = System.Diagnostics.Stopwatch.GetTimestamp(), details
+          }));` : "System.Action<string, object> probeTiming = null;"}
           object __compendiumProbeResult() { var args = argsJson == null ? new Newtonsoft.Json.Linq.JObject() : Newtonsoft.Json.Linq.JObject.Parse(argsJson);\n${source}\n }
+          ${timing ? "var bodyStart = System.Diagnostics.Stopwatch.GetTimestamp();" : ""}
           var result = __compendiumProbeResult();
+          ${timing ? 'probeTiming("probe.native.body", new { elapsedTicks = System.Diagnostics.Stopwatch.GetTimestamp() - bodyStart });' : ""}
           ${captureContext ? "var observationCompleted = readObservationContext();" : ""}
+          ${timing ? "var serializeStart = System.Diagnostics.Stopwatch.GetTimestamp();" : ""}
           var bytes = System.Text.Encoding.UTF8.GetBytes(Newtonsoft.Json.JsonConvert.SerializeObject(result));
+          ${timing ? "var writeStart = System.Diagnostics.Stopwatch.GetTimestamp();" : ""}
           System.IO.File.WriteAllBytes(path, bytes);
+          ${timing ? "var hashStart = System.Diagnostics.Stopwatch.GetTimestamp();" : ""}
           string hash;
           using (var digest = System.Security.Cryptography.SHA256.Create()) {
             hash = System.BitConverter.ToString(digest.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
           }
-          return new { uri = new System.Uri(path).AbsoluteUri, path, sha256 = hash, byteSize = bytes.LongLength, contentType = "application/json", finalized = true ${captureContext ? ', observationContext = new { schemaVersion = "compendium.observation-context.v1", started = observationStarted, completed = observationCompleted }' : ""} };
+          var reference = new { uri = new System.Uri(path).AbsoluteUri, path, sha256 = hash, byteSize = bytes.LongLength, contentType = "application/json", finalized = true ${captureContext ? ', observationContext = new { schemaVersion = "compendium.observation-context.v1", started = observationStarted, completed = observationCompleted }' : ""} };
+          ${timing ? `
+          probeTiming("probe.native.artifact", new {
+            serializeTicks = writeStart - serializeStart, writeTicks = hashStart - writeStart,
+            hashTicks = System.Diagnostics.Stopwatch.GetTimestamp() - hashStart, bytes = bytes.LongLength
+          });
+          return new { reference, ticksPerSecond = System.Diagnostics.Stopwatch.Frequency, timings };` : "return reference;"}
         }
         var compiledProbe = new ${delegateType}(__compendiumProbeBody);
         object probeTable;
@@ -387,14 +429,32 @@ export class Runtime {
         return true;
       })()`, Runtime.COMPILE_TIMEOUT_MS);
       this.compiledProbes.add(probeKey);
+      timing?.("probe.compile.end", { probe, elapsedMs: performance.now() - compiling! });
     }
     const argsJson = options.parameters === undefined ? "null" : JSON.stringify(JSON.stringify(options.parameters));
     const expression = `((${delegateType})((System.Collections.Generic.Dictionary<string, object>)runtimeOwner["probes"])[${JSON.stringify(probeKey)}])(${argsJson}, ${JSON.stringify(output)}, registerFrameCleanup, registerRuntimeCleanup, registerRuntimeCleanupWait)`;
-    const reference = await this.evaluate<ArtifactRef & { observationContext?: unknown }>(expression, options.timeoutMs);
+    const evaluating = timing && performance.now();
+    timing?.("probe.evaluate.start", { probe });
+    type Reference = ArtifactRef & { observationContext?: unknown };
+    let reference: Reference;
+    if (timing) {
+      const reply = await this.evaluate<{ reference: Reference; ticksPerSecond: number; timings: NativeProbeTiming[] }>(expression, options.timeoutMs);
+      timing("probe.evaluate.end", { probe, elapsedMs: performance.now() - evaluating! });
+      reference = reply.reference;
+      for (const native of reply.timings) {
+        timing(native.event, { probe, frame: native.frame, ticks: native.ticks, ticksPerSecond: reply.ticksPerSecond, native: native.details });
+      }
+    } else {
+      reference = await this.evaluate<Reference>(expression, options.timeoutMs);
+    }
     if (!reference || reference.finalized !== true || !Number.isSafeInteger(reference.byteSize) || reference.byteSize < 0 || !/^[a-f0-9]{64}$/.test(reference.sha256) || reference.path !== output) {
       throw new Error("The runtime returned invalid artifact metadata.");
     }
-    const value: unknown = JSON.parse(new TextDecoder().decode(await readRuntimeArtifact(this.config, reference)));
+    const reading = timing && performance.now();
+    const bytes = await readRuntimeArtifact(this.config, reference);
+    const decoding = timing && performance.now();
+    const value: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    timing?.("probe.artifact.read", { probe, bytes: bytes.byteLength, readMs: decoding! - reading!, decodeMs: performance.now() - decoding! });
     return { reference, value: value as T, observationContext: reference.observationContext, compiled };
   }
 }

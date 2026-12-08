@@ -397,6 +397,8 @@ export async function withCaptureGeometry<T>(
 ): Promise<{ value: T; readiness: CaptureReadiness; artifact: CaptureArtifact }> {
   let timer: NodeJS.Timeout | undefined;
   const tile = subject.tile;
+  const timing = runtime.timing;
+  const planRunId = run.run.runId;
   try {
     assertSchema(CapturePlanSchema, plan, "Capture plan");
     assertFiniteScalars(plan, "Capture plan");
@@ -436,12 +438,18 @@ export async function withCaptureGeometry<T>(
 
       const registerProbeArtifact = async (relativePath: string, reference: { sha256: string }, context: unknown): Promise<void> => {
         if (!/^[a-f0-9]{64}$/.test(reference.sha256)) throw new Error(`Probe returned an invalid artifact hash for ${relativePath}.`);
+        const registering = timing && performance.now();
         const record = await run.registerFile(relativePath);
         if (record.content.sha256 !== reference.sha256) throw new Error(`Artifact changed before registration: ${relativePath}.`);
         if (record.name !== relativePath) throw new Error(`Artifact path changed before registration: ${relativePath}.`);
         const contextPath = `${relativePath.slice(0, -5)}.context.json`;
+        const contextWriting = timing && performance.now();
         await Bun.write(resolve(run.directory, contextPath), `${JSON.stringify(context, null, 2)}\n`);
-        await run.registerFile(contextPath);
+        const contextRegistering = timing && performance.now();
+        const contextRecord = await run.registerFile(contextPath);
+        timing?.("capture.evidence.register", { planRunId, path: relativePath, bytes: record.content.bytes,
+          contextBytes: contextRecord.content.bytes, artifactStoreMs: contextWriting! - registering!,
+          contextWriteMs: contextRegistering! - contextWriting!, contextStoreMs: performance.now() - contextRegistering! });
       };
 
       const trackedRendererIds = new Set<number>();
@@ -450,6 +458,7 @@ export async function withCaptureGeometry<T>(
         observationIndex += 1;
         const relativePath = `${geometry.relative}/inventory-${String(observationIndex).padStart(4, "0")}.json`;
         const absolutePath = resolve(run.directory, relativePath);
+        const probing = timing && performance.now();
         const reply = await runtime.probe(probeSource, absolutePath, {
           prelude: captureVisualsSource,
           parameters: {
@@ -463,11 +472,14 @@ export async function withCaptureGeometry<T>(
           },
           captureContext: true,
         });
+        const validating = timing && performance.now();
         assertSchema(CaptureGeometrySchema, reply.value, `Capture geometry observation ${observationIndex}`);
         const value = reply.value as CaptureGeometry;
         assertFiniteScalars(value, `Capture geometry observation ${observationIndex}`);
         assertObservationContext(reply.observationContext, config, plan, value.scene.handle, value.frame, `Capture geometry observation ${observationIndex}`);
+        const registration = timing && performance.now();
         await registerProbeArtifact(relativePath, reply.reference, reply.observationContext);
+        const shapeValidation = timing && performance.now();
         assertGeometryShape(value, captureFrame, plan);
         assertQueryCounts(value);
         assertVisibleBindings(value);
@@ -484,6 +496,9 @@ export async function withCaptureGeometry<T>(
         latestGeometry = value;
         latestInventory = run.artifacts.get(relativePath)!;
         latestContext = run.artifacts.get(`${relativePath.slice(0, -5)}.context.json`)!;
+        timing?.("capture.geometry.observation", { planRunId, observationIndex, frame: value.frame,
+          probeMs: validating! - probing!, validationMs: registration! - validating! + performance.now() - shapeValidation!,
+          bytes: reply.reference.byteSize, required: membership.required.length, excluded: membership.excluded.length });
         return value;
       };
 
@@ -496,20 +511,27 @@ export async function withCaptureGeometry<T>(
       // The game settles a scene after the player arrives: terrains far from the player switch
       // off over the following frames. The baseline is the first observation whose membership
       // has held for the plan's settle window, so the contract observes a settled scene.
+      const settling = timing && performance.now();
+      timing?.("capture.settle.start", { planRunId, settleFrames: plan.readiness.settleFrames });
       let firstGeometry = await observeGeometry();
       let baselineFrame = firstGeometry.frame;
       while (firstGeometry.frame - baselineFrame < plan.readiness.settleFrames) {
         await sleepForFrame();
         const next = await observeGeometry();
-        if (!sameRequiredMembership(sourceMembership(next).requiredById, baselineMembership!.requiredById)) {
-          baselineMembership = sourceMembership(next);
+        const membership = sourceMembership(next);
+        if (!sameRequiredMembership(membership.requiredById, baselineMembership!.requiredById)) {
+          baselineMembership = membership;
           baselineFrame = next.frame;
           observedFrames.length = 0;
           observedFrames.push(next.frame);
+          timing?.("capture.settle.membership-reset", { planRunId, frame: next.frame,
+            required: baselineMembership.required.length, excluded: baselineMembership.excluded.length });
         }
         firstGeometry = next;
       }
       settled = true;
+      timing?.("capture.settle.end", { planRunId, frame: firstGeometry.frame, baselineFrame,
+        elapsedMs: performance.now() - settling! });
       const initialRequired = baselineMembership!.required;
       let streamKey: string | undefined;
       let streamAcquisitionAttempted = false;
@@ -522,6 +544,7 @@ export async function withCaptureGeometry<T>(
       const registerStream = async (relativePath: string, absolutePath: string, action: "start" | "poll" | "restore", key?: string): Promise<StreamVisit> => {
         checkDeadline();
         if (action === "start") streamAcquisitionAttempted = true;
+        const probing = timing && performance.now();
         const reply = await runtime.runProbe(streamVisitBundle, absolutePath, {
           parameters: action === "start"
             ? {
@@ -535,11 +558,29 @@ export async function withCaptureGeometry<T>(
             : { action, researchCharacter: config.character, sceneHandle: sceneHandle!, key },
           captureContext: true,
         });
+        const validating = timing && performance.now();
         // Restoration needs the key even when a later check of this reply fails.
         if (action === "start") streamKey = reply.value.key;
         const value = reply.value;
         assertObservationContext(reply.observationContext, config, plan, sceneHandle, value.frame, `Stream visit ${action} response`);
+        const registering = timing && performance.now();
         await registerProbeArtifact(relativePath, reply.reference, reply.observationContext);
+        const registered = timing && performance.now();
+        if (timing) {
+          let loaded = 0, loading = 0, queued = 0;
+          let lastIncompleteGuid: string | null = null;
+          for (const row of value.rows) {
+            if (row.skippedReason !== null) continue;
+            if (row.loaded) loaded += 1;
+            if (row.loading) loading += 1;
+            if (action !== "restore" && !row.initiallyLoaded && !row.loaded && !row.loading && !row.hasHandle) queued += 1;
+            if (!row.activeInHierarchy || !row.loaded || row.loading || !row.hasHandle || row.rootInstanceId === null) lastIncompleteGuid = row.assetGuid;
+          }
+          timing("capture.stream.reply", { planRunId, action, frame: value.frame, phase: value.phase,
+            bytes: reply.reference.byteSize, loaded, loading, queued, lastIncompleteGuid,
+            probeMs: validating! - probing!, validationMs: registering! - validating!,
+            registrationMs: registered! - registering! });
+        }
         return value;
       };
 
@@ -589,21 +630,34 @@ export async function withCaptureGeometry<T>(
       // The stream visit loads and holds every required source for as long as this readiness
       // lives, which spans the whole batch the caller renders under it.
       if (initialRequired.length > 0) {
+        const gating = timing && performance.now();
+        timing?.("capture.pre-stream.start", { planRunId, frame: firstGeometry.frame, required: initialRequired.length });
         let preStreamGeometry = firstGeometry;
         while (true) {
           const membership = baselineMembership!;
+          let blockedSourceId: number | undefined;
+          let reason = "scene";
           const readyToStart = preStreamGeometry.scene.ready && membership.required.every(source => {
             const current = preStreamGeometry.sources.find(candidate => candidate.instanceId === source.instanceId);
-            return current !== undefined && !current.loading && !current.automaticLoadPending && current.loaded === (current.rootId !== null) && current.hasHandle === (current.rootId !== null);
+            const ready = current !== undefined && !current.loading && !current.automaticLoadPending && current.loaded === (current.rootId !== null) && current.hasHandle === (current.rootId !== null);
+            if (timing && !ready) {
+              blockedSourceId = source.instanceId;
+              reason = !current ? "source-missing" : current.loading ? "source-loading"
+                : current.automaticLoadPending ? "automatic-load-pending" : "source-root-handle-mismatch";
+            }
+            return ready;
           });
           if (readyToStart) break;
+          timing?.("capture.pre-stream.pending", { planRunId, frame: preStreamGeometry.frame, reason, blockedSourceId });
           await sleepForFrame();
           preStreamGeometry = await observeGeometry();
         }
+        timing?.("capture.pre-stream.end", { planRunId, frame: preStreamGeometry.frame, elapsedMs: performance.now() - gating! });
         const startRelative = `${geometry.relative}/stream-start.json`;
         const start = await registerStream(startRelative, resolve(run.directory, startRelative), "start");
         if (start.phase === "restored") throw new Error("Stream visit restored itself before capture readiness.");
         streamKey = start.key;
+        const validatingStart = timing && performance.now();
         streamStartRows = assertStreamRows(start, streamKey, sceneHandle!, baselineMembership!);
         for (const source of baselineMembership!.required) {
           const row = streamStartRows.get(source.instanceId)!;
@@ -612,8 +666,11 @@ export async function withCaptureGeometry<T>(
             throw new Error(`Stream visit start changed source ${source.instanceId} before it could be owned.`);
           }
         }
+        timing?.("capture.stream.validate", { planRunId, action: "start", frame: start.frame, elapsedMs: performance.now() - validatingStart! });
       }
 
+      const stabilizing = timing && performance.now();
+      timing?.("capture.stable.start", { planRunId, stableFrames: plan.readiness.stableFrames });
       let stableFingerprint: string | undefined;
       let stableCount = 0;
       let stableGeometry: CaptureGeometry | undefined;
@@ -629,15 +686,19 @@ export async function withCaptureGeometry<T>(
           streamPollIndex += 1;
           const pollRelative = `${geometry.relative}/stream-poll-${String(streamPollIndex).padStart(4, "0")}.json`;
           const poll = await registerStream(pollRelative, resolve(run.directory, pollRelative), "poll", streamKey);
+          const validatingPoll = timing && performance.now();
           streamRows = assertStreamRows(poll, streamKey, sceneHandle!, baselineMembership!, streamStartRows);
+          timing?.("capture.stream.validate", { planRunId, action: "poll", frame: poll.frame, elapsedMs: performance.now() - validatingPoll! });
           if (poll.phase === "restored") throw new Error("Stream visit restored before capture readiness completed.");
         }
         const current = await observeGeometry();
         const streamAgrees = streamRows === undefined || geometryAgreesWithStream(current, streamRows, baselineMembership!.required);
+        let stableReset = false;
         if (current.frame > (stableGeometry?.frame ?? -1)) {
           const fingerprint = structuralFingerprint(current, baselineMembership!);
           if (fingerprint === stableFingerprint) stableCount += 1;
           else {
+            stableReset = timing !== undefined && stableFingerprint !== undefined;
             stableFingerprint = fingerprint;
             stableCount = 1;
           }
@@ -648,7 +709,21 @@ export async function withCaptureGeometry<T>(
           return currentSource !== undefined && isSourceReady(currentSource);
         });
         const streamReady = streamKey === undefined || (streamRows !== undefined && [...streamRows.values()].every(row => row.activeInHierarchy && row.loaded && !row.loading && row.hasHandle && row.rootInstanceId !== null));
-        if (stableCount >= plan.readiness.stableFrames && current.scene.ready && blockingIssues(current).length === 0 && sourceReady && streamReady && streamAgrees) {
+        const stableScene = stableCount >= plan.readiness.stableFrames && current.scene.ready;
+        const inventoryTrustworthy = stableScene && blockingIssues(current).length === 0;
+        const ready = inventoryTrustworthy && sourceReady && streamReady && streamAgrees;
+        if (timing) {
+          const reason = ready ? null
+            : stableCount < plan.readiness.stableFrames ? "stable-count"
+            : !current.scene.ready ? "scene"
+            : !inventoryTrustworthy ? "inventory-integrity"
+            : !sourceReady ? "source-state"
+            : !streamReady ? "stream-state"
+            : "stream-geometry-mismatch";
+          timing("capture.stable.observation", { planRunId, frame: current.frame, stableCount, stableReset, reason, sourceReady, streamReady, streamAgrees });
+        }
+        if (ready) {
+          timing?.("capture.stable.end", { planRunId, frame: current.frame, elapsedMs: performance.now() - stabilizing! });
           latestGeometry = current;
           break;
         }
@@ -689,8 +764,11 @@ export async function withCaptureGeometry<T>(
       assertSchema(CaptureReadinessSchema, readiness, "Capture readiness evidence");
       const readinessRelative = `${geometry.relative}/readiness.json`;
       const readinessPath = resolve(run.directory, readinessRelative);
+      const readinessWriting = timing && performance.now();
       await Bun.write(readinessPath, `${JSON.stringify(readiness, null, 2)}\n`);
       await run.registerFile(readinessRelative, { references: objectReferences([readiness.inventory, readiness.context]) });
+      timing?.("capture.readiness.register", { planRunId, elapsedMs: performance.now() - readinessWriting!,
+        bytes: run.artifacts.get(readinessRelative)!.content.bytes });
       checkDeadline();
 
       const value = await capture(readiness);
@@ -702,7 +780,12 @@ export async function withCaptureGeometry<T>(
         throw error;
       } finally {
         clearTimeout(timer);
-        try { await restoreStream(); }
+        const restoringStarted = timing && performance.now();
+        timing?.("capture.stream.restore.start", { planRunId, acquired: streamKey !== undefined, attempted: streamAcquisitionAttempted });
+        try {
+          await restoreStream();
+          timing?.("capture.stream.restore.end", { planRunId, elapsedMs: performance.now() - restoringStarted!, polls: streamRestoreIndex });
+        }
         catch (cleanupError) {
           if (operationFailure !== undefined) throw new AggregateError([operationFailure, cleanupError], "Capture readiness and stream cleanup failed.");
           throw cleanupError;
