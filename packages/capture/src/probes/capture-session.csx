@@ -793,6 +793,7 @@ var auditFailure = (System.Exception)null;
 var tileResults = new System.Collections.Generic.List<(string TileId, object CameraFrame, object[] ProjectionSamples, object Raw, object RendererState)>();
 var writtenFrames = new System.Collections.Generic.List<string>();
 long cameraRenderTicks = 0, readPixelsTicks = 0, rawReadTicks = 0, rawHashTicks = 0, rawWriteTicks = 0, restoreFrameTicks = 0;
+var rawLength = captureWidth * captureHeight * 4;
 object duringVisualState = null;
 var captureAmbientProbe = new UnityEngine.Rendering.SphericalHarmonicsL2();
 var captureAmbientColor = UnityEngine.QualitySettings.activeColorSpace == UnityEngine.ColorSpace.Linear ? ambient.linear : ambient;
@@ -860,7 +861,6 @@ try
         foreach (var effect in highlights) if (effect == null || effect.camerasLayerMask.value != 0) throw new System.InvalidOperationException("Rendering changed a highlight camera mask.");
         foreach (var renderer in player.GetComponentsInChildren<UnityEngine.Renderer>(false)) if (renderer != null && renderer.enabled && renderer.gameObject.activeInHierarchy) throw new System.InvalidOperationException("A player renderer remained enabled during capture.");
     });
-    var rawLength = captureWidth * captureHeight * 4;
     foreach (var tile in batch)
     {
         var frameValue = tile.Frame;
