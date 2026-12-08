@@ -1,5 +1,8 @@
 name = "afallon-compendium-site"
 compatibility_date = "2026-09-13"
+# Cloudflare serves the generated files directly. This Worker runs only for addresses with no file and answers with
+# the 404 page without a cacheable policy.
+main = "worker/not-found.ts"
 
 workers_dev = false
 
@@ -10,7 +13,6 @@ command = "bun run assert:deployment"
 pattern = "afallon.compendiums.org"
 custom_domain = true
 
-# This site has no request-time code. Cloudflare serves the generated files directly.
 [assets]
 directory = ".stage/production/output"
-not_found_handling = "404-page"
+binding = "ASSETS"

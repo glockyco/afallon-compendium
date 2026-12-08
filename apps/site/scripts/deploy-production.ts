@@ -35,7 +35,7 @@ if (import.meta.main) {
   const metadata = stagePublication(publicationRoot, siteDir, baselineRoot, parity, expected);
   run("bun", ["run", "build:production"], siteDir);
   run("bun", ["run", "assert:deployment"], siteDir);
-  // Keep the deployment command explicit: this service has static assets and no Worker entry point.
+  // Static files are served directly. The Worker in wrangler.toml runs only for addresses with no file.
   run("bun", ["run", "wrangler", "deploy"], siteDir);
   await smokeProduction("https://afallon.compendiums.org", metadata, siteDir);
   process.stdout.write(`Production smoke passed for publication ${metadata.publicationId}.\n`);
@@ -124,9 +124,13 @@ async function smokeOnce(origin: string, expected: DeploymentMetadata, imagery: 
     throw new Error("The production artwork probe is unavailable.");
   }
 
-  const missingResponse = await freshFetch(`${origin}/does-not-exist-${expected.publicationId}`);
-  if (missingResponse.status !== 404 || !(await missingResponse.text()).includes("<title>Page Not Found")) {
-    throw new Error("An unknown production route did not return the custom 404 page.");
+  // Missing addresses must not be cached, or a browser would keep a 404 for a hashed file that a later version adds.
+  for (const path of [`/does-not-exist-${expected.publicationId}`, `/_app/immutable/chunks/does-not-exist-${expected.publicationId}.js`]) {
+    const missingResponse = await freshFetch(`${origin}${path}`);
+    if (missingResponse.status !== 404 || !(await missingResponse.text()).includes("<title>Page Not Found")) {
+      throw new Error(`The missing address ${path} did not return the custom 404 page.`);
+    }
+    if (missingResponse.headers.get("cache-control") !== "no-store") throw new Error(`The missing address ${path} returned a cacheable 404.`);
   }
 }
 
