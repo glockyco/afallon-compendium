@@ -14,3 +14,8 @@ export async function entityPageEntries(): Promise<Array<{ kind: string; slug: s
   return indexes.entries.filter((entry) => entry.document && entry.ref.slug && routeByKind.has(entry.ref.kind))
     .map((entry) => ({ kind: routeByKind.get(entry.ref.kind)!, slug: entry.ref.slug! }));
 }
+
+export async function updatePageEntries(): Promise<Array<{ buildId: string }>> {
+  const root = await serverMapLoader().loadRoot();
+  return (root.updates ?? []).map(({ current }) => ({ buildId: current.buildId }));
+}

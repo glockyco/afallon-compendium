@@ -12,7 +12,9 @@ import {
   StaticMapShardSchema,
   StaticRootManifestSchema,
   StaticSearchIndexSchema,
+  StaticUpdateSchema,
   assertStaticResourceIdentity,
+  assertUpdateResourceIdentity,
   isPublicPageKind,
   expandEssentialPlacement,
   staticResourceSchema,
@@ -30,6 +32,7 @@ import {
   type StaticKindList,
   type StaticResourceReference,
   type StaticRootManifest,
+  type StaticUpdate,
 } from "@afallon/contracts/public";
 
 export type MapFetch = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
@@ -95,6 +98,15 @@ export class MapDataLoader {
   }
 
   loadRoot(): Promise<StaticRootManifest> { return this.#loadPath("publication.json", StaticRootManifestSchema); }
+
+  async loadUpdate(buildId: string): Promise<StaticUpdate | null> {
+    const root = await this.loadRoot();
+    const entry = root.updates?.find((candidate) => candidate.current.buildId === buildId);
+    if (!entry) return null;
+    const value = await this.#loadReference(entry.resource, StaticUpdateSchema, root);
+    assertUpdateResourceIdentity(root, entry, value);
+    return value;
+  }
 
   async loadRegistry(): Promise<PublicKindEntry[]> {
     const root = await this.loadRoot();

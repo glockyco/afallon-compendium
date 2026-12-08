@@ -74,6 +74,7 @@
         <span>Patched {formatCalendarDate(data.release.patchNotes.date)}</span>
         <span>Data from {formatCalendarDate(data.release.dataDate)}</span>
         <a href={data.release.patchNotes.url} rel="external">Patch Notes</a>
+        {#if data.currentUpdateBuildId}<a href={`${base}/updates/${encodeURIComponent(data.currentUpdateBuildId)}/`}>What changed</a>{/if}
       </p>
     </div>
     {#if data.world}
