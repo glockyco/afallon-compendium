@@ -14,3 +14,9 @@ export function publicationRelease(input: PublicationPlan["release"], releaseNot
   Assert(PublicReleaseSchema, release);
   return release;
 }
+
+export function comparisonPatchNotes(version: string, value: unknown): PublicRelease["patchNotes"] {
+  Assert(SteamNewsItemSchema, value);
+  if (value.appid !== 2597810 || value.title !== `Afallon ${version}`) throw new Error(`Comparison requires the Steam news item for Afallon ${version} (app 2597810).`);
+  return steamPatchNotes(value);
+}

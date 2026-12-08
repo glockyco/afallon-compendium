@@ -1,6 +1,7 @@
 import { Type, type Static } from "typebox";
 import { Assert } from "typebox/value";
 import { ContentIdentitySchema, SHA256_PATTERN } from "./lifecycle";
+import { ComparisonInputSchema } from "./comparison-inputs";
 import { schemaRegistry } from "./schema-registry";
 
 const NonEmptyString = Type.String({ minLength: 1 });
@@ -82,7 +83,16 @@ const UpdateReportDefinition = Type.Object({
   risks: Type.Array(RiskDispositionDefinition, { minItems: 1 }),
 }, { additionalProperties: false });
 export const UpdateReportSchema = schemaRegistry.register("compendium.update-report.v2", UpdateReportDefinition).schema;
-export type UpdateReport = Static<typeof UpdateReportSchema>;
+export const UpdateReportV3Schema = schemaRegistry.register("compendium.update-report.v3", Type.Object({
+  ...UpdateReportDefinition.properties,
+  schemaVersion: Type.Literal("compendium.update-report.v3"),
+  readerComparison: Type.Object({
+    current: ComparisonInputSchema,
+    previous: ComparisonInputSchema,
+    resource: ContentIdentitySchema,
+  }, { additionalProperties: false }),
+}, { additionalProperties: false })).schema;
+export type UpdateReport = Static<typeof UpdateReportSchema> | Static<typeof UpdateReportV3Schema>;
 
 const acceptedBuildFields = {
   acceptedAt: NonEmptyString,
@@ -131,7 +141,11 @@ function assertCompleteSet(values: readonly string[], required: readonly string[
 }
 
 export function validateUpdateReport(value: unknown): UpdateReport {
-  Assert(UpdateReportSchema, value);
+  Assert(Type.Union([UpdateReportSchema, UpdateReportV3Schema]), value);
+  if (value.schemaVersion === "compendium.update-report.v3") {
+    const { current, previous } = value.readerComparison;
+    if (current.buildId !== value.current.buildId || current.buildId === previous.buildId) throw new Error("Update report comparison must name the current build and a distinct previous game build.");
+  }
   assertUnique(value.risks.map(risk => risk.area), "risk disposition");
   assertCompleteSet(value.checks.map(check => check.area), UPDATE_CHECK_AREAS, "verification check");
 

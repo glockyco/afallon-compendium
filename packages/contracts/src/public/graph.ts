@@ -8,6 +8,7 @@ import {
   type StaticRootManifest,
 } from "./resources";
 import { collectPlacementRefs, collectRefs, isStaticDocument, isStaticDocumentSchemaId, type EntityRef, type PublicKindEntry } from "./documents";
+import type { StaticUpdate } from "./updates";
 
 export const PUBLICATION_ROOT_BUDGET = 65_536;
 export const PUBLICATION_PART_BUDGET = 524_288;
@@ -26,7 +27,7 @@ export function assertStaticResourceReference(reference: StaticResourceReference
   const expectedPaths = reference.schemaId === "image/webp" ? [`assets/${reference.sha256}.webp`, `art/${reference.sha256}.webp`] : [`resources/${reference.sha256}.json`];
   if (!expectedPaths.includes(reference.path)) throw new Error(`Publication reference path mismatch: ${reference.path}.`);
   if (/^compendium\.static-(?:map|geometry|search|kind-list|coverage)\./.test(reference.schemaId) && reference.bytes > PUBLICATION_PART_BUDGET) throw new Error(`Publication part exceeds its byte budget: ${reference.path}.`);
-  if (isStaticDocumentSchemaId(reference.schemaId) && reference.bytes > PUBLICATION_DOCUMENT_BUDGET) throw new Error(`Publication document exceeds its byte budget: ${reference.path}.`);
+  if ((isStaticDocumentSchemaId(reference.schemaId) || reference.schemaId === "compendium.static-update.v1") && reference.bytes > PUBLICATION_DOCUMENT_BUDGET) throw new Error(`Publication document exceeds its byte budget: ${reference.path}.`);
 }
 
 export function assertStaticPublicationBudgets(root: StaticRootManifest, rootBytes: number): void {
@@ -90,6 +91,20 @@ export function assertStaticPublicationSemantics(root: StaticRootManifest, value
   assertCompendiumSemantics(root, values, placementIds, coverage, excluded);
 }
 
+export function assertUpdateResourceIdentity(root: StaticRootManifest, entry: NonNullable<StaticRootManifest["updates"]>[number], value: StaticUpdate): void {
+  assertStaticResourceIdentity(root, value);
+  for (const side of ["current", "previous"] as const) {
+    assertStaticResourceIdentity(entry[side], value[side]);
+    if (entry[side].version !== value[side].version) throw new Error(`Update resource ${side} release does not match the index.`);
+  }
+  if (value.current.buildId === value.previous.buildId) throw new Error("Update resource compares a build with itself.");
+  if (value.patchNotes.title !== `Afallon ${value.current.version}`) throw new Error("Update resource names the wrong release notes.");
+  if (value.current.buildId === root.buildId && (value.current.version !== root.release.version ||
+    value.patchNotes.url !== root.release.patchNotes.url || value.patchNotes.date !== root.release.patchNotes.date || value.patchNotes.title !== root.release.patchNotes.title)) {
+    throw new Error("Current update does not match the publication release.");
+  }
+}
+
 // The compendium half of the graph: every page names a document of its kind and slug, every
 // reference inside a document points at a published entity, and a paged kind's references carry
 // slugs while page-less kinds' references do not.
@@ -130,6 +145,24 @@ function assertCompendiumSemantics(root: StaticRootManifest, values: ReadonlyMap
     }
   }
   for (const [path, value] of values) if (isStaticDocument(value) && !published.has(value.document.ref.key)) throw new Error(`Published document is absent from the search corpus: ${path}.`);
+  const updates = new Set<string>();
+  for (const entry of root.updates ?? []) {
+    if (updates.has(entry.current.buildId)) throw new Error(`Duplicate update build: ${entry.current.buildId}.`);
+    updates.add(entry.current.buildId);
+    const value = values.get(entry.resource.path);
+    if (value?.schemaVersion !== "compendium.static-update.v1") throw new Error(`Missing update resource: ${entry.resource.path}.`);
+    assertUpdateResourceIdentity(root, entry, value);
+    for (const change of value.changes) {
+      if (change.status === "changed" ? !change.facts.length : change.facts.length > 0) throw new Error(`Update has invalid facts for a ${change.status} page.`);
+      if (!change.link) continue;
+      const target = published.get(change.link.key);
+      if (change.status === "removed" || excluded.has(change.link.key) || !target || change.kind !== target.kind ||
+        change.link.kind !== target.kind || change.link.slug !== target.slug) throw new Error(`Update links to an unpublished page: ${change.link.key}.`);
+    }
+    for (const coverage of [value.coverage.compared, value.coverage.gaps]) {
+      if (new Set(coverage.map((entry) => entry.kind)).size !== coverage.length) throw new Error("Update coverage repeats a kind.");
+    }
+  }
   const checkRef = (ref: EntityRef, owner: string) => {
     if (excluded.has(ref.key)) throw new Error(`Reference to an excluded record ${ref.key} in ${owner}.`);
     const entry = kinds.get(ref.kind);

@@ -2,7 +2,9 @@ import { Type, type Static, type TSchema } from "typebox";
 import { Assert } from "typebox/value";
 import { schemaRegistry } from "../schema-registry";
 import { ContentIdentitySchema } from "../lifecycle";
+import { ComparisonPlanSchema } from "../comparison-inputs";
 import { EntityRefSchema, PublicKindEntrySchema, PublicPageKindSchema, STATIC_COMPENDIUM_SCHEMAS, artEdges, isStaticDocument, type EntityRef, type StaticCompendiumResource } from "./documents";
+import { StaticUpdateIndexSchema, StaticUpdateSchema, type StaticUpdate } from "./updates";
 import { calendarDate, count, hash, number, point, position, publicMarkerCategory, resourceReference, steamArticleUrl, text, url, PublicAlternativeSchema, PublicLevelRangeSchema, PublicLevelSchema, StaticResourceIdentityFields, StaticResourceReferenceSchema, PUBLIC_MARKER_CATEGORY_LABELS, type StaticResourceReference } from "./primitives";
 export { PUBLIC_MARKER_CATEGORY_VALUES, PUBLIC_MARKER_CATEGORY_LABELS, onlyFriendlyRoles, publicMarkerCategory, PublicAlternativeSchema, PublicLevelRangeSchema, PublicLevelSchema, StaticResourceReferenceSchema, resourceReference, type PublicAlternative, type PublicMarkerCategory, type PublicLevel, type PublicLevelRange, type StaticResourceReference } from "./primitives";
 
@@ -196,6 +198,7 @@ export const StaticRootManifestSchema = Type.Object({
   search: Type.Array(resourceReference("compendium.static-search.v6"), { minItems: 1 }),
   coverage: resourceReference("compendium.static-coverage.v4"),
   exclusions: resourceReference("compendium.static-exclusions.v2"),
+  updates: Type.Optional(StaticUpdateIndexSchema),
 }, { additionalProperties: false });
 export type StaticRootManifest = Static<typeof StaticRootManifestSchema>;
 
@@ -356,6 +359,7 @@ export const PublicationPlanSchema = Type.Object({
   presentation: ContentIdentitySchema,
   // `releaseNotes` is the registered Steam news item that the update report names as its release notes.
   release: Type.Object({ version: text, dataDate: calendarDate, releaseNotes: ContentIdentitySchema }, { additionalProperties: false }),
+  comparison: Type.Optional(ComparisonPlanSchema),
 }, { additionalProperties: false });
 export type PublicationPlan = Static<typeof PublicationPlanSchema>;
 
@@ -425,6 +429,7 @@ export const STATIC_RESOURCE_SCHEMAS: typeof STATIC_COMPENDIUM_SCHEMAS & {
   "compendium.static-root.v9": typeof StaticRootManifestSchema; "compendium.static-map.v4": typeof StaticMapShardSchema;
   "compendium.static-geometry.v1": typeof StaticGeometrySchema; "compendium.static-coverage.v4": typeof StaticCoverageSchema;
   "compendium.static-imagery.v2": typeof StaticImagerySchema; "compendium.static-exclusions.v2": typeof StaticExclusionsSchema;
+  "compendium.static-update.v1": typeof StaticUpdateSchema;
 } = {
   "compendium.static-root.v9": StaticRootManifestSchema,
   "compendium.static-map.v4": StaticMapShardSchema,
@@ -432,9 +437,10 @@ export const STATIC_RESOURCE_SCHEMAS: typeof STATIC_COMPENDIUM_SCHEMAS & {
   "compendium.static-coverage.v4": StaticCoverageSchema,
   "compendium.static-imagery.v2": StaticImagerySchema,
   "compendium.static-exclusions.v2": StaticExclusionsSchema,
+  "compendium.static-update.v1": StaticUpdateSchema,
   ...STATIC_COMPENDIUM_SCHEMAS,
 };
-export type StaticResource = StaticRootManifest | StaticMapShard | StaticGeometry | StaticCoverage | StaticImagery | StaticExclusions | StaticCompendiumResource;
+export type StaticResource = StaticRootManifest | StaticMapShard | StaticGeometry | StaticCoverage | StaticImagery | StaticExclusions | StaticCompendiumResource | StaticUpdate;
 
 export function staticResourceSchema(schemaId: string): TSchema {
   if (!Object.hasOwn(STATIC_RESOURCE_SCHEMAS, schemaId)) throw new Error(`Unknown static resource schema: ${schemaId}.`);
@@ -443,7 +449,7 @@ export function staticResourceSchema(schemaId: string): TSchema {
 
 export function staticResourceEdges(value: StaticResource): StaticResourceReference[] {
   switch (value.schemaVersion) {
-    case "compendium.static-root.v9": return [...value.maps.flatMap((map) => [...map.parts, ...map.optionalGeometry, map.imagery]), ...Object.values(value.lists).flat(), ...value.search, value.coverage, value.exclusions];
+    case "compendium.static-root.v9": return [...value.maps.flatMap((map) => [...map.parts, ...map.optionalGeometry, map.imagery]), ...Object.values(value.lists).flat(), ...value.search, value.coverage, value.exclusions, ...(value.updates?.map((entry) => entry.resource) ?? [])];
     case "compendium.static-search.v6": return value.entries.flatMap((entry) => [
       ...(entry.document ? [entry.document] : []),
       ...[entry.ref.icon, entry.ref.portrait].filter((art) => art !== undefined)
@@ -458,6 +464,7 @@ export function staticResourceEdges(value: StaticResource): StaticResourceRefere
     case "compendium.static-map.v4":
     case "compendium.static-geometry.v1":
     case "compendium.static-coverage.v4":
+    case "compendium.static-update.v1":
     case "compendium.static-exclusions.v2": return [];
     default:
       if (isStaticDocument(value)) return artEdges(value.document).map((art) => ({ path: art.url, sha256: art.sha256, bytes: art.bytes, schemaId: "image/webp" }));

@@ -3,9 +3,9 @@ import { mkdir, open, readFile, realpath, rename, rm } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { Assert } from "typebox/value";
 import { ArtifactStore, createArtifactLease, resolveArtifactRun, type ActiveArtifactLease, type RetentionRoot } from "@afallon/artifacts";
-import { AcceptedBuildDescriptorSchema, AcceptedBuildDescriptorV2Schema, canonicalJson, validateUpdateReport, type AcceptedBuildDescriptor, type AcceptedBuildDescriptorV2, type ArtifactRunManifest, type ContentIdentity, type UpdateReport } from "@afallon/contracts";
-import { PublicationPlanSchema, StaticResourceReferenceSchema, StaticRootManifestSchema, staticResourceEdges, staticResourceSchema, type StaticResource, type StaticRootManifest } from "@afallon/contracts/public";
-import { materializePublication, publicationRelease, type PublicationCandidateAsset, type PublicationCandidateResource } from "@afallon/publication";
+import { AcceptedBuildDescriptorSchema, AcceptedBuildDescriptorV2Schema, ComparisonSourcesSchema, canonicalJson, validateUpdateReport, type AcceptedBuildDescriptor, type AcceptedBuildDescriptorV2, type ArtifactRunManifest, type ComparisonInput, type ContentIdentity, type UpdateReport } from "@afallon/contracts";
+import { PublicationPlanSchema, StaticResourceReferenceSchema, StaticRootManifestSchema, StaticUpdateSchema, assertUpdateResourceIdentity, staticResourceEdges, staticResourceSchema, type PublicationPlan, type StaticResource, type StaticRootManifest } from "@afallon/contracts/public";
+import { COMPARISON_INPUTS_ARTIFACT, comparisonPatchNotes, comparisonSourcesForPlan, materializePublication, publicationRelease, verifyComparisonInput, type PublicationCandidateAsset, type PublicationCandidateResource } from "@afallon/publication";
 export interface DeploymentMetadata {
   schemaVersion: "afallon.deployment.v2";
   publicationId: string;
@@ -101,7 +101,16 @@ async function materializeCandidate(store: ArtifactStore, publicationRoot: strin
 /** Every store identity that an update report cites. Acceptance verifies them, and clean retains them. */
 export function reportEvidence(report: UpdateReport): ContentIdentity[] {
   const pointers = [report.artifacts.updateReceipt, report.artifacts.releaseNotes, report.artifacts.schemaSnapshot, report.artifacts.buildComparison, ...report.artifacts.scans, ...report.artifacts.reviewedInputs, report.artifacts.catalog, report.artifacts.publication, ...report.checks.flatMap(check => check.evidence), ...report.risks.flatMap(risk => risk.evidence)];
-  return [...new Map(pointers.map(pointer => [`${pointer.content.sha256}:${pointer.content.bytes}`, pointer.content])).values()];
+  const identities = pointers.map((pointer) => pointer.content);
+  if (report.schemaVersion === "compendium.update-report.v3") {
+    const { current, previous, resource } = report.readerComparison;
+    for (const input of [current, previous]) {
+      const { sha256, bytes } = input.publication.root;
+      identities.push(input.catalog.manifest, input.catalog.object, input.publication.manifest, { sha256, bytes });
+    }
+    identities.push(resource);
+  }
+  return [...new Map(identities.map((content) => [`${content.sha256}:${content.bytes}`, content])).values()];
 }
 
 export async function acceptUpdate(options: AcceptUpdateOptions): Promise<AcceptedBuildDescriptorV2> {
@@ -114,6 +123,45 @@ export async function acceptUpdate(options: AcceptUpdateOptions): Promise<Accept
   finally { await lease.release(); }
 }
 
+async function verifyReaderComparison(store: ArtifactStore, report: UpdateReport, plan: PublicationPlan, prior: AcceptedBuildDescriptor | null,
+  baselineBuildId: string | undefined, root: StaticRootManifest, run: ArtifactRunManifest, published: ComparisonInput["publication"], notes: unknown): Promise<void> {
+  const entries = root.updates ?? [];
+  const currentEntry = entries.find((entry) => entry.current.buildId === root.buildId);
+  const newBuild = baselineBuildId !== undefined && baselineBuildId !== root.buildId;
+  if ((newBuild || currentEntry) && report.schemaVersion !== "compendium.update-report.v3") throw new Error("Acceptance requires a report with a reader comparison for the current build.");
+  const expected = await comparisonSourcesForPlan(store, plan, prior);
+  if (entries.length !== expected.length) throw new Error("Accepted publication does not contain its required reader comparisons.");
+  if (!expected.length && report.schemaVersion === "compendium.update-report.v2") return;
+  const inputOutput = run.outputs.find((output) => output.name === COMPARISON_INPUTS_ARTIFACT);
+  if (!inputOutput) throw new Error("Accepted publication has no sealed reader comparison inputs.");
+  const inputs: unknown = JSON.parse((await store.readVerified(inputOutput.content)).toString());
+  Assert(ComparisonSourcesSchema, inputs);
+  if (canonicalJson(inputs) !== canonicalJson(expected)) throw new Error("Published comparison inputs do not match the previous accepted release.");
+  for (const entry of entries) {
+    const source = expected.find((row) => row.current.buildId === entry.current.buildId);
+    if (!source) throw new Error("Publication contains an update from outside the accepted archive.");
+    const value: unknown = JSON.parse((await store.readVerified(entry.resource)).toString());
+    Assert(StaticUpdateSchema, value);
+    assertUpdateResourceIdentity(root, entry, value);
+    if (value.current.catalogId !== source.current.catalog.catalogId || value.previous.buildId !== source.previous.buildId ||
+      value.previous.catalogId !== source.previous.catalog.catalogId || canonicalJson(value.releaseNotes) !== canonicalJson(source.releaseNotes)) {
+      throw new Error("Published comparison identities do not match their sealed inputs.");
+    }
+  }
+  if (report.schemaVersion === "compendium.update-report.v3") {
+    const source = expected.find((row) => row.current.buildId === root.buildId);
+    if (!source || !currentEntry) throw new Error("Accepted publication has no current reader comparison.");
+    const { sha256, bytes } = currentEntry.resource;
+    const current: ComparisonInput = { ...source.current, publication: source.current.publication ?? published };
+    const binding = { current, previous: source.previous, resource: { sha256, bytes } };
+    if (canonicalJson(binding) !== canonicalJson(report.readerComparison)) throw new Error("Update report does not match the published reader comparison and its inputs.");
+    if (report.previous.buildId !== (newBuild ? source.previous.buildId : root.buildId)) throw new Error("Update report installation baseline does not match the selected game build.");
+    await Promise.all([verifyComparisonInput(store, current), verifyComparisonInput(store, source.previous)]);
+    const patchNotes = comparisonPatchNotes(root.release.version, notes);
+    if (canonicalJson(patchNotes) !== canonicalJson(root.release.patchNotes)) throw new Error("Reader comparison notes do not match the registered release.");
+  }
+}
+
 async function accept(options: AcceptUpdateOptions, store: ArtifactStore, report: UpdateReport, reportBytes: Uint8Array, lease: ActiveArtifactLease): Promise<AcceptedBuildDescriptorV2> {
   const publicationRun = await resolveArtifactRun(store, report.artifacts.publication.content, { buildId: report.current.buildId, operation: "publish" });
   const publicationOutput = publicationRun.outputs.find(output => output.name === "publication.json" && output.schemaId === "compendium.static-root.v9");
@@ -123,7 +171,7 @@ async function accept(options: AcceptUpdateOptions, store: ArtifactStore, report
   if (rootValue.buildId !== report.current.buildId) throw new Error("Accepted publication build does not match the update report.");
   const plan: unknown = publicationRun.input.settings.plan;
   Assert(PublicationPlanSchema, plan);
-  if (rootValue.catalogId !== plan.catalog.catalogId) throw new Error("Accepted publication has no matching sealed catalog identity.");
+  if (rootValue.buildId !== plan.buildId || rootValue.catalogId !== plan.catalog.catalogId) throw new Error("Accepted publication has no matching sealed catalog identity.");
   if (report.artifacts.catalog.content.sha256 !== plan.catalog.manifest.sha256 || report.artifacts.catalog.content.bytes !== plan.catalog.manifest.bytes) throw new Error("Update report catalog does not match the published catalog.");
   // The publication names the release of the update report and links the release notes that the update reviewed.
   if (rootValue.release.version !== report.releaseVersion) throw new Error(`Accepted publication release ${rootValue.release.version} does not match update report release ${report.releaseVersion}.`);
@@ -132,7 +180,8 @@ async function accept(options: AcceptUpdateOptions, store: ArtifactStore, report
   if (!releaseNotes || releaseNotes.content.sha256 !== plan.release.releaseNotes.sha256 || releaseNotes.content.bytes !== plan.release.releaseNotes.bytes) throw new Error("Accepted publication release notes do not match the update report release notes.");
   // Readers see the release of the root, so it must be the release that the plan and those release notes give.
   await store.verify(releaseNotes.content);
-  const expectedRelease = publicationRelease(plan.release, JSON.parse(await readFile(store.objectPath(releaseNotes.content.sha256), "utf8")));
+  const news: unknown = JSON.parse(await readFile(store.objectPath(releaseNotes.content.sha256), "utf8"));
+  const expectedRelease = publicationRelease(plan.release, news);
   if (canonicalJson(rootValue.release) !== canonicalJson(expectedRelease)) throw new Error("Accepted publication release does not match its plan and release notes.");
   const acceptedAt = new Date().toISOString();
   if (rootValue.release.dataDate > acceptedAt.slice(0, 10)) throw new Error(`Accepted publication data date ${rootValue.release.dataDate} is after the acceptance date.`);
@@ -153,6 +202,9 @@ async function accept(options: AcceptUpdateOptions, store: ArtifactStore, report
   const selectionPath = join(rootPath, "selected.json");
   const previousSelection = await optionalBytes(selectionPath);
   const rollback = await describeRollback(previousSelection ? await realpath(rootPath) : rootPath, previousSelection, previousDescriptorIdentity, priorValue);
+  const candidateRoot = { path: `resources/${publicationOutput.content.sha256}.json`, ...publicationOutput.content, schemaId: rootValue.schemaVersion };
+  await verifyReaderComparison(store, report, plan, priorValue, rollback?.descriptor.buildId, rootValue, publicationRun,
+    { manifest: report.artifacts.publication.content, root: candidateRoot }, news);
   const selection = await materializeCandidate(store, rootPath, rootValue, publicationOutput);
   const selectionBytes = new TextEncoder().encode(`${canonicalJson(selection)}\n`), selectionIdentity = identity(selectionBytes);
   const stageBackup = `${stageRoot}.rollback-${randomUUID()}`;

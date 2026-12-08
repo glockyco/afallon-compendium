@@ -5,8 +5,7 @@ import type { PublicationPlan, PublicationPresentation } from "@afallon/contract
 import { openNormalizedDatabase } from "../../catalog/src/database";
 
 // `includeDevRing` adds the item DEV RING, which has no source, so that a presentation can exclude it.
-export async function publicationFixture(root: string, buildId = "build", includeTravel = false, includeDevRing = false) {
-  const store = new ArtifactStore(join(root, "store"));
+export async function publicationFixture(root: string, buildId = "build", includeTravel = false, includeDevRing = false, store = new ArtifactStore(join(root, "store"))) {
   const tile = await store.putBytes(await sharp({ create: { width: 256, height: 256, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 1 } } }).webp().toBuffer());
   const layer = { id: "game", mapSpaceId: "world", label: "World", kind: "game-map", tileSize: 256, minZoom: 0, maxZoom: 0, extent: [0, 0, 10, 10], tiles: [{ z: 0, x: 0, y: 0, url: "tile.webp", sha256: tile.sha256, bytes: tile.bytes, width: 256, height: 256, state: "captured" }] };
   const emptyLayer = { ...layer, id: "empty-game", mapSpaceId: "empty", label: "Empty", extent: [10, 20, 30, 40] };

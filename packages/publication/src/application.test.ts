@@ -1,12 +1,12 @@
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
-import { mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type ArtifactStore, readArtifactLeases, readLatestSuccess } from "@afallon/artifacts";
-import type { ContentIdentity } from "@afallon/contracts";
-import type { PublicationPlan, PublicationPresentation } from "@afallon/contracts/public";
-import { pendingPublicationSelections, publishFromPlan } from "./application";
+import { canonicalJson, type AcceptedBuildDescriptorV2, type ContentIdentity } from "@afallon/contracts";
+import type { PublicationPlan, PublicationPresentation, StaticUpdate } from "@afallon/contracts/public";
+import { pendingPublicationSelections, publishFromPlan, type PublicationApplicationResult } from "./application";
 import { publicationFixture } from "./publication-fixture.test";
 
 async function withPresentation(store: ArtifactStore, plan: PublicationPlan, change: (presentation: PublicationPresentation) => void): Promise<PublicationPlan> {
@@ -234,3 +234,56 @@ test("recovers an interrupted selector pair under its original locks before sele
     expect((await readLatestSuccess(store, plan.buildId, "publish"))?.manifest.runId).toBe(selected.runManifest.runId);
   } finally { await rm(root, { recursive: true, force: true }); }
 }, 60_000);
+
+test("publishes only accepted updates and recomputes retained visibility without a same-build diff", async () => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), "afallon-publish-update-")));
+  try {
+    const old = await publicationFixture(root, "10");
+    const other = async (build: string) => {
+      const directory = join(root, build);
+      await mkdir(directory);
+      return publicationFixture(directory, build, false, true, old.store);
+    };
+    const middle = await other("20");
+    const next = await other("30");
+    const input = (plan: PublicationPlan, output: PublicationApplicationResult) => ({ buildId: plan.buildId,
+      catalog: plan.catalog, publication: { manifest: output.manifestObject, root: output.root.reference } });
+    const remember = async (plan: PublicationPlan, output: PublicationApplicationResult) => {
+      const { manifest, root } = output;
+      const descriptor: AcceptedBuildDescriptorV2 = { schemaVersion: "compendium.accepted-build.v2",
+        acceptedAt: "2026-09-29T00:00:00Z", releaseVersion: manifest.release.version, ...input(plan, output),
+        report: output.manifestObject, rollback: null, publicationRoot: "publication",
+        stage: { schemaVersion: "afallon.deployment.v2", publicationId: root.identity.sha256, buildId: manifest.buildId,
+          catalogId: manifest.catalogId, mode: manifest.mode, coverageComplete: manifest.complete,
+          selectionSha256: root.identity.sha256, publicationSha256: root.identity.sha256 } };
+      await writeFile(join(old.store.root, "accepted-build.json"), canonicalJson(descriptor));
+    };
+    const first = await publishFromPlan(old.store, old.plan, { ...old.options, select: false });
+    await remember(old.plan, first);
+    const previous = input(old.plan, first);
+    const changedCatalog = { ...previous, catalog: { ...previous.catalog, catalogId: "d".repeat(64) } };
+    await expect(publishFromPlan(old.store, { ...middle.plan, comparison: { previous: changedCatalog } }, middle.options)).rejects.toThrow("not the previous accepted game build");
+    const compared = { ...middle.plan, comparison: { previous } };
+    const second = await publishFromPlan(old.store, compared, { ...middle.options, select: false });
+    const updates = async (output: PublicationApplicationResult): Promise<StaticUpdate[]> => {
+      return Promise.all((output.manifest.updates ?? []).map(({ resource }) => Bun.file(old.store.objectPath(resource.sha256)).json()));
+    };
+    expect(await updates(second)).toMatchObject([{ buildId: "20", current: { buildId: "20" }, previous: { buildId: "10" },
+      changes: [{ status: "added", name: "Dev Ring" }] }]);
+    const beforeAcceptance = await publishFromPlan(old.store, { ...next.plan, comparison: { previous } }, { ...next.options, select: false });
+    expect((await updates(beforeAcceptance)).map(({ current }) => current.buildId)).toEqual(["30"]);
+    await remember(middle.plan, second);
+    await expect(publishFromPlan(old.store, compared, middle.options)).rejects.toThrow("Duplicate update build");
+    const withheld = { key: "items:417", reason: "test-record" as const, evidence: "DEV RING is a test record." };
+    const sameBuildPlan = await withPresentation(old.store, middle.plan, (presentation) => { presentation.exclusions = [withheld]; });
+    const republished = await publishFromPlan(old.store, sameBuildPlan, { ...middle.options, select: false });
+    expect(await updates(republished)).toMatchObject([{ buildId: "20", current: { buildId: "20" }, previous: { buildId: "10" },
+      changes: [], coverage: { compared: [{ kind: "items", count: 1 }] } }]);
+    const nextPlan = await withPresentation(old.store, next.plan, (presentation) => { presentation.exclusions = [withheld]; });
+    const later = await publishFromPlan(old.store, { ...nextPlan, comparison: { previous: input(middle.plan, second) } }, { ...next.options, select: false });
+    expect(await updates(later)).toMatchObject([
+      { buildId: "30", catalogId: later.catalogId, current: { buildId: "20" }, previous: { buildId: "10" }, changes: [] },
+      { buildId: "30", catalogId: later.catalogId, current: { buildId: "30" }, previous: { buildId: "20" }, changes: [] },
+    ]);
+  } finally { await rm(root, { recursive: true, force: true }); }
+}, 15_000);

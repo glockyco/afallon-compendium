@@ -10,12 +10,14 @@ import {
   canonicalJson,
   validateUpdateReport,
   type AcceptedBuildDescriptor,
+  type ComparisonInput,
   type ContentIdentity,
   type UpdateReport,
 } from "@afallon/contracts";
 import type { StaticRootManifest } from "@afallon/contracts/public";
-import { writeStaticJson } from "@afallon/publication";
+import { publishFromPlan, writeStaticJson } from "@afallon/publication";
 import { acceptedReleaseRoots, acceptUpdate, reportEvidence, type DeploymentMetadata } from "./accept-update";
+import { publicationFixture } from "../../../packages/publication/src/publication-fixture.test";
 
 const BUILD_ID = "25419293";
 const CATALOG_ID = "c".repeat(64);
@@ -43,12 +45,12 @@ type Fixture = {
   priorSelectionIdentity: ContentIdentity;
 };
 
-function priorDescriptor(evidence: ContentIdentity, publication: ContentIdentity, selection: ContentIdentity): AcceptedBuildDescriptor {
+function priorDescriptor(buildId: string, evidence: ContentIdentity, publication: ContentIdentity, selection: ContentIdentity): AcceptedBuildDescriptor {
   return {
     schemaVersion: "compendium.accepted-build.v1",
     acceptedAt: "2026-01-01T00:00:00.000Z",
     releaseVersion: "0.16.1",
-    buildId: "25153357",
+    buildId,
     report: evidence,
     catalog: { catalogId: "d".repeat(64), manifest: evidence, object: evidence },
     publication: {
@@ -58,7 +60,7 @@ function priorDescriptor(evidence: ContentIdentity, publication: ContentIdentity
     stage: {
       schemaVersion: "afallon.deployment.v2",
       publicationId: publication.sha256,
-      buildId: "25153357",
+      buildId,
       catalogId: "d".repeat(64),
       mode: "preview",
       coverageComplete: false,
@@ -69,7 +71,7 @@ function priorDescriptor(evidence: ContentIdentity, publication: ContentIdentity
   };
 }
 
-type FixtureOptions = { priorVersion?: "v1" | "v2"; publishedVersion?: string; publishedReleaseNotes?: "report" | "other"; publishedArticle?: string; dataDate?: string };
+type FixtureOptions = { priorVersion?: "v1" | "v2"; priorBuildId?: string; publishedVersion?: string; publishedReleaseNotes?: "report" | "other"; publishedArticle?: string; dataDate?: string };
 
 // The update workflow registers its release notes: a register run whose input is the Steam news item.
 async function registerReleaseNotes(store: ArtifactStore, title: string): Promise<{ object: ContentIdentity; manifest: ContentIdentity }> {
@@ -151,7 +153,7 @@ async function fixture(options: FixtureOptions = {}): Promise<Fixture> {
     schemaVersion: "compendium.update-report.v2",
     releaseVersion: "0.16.2",
     recordedAt: "2026-09-20T00:00:00.000Z",
-    previous: { buildId: "25153357", inputHashes: { installation: "3".repeat(64) } },
+    previous: { buildId: options.priorBuildId ?? BUILD_ID, inputHashes: { installation: "3".repeat(64) } },
     current: { buildId: BUILD_ID, inputHashes: { installation: "4".repeat(64) } },
     artifacts: {
       updateReceipt: pointer,
@@ -171,7 +173,7 @@ async function fixture(options: FixtureOptions = {}): Promise<Fixture> {
 
   const candidatePublicationId = publicationObject.sha256;
   const selectionPath = join(acceptedRoot, "selected.json"), descriptorPath = join(storeRoot, "accepted-build.json"), stageRoot = join(siteDirectory, ".stage", "production");
-  const priorPublication = { ...publication, buildId: "25153357", catalogId: "d".repeat(64) } satisfies StaticRootManifest;
+  const priorPublication = { ...publication, buildId: options.priorBuildId ?? BUILD_ID, catalogId: "d".repeat(64) } satisfies StaticRootManifest;
   const priorPublicationBytes = bytes(`${canonicalJson(priorPublication)}\n`), priorPublicationIdentity = identity(priorPublicationBytes), priorPublicationId = priorPublicationIdentity.sha256;
   const priorRoot = { path: `resources/${priorPublicationId}.json`, ...priorPublicationIdentity, schemaId: "compendium.static-root.v5" as const };
   const priorSelectionBytes = bytes(`${canonicalJson({ root: priorRoot, directory: `publications/${priorPublicationId}` })}\n`), priorSelectionIdentity = identity(priorSelectionBytes);
@@ -180,7 +182,7 @@ async function fixture(options: FixtureOptions = {}): Promise<Fixture> {
   await mkdir(stageRoot, { recursive: true });
   await writeFile(join(stageRoot, "version.txt"), "prior stage");
   await writeFile(selectionPath, priorSelectionBytes);
-  const v1 = priorDescriptor(evidence, priorPublicationIdentity, priorSelectionIdentity);
+  const v1 = priorDescriptor(priorPublication.buildId, evidence, priorPublicationIdentity, priorSelectionIdentity);
   const prior = options.priorVersion === "v1" ? v1 : { ...v1, schemaVersion: "compendium.accepted-build.v2", publicationRoot: "publication" };
   const priorDescriptorBytes = bytes(`${canonicalJson(prior)}\n`), priorDescriptorIdentity = identity(priorDescriptorBytes);
   await writeFile(descriptorPath, priorDescriptorBytes);
@@ -235,7 +237,7 @@ test("accepts a store-only candidate using the v2 descriptor and the current sel
       buildId: BUILD_ID,
       catalog: { catalogId: CATALOG_ID },
       publication: { root: { sha256: value.candidatePublicationId } },
-      rollback: { selection: value.priorSelectionIdentity, acceptedDescriptor: value.priorDescriptorIdentity, buildId: "25153357", publicationId: value.priorPublicationId },
+      rollback: { selection: value.priorSelectionIdentity, acceptedDescriptor: value.priorDescriptorIdentity, buildId: BUILD_ID, publicationId: value.priorPublicationId },
     });
     expect(await readFile(join(value.stageRoot, "version.txt"), "utf8")).toBe("candidate stage");
     expect(JSON.parse(await readFile(value.descriptorPath, "utf8"))).toEqual(accepted);
@@ -272,7 +274,7 @@ test("retains a selected publication without a prior accepted descriptor", async
   try {
     await rm(value.descriptorPath);
     const accepted = await acceptUpdate({ ...value, publicationRoot: value.acceptedRoot, expectedDescriptorSha256: null, stage: async () => successfulStage(value) });
-    expect(accepted.rollback).toEqual({ selection: value.priorSelectionIdentity, buildId: "25153357", publicationId: value.priorPublicationId });
+    expect(accepted.rollback).toEqual({ selection: value.priorSelectionIdentity, buildId: BUILD_ID, publicationId: value.priorPublicationId });
     expect(await readFile(new ArtifactStore(value.storeRoot).objectPath(value.priorSelectionIdentity.sha256), "utf8")).toBe(new TextDecoder().decode(value.priorSelectionBytes));
   } finally { await rm(value.repositoryRoot, { recursive: true, force: true }); }
 });
@@ -312,6 +314,71 @@ test("restores the selected publication, descriptor, and stage when staging fail
     acquireExclusiveStoreLock(new ArtifactStore(value.storeRoot)).release();
   } finally { await rm(value.repositoryRoot, { recursive: true, force: true }); }
 });
+
+test("refuses a new build without a comparison without changing the catalog, publication, or stage", async () => {
+  const value = await fixture({ priorBuildId: "25153357" });
+  try {
+    let staging = false;
+    await expect(acceptUpdate({ ...value, stage: async () => {
+      staging = true;
+      return successfulStage(value);
+    } })).rejects.toThrow("Acceptance requires a report with a reader comparison");
+    expect(staging).toBe(false);
+    expect(await readFile(value.descriptorPath)).toEqual(Buffer.from(value.priorDescriptorBytes));
+    expect(await readFile(value.selectionPath)).toEqual(Buffer.from(value.priorSelectionBytes));
+    expect(await readFile(join(value.stageRoot, "version.txt"), "utf8")).toBe("prior stage");
+  } finally { await rm(value.repositoryRoot, { recursive: true, force: true }); }
+});
+
+test("accepts the bound reader comparison, rejects a different output, and retains both releases", async () => {
+  const value = await fixture({ priorBuildId: "25153357" });
+  try {
+    const store = new ArtifactStore(value.storeRoot);
+    const baselineDir = join(value.repositoryRoot, "baseline"), nextDir = join(value.repositoryRoot, "next");
+    await mkdir(baselineDir);
+    await mkdir(nextDir);
+    const baseline = await publicationFixture(baselineDir, "25153357", false, false, store);
+    const next = await publicationFixture(nextDir, BUILD_ID, false, true, store);
+    await rm(value.descriptorPath);
+    const older = await publishFromPlan(store, baseline.plan, { ...baseline.options, publicationRoot: value.acceptedRoot, select: false });
+    const previous: ComparisonInput = { buildId: baseline.plan.buildId, catalog: baseline.plan.catalog,
+      publication: { manifest: older.manifestObject, root: older.root.reference } };
+    const selection = bytes(`${canonicalJson(older.candidate)}\n`);
+    const prior = { ...JSON.parse(Buffer.from(value.priorDescriptorBytes).toString()),
+      ...previous, stage: { schemaVersion: "afallon.deployment.v2", publicationId: older.root.identity.sha256,
+        buildId: previous.buildId, catalogId: older.catalogId, mode: older.manifest.mode, coverageComplete: older.manifest.complete,
+        selectionSha256: identity(selection).sha256, publicationSha256: older.root.identity.sha256 } };
+    const priorBytes = bytes(`${canonicalJson(prior)}\n`);
+    await writeFile(value.descriptorPath, priorBytes);
+    await writeFile(value.selectionPath, selection);
+
+    const notes = await registerReleaseNotes(store, `Afallon ${next.plan.release.version}`);
+    const plan = { ...next.plan, release: { ...next.plan.release, releaseNotes: notes.object }, comparison: { previous } };
+    const published = await publishFromPlan(store, plan, { ...next.options, select: false });
+    const current: ComparisonInput = { buildId: plan.buildId, catalog: plan.catalog,
+      publication: { manifest: published.manifestObject, root: published.root.reference } };
+    const oldReport = validateUpdateReport(await Bun.file(value.reportPath).json());
+    const { bytes: resourceBytes, sha256 } = published.manifest.updates![0]!.resource;
+    const report: UpdateReport = { ...oldReport, schemaVersion: "compendium.update-report.v3", releaseVersion: plan.release.version,
+      artifacts: { ...oldReport.artifacts, releaseNotes: { buildId: BUILD_ID, content: notes.manifest },
+        catalog: { buildId: BUILD_ID, content: plan.catalog.manifest }, publication: { buildId: BUILD_ID, content: published.manifestObject } },
+      readerComparison: { current, previous, resource: { bytes: resourceBytes, sha256 } } };
+    await writeFile(value.reportPath, canonicalJson({ ...report, readerComparison: { ...report.readerComparison, resource: older.root.identity } }));
+    await expect(acceptUpdate({ ...value, stage: async () => { throw new Error("stage should not run"); } })).rejects.toThrow("Update report does not match the published reader comparison");
+    expect(await readFile(value.descriptorPath)).toEqual(Buffer.from(priorBytes));
+    expect(await readFile(value.selectionPath)).toEqual(Buffer.from(selection));
+    expect(await readFile(join(value.stageRoot, "version.txt"), "utf8")).toBe("prior stage");
+
+    await writeFile(value.reportPath, canonicalJson(report));
+    const accepted = await acceptUpdate({ ...value, stage: async () => successfulStage({ ...value, candidatePublicationId: published.root.identity.sha256 }) });
+    expect(accepted.publication.root.sha256).toBe(published.root.identity.sha256);
+    expect(accepted.rollback?.publicationId).toBe(older.root.identity.sha256);
+    const roots = await acceptedReleaseRoots(store);
+    for (const reference of [previous.catalog.manifest, previous.catalog.object, previous.publication.manifest, current.catalog.object, report.readerComparison.resource]) {
+      expect(roots.roots.some(({ identity: entry, strict }) => entry.sha256 === reference.sha256 && strict)).toBe(true);
+    }
+  } finally { await rm(value.repositoryRoot, { recursive: true, force: true }); }
+}, 15_000);
 
 test("rejects a publication whose release is not the release of the update report", async () => {
   const cases: Array<[FixtureOptions, string]> = [

@@ -6,6 +6,7 @@ import { pipeline } from "node:stream/promises";
 import { Assert } from "typebox/value";
 import { ArtifactStore, type ObjectWriteProtection } from "@afallon/artifacts";
 import { queryCatalogMaps, type CatalogGateResult } from "@afallon/catalog";
+import type { ComparisonSource, ContentIdentity } from "@afallon/contracts";
 import {
   StaticCoverageSchema,
   StaticExclusionsSchema,
@@ -31,6 +32,7 @@ import { catalogPlaceVariants } from "./place-variants";
 import { writeStaticJson, type GeneratedStaticResource } from "./resources";
 import { verifyPublicationGraph, type PublicationCandidateAsset, type PublicationCandidateResource } from "./selection";
 import { unreleasedExclusions } from "./unreleased";
+import { generateUpdateResources } from "./update-resources";
 
 export interface PublicationResourceGroup { resources: number; bytes: number; gzipBytes: number | null }
 export interface PublicationMeasurements {
@@ -44,6 +46,7 @@ export interface StaticPublicationBuildResult {
   root: PublicationCandidateResource;
   resources: PublicationCandidateResource[];
   assets: PublicationCandidateAsset[];
+  comparisonInputs: ContentIdentity[];
   measurements: PublicationMeasurements;
   /** Tooltip and schema findings of the publication audit. A release accepts none. */
   publicationIssues: string[];
@@ -61,6 +64,7 @@ export async function buildStaticPublication(
   protection?: ObjectWriteProtection,
   effectDisplayNames: readonly PublicationEffectDisplayName[] = [],
   unreleasedContent: readonly UnreleasedContentGroup[] = [],
+  comparisonSources: readonly ComparisonSource[] = [],
 ): Promise<StaticPublicationBuildResult> {
   if (!gate.accepted) throw new Error("Publication candidate failed its catalog gate.");
   const imagery = await generateImageryResources(db, store, protection);
@@ -151,11 +155,13 @@ export async function buildStaticPublication(
     min: { x: Math.min(bounds.min.x, map.bounds.min.x), y: Math.min(bounds.min.y, map.bounds.min.y) },
     max: { x: Math.max(bounds.max.x, map.bounds.max.x), y: Math.max(bounds.max.y, map.bounds.max.y) },
   }), structuredClone(maps[0]!.bounds));
+  const updates = await generateUpdateResources(store, comparisonSources, catalog, indexes, excluded, release, protection);
   const manifest: StaticRootManifest = {
     schemaVersion: "compendium.static-root.v9", buildId: identity.buildId, catalogId: identity.catalogId, mode, complete: gate.complete, release,
     world: { mapSpaceId: "world", label: "Afallon", bounds: worldBounds, offsets: publishedOffsets, unplacedMapSpaceIds: [...allMapIds].filter((mapSpaceId) => !publishedMapIds.has(mapSpaceId)).sort() },
     maps, kinds: [...PUBLIC_KIND_REGISTRY], lists: Object.fromEntries([...indexes.lists].map(([kind, resources]) => [kind, resources.map((resource) => resource.reference)])),
     search: indexes.search.map((resource) => resource.reference), coverage: coverageResource.reference, exclusions: exclusionsResource.reference,
+    ...(updates.index.length > 0 ? { updates: updates.index } : {}),
   };
   Assert(StaticRootManifestSchema, manifest);
   const rootResource = await writeStaticJson(store, manifest.schemaVersion, manifest, protection);
@@ -163,6 +169,7 @@ export async function buildStaticPublication(
     root: [rootResource], map: mapShards.flatMap((entry) => entry.resources), imageryMetadata: imagery.map((entry) => entry.resource),
     search: indexes.search, lists: [...indexes.lists.values()].flat(), documents: [...indexes.documents.values()],
     optionalGeometry: mapShards.flatMap((entry) => entry.geometry), coverage: [coverageResource], exclusions: [exclusionsResource],
+    ...(updates.resources.length > 0 ? { updates: updates.resources } : {}),
   };
   // The map loads the root, its map parts, and imagery declarations before it is ready. Other groups load on demand.
   const essentialBytes = [...groups.root!, ...groups.map!, ...groups.imageryMetadata!].reduce((sum, resource) => sum + resource.identity.bytes, 0);
@@ -192,5 +199,5 @@ export async function buildStaticPublication(
   }
   measurements.groups.images = { resources: assets.length, bytes: assets.reduce((sum, asset) => sum + asset.identity.bytes, 0), gzipBytes: null };
   measurements.groups.artwork = { resources: indexes.artwork.length, bytes: indexes.artwork.reduce((sum, asset) => sum + asset.identity.bytes, 0), gzipBytes: null };
-  return { manifest, root, resources, assets, measurements, publicationIssues: indexes.publicationIssues };
+  return { manifest, root, resources, assets, comparisonInputs: [...updates.retained.values()], measurements, publicationIssues: indexes.publicationIssues };
 }

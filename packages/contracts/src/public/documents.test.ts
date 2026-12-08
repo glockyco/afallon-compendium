@@ -3,9 +3,9 @@ import { Assert } from "typebox/value";
 import {
   ArtRefSchema, PlaceEntranceSchema, DropRowSchema, EntityRefSchema, RequirementGroupSchema, GatherRowSchema, ContainerRowSchema, QuestObjectiveRowSchema, RecipeRowSchema, UsedInRecipeRowSchema, VendorRowSchema,
   PUBLIC_DOCUMENT_SCHEMAS, STATIC_DOCUMENT_SCHEMAS, STATIC_DOCUMENT_SCHEMA_IDS, StaticRootManifestSchema, StaticSearchIndexSchema, StaticKindListSchema,
-  assertStaticPublicationSemantics, staticResourceEdges, collectRefs,
+  PUBLICATION_DOCUMENT_BUDGET, assertStaticPublicationSemantics, assertStaticResourceReference, staticResourceEdges, collectRefs,
   type ArtRef, type EntityRef, type PublicDocument, type PublicItem, type PublicNpc, type PublicQuest, type PublicPlace, type PublicProperty, type PublicAbility, type PublicClass, type PublicSkill, type CharacterProgression, type HeroicTier, type MechanicsRule, type CraftingAndGathering, type PublicGatheringNode, type PublicGearSet, type PublicCurrency, type PublicCraftingStation, type PublicRace, type PublicFaction, type PublicStat, type PublicEffect,
-  type StaticRootManifest, type StaticSearchIndex, type StaticKindList, type StaticResource, type UnresolvedRef, type StaticDocument, type StaticCoverage,
+  type StaticRootManifest, type StaticSearchIndex, type StaticKindList, type StaticResource, type UnresolvedRef, type StaticDocument, type StaticCoverage, type StaticUpdate,
 } from "./index";
 import type { Static } from "typebox";
 
@@ -310,6 +310,27 @@ test("a root reaches documents and artwork through graph edges and passes semant
   expect(staticResourceEdges(search).map((edge) => edge.path)).toEqual([itemReference.path, art.url, npcReference.path]);
   expect(staticResourceEdges(itemDocument)).toEqual([{ path: art.url, sha256: art.sha256, bytes: art.bytes, schemaId: "image/webp" }]);
   assertStaticPublicationSemantics(root, values);
+  const updated = ref("compendium.static-update.v1", "f".repeat(64)) as NonNullable<StaticRootManifest["updates"]>[number]["resource"];
+  const comparison: StaticUpdate = { schemaVersion: "compendium.static-update.v1", ...identity,
+    current: { ...identity, version: root.release.version },
+    previous: { ...identity, buildId: "prior-build", catalogId: "c".repeat(64), version: "0.16.2" },
+    releaseNotes: { sha256: "f".repeat(64), bytes: 42 }, patchNotes: root.release.patchNotes,
+    coverage: { compared: [{ kind: "items", count: 1 }], gaps: [] },
+    changes: [{ status: "changed", name: item.name, kind: "items", link: { key: item.key, kind: "items", slug: item.slug! },
+      facts: [{ label: "Weight", before: ["3"], after: ["5"] }] }] };
+  const updateIndex = { current: comparison.current, previous: comparison.previous, resource: updated };
+  const withUpdate = { ...root, updates: [updateIndex] };
+  const updateValues = new Map(values).set(updated.path, comparison);
+  expect(staticResourceEdges(withUpdate)).toContainEqual(updated);
+  expect(() => assertStaticResourceReference({ ...updated, bytes: PUBLICATION_DOCUMENT_BUDGET + 1 })).toThrow("exceeds its byte budget");
+  assertStaticPublicationSemantics(withUpdate, updateValues);
+  expect(() => assertStaticPublicationSemantics(withUpdate, values)).toThrow("Missing update resource");
+  expect(() => assertStaticPublicationSemantics({ ...withUpdate, updates: [updateIndex, updateIndex] }, updateValues)).toThrow("Duplicate update build");
+  expect(() => assertStaticPublicationSemantics(withUpdate, new Map(values).set(updated.path, { ...comparison,
+    current: { ...comparison.current, catalogId: "d".repeat(64) } }))).toThrow("catalog mismatch");
+  expect(() => assertStaticPublicationSemantics(withUpdate, new Map(values).set(updated.path, { ...comparison, changes: [
+    { ...comparison.changes[0]!, link: { ...comparison.changes[0]!.link!, slug: "now-absent" } },
+  ] }))).toThrow("Update links to an unpublished page");
   const invalidSource = new Map(values);
   invalidSource.set(itemReference.path, { ...itemDocument, document: { ...(fixtures.items as PublicItem),
     inContainers: [{ label: "Chest", availabilityIndex: 1, placementCount: 0, places: [] }] } });

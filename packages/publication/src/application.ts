@@ -11,6 +11,7 @@ import { PublicationPlanSchema, assertPublicationPresentation, assertStaticResou
 import { buildStaticPublication, type StaticPublicationBuildResult } from "./build";
 import { publicationRelease } from "./release";
 import { materializePublication, selectPublication, type SelectedPublication } from "./selection";
+import { COMPARISON_INPUTS_ARTIFACT, comparisonSourcesForPlan, readAcceptedComparisonDescriptor } from "./update-inputs";
 
 export interface PublicationApplicationOptions {
   publicationRoot: string;
@@ -234,13 +235,21 @@ export async function publishFromPlan(store: ArtifactStore, plan: PublicationPla
       const identity = queryCatalogMaps(db);
       assertStaticResourceIdentity({ buildId: plan.buildId, catalogId: plan.catalog.catalogId }, identity);
       gate = evaluateCatalogGate(db, { mode: plan.mode, expectedBuildId: plan.buildId, expectedCatalogId: plan.catalog.catalogId, referenceIntegrity: { verified: true, failures: [] }, spatialBounds: presentation.spatialBounds });
-      result = await buildStaticPublication(db, store, plan.mode, gate, release, presentation.worldOffsets, presentation.capturedMapSpaceIds, presentation.exclusions, lease, presentation.effectDisplayNames, presentation.unreleasedContent);
+      const comparisons = await comparisonSourcesForPlan(store, plan, await readAcceptedComparisonDescriptor(store));
+      result = await buildStaticPublication(db, store, plan.mode, gate, release, presentation.worldOffsets, presentation.capturedMapSpaceIds, presentation.exclusions, lease, presentation.effectDisplayNames, presentation.unreleasedContent, comparisons);
       db.close();
       db = undefined;
       await store.verify(plan.catalog.object);
       candidate = await materializePublication(store, options.publicationRoot, result.root, result.resources, result.assets, gate);
       const measurements = await store.putBytes(new TextEncoder().encode(`${canonicalJson(result.measurements)}\n`), lease);
       await run.addArtifact("measurements.json", measurements, { mediaType: "application/json" });
+      if (comparisons.length) {
+        const evidence = await store.putBytes(new TextEncoder().encode(`${canonicalJson(comparisons)}\n`), lease);
+        await run.addArtifact(COMPARISON_INPUTS_ARTIFACT, evidence, {
+          mediaType: "application/json",
+          references: result.comparisonInputs.map((content) => ({ kind: "object", content })),
+        });
+      }
       await run.addArtifact("publication.json", result.root.identity, {
         mediaType: "application/json", schemaId: result.manifest.schemaVersion,
         references: [...result.resources.map((resource) => ({ kind: "object" as const, content: resource.identity })), ...result.assets.map((asset) => ({ kind: "object" as const, content: asset.identity }))],
