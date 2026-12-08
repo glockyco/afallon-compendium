@@ -92,17 +92,25 @@ The comparison SHALL include differences in published authored facts and relatio
 - **WHEN** a published item gains an authored merchant source
 - **THEN** the item appears under Changed even if its source identity also changes
 
+### Requirement: Withheld records stay out of update pages
+
+The comparison SHALL NOT disclose records withheld in either compared publication or in the publication serving it. Withheld records SHALL NOT appear in additions, removals, changed values, group members, links, or counts.
+
+#### Scenario: A released item gains an unreleased merchant
+- **WHEN** a released item's other sources remain unchanged and a withheld merchant starts selling it
+- **THEN** the merchant is not named or counted and the item is not listed as changed
+
+#### Scenario: A previously published record is withheld
+- **WHEN** a candidate withholds a record the baseline published
+- **THEN** it does not list the record as removed or name it on a retained comparison page
+
 ### Requirement: Patch notes match the accepted version
 
-The update page SHALL link the Steam news entry for app 2597810 whose title identifies the complete accepted game version. It SHALL use the entry URL from verified Steam news metadata. It SHALL not infer catalog changes from patch-note text. If the entry is unavailable, the page SHALL say so and SHALL not link another version's notes. The footer patch-notes link SHALL use the same matched entry when one exists.
+The update page SHALL link to the same verified Steam article as the release's existing Patch Notes link. The item SHALL identify app `2597810` and the complete accepted release version. The page SHALL NOT infer catalog changes from patch-note text or guess a link.
 
 #### Scenario: Similar release titles
-- **WHEN** Steam news has titles "Afallon 0.16.2" and "Afallon 0.16.2.1"
-- **THEN** the page for version 0.16.2.1 links only the latter entry
-
-#### Scenario: Notes cannot be matched
-- **WHEN** no verified news entry identifies the complete accepted version
-- **THEN** the page reports that patch notes are unavailable and makes no guessed link
+- **WHEN** a comparison is prepared for Afallon 0.16.7 but the Steam news item is titled "Afallon 0.16.7.1"
+- **THEN** the comparison fails verification and neither the update page nor the existing Patch Notes link is replaced
 
 ### Requirement: The static publication owns the comparison
 
