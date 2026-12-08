@@ -63,6 +63,29 @@ test("the release growth fails review without an exact explanation for every cha
   } finally { rmSync(folder, { recursive: true, force: true }); }
 });
 
+test("review compares deployed reader output even when publication data did not change", () => {
+  const graph = places(releasedPlaces);
+  const deployed = comparePublications(graph, baselineId, graph, baselineId, { legacyHome: true }).candidateReader;
+  const report = comparePublications(graph, baselineId, graph, baselineId, { deployedBaseline: deployed });
+  const differences = new Map(report.differences.map(({ id, details }) => [id, details]));
+  expect(differences.get("home entries:places")).toEqual({ before: 72, after: 20 });
+  expect(differences.get("list visible entries:places")).toEqual({ before: 115, after: 34 });
+  expect(differences.get("home entries without artwork:places")).toEqual({ before: 55, after: 3 });
+  expect(differences.get("search map links:places")).toContainEqual({ route: "/places/area-3/", before: true, after: false });
+  expect(() => comparePublications(graph, candidateId, graph, candidateId, { deployedBaseline: deployed })).toThrow("does not match the baseline publication");
+});
+
+test("review records both the previous and current redirect destinations", () => {
+  const graph = places(oldPlaces.slice(0, 3));
+  const before = { ...graph, publication: { ...graph.publication, placeMerges: [{ previousRegionSlug: "old-place", canonicalSlug: "place-0" }] } };
+  const after = { ...graph, publication: { ...graph.publication, placeMerges: [{ previousRegionSlug: "old-place", canonicalSlug: "place-1" }] } };
+  const report = comparePublications(before, baselineId, after, candidateId);
+  expect(report.differences.find(({ id }) => id === "redirects:places")?.details).toEqual({
+    before: [{ from: "/places/old-place/", to: "/places/place-0/" }],
+    after: [{ from: "/places/old-place/", to: "/places/place-1/" }],
+  });
+});
+
 test("a route swap, level loss, and duplicate visible title are not hidden by unchanged totals", () => {
   const before = places(oldPlaces.slice(0, 3));
   const current = [oldPlaces[0]!, { ...oldPlaces[1]!, ranged: false, art: false }, { ...oldPlaces[2]!, slug: "new-path", name: zones[0]! }];

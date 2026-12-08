@@ -10,7 +10,7 @@ import { readPublicationBaseline, type PublicationBaseline } from "./publication
 
 interface Ref { key: string; kind: string; name: string; slug?: string; icon?: unknown; artwork?: unknown; portrait?: unknown }
 interface Path { path: string }
-interface Entry { ref: Ref; level?: number | { min: number; max: number }; document?: Path }
+interface Entry { ref: Ref; level?: number | { min: number; max: number }; document?: Path; hasPlacements?: boolean }
 interface Row { ref: Ref; values: Record<string, unknown>; facets: Record<string, string[]>; artwork?: unknown }
 interface Document {
   ref: Ref;
@@ -22,6 +22,7 @@ interface Root {
   world: { label: string };
   search: Path[];
   lists: Record<string, Path | Path[]>;
+  placeMerges?: { canonicalSlug: string; previousRegionSlug: string }[];
 }
 interface Page { key: string; title: string; route: string }
 interface Duplicate { title: string; pages: Page[] }
@@ -43,6 +44,10 @@ export interface PublicationCounts {
   home: Record<string, Count>;
   searchEntries: number;
 }
+export interface PublicationReaderSummary {
+  counts: PublicationCounts;
+  mappedPlaceSearchRoutes: string[];
+}
 interface Snapshot {
   counts: PublicationCounts;
   pages: Map<string, Page[]>;
@@ -51,6 +56,8 @@ interface Snapshot {
   duplicates: Map<string, Map<string, Duplicate>>;
   counterparts: Map<string, Map<string, Duplicate>>;
   home: Map<string, Card[]>;
+  placeSearchRoutes: string[];
+  mappedPlaceSearchRoutes: string[];
 }
 interface Difference {
   id: string;
@@ -60,10 +67,11 @@ interface Difference {
   reason?: string;
 }
 export interface PublicationDiff {
-  homeProjection: "destinations" | "legacy-ranged";
+  homeProjection: "destinations" | "legacy-ranged" | "deployed-baseline";
   schemaVersion: "afallon.publication-diff.v1";
   baseline: PublicationCounts;
   candidate: PublicationCounts;
+  candidateReader: PublicationReaderSummary;
   differences: Difference[];
   duplicateTitles: Record<string, Duplicate[]>;
   qualifiedPlaceNames: Duplicate[];
@@ -205,16 +213,26 @@ function snapshot(graph: Pick<PublicationBaseline, "publication" | "resources">,
       withoutArtwork: cards.filter((card) => !card.art).length,
     };
   }
-  return { counts, pages, artwork, levels, duplicates, counterparts, home };
+  const placeSearchRoutes: string[] = [], mappedPlaceSearchRoutes: string[] = [];
+  for (const { ref, hasPlacements } of search.values()) {
+    if (ref.kind !== "places" || !ref.slug) continue;
+    const route = `/${routes.get(ref.kind)}/${ref.slug}/`;
+    placeSearchRoutes.push(route);
+    if (legacyHome || hasPlacements) mappedPlaceSearchRoutes.push(route);
+  }
+  return { counts, pages, artwork, levels, duplicates, counterparts, home,
+    placeSearchRoutes: placeSearchRoutes.sort(sortText), mappedPlaceSearchRoutes: mappedPlaceSearchRoutes.sort(sortText) };
 }
 
 export function comparePublications(
   baselineGraph: Pick<PublicationBaseline, "publication" | "resources">, baselineId: string,
   candidateGraph: Pick<PublicationBaseline, "publication" | "resources">, candidateId: string,
-  { legacyHome = false, allow }: { legacyHome?: boolean; allow?: unknown } = {},
+  { legacyHome = false, deployedBaseline, allow }: { legacyHome?: boolean; deployedBaseline?: PublicationReaderSummary; allow?: unknown } = {},
 ): PublicationDiff {
+  if (deployedBaseline && deployedBaseline.counts.publicationId !== baselineId) throw new Error("The deployed reader summary does not match the baseline publication.");
   const before = snapshot(baselineGraph, baselineId, legacyHome);
   const after = candidateGraph === baselineGraph && baselineId === candidateId ? before : snapshot(candidateGraph, candidateId, legacyHome);
+  const baselineCounts = deployedBaseline?.counts ?? before.counts;
   const differences: Difference[] = [];
   function difference(id: string, summary: string, details: unknown) {
     differences.push({ id, sha256: sha256(canonicalJson(details)), summary, details });
@@ -224,14 +242,29 @@ export function comparePublications(
       if (a[key] !== b[key]) difference(`${subject}:${key}`, `${key}: ${a[key] ?? 0} to ${b[key] ?? 0} ${subject}`, { before: a[key] ?? null, after: b[key] ?? null });
     }
   };
-  counts("pages", before.counts.pages, after.counts.pages);
-  const listCounts = (value: Snapshot) => Object.fromEntries(Object.entries(value.counts.lists).map(([kind, list]) => [kind, list.entries]));
-  counts("list entries", listCounts(before), listCounts(after));
-  counts("list visible entries", Object.fromEntries(Object.entries(before.counts.lists).map(([kind, list]) => [kind, list.visible])),
+  counts("pages", baselineCounts.pages, after.counts.pages);
+  const listCounts = (value: PublicationCounts) => Object.fromEntries(Object.entries(value.lists).map(([kind, list]) => [kind, list.entries]));
+  counts("list entries", listCounts(baselineCounts), listCounts(after.counts));
+  counts("list visible entries", Object.fromEntries(Object.entries(baselineCounts.lists).map(([kind, list]) => [kind, list.visible])),
     Object.fromEntries(Object.entries(after.counts.lists).map(([kind, list]) => [kind, list.visible])));
-  const homeCounts = (value: Snapshot) => Object.fromEntries(Object.entries(value.counts.home).map(([section, count]) => [section, count.entries]));
-  counts("home entries", homeCounts(before), homeCounts(after));
-  if (before.counts.searchEntries !== after.counts.searchEntries) difference("search entries", `Search: ${before.counts.searchEntries} to ${after.counts.searchEntries} entries`, { before: before.counts.searchEntries, after: after.counts.searchEntries });
+  const homeCounts = (value: PublicationCounts) => Object.fromEntries(Object.entries(value.home).map(([section, count]) => [section, count.entries]));
+  counts("home entries", homeCounts(baselineCounts), homeCounts(after.counts));
+  if (deployedBaseline) counts("home entries without artwork",
+    Object.fromEntries(Object.entries(baselineCounts.home).map(([section, count]) => [section, count.withoutArtwork])),
+    Object.fromEntries(Object.entries(after.counts.home).map(([section, count]) => [section, count.withoutArtwork])));
+  if (baselineCounts.searchEntries !== after.counts.searchEntries) difference("search entries", `Search: ${baselineCounts.searchEntries} to ${after.counts.searchEntries} entries`, { before: baselineCounts.searchEntries, after: after.counts.searchEntries });
+  const priorMapped = new Set(deployedBaseline?.mappedPlaceSearchRoutes ?? before.mappedPlaceSearchRoutes);
+  const nextMapped = new Set(after.mappedPlaceSearchRoutes);
+  const retainedRoutes = new Set(before.placeSearchRoutes);
+  const mapLinks = after.placeSearchRoutes.filter((route) => retainedRoutes.has(route) && priorMapped.has(route) !== nextMapped.has(route))
+    .map((route) => ({ route, before: priorMapped.has(route), after: nextMapped.has(route) }));
+  if (mapLinks.length) difference("search map links:places", `${mapLinks.length} retained place search results changed map links`, mapLinks);
+  const redirects = (publication: unknown) => ((publication as Root).placeMerges ?? [])
+    .map(({ previousRegionSlug, canonicalSlug }) => ({ from: `/places/${previousRegionSlug}/`, to: `/places/${canonicalSlug}/` }))
+    .sort((a, b) => sortText(a.from, b.from));
+  const priorRedirects = redirects(baselineGraph.publication), nextRedirects = redirects(candidateGraph.publication);
+  if (canonicalJson(priorRedirects) !== canonicalJson(nextRedirects))
+    difference("redirects:places", `Places redirects: ${priorRedirects.length} to ${nextRedirects.length}`, { before: priorRedirects, after: nextRedirects });
   const kinds = [...new Set([...before.pages.keys(), ...after.pages.keys()])].sort(sortText);
   for (const kind of kinds) {
     const a = before.pages.get(kind) ?? [], b = after.pages.get(kind) ?? [];
@@ -261,8 +294,9 @@ export function comparePublications(
     }
   }
   const duplicateTitles = Object.fromEntries(sortKeys(after.duplicates).filter(([, groups]) => groups.size).map(([kind, groups]) => [kind, sortKeys(groups).map(([, group]) => group)]));
-  const report: PublicationDiff = { schemaVersion: "afallon.publication-diff.v1", homeProjection: legacyHome ? "legacy-ranged" : "destinations",
-    baseline: before.counts, candidate: after.counts, differences, duplicateTitles,
+  const report: PublicationDiff = { schemaVersion: "afallon.publication-diff.v1", homeProjection: deployedBaseline ? "deployed-baseline" : legacyHome ? "legacy-ranged" : "destinations",
+    baseline: baselineCounts, candidate: after.counts, differences, duplicateTitles,
+    candidateReader: { counts: after.counts, mappedPlaceSearchRoutes: after.mappedPlaceSearchRoutes },
     qualifiedPlaceNames: sortKeys(after.counterparts.get("places") ?? new Map<string, Duplicate>()).map(([, group]) => group), reviewErrors: [] };
   if (allow !== undefined) applyReview(report, allow);
   return report;

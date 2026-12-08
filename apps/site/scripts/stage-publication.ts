@@ -7,7 +7,7 @@ import type { PublicationPlaceMerge, StaticResourceReference } from "@afallon/co
 import { listFiles } from "./deployment-files";
 import { readPublicationBaseline, verifyPublicationGraph } from "./publication-graph";
 import { verifyPublicationParity, verifyUpdatePublicationParity } from "./publication-parity";
-import { assertReviewedPublication, comparePublications, readExpectedChanges } from "./publication-diff";
+import { assertReviewedPublication, comparePublications, readExpectedChanges, type PublicationReaderSummary } from "./publication-diff";
 import { deploymentPaths } from "../deployment-paths.mjs";
 
 interface SelectedPublication {
@@ -65,7 +65,11 @@ export function stagePublication(
   const baselineDirectory = realpathSync(resolve(baselineRoot));
   const paths = deploymentPaths(siteDir);
   const baseline = baselineDirectory === publicDir ? graph : readPublicationBaseline(baselineDirectory);
-  const report = comparePublications(baseline, baseline.sha256, graph, publicationSha256);
+  // Store the verified deployment summary beside its publication, never inside the hashed graph.
+  const deployedBaseline = parity === "verified-update"
+    ? JSON.parse(readFileSync(`${baselineDirectory}.reader.json`, "utf8")) as PublicationReaderSummary
+    : undefined;
+  const report = comparePublications(baseline, baseline.sha256, graph, publicationSha256, { deployedBaseline });
   readExpectedChanges(report, options.expectedChangesPath);
   assertReviewedPublication(report, options.reportDir ?? paths.reportDir);
   const placeMerges = publication.placeMerges;
@@ -92,6 +96,7 @@ export function stagePublication(
 
   writeFileSync(join(paths.staticDir, "_deployment.json"), `${JSON.stringify(metadata)}\n`);
   writeFileSync(join(paths.root, "publication-counts.json"), `${JSON.stringify(report.candidate)}\n`);
+  writeFileSync(join(paths.root, "publication-reader.json"), `${JSON.stringify(report.candidateReader)}\n`);
   return metadata;
 }
 

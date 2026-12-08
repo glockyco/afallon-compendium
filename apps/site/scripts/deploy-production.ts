@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { Resolver } from "node:dns/promises";
-import { readFileSync, readdirSync, realpathSync } from "node:fs";
+import { copyFileSync, readFileSync, readdirSync, realpathSync, renameSync } from "node:fs";
 import { request } from "node:https";
 import { join, resolve } from "node:path";
 import { Assert } from "typebox/value";
@@ -41,6 +41,9 @@ if (import.meta.main) {
   // Static files are served directly. The Worker in wrangler.toml runs only for addresses with no file.
   run("bun", ["run", "wrangler", "deploy"], siteDir);
   await smokeProduction("https://afallon.compendiums.org", metadata, siteDir);
+  const summary = join(publicationRoot, "publications", `${metadata.publicationId}.reader.json`);
+  copyFileSync(join(deploymentPaths(siteDir).root, "publication-reader.json"), `${summary}.next`);
+  renameSync(`${summary}.next`, summary);
   process.stdout.write(`Production smoke passed for publication ${metadata.publicationId}.\n`);
 }
 
