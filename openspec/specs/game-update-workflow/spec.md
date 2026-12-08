@@ -346,3 +346,31 @@ The update report SHALL identify both comparison inputs and the resulting resour
 - **WHEN** an accepted build first publishes a comparison with an earlier game build
 - **THEN** the report identifies the two game builds and their comparison inputs and output
 - **AND** it preserves the same-build installation identities
+
+### Requirement: Staging reports reader-facing publication differences
+
+Staging SHALL keep JSON and Markdown reports even if it rejects a candidate. Both SHALL name the publications and report differences in page, list and home counts, missing artwork and levels, duplicate titles, place search map links, and place redirects. The JSON SHALL name the affected entries.
+
+Verified-update staging SHALL read baseline counts and place search links from the summary retained after the deployed publication passed its production smoke check.
+
+#### Scenario: An expanded place catalog overwhelms the home grid
+- **WHEN** a candidate expands the home grid from 17 cards to 72, introduces unillustrated cards, and presents duplicate zone names
+- **THEN** the report shows the changed home and catalog counts and names the new missing art and duplicate groups
+- **AND** staging refuses the unexplained differences before replacing its stage
+
+#### Scenario: Reader behavior changes without changing publication data
+- **WHEN** a candidate's display rules change reader counts or place search map links without changing the publication data
+- **THEN** the report compares the candidate with the deployed reader summary and reports the changes
+
+### Requirement: Acceptance retains reviewed explanations for deployment
+
+Staging and acceptance SHALL reject each unexplained report difference. A reviewed explanation file SHALL bind its nonempty reasons to the compared releases and exact differences. It SHALL NOT waive integrity, parity, or rendered checks. Acceptance SHALL retain the file as immutable evidence and deployment SHALL use the accepted bytes rather than operator overrides.
+
+#### Scenario: A reviewed release intentionally increases a list
+- **WHEN** staging and acceptance receive a file that explains the exact page, list, and other report differences
+- **THEN** the difference gate passes without weakening other gates
+- **AND** deployment uses the same accepted evidence when repeating the check
+
+#### Scenario: The candidate differs from the reviewed pair
+- **WHEN** the current candidate, baseline, or unreviewed difference does not match the reviewed file
+- **THEN** staging and acceptance reject the mismatch
