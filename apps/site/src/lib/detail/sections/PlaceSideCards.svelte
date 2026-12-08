@@ -65,9 +65,13 @@
       {#each services as service}
         <FactRow label={serviceLabel(service.category)}>{#if document.space}<a class="c-link" href={placeOnMap(document.ref.key, service.category)}>{formatNumber(service.placementCount)} on Map</a>{:else}{formatNumber(service.placementCount)}{/if}</FactRow>
       {/each}
-      {#each document.heroicConsoles ?? [] as console, index (console.placementId)}
-        <FactRow label={document.heroicConsoles?.length === 1 ? 'Heroic Console' : `Heroic Console ${index + 1}`}><a class="c-link" href={spotOnMap(console.placementId)}>Show on Map</a></FactRow>
-      {/each}
+      {#if document.space}
+        {#each document.heroicConsoles ?? [] as console, index (console.placementId)}
+          <FactRow label={document.heroicConsoles?.length === 1 ? 'Heroic Console' : `Heroic Console ${index + 1}`}><a class="c-link" href={spotOnMap(console.placementId)}>Show on Map</a></FactRow>
+        {/each}
+      {:else if document.heroicConsoles?.length}
+        <FactRow label="Heroic Consoles">{formatNumber(document.heroicConsoles.length)}</FactRow>
+      {/if}
     </FactList>
     {#if document.heroicConsoles?.length}<p class="console-context">Use a Heroic Console to turn Heroic Tier on or off. <a class="c-link" href={`${base}/mechanics/heroic-tier/#entering`}>How Heroic Tier works</a></p>{/if}
   </SideCard>

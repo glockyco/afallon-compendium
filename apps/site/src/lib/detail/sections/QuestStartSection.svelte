@@ -2,6 +2,7 @@
   import type { PlacementRef, PublicKindEntry, PublicQuest, QuestStart, QuestTurnIn } from '@afallon/contracts/public';
   import Availability from '../../Availability.svelte';
   import EntityLink from '../../EntityLink.svelte';
+  import LocationLinks from '../../LocationLinks.svelte';
   import { formatNumber, intervalText } from '../../format';
   import { entityOnMap, spotOnMap } from '../../map-links';
 
@@ -17,7 +18,8 @@
   $: npcStarts = document.starts.filter((start): start is NpcStart => start.kind === 'npc');
   $: people = npcStarts.map((start) => {
     const matches = document.turnIns.filter((turnIn) => sameNpc(start, turnIn));
-    return { npc: start.npc, ends: matches.length > 0, areas: [...new Set([ ...start.areas, ...matches.flatMap((turnIn) => turnIn.areas) ])] };
+    return { npc: start.npc, ends: matches.length > 0, areas: [...new Set([ ...start.areas, ...matches.flatMap(turnIn => turnIn.areas) ])],
+      locations: [...start.locations ?? [], ...matches.flatMap(turnIn => turnIn.locations ?? [])] };
   });
   $: remainingTurnIns = document.turnIns.filter((turnIn) => !npcStarts.some((start) => sameNpc(start, turnIn)));
   $: zones = document.starts.filter((start): start is Extract<QuestStart, { kind: 'worldZone' }> => start.kind === 'worldZone');
@@ -33,22 +35,29 @@
 <div class="starters">
   {#each people as person}
     <div><h3>{person.ends ? 'Starts and ends with' : 'Starts with'}</h3>
-      <p class="location-line"><EntityLink ref={person.npc} {registry} />{#if person.areas.length}<span class="location-place">in {person.areas.join(', ')}</span>{/if}{#if person.npc.key !== null}<span class="map-action"><a class="c-link" href={entityOnMap(person.npc.key)}>Show on Map</a></span>{/if}</p>
+      <p class="location-line"><EntityLink ref={person.npc} {registry} />{#if person.areas.length}<span class="location-place">in {person.areas.join(', ')}</span>{/if}{#if person.npc.key !== null && !person.locations.length}<span class="map-action"><a class="c-link" href={entityOnMap(person.npc.key)}>Show on Map</a></span>{/if}</p>
+      {#if person.locations.length}<LocationLinks placements={person.locations} />{/if}
     </div>
   {/each}
   {#if zones.length || objects.length}<div><h3>Starts with</h3>
     {#each zones as zone}
-      <div class="source"><p>Enter the zone while its world quest is active, or stay inside until it appears.</p>{@render startSpots(zone.placements)}
+      <div class="source"><p>Enter the zone while its world quest is active, or stay inside until it appears.</p>
+        {#if zone.placements.some(spot => spot.zone !== undefined)}<LocationLinks placements={zone.placements} />{:else}{@render startSpots(zone.placements)}{/if}
         {#if zone.availability.length}<Availability rules={zone.availability} {registry} />{/if}
         {#if zone.pool.length}<p>Other quests here: {#each zone.pool as quest, index}{index ? ', ' : ''}<EntityLink ref={quest} {registry} />{/each}</p>{/if}
         {#if zone.zoneDelaySeconds !== undefined}<p>Zone delay after a quest ends: {intervalText(zone.zoneDelaySeconds)}</p>{/if}
       </div>
     {/each}
-    {#each objects as object}<div class="source"><p>Use {object.label ?? 'an object'}</p>{@render startSpots(object.placements)}{#if object.availability.length}<Availability rules={object.availability} {registry} />{/if}</div>{/each}
+    {#each objects as object}<div class="source"><p>Use {object.label ?? 'an object'}</p>
+      {#if object.placements.some(spot => spot.zone !== undefined)}<LocationLinks placements={object.placements} />{:else}{@render startSpots(object.placements)}{/if}
+      {#if object.availability.length}<Availability rules={object.availability} {registry} />{/if}</div>{/each}
   </div>{/if}
   {#if remainingTurnIns.length || (!document.turnIns.length && (document.facts.turnInWithoutNpc || document.facts.worldQuest))}
     <div><h3>{document.facts.worldQuest && !document.turnIns.length ? 'Completion' : 'Turn in to'}</h3>
-      {#each remainingTurnIns as turnIn}<p class="location-line"><EntityLink ref={turnIn.npc} {registry} />{#if turnIn.areas.length}<span class="location-place">in {turnIn.areas.join(', ')}</span>{/if}{#if turnIn.npc.key !== null}<span class="map-action"><a class="c-link" href={entityOnMap(turnIn.npc.key)}>Show on Map</a></span>{/if}</p>{/each}
+      {#each remainingTurnIns as turnIn}
+        <p class="location-line"><EntityLink ref={turnIn.npc} {registry} />{#if turnIn.areas.length}<span class="location-place">in {turnIn.areas.join(', ')}</span>{/if}{#if turnIn.npc.key !== null && !turnIn.locations?.length}<span class="map-action"><a class="c-link" href={entityOnMap(turnIn.npc.key)}>Show on Map</a></span>{/if}</p>
+        {#if turnIn.locations?.length}<LocationLinks placements={turnIn.locations} />{/if}
+      {/each}
       {#if !document.turnIns.length}<p>{document.facts.worldQuest ? 'Completes automatically when its objectives are finished.' : document.facts.turnInWithoutNpc ? 'Completes without a turn-in character.' : 'No turn-in character is named.'}</p>{/if}
     </div>
   {/if}
@@ -59,6 +68,6 @@
   h3 { margin-bottom: .25rem; color: var(--c-text-dim); font-size: .875rem; font-weight: 600; }
   .source + .source { margin-top: .65rem; }
   .location-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .65rem; }
-  .location-place { white-space: nowrap; max-width: 100%; }
+  .location-place { max-width: 100%; }
   .map-action { display: inline-block; white-space: nowrap; }
 </style>

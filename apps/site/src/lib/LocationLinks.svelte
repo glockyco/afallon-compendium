@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { base } from '$app/paths';
+  import { spotOnMap, zoneTabHref } from './map-links';
   import type { PlacementRef } from '@afallon/contracts/public';
   import MissingValue from './MissingValue.svelte';
   import { groupPlacementsByLabel } from './placements';
@@ -7,13 +7,19 @@
   export let placements: PlacementRef[];
 
   $: groups = groupPlacementsByLabel(placements);
-  const href = (placement: PlacementRef) => `${base}/map/?selected=${encodeURIComponent(placement.placementId)}`;
 </script>
 
 {#if placements.length}
   {#each groups as [label, members]}
-    {#if members.length === 1}<a class="location" href={href(members[0]!)}>{label}</a>
-    {:else}<span class="location">{label}{#each members as placement, index}<a href={href(placement)} aria-label={`${label}, location ${index + 1} of ${members.length}`}>{index + 1}</a>{/each}</span>{/if}
+    {@const first = members[0]!}
+    {@const zoneLink = zoneTabHref(first.zone)}
+    {#if first.zone !== undefined}
+      <span class="location">
+        {#if zoneLink}<a href={zoneLink}>{label}</a>{:else}<span>{label} (Zone unknown)</span>{/if}
+        {#each members as placement, index}<a href={spotOnMap(placement.placementId)} aria-label={`${label}, spot ${index + 1} on map`}>{members.length === 1 ? 'Show on Map' : `Spot ${index + 1} on map`}</a>{/each}
+      </span>
+    {:else if members.length === 1}<a class="location" href={spotOnMap(first.placementId)}>{label}</a>
+    {:else}<span class="location">{label}{#each members as placement, index}<a href={spotOnMap(placement.placementId)} aria-label={`${label}, location ${index + 1} of ${members.length}`}>{index + 1}</a>{/each}</span>{/if}
   {/each}
 {:else}<MissingValue explanation="No location is known." />{/if}
 

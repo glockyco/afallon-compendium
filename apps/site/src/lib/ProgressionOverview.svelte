@@ -101,6 +101,7 @@
               {@const fit = selectedLevel !== undefined && entry.range !== null && entry.range.min <= selectedLevel && selectedLevel <= entry.range.max}
               <li class:fit>
                 <div class="place-name"><EntityLink ref={{ ...(entry.artwork ? { ...entry.ref, icon: entry.artwork } : entry.ref), name: placeListName(entry.ref.name, entry.range ? `${entry.range.min}–${entry.range.max}` : null) }} {registry} forceIcon /></div>
+                {#if entry.coverage?.length}<div class="coverage">{entry.coverage.join(' ')}</div>{/if}
                 {#if entry.range}
                   {@const position = rangePosition(entry.range, axisEnd)}
                   <div class="track" aria-hidden="true">{#each ticks as tick (tick)}<span class="tick-line" style:left={`${levelPoint(tick, axisEnd)}%`}></span>{/each}<span class="fill" style:left={`${position.left}%`} style:width={`${position.width}%`}></span>{#if marker !== null}<span class="marker" style:left={`${marker}%`}></span>{/if}</div>
@@ -121,6 +122,7 @@
   .progression { min-width: 0; }
   .intro { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0 0 1.2rem; }
   .intro p { max-width: 44rem; margin: 0; color: var(--c-text-dim); line-height: 1.5; }
+  .coverage { grid-column: 1 / -1; color: var(--c-text-dim); font-size: var(--c-text-small); order: 1; }
   .intro :global(.level-control) { flex: none; }
   .axis, li { display: grid; grid-template-columns: minmax(16rem, 20rem) minmax(9rem, 1fr) 4.25rem 5.25rem 6rem; align-items: center; gap: .55rem; }
   .axis { min-height: 4.35rem; padding: .35rem .85rem .2rem; border-bottom: 1px solid var(--c-line-strong); color: var(--c-text-dim); font-size: var(--c-text-small); }

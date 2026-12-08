@@ -1,4 +1,5 @@
 import { base } from '$app/paths';
+import type { PlacementRef } from '@afallon/contracts/public';
 import { nodePlaceKey } from './map-state';
 
 // Pages open the map with one selection. The map reads these parameters in `readMapUrl`.
@@ -30,3 +31,9 @@ export const placeOnMap = (key: string, category?: string) => mapHref(category ?
 
 /** One spot. */
 export const spotOnMap = (placementId: string) => mapHref({ selected: placementId });
+
+/** The major zone tab, separate from the spot on the map. */
+export function zoneTabHref(zone: PlacementRef['zone']): string | undefined {
+  if (!zone?.host.slug || !zone.tab.slug) return undefined;
+  return `${base}/places/${zone.host.slug}/?tab=${encodeURIComponent(zone.tab.slug)}`;
+}

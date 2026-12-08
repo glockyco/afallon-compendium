@@ -59,9 +59,9 @@ export function itemQuestUseRows(objectives: readonly QuestObjectiveRow[]): Ques
   return objectives.map((row) => ({ quest: row.counterpart, roles: [], objectives: [row.objective], count: objectiveCount(row.objective) }));
 }
 
-/** The quests of a place: one row for each quest that starts in it or has an objective in it. */
-export function placeQuestRows(starts: readonly Ref[], objectives: readonly Ref[]): QuestRow[] {
-  const entries = [...starts.map((quest) => ({ quest, role: 'Starts here' })), ...objectives.map((quest) => ({ quest, role: 'Has an objective here' }))];
+/** The quests that start, end or have an objective in a place. */
+export function placeQuestRows(starts: readonly Ref[], objectives: readonly Ref[], ends: readonly Ref[] = []): QuestRow[] {
+  const entries = [...starts.map(quest => ({ quest, role: 'Starts here' })), ...objectives.map(quest => ({ quest, role: 'Has an objective here' })), ...ends.map(quest => ({ quest, role: 'Ends here' }))];
   return mergeRows(entries, (entry) => questKey(entry.quest), (group) => ({
     quest: group[0]!.quest, roles: [...new Set(group.map((entry) => entry.role))], objectives: [],
   }));

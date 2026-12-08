@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { MechanicsTopic, PublicDocument, PublicDocumentOf, PublicKindEntry, PublicMechanics, PublicPageKind, StaticDocument } from '@afallon/contracts/public';
+  import type { MechanicsTopic, PublicDocument, PublicDocumentOf, PublicKindEntry, PublicMechanics, PublicPageKind, PublicPlace, StaticDocument } from '@afallon/contracts/public';
   import type { ItemPickerOption } from './item-picker-options';
   import type { LevelLoot } from './level-loot';
   import type { Component } from 'svelte';
@@ -44,6 +44,7 @@
   /** The published document with its kind, which selects the page of that kind. */
   export let page: StaticDocument;
   export let registry: PublicKindEntry[];
+  export let zones: { label: string; document: PublicPlace }[] | undefined = undefined;
   export let inlineItem: Extract<StaticDocument, { kind: 'items' }>['document'] | undefined = undefined;
   export let heroicItems: ItemPickerOption[] | undefined = undefined;
   export let corruptionItems: ItemPickerOption[] | undefined = undefined;
@@ -65,6 +66,8 @@
   <CurrencyPage document={page.document} {registry} {inlineItem} />
 {:else if page.kind === 'npcs'}
   <NpcPage document={page.document} {registry} {levelLoot} />
+{:else if page.kind === 'places'}
+  <PlacePage document={page.document} {registry} {zones} />
 {:else if detail}
   <svelte:component this={detail} document={page.document} {registry} />
 {/if}

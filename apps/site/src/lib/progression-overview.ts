@@ -8,6 +8,7 @@ export type ProgressionEntry = {
   artwork?: ArtRef | null;
   detail?: string;
   mapHref?: string;
+  coverage?: string[];
 };
 
 export type ProgressionGroup<T extends ProgressionEntry> = { label: string; entries: T[]; unknown: boolean };

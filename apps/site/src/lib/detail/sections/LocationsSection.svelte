@@ -6,7 +6,8 @@
   import NpcLevel from '../../NpcLevel.svelte';
   import VariantLinks from '../../VariantLinks.svelte';
   import { alternativeText, roleLabel } from '../../format';
-  import { spotOnMap } from '../../map-links';
+  import { spotOnMap, zoneTabHref } from '../../map-links';
+  import { groupPlacementsByLabel } from '../../placements';
   import { detailNavigation } from '../detail-navigation';
   import HowItWorks from '../HowItWorks.svelte';
   import PlacesList from '../PlacesList.svelte';
@@ -21,9 +22,9 @@
   export let emptyGuide: { guide: EntityRef; section: string; label: string } | undefined = undefined;
 
   $: locations = document.locations;
-  $: places = document.places.map((place) => ({
-    place: { key: null, label: place.label } as const,
-    spotCount: place.spotCount,
+  $: places = groupPlacementsByLabel(locations.flatMap(location => location.placements)).map(([label, spots]) => ({
+    place: { key: null, label: spots[0]?.zone === null ? `${label} (Zone unknown)` : label } as const,
+    spotCount: spots.length, nameHref: zoneTabHref(spots[0]?.zone),
   }));
   const placeKey = (mapSpaceId: string, label: string) => JSON.stringify([mapSpaceId, label]);
   function locationPlaceIndex(location: PublicNpc['locations'][number], order: Map<string, number>, fallback: number): number {
@@ -69,11 +70,12 @@
       <summary>Show spot details and conditions</summary>
       <div class="placements">
         {#each detailsRows as location}
+          {@const zoneLink = zoneTabHref(location.placements[0]?.zone)}
           <div class="placement">
             {#if !variantTable}
               {#each location.variants.filter((anchor) => firstRow.get(anchor) === locations.indexOf(location)) as anchor}<span id={anchor} class="anchor"></span>{/each}
             {/if}
-            <h3>{location.label}</h3>
+            <h3>{#if zoneLink}<a class="c-link" href={zoneLink}>{location.label}</a>{:else}{location.label}{#if location.placements[0]?.zone === null}{' '}(Zone unknown){/if}{/if}</h3>
             {#if location.level}<p>Level <NpcLevel level={location.level} /></p>{/if}
             {#if location.roles.length}<p>Role: {location.roles.map(roleLabel).join(', ')}</p>{/if}
             {#if document.variants.length > 1}<p>Version: <VariantLinks anchors={location.variants} variants={document.variants} /></p>{/if}

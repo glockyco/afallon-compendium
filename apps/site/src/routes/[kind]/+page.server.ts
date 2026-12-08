@@ -3,7 +3,7 @@ import type { EntryGenerator, PageServerLoad } from './$types';
 import { listPageEntries } from '$lib/server/page-entries';
 import { loadCharacterLevelCap } from '$lib/server/character-level-cap';
 import { serverMapLoader } from '$lib/server/publication';
-import { categoryLabel, isPublicPageKind } from '@afallon/contracts/public';
+import { categoryLabel, isPublicPageKind, placeCoverageNotes } from '@afallon/contracts/public';
 import { formatNumber } from '$lib/format';
 import { placeOnMap } from '$lib/map-links';
 import type { ProgressionEntry } from '$lib/progression-overview';
@@ -26,6 +26,7 @@ export const load: PageServerLoad = async ({ params }) => {
         range: place?.facts.levelRange ?? null,
         detail: bosses > 0 ? `${formatNumber(bosses)} ${bosses === 1 ? 'Boss' : 'Bosses'}` : undefined,
         artwork: place?.art.artwork ?? null,
+        ...(place ? { coverage: placeCoverageNotes(place) } : {}),
         ...(place?.space ? { mapHref: placeOnMap(row.ref.key, place.variantOf ? 'all' : undefined) } : {}),
       };
     }))

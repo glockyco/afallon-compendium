@@ -78,5 +78,10 @@ export const load: PageServerLoad = async ({ params }) => {
       return [...byKey.values()].sort((a, b) => a.slot.localeCompare(b.slot, 'en') || a.ref.name.localeCompare(b.ref.name, 'en'));
     })()
     : undefined;
-  return { kind, page, inlineItem, heroicItems, corruptionItems, levelLoot, documentPath: entry.document.path, ...titleData };
+  const zones = page.kind === 'places' && page.document.zones ? await Promise.all(page.document.zones.map(async ({ place, label }) => {
+    const zone = await loader.loadPageForRef(place);
+    if (zone.kind !== 'places' || zone.document.ref.key !== place.key) throw new Error(`Zone ${place.key} does not resolve to its published place page.`);
+    return { label, document: zone.document };
+  })) : undefined;
+  return { kind, page, zones, inlineItem, heroicItems, corruptionItems, levelLoot, documentPath: entry.document.path, ...titleData };
 };
