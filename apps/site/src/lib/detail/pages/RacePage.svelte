@@ -32,11 +32,11 @@
 
     <Sections>
       {#if document.stats.length}
-        <Section id="stats" title="Stats" line={document.statsIncomplete ? 'Some race stat data is unavailable for this build.' : undefined}>
+        <Section id="stats" title="Stats" line={document.statsIncomplete ? 'This table may omit some stat bonuses.' : undefined}>
           <StatContributionsTable rows={document.stats} {registry} label="Race stats" signedStarting />
         </Section>
       {:else if document.statsIncomplete}
-        <p class="description">Race stat data is unavailable for this build.</p>
+        <p class="description">The compendium is missing stat data for this race.</p>
       {/if}
       {#if document.adventurers.length}<LinkSection id="adventurers" title="Adventurers" refs={document.adventurers} {registry} line="The adventurers of this race." />{/if}
     </Sections>

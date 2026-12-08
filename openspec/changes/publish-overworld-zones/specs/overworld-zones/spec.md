@@ -16,7 +16,7 @@ The publication SHALL use captured region types to identify major zones. It SHAL
 #### Scenario: Region lacks a mapped instance
 - **WHEN** an eligible captured region template has no mapped instance
 - **THEN** the region remains reachable without a map action
-- **AND** its page explains that no mapped area is published
+- **AND** its page says "This place is not marked on the map."
 
 ### Requirement: Overworld zone attribution requires verified game selection
 
