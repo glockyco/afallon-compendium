@@ -2251,8 +2251,8 @@ A gathering node SHALL state available experience, spots, and respawn in a side 
 NPC pages SHALL link published effects whose appliers name that NPC through an ability or an adventurer invitation.
 
 #### Scenario: Adventurer invitation
-- **WHEN** Brughan Redthorn's invitation applies a pet effect that summons Brughan Redthorn for 3,600 seconds
-- **THEN** his page links that effect and says he is summoned for 1 hour
+- **WHEN** Brughan Redthorn's roster invitation applies a Pet effect that names him as the summon and has an authored pet duration of 3,600 seconds
+- **THEN** his page says "Inviting Brughan Redthorn adds them to your party. See the Brughan Redthorn effect." and links the effect by name
 
 #### Scenario: NPC ability applies an effect
 - **WHEN** a creature's phase ability applies a published effect
@@ -2276,11 +2276,16 @@ NPC pages SHALL link published effects whose appliers name that NPC through an a
 
 ### Requirement: Adventurer invitations describe summons and duration
 
-An adventurer invitation SHALL describe the NPC it summons and the effect's authored pet duration in human units.
+An NPC page SHALL say that inviting the roster adventurer adds them to your party and link their effect. The corresponding effect page SHALL identify the summon without presenting the authored Pet Duration as an invitation timer. The catalog SHALL retain the authored value.
 
 #### Scenario: Adventurer invitations describe summons and duration
-- **WHEN** An adventurer invitation summons an NPC for an authored pet duration of 7,200 seconds.
-- **THEN** The invitation describes the summoned NPC and states the duration as 2 hours.
+- **WHEN** a roster invitation's Pet effect names the adventurer as the summon and has an authored pet duration of 7,200 seconds
+- **THEN** the NPC page says the adventurer joins the party and links the effect without displaying a duration
+- **AND** the effect page links the summoned adventurer and does not display Pet Duration or say the summon lasts 2 hours
+
+#### Scenario: Timed pet summon outside the roster
+- **WHEN** a Pet effect is not a roster invitation and has a positive authored Pet Duration
+- **THEN** its effect page keeps the summon duration
 
 ### Requirement: NPC portraits preserve authored identity
 
@@ -2876,7 +2881,7 @@ The Stats table SHALL follow At a Glance and link each published stat with nonze
 
 #### Scenario: Druid health excludes legacy rows
 - **WHEN** Druid has custom Health values of 0 starting and +20 per level and legacy values of +120 starting and +18 per level
-- **THEN** the class table and the Health page's Class Stats use Starting 0 and Per Level +20, not +120 and +38
+- **THEN** the class table and the Health page's Class Stats use Starting 0 and Per Level +20, not +120 and +38, as supported by [session 1, B07 and D05](../../../../../local/research-0-16-7/session-1/results.md#druid-fixture)
 
 #### Scenario: No starting stats or growth
 - **WHEN** a class has no published stat with a nonzero starting value or gain per level
@@ -2913,3 +2918,49 @@ A race page SHALL show Stats after Playing this race for nonzero contributions t
 #### Scenario: Race stats on a phone
 - **WHEN** a reader opens a race with percentage contributions at 390 px
 - **THEN** the Stats table shows the percentage sign and fits without horizontal page scroll
+
+### Requirement: Afallon tabs show published major zones
+
+The Afallon page SHALL present one tab for each published major zone. Each tab SHALL show the available level range, lore, owned areas, and content assigned to that zone. The Afallon page SHALL retain its Places to Enter section. Other place pages SHALL keep their existing structure.
+
+#### Scenario: An Afallon zone has published content
+- **WHEN** a reader opens a major zone tab with a published level range, lore, and assigned content
+- **THEN** the tab shows the zone's level range, lore, owned areas, and content
+- **AND** other major zones stay in separate tabs
+
+#### Scenario: A placement lies in several regions
+- **WHEN** a placement in overlapping regions is assigned to one major zone
+- **THEN** the placement appears only in its selected zone
+
+### Requirement: Afallon tabs use shared page navigation
+
+Afallon zone selection SHALL use the `tab` query parameter and the shared page navigation behavior.
+
+#### Scenario: Direct link to a zone
+- **WHEN** a reader opens or reloads a valid zone link on Afallon's place page
+- **THEN** the linked tab is selected
+- **AND** the section navigation reflects the visible sections according to the existing detail-page rule
+
+### Requirement: Eligible unmapped scenes remain discoverable
+
+A scene eligible for publication SHALL remain in Places and search when its map or scene-owned placements are missing. Its captured level range and lore SHALL remain visible when available. A reviewed exclusion or unreleased-content group SHALL still withhold the scene.
+
+#### Scenario: An unmapped scene has published area content
+- **WHEN** a published scene without a map has lore and content from matching published Afallon area records
+- **THEN** the scene remains in Places and search and the page still shows its lore and content
+
+#### Scenario: A reviewed policy withholds an unmapped scene
+- **WHEN** the current presentation withholds an unmapped scene
+- **THEN** it does not appear in Places, search, or an Afallon zone tab
+
+### Requirement: Places distinguish missing maps from missing content
+
+Places and place pages SHALL distinguish a missing map from missing published content. A scene without a map SHALL have no map action. A scene with published content SHALL NOT be labeled as having no content even if it has no map or scene-owned placements.
+
+#### Scenario: A scene lacks both map and content
+- **WHEN** a published scene has neither a map nor published content
+- **THEN** Places and its page show both gaps and no map action
+
+#### Scenario: A scene lacks only a map
+- **WHEN** a published scene has content but no published map
+- **THEN** Places and its page report only the map gap and offer no map action
