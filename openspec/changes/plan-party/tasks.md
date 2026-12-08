@@ -7,9 +7,9 @@
 
 ## 2. Invitation Lifetime Research and Publication Correction
 
-- [ ] 2.1 Record effective invitation behavior across elapsed play, travel and reload (gate: inventory E01, operator play). Use A14's native maximum-duration evidence as a control, not a claim about state survival.
-- [ ] 2.2 Use A14 to correct the unsupported one-hour wording across NPC, guide and effect projections. Publish an effective lifetime only within the evidence from 2.1. Test `packages/publication/src/documents.test.ts` and `mechanics.test.ts` for the authored/effective distinction and audit every invitation surface for unsupported countdowns or permanence.
-- [ ] 2.3 Before accepting an official correction, write `local/research-0-16-7/planner-invitation-lifetime-audit.json` with provenance, checks, risks and rollback. Use the existing update workflow and verify development and preview identify the same accepted publication.
+- 2.1 Invitation lifetime research moved to `correct-invitation-lifetime`. See `local/research-0-16-7/invite-lifetime/findings.md`.
+- 2.2 The NPC and effect page correction moved to `correct-invitation-lifetime`. The Adventurers guide rule is registered separately with the other new rules.
+- 2.3 The release audit, acceptance and deployment moved to the release workflow for `correct-invitation-lifetime`.
 
 ## 3. Finder Permission and Candidate Research Gates
 

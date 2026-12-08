@@ -8,13 +8,13 @@ See [the research inventory](../../../local/research-0-16-7/inventory.md) for cu
 
 The approved [Spec Plan](../../../local/mood-board/planner/notes.md#spec-plan) is supported by these research reports:
 
-- [Party data](../../../local/update-0-16-3/research/planner-party-data-20261011.md): earlier roster and companion research. Use inventory A11 to A14 for current roster, Finder, companion and invitation evidence.
+- [Party data](../../../local/update-0-16-3/research/planner-party-data-20261011.md): earlier roster and companion research. Use inventory A11 to A13 for current roster, Finder and companion evidence.
 - [Adventurer generation](../../../local/update-0-16-3/research/adventurer-generation-20261011.md): the roster is fixed authored data, while current levels, gear and journeys belong to a character's save.
 - [Site integration](../../../local/update-0-16-3/research/planner-site-integration-20261011.md): reference pages are prerendered; current document resolution pulls a roughly 1.7 MB search index; an experimental compact party projection is 41,554 raw bytes, not an existing shipped schema.
 - [Link encoding](../../../local/update-0-16-3/research/planner-link-encoding-20261011.md): complete links with party measured 516–569 characters at level 30 and 818–866 at level 60. This is fixture evidence, not a universal upper bound.
 - [Save structure](../../../local/update-0-16-3/research/planner-save-structure-20261011.md): inspected saves do not contain a populated active-party case. Joined world members are not an active party.
 
-Existing paths establish reusable boundaries: `packages/publication/src/adventurers.ts` projects class-matched specializations and the Damage fallback; `packages/contracts/src/public/documents.ts` separates compact roster rows from NPC preference/kit details. Preferred trees are class-page references with tree anchors. `apps/site/src/routes/+layout.ts` enables prerendering and trailing slashes. `packages/publication/src/documents/npcs.ts` currently publishes invitation duration from `firstRank.petDuration || duration`, which misses the recruiter override identified by native evidence.
+`packages/publication/src/adventurers.ts` projects class-matched specializations and the Damage fallback. `packages/contracts/src/public/documents.ts` separates compact roster rows from NPC preference and kit details. Preferred trees are class-page references with tree anchors. `apps/site/src/routes/+layout.ts` enables prerendering and trailing slashes.
 
 ## Goals / Non-Goals
 
@@ -86,12 +86,11 @@ The initial useful check is bounded by published role counts and member levels; 
 
 | Gate | Settling evidence | Dependent behavior |
 | --- | --- | --- |
-| Invitation lifetime | Gate: inventory E01 (operator play). Native evidence in A14 shows infinity written to `stateMaxDuration`, not `stateCurDuration`. | Effective invitation facts and correction of unsupported NPC, guide or effect wording. |
 | Class/role permission | Gate: inventory D07 (read-only runtime observation) and E02 (operator play). | Published permission matrix and explanatory warnings. |
 | Finder candidates and tank gear | Gate: inventory B11 (native analysis), D08 (read-only runtime observation) and E02 (operator play). | Individually supported predicates with unknown current inputs still Not Verified. |
 | Companions | Gate: inventory E03 (operator play), using the ten candidate records in A13 as inputs. | Only verified native companion variants and supported descriptions. |
 
-Runtime probes are read-only; the operator performs invitations, travel, queueing or gameplay transitions normally. Do not call mutating party-generation or invitation functions from a purported probe. Record unresolved cases explicitly. Official data changes follow scan/capture/catalog/publish/accept-update, including a JSON acceptance audit with provenance, verification checks, risks and rollback; any invitation correction must cover every affected published surface, not just planner text.
+Runtime probes are read-only. The operator performs travel, queueing and other gameplay transitions normally. Do not call mutating party-generation functions from a purported probe. Record unresolved cases explicitly. Official data changes follow scan, capture, catalog, publish and accept-update, including a JSON acceptance audit with provenance, verification checks, risks and rollback. `correct-invitation-lifetime` owns the invitation reference correction.
 
 **Alternative rejected:** treating captured settings, declarations or successful role counts as a complete rule would turn intent or partial evidence into behavior. Removing a research gate merely because static planning works would leave misleading reference information in place.
 
