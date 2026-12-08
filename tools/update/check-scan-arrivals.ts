@@ -4,14 +4,12 @@
 // usage: bun tools/update/check-scan-arrivals.ts CATALOG_SQLITE SCAN_MANIFEST...
 import { Database } from "bun:sqlite";
 import { resolve } from "node:path";
+import { doorwaysSql, type Doorway } from "./scan-arrival-doorways";
 
 const [catalogPath, ...manifestPaths] = Bun.argv.slice(2);
 if (!catalogPath || manifestPaths.length === 0) throw new Error("usage: check-scan-arrivals CATALOG_SQLITE SCAN_MANIFEST...");
 const db = new Database(catalogPath, { readonly: true, strict: true });
-const doorways = db.query<{ scene: number; x: number; y: number; z: number }, []>(`
-  SELECT json_extract(payload_json, '$.destinationSceneNativeId') AS scene, json_extract(payload_json, '$.destinationPosition.x') AS x,
-    json_extract(payload_json, '$.destinationPosition.y') AS y, json_extract(payload_json, '$.destinationPosition.z') AS z
-  FROM transitions WHERE lower(json_extract(payload_json, '$.payload.destination.type.name')) = 'gamescene' AND source_scene_native_id IS NOT json_extract(payload_json, '$.destinationSceneNativeId')`).all();
+const doorways = db.query<Doorway, []>(doorwaysSql).all();
 db.close();
 type Arrival = { source: "doorway" | "start-position"; position: { x: number; y: number; z: number } };
 const findings: string[] = [];
