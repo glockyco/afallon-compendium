@@ -176,7 +176,7 @@
             var targetAlive = target != null && target.gameObject != null;
             var initiallyLoaded = (bool)row["initiallyLoaded"];
             if (!targetAlive)
-                throw new System.InvalidOperationException("The owned loader was destroyed before its load and release state could be confirmed.");
+                throw loaderDisappeared(row);
 
             setHold(target, (float)row["originalHoldUntil"]);
             if (timing != null) holdsReset++;

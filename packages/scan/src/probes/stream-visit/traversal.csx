@@ -154,11 +154,28 @@ if (action == "start")
     state["readyObservedFrame"] = -1;
     state["restoreRequestedFrame"] = -1;
 
+    System.InvalidOperationException loaderDisappeared(System.Collections.Generic.Dictionary<string, object> row)
+    {
+        row.TryGetValue("lastObservation", out var lastObservation);
+        row.TryGetValue("lastObservedFrame", out var lastObservedFrame);
+        var activeScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+        var snapshot = new
+        {
+            key, phase = state["phase"], frame = UnityEngine.Time.frameCount,
+            expectedScene = state["scenePath"], expectedSceneHandle = requestedSceneHandle,
+            activeScene = activeScene.path, activeSceneHandle = (int)activeScene.handle,
+            restoreRequestedFrame = state["restoreRequestedFrame"], lastObservedFrame, lastObservation,
+            preloadRequested = row["preloadRequested"], releaseRequested = row["releaseRequested"]
+        };
+        return new System.InvalidOperationException($"Stream loader {row["assetGuid"]} (instance {row["loaderInstanceId"]}) disappeared. Last restore snapshot: " +
+            Newtonsoft.Json.JsonConvert.SerializeObject(snapshot));
+    }
+
     var currentRow = new System.Func<System.Collections.Generic.Dictionary<string, object>, object>(row =>
     {
         var target = row["loader"] as Il2Cpp.AddressableLoader;
         if (target == null || target.gameObject == null || target.transform == null)
-            throw new System.InvalidOperationException("A stream visit loader disappeared.");
+            throw loaderDisappeared(row);
         var currentPlayer = Il2Cpp.GameState.playerEntity;
         if (currentPlayer == null || currentPlayer.transform == null)
             throw new System.InvalidOperationException("The stream visit player disappeared.");

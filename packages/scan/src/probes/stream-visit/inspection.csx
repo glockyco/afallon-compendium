@@ -1,6 +1,6 @@
         if ((bool)row["preloadRequested"] && !(bool)row["initiallyLoaded"] && currentRoot != null)
             row["ownedRoot"] = currentRoot;
-        return new
+        var observation = new
         {
             loaderInstanceId = (int)row["loaderInstanceId"],
             assetGuid = (string)row["assetGuid"],
@@ -18,4 +18,7 @@
             playerDistance = currentPlayerDistance,
             loadDistance = currentLoadDistance
         };
+        row["lastObservation"] = observation;
+        row["lastObservedFrame"] = UnityEngine.Time.frameCount;
+        return observation;
     });
