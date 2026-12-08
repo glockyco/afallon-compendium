@@ -24,8 +24,18 @@ const node = (index: number, costs: number[] = [1], options: Partial<PlannerNode
   rankLimit: costs.length, defaultRank: 0, gaps: [], purchaseCondition: condition(),
   ranks: costs.map((authoredCost, rank) => ({ rank: rank + 1, authoredCost, text: [`Rank ${rank + 1}`], rawData: {}, useEffectCondition: missing })), ...options,
 });
+const verifiedTalentRules: NonNullable<StaticPlanner['verifiedTalentRules']> = [
+  'talent-node-purchase-conditions', 'talent-next-rank-cost', 'talent-default-first-rank',
+];
+const baseGrant = { start: 1, perLevel: 3, positiveCap: 180, rule: 'talent-base-level-grant' };
+// Keep the archived payload and its hash intact. Replay it with the rule declarations now projected from its registered catalog.
+const recordedPayload = (): StaticPlanner => ({
+  ...published.payload as StaticPlanner, verifiedTalentRules,
+  pointTypes: (published.payload as StaticPlanner).pointTypes.map(point =>
+    point.key === 'treePoints:0' ? { ...point, baseLevelGrant: baseGrant } : point),
+});
 function fixture(): StaticPlanner {
-  return { schemaVersion: 'compendium.static-planner.v1', buildId: '25653798', catalogId: catalog, gaps: [],
+  return { schemaVersion: 'compendium.static-planner.v1', buildId: '25653798', catalogId: catalog, gaps: [], verifiedTalentRules,
     races: [{ ...ref('races:0', 'Human'), offeredClasses: [ref('classes:0', 'Class')], gaps: [] }],
     classes: [{ ...ref('classes:0', 'Class'), levels: { min: 1, max: 60 }, trees: [ref('talentTrees:0'), ref('talentTrees:1'), ref('talentTrees:2')], gaps: [] }],
     trees: [
@@ -43,7 +53,7 @@ function fixture(): StaticPlanner {
       { ...ref('talentTrees:2'), pointType: 'treePoints:2', tiers: 1, slotsPerTier: 1, gaps: [], nodes: [node(7, [20, 20, 20, 20, 20, 25])] },
     ],
     pointTypes: [
-      { ...ref('treePoints:0', 'Talent Points'), startAmount: 1, authoredMaxPoints: 180, baseLevelGrant: { start: 1, perLevel: 3, positiveCap: 180, rule: 'build-25653798-base-talent-points' }, rawGainRules: [], gaps: ['full-earned-total-not-verified'] },
+      { ...ref('treePoints:0', 'Talent Points'), startAmount: 1, authoredMaxPoints: 180, baseLevelGrant: baseGrant, rawGainRules: [], gaps: ['full-earned-total-not-verified'] },
       { ...ref('treePoints:2', 'Heroic Essence'), startAmount: 0, authoredMaxPoints: 0, baseLevelGrant: null, rawGainRules: [], gaps: ['full-earned-total-not-verified', 'base-level-grant-not-verified'] },
     ],
   };
@@ -120,6 +130,9 @@ test('unknown predicates, ranks, inputs, point types and future builds remain un
   expect(unknownType.balances.find(row => row.type === null)!.remainingLabel).toBe('Remaining Not Verified');
   expect(unknownType.balances.find(row => row.type === 'treePoints:2')!.knownSpent).toBe(0);
   data.buildId = 'future';
+  delete data.verifiedTalentRules;
+  data.pointTypes[0]!.baseLevelGrant = null;
+  data.trees[0]!.pointType = 'treePoints:0';
   expect(baseTalentPoints(data, 'treePoints:0', 30)).toBeNull();
   expect(createTalentEvaluator(data).inspectNextRank(build(), purchase(1)).status).toBe('unverified');
 });
@@ -225,7 +238,7 @@ test('append, minus, scoped tree reset and confirmed whole-build reset return ne
 });
 
 test('one native-gate-checked real-payload order replays for every published playable class', () => {
-  const data = published.payload as StaticPlanner;
+  const data = recordedPayload();
   Assert(StaticPlannerSchema, data);
   expect(published.provenance).toMatchObject({ originalClasses: 6, originalTrees: 28, originalNodes: 730, catalogId: catalog });
   expect(data.classes.map(row => row.key)).toEqual(published.orders.map(row => row.class));
@@ -287,7 +300,7 @@ test('snapshots preserve unresolved final ranks and propagate incomplete depende
 });
 
 test('all thirty-eight real missing-condition nodes remain unverified, independently of preview or committed state', () => {
-  const data = published.payload as StaticPlanner, evaluator = createTalentEvaluator(data);
+  const data = recordedPayload(), evaluator = createTalentEvaluator(data);
   const missingNodes = data.trees.flatMap(tree => tree.nodes.filter(node => node.purchaseCondition.id === null).map(node => ({ tree: tree.key!, node: node.index })));
   expect(published.provenance.originalMissingConditions).toBe(38);
   expect(missingNodes).toHaveLength(38);
@@ -366,4 +379,25 @@ test('links and saved builds replay only positively matched targets across catal
       }
     }
   }
+});
+
+test('27015156 uses registered defaults, spend, purchase groups and only the unmodified base grant', () => {
+  const data = fixture();
+  data.buildId = '27015156';
+  data.catalogId = '3cb7d335ffd5d9c5b685353b33d86ddda333552acb5b6e041b31a1a20d3b11d7';
+  const evaluator = createTalentEvaluator(data), plan = build([purchase(1), purchase(1), purchase(2)], { catalog: data.catalogId });
+  expect([1, 2, 60, 61].map(level => baseTalentPoints(data, 'treePoints:0', level))).toEqual([1, 4, 178, 180]);
+  expect(baseTalentPoints(data, 'treePoints:2', 60)).toBeNull();
+  expect(evaluator.evaluate(plan).purchases.map(row => [row.status, row.pointType, row.cost])).toEqual([
+    ['verified', 'treePoints:0', 1], ['verified', 'treePoints:0', 2], ['verified', 'treePoints:0', 0],
+  ]);
+  expect(evaluator.inspectNextRank(plan, purchase(6, 'talentTrees:1')).status).toBe('verified');
+  expect(codes(evaluator.inspectNextRank({ ...plan, talents: { kind: 'ordered', purchases: [purchase(1)] } }, purchase(6, 'talentTrees:1')))).toContain('optional-threshold');
+  expect(codes(evaluator.inspectNextRank(plan, purchase(3)))).toContain('knowledge-not-verified');
+  expect(evaluator.inspectNextRank(plan, purchase(7, 'talentTrees:2'))).toMatchObject({ status: 'unverified', pointType: 'treePoints:2', cost: 20 });
+  expect(evaluator.evaluate(plan).balances.find(row => row.type === 'treePoints:0')).toMatchObject({ basis: 'base-plan', knownSpent: 3, gaps: ['full-earned-total-not-verified'] });
+  expect(earliestWithBaseTalentPoints(evaluator, plan).defaults).toEqual([{ ...purchase(0), rank: 1 }]);
+  const snapshot: PlannerBuild = { ...plan, talents: { kind: 'unknown-order', ranks: [{ ...purchase(0), rank: 1 }] } };
+  expect(removeTalentRank(evaluator, snapshot, purchase(0)).changed).toBe(false);
+  expect(evaluator.evaluate(snapshot).balances.find(row => row.type === 'treePoints:0')?.spent).toBe(0);
 });

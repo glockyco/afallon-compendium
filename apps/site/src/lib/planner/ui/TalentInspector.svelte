@@ -18,7 +18,7 @@
   $: allocation = selected ? evaluator.evaluate(build, { mode: previewMode ? 'preview' : 'committed' }).allocations.find(row => row.resolved === Boolean(entry) && row.tree === selected?.tree && row.node === selected.node) : undefined;
   $: next = selected ? evaluator.inspectNextRank(build, selected) : null;
   $: nextPointName = evaluator.payload.pointTypes.find(row => row.key === next?.pointType)?.name;
-  $: selectedRank = allocation?.rank ?? entry?.node.defaultRank;
+  $: selectedRank = allocation?.rank ?? evaluator.defaultRank(entry?.node);
   $: rank = entry?.node.ranks.find(row => row.rank === (selectedRank || 1));
 </script>
 

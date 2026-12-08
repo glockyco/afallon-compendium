@@ -4,7 +4,7 @@
 
 The supported catalog baseline is Afallon 0.16.7, Steam build 27015156, accepted catalog `3cb7d335ffd5d9c5b685353b33d86ddda333552acb5b6e041b31a1a20d3b11d7`. The catalog object is `6ca77c8b8c51ac7916cba6a593b8697d3403a549f69d22351c128cbfc1596de3`. Read the catalog read-only. A publication candidate is not an accepted data update.
 
-The requirement, rank-cost and point-grant investigations under `local/update-0-16-3/research/planner-*-confirmed-20261003.md` establish behavior for Steam build 25653798 only:
+The accepted catalog registers the narrow purchase group, typed next-rank spend, default first rank and base grant rules. The investigations under `local/update-0-16-3/research/planner-*-confirmed-20261003.md` document detailed behavior on Steam build 25653798.
 
 - Purchase checks the node's authored/template groups, not requirements attached to an ability or effect rank. Every mandatory predicate and every group must pass. Optional predicates require one match unless `checkCount` selects `requiredCount`.
 - Ability/Bonus knowledge predicates can test membership and, when `boolBalue1` is set, compare rank with `amount1` using the authored `value` comparator. Unknown or externally acquired knowledge needs evidence, not an assumed zero.
@@ -12,7 +12,7 @@ The requirement, rank-cost and point-grant investigations under `local/update-0-
 - On the verified build, base Talent Points are `min(180, 1 + 3 * (level - 1))`. This is a base grant, not a full game-earned total. Heroic Essence's authored maximum of zero means there is no positive base cap. It is not a known zero available balance.
 - Refund paths can apply modifiers. Planner reversal edits the plan and must not claim to simulate game refunds.
 
-The accepted catalog supplies authored inputs, not build-matched proof of these branches. Do not treat behavior as verified on build 27015156 until the native purchase checks, rank spend/default/refund paths and point-grant paths are reverified. The [approved design](../../openspec/changes/build-character-planner/design.md) retains Talent Point order and final Heroic ranks separately.
+Missing operands or conditions, external learning and active point modifiers remain unverified. The [approved design](../../openspec/changes/build-character-planner/design.md) retains Talent Point order and final Heroic ranks separately.
 
 ## Accepted-Catalog Reconciliation
 
@@ -60,7 +60,8 @@ The schema is [public/planner.ts](src/public/planner.ts); projection is [publica
 - Every linked tree, point key, tier/slot dimensions and every node's catalog index, authored tier/row position, kind, target name and available icon.
 - One-based public ranks, every authored cost and array limit, and explicit default rank (zero, one or unknown). `rawData.rank` retains the catalog's zero-based index. `rawData` retains intermediate stat, pet and effect data; `text` retains available ability tooltip lines, including authored blank lines, and bonus tooltip text.
 - `purchaseCondition` and separately labelled `useEffectCondition` on each rank. Condition IDs, source paths, selected inline/template semantics and raw groups preserve all authored predicate fields, optional thresholds and future operands. Their presence does **not** verify their behavior.
-- All captured point types, starting amounts, authored maxima and raw gain rules. Build 27015156 has no verified `baseLevelGrant`. Full earned totals remain unverified for every type.
+- All captured point types, starting amounts, authored maxima and raw gain rules. `baseLevelGrant` is present only when the registered rule matches the authored level grant. Full earned totals remain unverified for every type.
+  `verifiedTalentRules` lists the registered rules the planner can apply to purchase conditions, costs and free defaults. Omitted rules do not verify those checks.
 - Named `gaps` rather than invented costs, defaults, levels, point keys, empty known balances or supported predicate rules.
 
 `MapDataLoader.loadPlanner(expectedIdentity?)` requests only the validated root and its planner resource, using the existing cache and hash/size/schema/build/catalog checks. Supplying the mounted page's publication identity rejects stale page context. Registry/public-page loading does not request the planner resource; planner loading does not request search, class documents or map parts.

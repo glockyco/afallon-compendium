@@ -18,6 +18,11 @@ export function projectPlanner(identity: { buildId: string; catalogId: string },
   input: { facts: Pick<DocumentProjectionInput["facts"], "progression" | "abilities">; artByEntity: DocumentProjectionInput["artByEntity"]; resolve: DocumentProjectionInput["resolve"] },
   conditionRows: readonly PlannerConditionRow[], documents: ReadonlyMap<string, PublicDocument>): StaticPlanner {
   const progression = input.facts.progression;
+  const registered = new Map(progression.mechanicsRules.filter(rule => rule.status === "verified").map(rule => [rule.ruleId, rule.operands]));
+  const verifiedTalentRules = (["talent-node-purchase-conditions", "talent-next-rank-cost", "talent-default-first-rank"] as const)
+    .filter(rule => rule === "talent-default-first-rank" ? registered.get(rule)?.startingRank === 1 : registered.has(rule));
+  const baseRule = "talent-base-level-grant";
+  const base = registered.get(baseRule);
   const facts = new Map(progression.facts.map((fact) => [fact.entityKey, fact]));
   const conditions = new Map(conditionRows.map((row) => [row.id, row]));
   const ref = (endpoint: CatalogEndpoint | null) => {
@@ -91,14 +96,16 @@ export function projectPlanner(identity: { buildId: string; catalogId: string },
     if (fact.kind !== "treePoints") return [];
     const details = fact.details;
     const levelRules = details.gainRules.filter((rule) => rule.trigger.value === 0);
-    const verified = identity.buildId === "25653798" && fact.entityKey === "treePoints:0" && details.startAmount === 1 && details.maxPoints === 180
-      && levelRules.length === 1 && levelRules[0]?.amount === 3 && levelRules[0].class === null && levelRules[0].skill === null
-      && levelRules[0].item === null && levelRules[0].npc === null && levelRules[0].weaponTemplateId === null;
+    const levelRule = levelRules[0];
+    const verified = base && fact.entityKey === "treePoints:0" && details.startAmount === base.startingPoints
+      && details.maxPoints === base.maximumPoints && base.maximumPoints > 0
+      && levelRules.length === 1 && levelRule && levelRule.amount === base.perLevel && levelRule.class === null && levelRule.skill === null
+      && levelRule.item === null && levelRule.npc === null && levelRule.weaponTemplateId === null;
     return [{ ...named(fact.entityKey), startAmount: details.startAmount, authoredMaxPoints: details.maxPoints,
-      baseLevelGrant: verified ? { start: 1, perLevel: 3, positiveCap: 180, rule: "build-25653798-base-talent-points" } : null,
+      baseLevelGrant: verified ? { start: details.startAmount, perLevel: levelRule.amount, positiveCap: details.maxPoints, rule: baseRule } : null,
       rawGainRules: details.gainRules.map((rule) => ({ ...rule })), gaps: ["full-earned-total-not-verified", ...(verified ? [] : ["base-level-grant-not-verified"])] }];
   });
-  const value: StaticPlanner = { schemaVersion: "compendium.static-planner.v1", ...identity, races, classes, trees, pointTypes,
+  const value: StaticPlanner = { schemaVersion: "compendium.static-planner.v1", ...identity, races, classes, trees, pointTypes, verifiedTalentRules,
     gaps: ["external-knowledge-schedule-not-recorded", "active-point-modifiers-not-recorded", "game-refunds-not-simulated"] };
   Assert(StaticPlannerSchema, value);
   return value;

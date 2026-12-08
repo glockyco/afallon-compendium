@@ -79,7 +79,7 @@
     layoutClass = build.class; selected = null;
   }
   $: ranks = new Map([
-    ...[...(scope?.nodes.values() ?? [])].map(({ tree, node }) => [nodeAnchor({ tree: tree.key!, node: node.index }), String(node.defaultRank ?? '?')] as const),
+    ...[...(scope?.nodes.values() ?? [])].map(({ tree, node }) => [nodeAnchor({ tree: tree.key!, node: node.index }), String(evaluator?.defaultRank(node) ?? '?')] as const),
     ...(visibleEvaluation?.allocations ?? []).filter(row => row.resolved).map(row => [nodeAnchor(row), String(row.rank ?? '?')] as const),
   ]);
   $: highlighted = build && evaluator && selected ? new Set(evaluator.dependencyChain(build, selected).nodes.map(nodeAnchor)) : undefined;

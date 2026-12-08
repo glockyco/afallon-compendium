@@ -2,6 +2,16 @@ import { expect, test } from "bun:test";
 import type { CatalogEndpoint, CatalogProgression } from "@afallon/contracts/catalog";
 import { projectPlanner, type PlannerConditionRow } from "./planner";
 
+const rules: CatalogProgression["mechanicsRules"] = Object.entries({
+  "talent-node-purchase-conditions": {},
+  "talent-next-rank-cost": {},
+  "talent-default-first-rank": { startingRank: 1 },
+  "talent-base-level-grant": { startingPoints: 1, perLevel: 3, maximumPoints: 180 },
+}).map(([ruleId, operands], ordinal) => ({
+  ruleId, operands: operands as Record<string, number>, ordinal, topic: "character-progression", section: "talent-points",
+  status: "verified", phrase: ruleId, links: [], sources: [], placements: [],
+}));
+
 function fixture() {
   const endpoint = (entityKey: string) => ({ entityKey, label: entityKey });
   const progression: CatalogProgression = { facts: [
@@ -13,7 +23,7 @@ function fixture() {
   ], links: [{ owner: "classes:0", linkKind: "talentTree", linkIndex: 0, target: endpoint("talentTrees:0") },
     { owner: "classes:2", linkKind: "talentTree", linkIndex: 0, target: endpoint("talentTrees:2") }],
   talentNodes: [{ tree: "talentTrees:0", nodeIndex: 4, nodeType: "bonus", target: endpoint("bonuses:0"), tier: 2, row: 3, conditionId: "purchase" }],
-  spellbookNodes: [], learners: [], unlocks: [], appliers: [], offeredClasses: [], mechanicsRules: [] };
+  spellbookNodes: [], learners: [], unlocks: [], appliers: [], offeredClasses: [], mechanicsRules: structuredClone(rules) };
   const conditions: PlannerConditionRow[] = [
     { id: "purchase", semantics: "requirements-template", sourceFieldPath: "node.template", payload: { groups: [{ checkCount: true, requiredCount: 2, requirements: [{ requirementType: "Bonus", conditionRule: "Optional", bonusID: 0, amount1: 3, boolBalue1: true, value: { value: 2, name: "EqualOrAbove" }, futureOperand: 17 }] }] } },
     { id: "use", semantics: "inline-requirements", sourceFieldPath: "rank.requirements", payload: { groups: [{ checkCount: false, requiredCount: 0, requirements: [{ requirementType: "Effect", effectID: 1 }] }] } },
@@ -34,7 +44,7 @@ test("publishes every authored cost, limit, default and raw optional threshold s
   expect(node.purchaseCondition.groups?.[0]?.requiredCount).toBe(2);
   expect(node.purchaseCondition.groups?.[0]?.requirements[0]?.futureOperand).toBe(17);
   expect(node.ranks[1]?.useEffectCondition.groups?.[0]?.requirements[0]?.requirementType).toBe("Effect");
-  expect(value.pointTypes[0]?.baseLevelGrant).toEqual({ start: 1, perLevel: 3, positiveCap: 180, rule: "build-25653798-base-talent-points" });
+  expect(value.pointTypes[0]?.baseLevelGrant).toEqual({ start: 1, perLevel: 3, positiveCap: 180, rule: "talent-base-level-grant" });
   expect(value.pointTypes[1]?.authoredMaxPoints).toBe(0);
   expect(value.pointTypes[1]?.baseLevelGrant).toBeNull();
   expect(value.classes[0]?.ref).toEqual({ key: "classes:0", kind: "classes", name: "Offered Class", slug: "offered-class" });
@@ -75,18 +85,27 @@ test("keeps partially recorded ranks without guessing their default or cost", ()
   expect(node.gaps).toContain("rank-cost-missing");
 });
 
-test("publishes the accepted build's authored gain without transferring native verification", () => {
+test("publishes registered talent rules for 27015156 without verifying a full balance", () => {
   const data = fixture();
   data.identity.buildId = "27015156";
   data.identity.catalogId = "3cb7d335ffd5d9c5b685353b33d86ddda333552acb5b6e041b31a1a20d3b11d7";
-  const talentPoints = data.project().pointTypes.find((point) => point.key === "treePoints:0")!;
+  const value = data.project();
+  const talentPoints = value.pointTypes.find((point) => point.key === "treePoints:0")!;
+  expect(value.verifiedTalentRules).toEqual(["talent-node-purchase-conditions", "talent-next-rank-cost", "talent-default-first-rank"]);
   expect(talentPoints).toMatchObject({
     startAmount: 1,
     authoredMaxPoints: 180,
     rawGainRules: [{ trigger: { value: 0, name: "characterLevelUp" }, amount: 3 }],
-    baseLevelGrant: null,
-    gaps: ["full-earned-total-not-verified", "base-level-grant-not-verified"],
+    baseLevelGrant: { start: 1, perLevel: 3, positiveCap: 180, rule: "talent-base-level-grant" },
+    gaps: ["full-earned-total-not-verified"],
   });
+  expect(value.pointTypes.find(point => point.key === "treePoints:2")?.baseLevelGrant).toBeNull();
+  const registered = data.input.facts.progression.mechanicsRules;
+  registered.find(rule => rule.ruleId === "talent-next-rank-cost")!.status = "unknown";
+  registered.find(rule => rule.ruleId === "talent-base-level-grant")!.operands.perLevel = 4;
+  const partial = data.project();
+  expect(partial.verifiedTalentRules).toEqual(["talent-node-purchase-conditions", "talent-default-first-rank"]);
+  expect(partial.pointTypes.find(point => point.key === "treePoints:0")?.baseLevelGrant).toBeNull();
 });
 
 test("keeps Resurrect's zero-cost rank and CombatState use condition separate from defaults and purchase gates", () => {

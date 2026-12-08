@@ -30,6 +30,11 @@ export const PlannerTreeSchema = Type.Object({
 }, { additionalProperties: false });
 export const StaticPlannerSchema = Type.Object({
   schemaVersion: Type.Literal("compendium.static-planner.v1"), ...StaticResourceIdentityFields,
+  verifiedTalentRules: Type.Optional(Type.Array(Type.Union([
+    Type.Literal("talent-node-purchase-conditions"),
+    Type.Literal("talent-next-rank-cost"),
+    Type.Literal("talent-default-first-rank"),
+  ]), { uniqueItems: true })),
   races: Type.Array(Type.Object({ ...identity.properties, offeredClasses: Type.Array(identity), gaps }, { additionalProperties: false })),
   classes: Type.Array(Type.Object({ ...identity.properties,
     levels: nullable(Type.Object({ min: Type.Integer({ minimum: 1 }), max: Type.Integer({ minimum: 1 }) }, { additionalProperties: false })),

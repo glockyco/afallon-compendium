@@ -40,6 +40,7 @@ export type TalentEvaluator = {
   payload: StaticPlanner;
   scope(build: PlannerBuild): TalentScope;
   replayNode(build: PlannerBuild, scope: TalentScope, row: TalentPurchase): TalentLocation | undefined;
+  defaultRank(node: PlannerNode | undefined): number | null;
   initialKnowledge(scope: TalentScope): Map<string, { rank: number | null; status: TalentStatus }>;
   rankCheck(build: PlannerBuild, scope: TalentScope, knowledge: TalentKnowledge, row: TalentPurchase, rank: number | null, mode: TalentMode, ordinal: number | null): PurchaseEvaluation;
   evaluate(build: PlannerBuild, options?: { mode?: TalentMode }): TalentEvaluation;
@@ -136,13 +137,20 @@ export function evaluatePurchaseCondition(condition: PlannerCondition, knowledge
 /** Only the published, build-matched base Talent Point schedule is derived; no activity totals or modifiers are inferred. */
 export function baseTalentPoints(payload: StaticPlanner, type: string, level: number): number | null {
   const grant = payload.pointTypes.find(point => point.key === type)?.baseLevelGrant;
-  if (payload.buildId !== '25653798' || type !== 'treePoints:0' || grant?.rule !== 'build-25653798-base-talent-points'
-    || grant.start !== 1 || grant.perLevel !== 3 || grant.positiveCap !== 180 || !whole(level) || level < 1) return null;
-  return Math.min(180, 1 + 3 * (level - 1));
+  if (type !== 'treePoints:0' || grant?.rule !== 'talent-base-level-grant' || !whole(level) || level < 1
+    || !whole(grant.start) || !whole(grant.perLevel) || !whole(grant.positiveCap) || grant.positiveCap === 0) return null;
+  return Math.min(grant.positiveCap, grant.start + grant.perLevel * (level - 1));
 }
 
 /** Build an index once per loaded planner resource; neither creation nor evaluation reads storage or fetches data. */
 export function createTalentEvaluator(payload: StaticPlanner, source?: StaticPlanner): TalentEvaluator {
+  const purchaseRules = payload.verifiedTalentRules?.includes('talent-node-purchase-conditions') === true;
+  const costRule = payload.verifiedTalentRules?.includes('talent-next-rank-cost') === true;
+  const defaultRule = payload.verifiedTalentRules?.includes('talent-default-first-rank') === true;
+  const supportedKind = (node: PlannerNode) => node.kind === 'ability' || node.kind === 'bonus';
+  function defaultRank(node: PlannerNode | undefined): number | null {
+    return defaultRule && node && supportedKind(node) && (node.defaultRank === 0 || node.defaultRank === 1) ? node.defaultRank : null;
+  }
   const treeIndex = new Map(payload.trees.flatMap(tree => tree.key ? [[tree.key, tree] as const] : []));
   const pointIndex = new Map(payload.pointTypes.flatMap(point => point.key ? [[point.key, point] as const] : []));
   const sourceTrees = new Map(source?.trees.map(tree => [tree.key, tree]));
@@ -180,8 +188,8 @@ export function createTalentEvaluator(payload: StaticPlanner, source?: StaticPla
   function initialKnowledge(current: TalentScope): Map<string, { rank: number | null; status: TalentStatus }> {
     const known = new Map<string, { rank: number | null; status: TalentStatus }>();
     for (const [target, locations] of current.targets) {
-      const defaults = locations.map(row => row.node.defaultRank);
-      const verified = payload.buildId === '25653798' && defaults.every(whole);
+      const defaults = locations.map(row => defaultRank(row.node));
+      const verified = defaults.every(whole);
       known.set(target, { rank: verified ? Math.max(...defaults as number[]) : null, status: verified ? 'verified' : 'unverified' });
     }
     return known;
@@ -191,16 +199,16 @@ export function createTalentEvaluator(payload: StaticPlanner, source?: StaticPla
     if (!resolved) return unresolvedRank(row, rank, mode, ordinal);
     const { node, tree } = resolved;
     const facts: TalentReason[] = [];
-    if (payload.buildId !== '25653798' || !['ability', 'bonus'].includes(node.kind)) facts.push(reason('node-kind-not-verified', 'Purchase behavior is not verified for this talent.'));
+    if (!supportedKind(node)) facts.push(reason('node-kind-not-verified', 'Purchase behavior is not verified for this talent.'));
     if (node.target.key === null) facts.push(reason('node-target-unresolved', 'The talent target is not available.'));
-    if (rank === null || node.defaultRank === null) facts.push(reason('default-knowledge-missing', 'The starting rank is not verified.'));
+    if (rank === null || defaultRank(node) === null) facts.push(reason('default-knowledge-missing', 'The starting rank is not verified.'));
     if (node.rankLimit === null) facts.push(reason('rank-limit-missing', 'The talent rank limit is not verified.'));
     else if (rank !== null && rank > node.rankLimit) facts.push(reason('rank-limit', 'The selected rank exceeds the authored limit.', 'blocked'));
     const authored = node.ranks.find(entry => entry.rank === rank);
-    const cost = authored && whole(authored.authoredCost) ? authored.authoredCost : null;
+    const cost = costRule && supportedKind(node) && authored && whole(authored.authoredCost) ? authored.authoredCost : null;
     if (cost === null) facts.push(reason('rank-cost-missing', 'The authored next-rank cost is not verified.'));
     if (!tree.pointType || !pointIndex.has(tree.pointType)) facts.push(reason('point-type-unresolved', 'The point type for this talent is not verified.'));
-    const conditions = evaluatePurchaseCondition(node.purchaseCondition, known, current, payload.buildId === '25653798');
+    const conditions = evaluatePurchaseCondition(node.purchaseCondition, known, current, purchaseRules && supportedKind(node));
     return { ...row, mode, ordinal, rank, cost, pointType: tree.pointType, useEffectCondition: authored?.useEffectCondition ?? null,
       requirements: conditions.requirements, ...combineTalentChecks([current.check, checked(...facts), conditions]) };
   }
@@ -233,7 +241,8 @@ export function createTalentEvaluator(payload: StaticPlanner, source?: StaticPla
       for (const [index, row] of build.talents.purchases.entries()) {
         const resolved = replayNode(build, current, row), node = resolved?.node;
         const previous = selected.get(talentNodeKey(row));
-        const rank = node?.defaultRank === null || !node ? null : node.defaultRank + (previous?.increments ?? 0) + 1;
+        const startingRank = defaultRank(node);
+        const rank = startingRank === null ? null : startingRank + (previous?.increments ?? 0) + 1;
         let entry = rankCheck(build, current, known, row, rank, mode, index + 1);
         if (previous && previous.ranks.some(rank => rank.status !== 'verified')) entry = { ...entry, ...combineTalentChecks([entry, checked(reason('prior-rank-not-verified', 'An earlier rank of this talent is blocked or not verified.', previous.ranks.some(rank => rank.status === 'blocked') ? 'blocked' : 'unverified'))]) };
         if (resolved && resolved.tree.pointType !== 'treePoints:0') entry = { ...entry, ...combineTalentChecks([entry, checked(reason('ordered-point-type-not-verified', 'Only Talent Point purchases have a verified ordered stream.'))]) };
@@ -272,15 +281,15 @@ export function createTalentEvaluator(payload: StaticPlanner, source?: StaticPla
     evaluateFinal(build.heroic, true);
     function evaluateFinal(rows: readonly FinalRank[], heroic: boolean): void {
       for (const row of rows) {
-        const resolved = replayNode(build, current, row), defaultRank = resolved?.node.defaultRank;
+        const resolved = replayNode(build, current, row), startingRank = defaultRank(resolved?.node);
         if (!resolved) { remember(rankCheck(build, current, known, row, row.rank, mode, null), row.rank); continue; }
-        const start = defaultRank ?? 0;
+        const start = startingRank ?? 0;
         if (row.rank < start) {
           const entry = { ...rankCheck(build, current, known, row, row.rank, mode, null), ...checked(reason('below-free-default', 'A free starting rank cannot be removed.', 'blocked')) };
           remember(entry, 0); continue;
         }
         for (let rank = start + 1; rank <= row.rank; rank++) {
-          let entry = rankCheck(build, current, known, row, defaultRank === null ? null : rank, mode, null);
+          let entry = rankCheck(build, current, known, row, startingRank === null ? null : rank, mode, null);
           if (resolved?.tree.pointType !== (heroic ? 'treePoints:2' : 'treePoints:0')) entry = { ...entry, ...combineTalentChecks([entry, checked(reason('allocation-point-type-not-verified', 'This allocation does not use the expected point type.'))]) };
           entry = account(entry); remember(entry, 1);
         }
@@ -316,9 +325,9 @@ export function createTalentEvaluator(payload: StaticPlanner, source?: StaticPla
     for (const [key, { tree, node }] of current.nodes) {
       const selection = resolvedSelections.get(key), ranks = selection?.picked.ranks ?? [], increments = selection?.picked.increments ?? 0;
       const final = selection?.final;
-      const defaultCheck = payload.buildId === '25653798' ? checked() : checked(reason('default-rules-not-verified', 'Free starting ranks are not verified for this game build.'));
-      if (increments || ranks.length || (node.defaultRank ?? 0) > 0) allocations.push({ tree: tree.key!, node: node.index, mode, resolved: true, defaultRank: node.defaultRank,
-        rank: final?.rank ?? (node.defaultRank === null ? null : node.defaultRank + increments), selectedIncrements: increments, ranks, ...combineTalentChecks([defaultCheck, ...ranks]) });
+      const startingRank = defaultRank(node);
+      if (increments || ranks.length || startingRank === 1) allocations.push({ tree: tree.key!, node: node.index, mode, resolved: true, defaultRank: startingRank,
+        rank: final?.rank ?? (startingRank === null ? null : startingRank + increments), selectedIncrements: increments, ranks, ...combineTalentChecks(ranks) });
     }
     const heroicTrees = new Set(build.heroic.map(row => row.tree));
     const overall = combineTalentChecks([current.check, ...allocations]);
@@ -330,13 +339,13 @@ export function createTalentEvaluator(payload: StaticPlanner, source?: StaticPla
     if (build.catalog !== payload.catalogId) return unresolvedRank(row, null, 'preview', null);
     if (resolved?.tree.pointType === 'treePoints:2') {
       const final = build.heroic.find(entry => talentNodeKey(entry) === talentNodeKey(row));
-      const rank = (final?.rank ?? resolved.node.defaultRank ?? 0) + 1;
+      const rank = (final?.rank ?? defaultRank(resolved.node) ?? 0) + 1;
       const edited = { ...build, heroic: [...build.heroic.filter(entry => talentNodeKey(entry) !== talentNodeKey(row)), { ...row, rank }] };
       return evaluate(edited, { mode: 'preview' }).allocations.find(entry => talentNodeKey(entry) === talentNodeKey(row))!.ranks.at(-1)!;
     }
     if (build.talents.kind === 'unknown-order') {
       const final = build.talents.ranks.find(entry => talentNodeKey(entry) === talentNodeKey(row));
-      const rank = (final?.rank ?? resolved?.node.defaultRank ?? 0) + 1;
+      const rank = (final?.rank ?? defaultRank(resolved?.node) ?? 0) + 1;
       const edited: PlannerBuild = { ...build, talents: { kind: 'unknown-order', ranks: [...build.talents.ranks.filter(entry => talentNodeKey(entry) !== talentNodeKey(row)), { ...row, rank }] } };
       return evaluate(edited, { mode: 'preview' }).allocations.find(entry => talentNodeKey(entry) === talentNodeKey(row))!.ranks.at(-1)!;
     }
@@ -362,5 +371,5 @@ export function createTalentEvaluator(payload: StaticPlanner, source?: StaticPla
     return { nodes: [...keys].map(key => { const location = current.nodes.get(key); return location ? { tree: location.tree.key!, node: location.node.index } : selected; }),
       edges: edges.filter(edge => keys.has(talentNodeKey(edge.from)) && keys.has(talentNodeKey(edge.to))), unresolvedTargets: [...new Set([...keys].flatMap(key => [...(unresolved.get(key) ?? [])]))] };
   }
-  return { payload, scope, replayNode, initialKnowledge, rankCheck, evaluate, inspectNextRank, dependencyChain };
+  return { payload, scope, replayNode, defaultRank, initialKnowledge, rankCheck, evaluate, inspectNextRank, dependencyChain };
 }

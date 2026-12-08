@@ -50,16 +50,16 @@ export function earliestWithBaseTalentPoints(evaluator: TalentEvaluator, build: 
   const scope = evaluator.scope(build), identity = evaluator.payload.classes.find(row => row.key === build.class), bounds = identity?.levels ?? null;
   const level = bounds ? Math.max(bounds.min, Math.min(bounds.max, Number.isFinite(viewLevel) ? Math.trunc(viewLevel) : bounds.min)) : null;
   const known = evaluator.initialKnowledge(scope), defaults: FinalRank[] = [];
-  for (const { tree, node } of scope.nodes.values()) if ((node.defaultRank ?? 0) > 0 && evaluator.payload.buildId === '25653798') defaults.push({ tree: tree.key!, node: node.index, rank: node.defaultRank! });
+  for (const { tree, node } of scope.nodes.values()) if (evaluator.defaultRank(node) === 1) defaults.push({ tree: tree.key!, node: node.index, rank: 1 });
   const base = { label: 'Earliest With Base Talent Points' as const, assumptions, order: build.talents.kind, level, bounds, defaults,
     heroic: build.heroic.map(row => ({ ...row, acquisitionLevel: null })), unknownOrderRanks: build.talents.kind === 'unknown-order' ? build.talents.ranks : [] };
   if (build.talents.kind === 'unknown-order') return { ...base, ...issue('purchase-order-unknown', 'Final ranks are retained, but their purchase order and earlier level snapshots are not verified.', 'unverified'), purchases: [], prefix: [] };
   const purchases: EarliestTalentPurchase[] = [], counts = new Map<string, number>();
   let spend = 0, previousLevel = bounds?.min ?? 1, stopped: EarliestTalentPurchase | null = null;
   for (const [index, row] of build.talents.purchases.entries()) {
-    const resolved = evaluator.replayNode(build, scope, row), defaultRank = resolved?.node.defaultRank;
+    const resolved = evaluator.replayNode(build, scope, row), defaultRank = evaluator.defaultRank(resolved?.node);
     const count = (counts.get(talentNodeKey(row)) ?? 0) + 1; counts.set(talentNodeKey(row), count);
-    const rank = defaultRank === null || defaultRank === undefined ? null : defaultRank + count;
+    const rank = defaultRank === null ? null : defaultRank + count;
     let entry = evaluator.rankCheck(build, scope, known, row, rank, mode, index + 1);
     if (entry.pointType !== 'treePoints:0') entry = { ...entry, ...combineTalentChecks([entry, issue('ordered-point-type-not-verified', 'Only Talent Point purchases have a verified level-grant stream.', 'unverified')]) };
     let earliestLevel: number | null = null;
@@ -113,7 +113,7 @@ export function addTalentRank(evaluator: TalentEvaluator, build: PlannerBuild, r
 export function removeTalentRank(evaluator: TalentEvaluator, build: PlannerBuild, row: TalentPurchase, mode: TalentMode = 'preview'): TalentEditResult {
   if (build.catalog !== evaluator.payload.catalogId) return result(evaluator, build, build, mode, evaluator.inspectNextRank(build, row));
   const heroic = build.heroic.find(entry => talentNodeKey(entry) === talentNodeKey(row));
-  const minimum = evaluator.scope(build).nodes.get(talentNodeKey(row))?.node.defaultRank ?? 0;
+  const minimum = evaluator.defaultRank(evaluator.scope(build).nodes.get(talentNodeKey(row))?.node) ?? 0;
   if (heroic) {
     if (heroic.rank <= minimum) return result(evaluator, build, build, mode);
     return result(evaluator, build, { ...build, heroic: changeFinalRank(build.heroic, row, heroic.rank - 1) }, mode);
