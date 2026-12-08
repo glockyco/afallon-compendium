@@ -316,8 +316,13 @@ test("a root reaches documents and artwork through graph edges and passes semant
     previous: { ...identity, buildId: "prior-build", catalogId: "c".repeat(64), version: "0.16.2" },
     releaseNotes: { sha256: "f".repeat(64), bytes: 42 }, patchNotes: root.release.patchNotes,
     coverage: { compared: [{ kind: "items", count: 1 }], gaps: [] },
-    changes: [{ status: "changed", name: item.name, kind: "items", link: { key: item.key, kind: "items", slug: item.slug! },
-      facts: [{ label: "Weight", before: ["3"], after: ["5"] }] }] };
+    changes: [{ id: "bell", status: "changed", name: item.name, kind: "items", link: item,
+      facts: [{ id: "merchant", field: "soldBy", label: "Sold by", kind: "entries",
+        entries: [{ id: "offer", status: "changed", subject: boss, attributes: [{ field: "price", label: "Price",
+          before: { kind: "price", price: { amount: 3, currency: { key: null, label: "Gold Coin" } } },
+          after: { kind: "price", price: { amount: 5, currency: { key: null, label: "Gold Coin" } } },
+        }] }],
+      }] }] };
   const updateIndex = { current: comparison.current, previous: comparison.previous, resource: updated };
   const withUpdate = { ...root, updates: [updateIndex] };
   const updateValues = new Map(values).set(updated.path, comparison);
@@ -331,6 +336,19 @@ test("a root reaches documents and artwork through graph edges and passes semant
   expect(() => assertStaticPublicationSemantics(withUpdate, new Map(values).set(updated.path, { ...comparison, changes: [
     { ...comparison.changes[0]!, link: { ...comparison.changes[0]!.link!, slug: "now-absent" } },
   ] }))).toThrow("Update links to an unpublished page");
+  const change = comparison.changes[0]!, fact = change.facts[0]!;
+  if (fact.kind !== "entries") throw new Error("Expected an entry delta.");
+  const offer = fact.entries[0]!;
+  const withEntries = (...entries: typeof fact.entries) => new Map(values).set(updated.path, { ...comparison,
+    changes: [{ ...change, facts: [{ ...fact, entries }] }],
+  });
+  expect(() => assertStaticPublicationSemantics(withUpdate, withEntries({ ...offer, subject: { ...boss, variant: "not-an-anchor" } }))).toThrow("Update links to an unpublished page");
+  expect(() => assertStaticPublicationSemantics(withUpdate, withEntries({ ...offer, attributes: [{ ...offer.attributes[0]!,
+    after: { kind: "price", price: { amount: 5, currency: { ...boss, key: "npcs:9999" } } },
+  }] }))).toThrow("Update links to an unpublished page");
+  expect(() => assertStaticPublicationSemantics(withUpdate, withEntries(offer, offer))).toThrow("repeats the same entry identity");
+  expect(() => assertStaticPublicationSemantics(withUpdate, withEntries({ ...offer, status: "added" }))).toThrow("invalid attributes");
+  assertStaticPublicationSemantics(withUpdate, withEntries({ ...offer, status: "removed", subject: { key: null, label: "Retired vendor" }, attributes: [] }));
   const invalidSource = new Map(values);
   invalidSource.set(itemReference.path, { ...itemDocument, document: { ...(fixtures.items as PublicItem),
     inContainers: [{ label: "Chest", availabilityIndex: 1, placementCount: 0, places: [] }] } });

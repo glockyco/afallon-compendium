@@ -105,6 +105,32 @@ export function assertUpdateResourceIdentity(root: StaticRootManifest, entry: No
   }
 }
 
+function assertUniqueUpdateIds<T>(rows: readonly T[], key: (row: T) => string, label: string): void {
+  if (new Set(rows.map(key)).size !== rows.length) throw new Error(`Update repeats the same ${label} identity.`);
+}
+
+function assertUpdateChanges(value: StaticUpdate): void {
+  const transition = ({ before, after }: { before: unknown; after: unknown }) => before !== null || after !== null;
+  assertUniqueUpdateIds(value.changes, (change) => change.id, "page");
+  for (const change of value.changes) {
+    if (change.status === "changed" ? !change.facts.length : change.facts.length > 0) throw new Error(`Update has invalid facts for a ${change.status} page.`);
+    assertUniqueUpdateIds(change.facts, (fact) => fact.id, "fact");
+    for (const fact of change.facts) {
+      if (fact.kind === "scalar") {
+        if (!transition(fact)) throw new Error("Update has an empty fact transition.");
+        continue;
+      }
+      assertUniqueUpdateIds(fact.entries, (entry) => entry.id, "entry");
+      for (const entry of fact.entries) {
+        assertUniqueUpdateIds(entry.attributes, (attribute) => attribute.field, "attribute");
+        if ((entry.status === "changed" && !entry.attributes.length) || entry.attributes.some((attribute) =>
+          !transition(attribute) || (entry.status === "added" && attribute.before !== null) ||
+          (entry.status === "removed" && attribute.after !== null))) throw new Error(`Update has invalid attributes for a ${entry.status} entry.`);
+      }
+    }
+  }
+}
+
 // The compendium half of the graph: every page names a document of its kind and slug, every
 // reference inside a document points at a published entity, and a paged kind's references carry
 // slugs while page-less kinds' references do not.
@@ -126,7 +152,7 @@ function assertCompendiumSemantics(root: StaticRootManifest, values: ReadonlyMap
   // The search corpus is the page index: a paged kind must be searchable so that every page has a
   // corpus entry carrying its slug and its document.
   for (const entry of kinds.values()) if (entry.pages && !entry.searchable) throw new Error(`Paged kind is not searchable: ${entry.kind}.`);
-  const published = new Map<string, { kind: string; slug: string }>();
+  const published = new Map<string, { kind: string; slug: string; anchors?: ReadonlySet<string> }>();
   const slugs = new Set<string>();
   for (const [part, reference] of root.search.entries()) {
     const value = values.get(reference.path);
@@ -141,7 +167,9 @@ function assertCompendiumSemantics(root: StaticRootManifest, values: ReadonlyMap
       slugs.add(slugKey);
       const document = values.get(entry.document.path);
       if (!document || !isStaticDocument(document) || document.kind !== entry.ref.kind || document.document.ref.key !== entry.ref.key || document.document.ref.slug !== entry.ref.slug) throw new Error(`Page document identity mismatch: ${entry.ref.key}.`);
-      published.set(entry.ref.key, { kind: entry.ref.kind, slug: entry.ref.slug });
+      const anchors = document.kind === "npcs" ? document.document.variants.map(({ anchor }) => anchor)
+        : document.kind === "abilities" ? document.document.versions.map(({ anchor }) => anchor) : undefined;
+      published.set(entry.ref.key, { kind: entry.ref.kind, slug: entry.ref.slug, ...(anchors && { anchors: new Set(anchors) }) });
     }
   }
   for (const [path, value] of values) if (isStaticDocument(value) && !published.has(value.document.ref.key)) throw new Error(`Published document is absent from the search corpus: ${path}.`);
@@ -152,16 +180,16 @@ function assertCompendiumSemantics(root: StaticRootManifest, values: ReadonlyMap
     const value = values.get(entry.resource.path);
     if (value?.schemaVersion !== "compendium.static-update.v1") throw new Error(`Missing update resource: ${entry.resource.path}.`);
     assertUpdateResourceIdentity(root, entry, value);
-    for (const change of value.changes) {
-      if (change.status === "changed" ? !change.facts.length : change.facts.length > 0) throw new Error(`Update has invalid facts for a ${change.status} page.`);
-      if (!change.link) continue;
-      const target = published.get(change.link.key);
-      if (change.status === "removed" || excluded.has(change.link.key) || !target || change.kind !== target.kind ||
-        change.link.kind !== target.kind || change.link.slug !== target.slug) throw new Error(`Update links to an unpublished page: ${change.link.key}.`);
+    assertUpdateChanges(value);
+    for (const change of value.changes) if (change.link && (change.status === "removed" || change.link.kind !== change.kind)) {
+      throw new Error(`Update links to an unpublished page: ${change.link.key}.`);
     }
-    for (const coverage of [value.coverage.compared, value.coverage.gaps]) {
-      if (new Set(coverage.map((entry) => entry.kind)).size !== coverage.length) throw new Error("Update coverage repeats a kind.");
+    for (const ref of collectRefs(value.changes)) {
+      const target = published.get(ref.key);
+      if (!ref.slug || excluded.has(ref.key) || !target || ref.kind !== target.kind || ref.slug !== target.slug ||
+        (ref.variant !== undefined && !target.anchors?.has(ref.variant))) throw new Error(`Update links to an unpublished page: ${ref.key}.`);
     }
+    for (const { facts } of value.coverage.gaps) assertUniqueUpdateIds(facts, (fact) => fact.id, "coverage fact");
   }
   const checkRef = (ref: EntityRef, owner: string) => {
     if (excluded.has(ref.key)) throw new Error(`Reference to an excluded record ${ref.key} in ${owner}.`);

@@ -1,68 +1,98 @@
 import { expect, test } from "bun:test";
-import type { CatalogEntityRow, CatalogQuestRow, CatalogVendorRow } from "@afallon/contracts/catalog";
+import type { CatalogAbilityFacts, CatalogCondition, CatalogEntityRow, CatalogProgressionFact, CatalogQuestRow, CatalogVendorRow, ProgressionAbility, ProgressionAppliedEffect, ProgressionEffectRank } from "@afallon/contracts/catalog";
 import type { PublicPageKind } from "@afallon/contracts/public";
 import { comparePublishedCatalogs, type ComparisonPage } from "./update-comparison";
 
 const row = (entityKey: string, name: string, description = ""): CatalogEntityRow => ({ entityKey, kind: entityKey.split(":")[0]!, nativeId: Number(entityKey.split(":")[1]), name, description, iconAssetName: null, artwork: [] });
-const quest = row("quests:1", "Village Fair");
-const apple = row("items:1", "Apple");
-const pear = row("items:2", "Pear");
-const grove = row("npcs:1", "Grove Keeper");
-const twin = row("npcs:2", "Grove Keeper");
-const innkeeper = row("npcs:3", "Innkeeper");
-const crown = row("currencies:1", "Crown");
+const endpoint = (entity: CatalogEntityRow) => ({ entityKey: entity.entityKey, label: entity.name! });
+const quest = row("quests:1", "Village Fair"), apple = row("items:1", "Apple"), pear = row("items:2", "Pear");
+const grove = row("npcs:1", "Grove Keeper"), twin = row("npcs:2", "Grove Keeper"), innkeeper = row("npcs:3", "Innkeeper"), crown = row("currencies:1", "Crown");
+const bolt = row("abilities:1", "Prismatic Bolt"), fire = row("effects:2", "Prismatic Bolt Damage"), mark = row("effects:3", "Exposing Mark");
+const intellect = row("stats:3", "Intellect"), strength = row("stats:4", "Strength");
 
 function page(entity: CatalogEntityRow, ...members: CatalogEntityRow[]): ComparisonPage {
   const name = entity.name!;
   return { link: { key: entity.entityKey, kind: entity.kind as PublicPageKind, slug: name.toLowerCase().replaceAll(" ", "-") }, name, members: [entity, ...members].map(({ entityKey }) => entityKey), recipes: [] };
 }
 
-function fixture(rows: CatalogEntityRow[], options: { pages?: ComparisonPage[]; excluded?: string[]; quests?: CatalogQuestRow[]; vendors?: CatalogVendorRow[]; position?: number } = {}) {
-  const identity = { buildId: "build", catalogId: "catalog" };
-  const facts = { items: [], npcs: [], quests: [], places: [], properties: [], recipes: [], gearSets: [], abilities: [], progression: { facts: [], links: [], talentNodes: [], spellbookNodes: [], learners: [], unlocks: [], appliers: [], offeredClasses: [], mechanicsRules: [] } };
-  const relations = { vendors: options.vendors ?? [], quests: options.quests ?? [], drops: [], placements: [{ position: [options.position ?? 0, 0, 0] }] };
-  return {
-    cohort: { pages: options.pages ?? rows.map((row) => page(row)), excluded: new Set(options.excluded) },
-    catalog: { entities: { ...identity, records: rows }, facts: { ...identity, records: facts }, relations: { ...identity, records: relations } },
-  };
+function fixture(rows: CatalogEntityRow[], options: { pages?: ComparisonPage[]; excluded?: string[]; quests?: CatalogQuestRow[] | null; vendors?: CatalogVendorRow[]; position?: number;
+  conditions?: CatalogCondition[]; progression?: CatalogProgressionFact[]; abilities?: CatalogAbilityFacts[] } = {}) {
+  const facts = { items: [], npcs: [], quests: [], places: [], properties: [], gearSets: [], abilities: options.abilities ?? [], progression: {
+    facts: options.progression ?? [], links: [], talentNodes: [], spellbookNodes: [], learners: [], unlocks: [], appliers: [], offeredClasses: [], mechanicsRules: [],
+  } };
+  const relations = { vendors: options.vendors ?? [], quests: options.quests === null ? undefined : options.quests ?? [], drops: [], recipes: [], conditions: options.conditions ?? [], placements: [{ position: [options.position ?? 0, 0, 0] }] };
+  return { cohort: { pages: options.pages ?? rows.map((row) => page(row)), excluded: new Set(options.excluded) },
+    catalog: { entities: { records: rows }, facts: { records: facts }, relations: { records: relations } } };
 }
 
 function reward(item: CatalogEntityRow, count: number): CatalogQuestRow {
-  return { associationId: "scan-reward-id", quest: { entityKey: quest.entityKey, label: quest.name }, kind: "reward", index: 0,
-    counterpart: { entityKey: item.entityKey, label: item.name }, count, rewardType: "item", task: null, sourceId: null,
-    label: null, placementIds: [], availability: [], completions: [], worldOffer: null };
+  return { associationId: "scan-reward-id", quest: endpoint(quest), kind: "reward", index: 0, counterpart: endpoint(item), count, rewardType: "item", task: null,
+    sourceId: null, label: null, placementIds: [], availability: [], completions: [], worldOffer: null };
 }
 
-function offer(merchant: CatalogEntityRow, placement = "scan-source-id"): CatalogVendorRow {
-  return { npc: { entityKey: merchant.entityKey, label: merchant.name }, item: { entityKey: apple.entityKey, label: apple.name }, currency: { entityKey: crown.entityKey, label: crown.name }, cost: 5,
-    merchantTableId: 77, stockIndex: 4, conditionIds: [], placementIds: [placement] };
+function offer(merchant: CatalogEntityRow, cost = 5, placement = "scan-source-id"): CatalogVendorRow {
+  return { npc: endpoint(merchant), item: endpoint(apple), currency: endpoint(crown), cost, merchantTableId: 77, stockIndex: 4, conditionIds: [], placementIds: [placement] };
 }
 
-test("names the old and new quest rewards instead of exposing record IDs", () => {
+const named = (value: number, name: string) => ({ value, name });
+const application = (entity: CatalogEntityRow): ProgressionAppliedEffect => ({ effect: endpoint(entity), target: named(0, "Target"), chance: 100, rank: 0, delay: 0 });
+function ability(applications: ProgressionAppliedEffect[], overrides: Partial<ProgressionAbility["ranks"][number]> = {}): CatalogProgressionFact {
+  return { kind: "abilities", entityKey: bolt.entityKey, name: bolt.name, details: { abilityType: named(0, "Spell"), learnedByDefault: false, requiresRangedWeapon: false,
+    ranks: [{ rank: 0, unlockCost: 0, activationType: named(0, "Instant"), castTime: 0, channelTime: 0, cooldown: 2, usesGlobalCooldown: false,
+      minRange: 0, maxRange: 18, targetType: named(0, "Target"), areaRadius: 0, coneDegree: 0, coneRange: 0, projectileCount: 0, maxUnitsHit: 1,
+      conditionId: null, effectsApplied: applications, casterEffectsApplied: [], ...overrides }] } };
+}
+function effect(entity: CatalogEntityRow, overrides: Partial<ProgressionEffectRank> = {}): Extract<CatalogProgressionFact, { kind: "effects" }> {
+  const none = named(0, "None");
+  return { kind: "effects", entityKey: entity.entityKey, name: entity.name, details: {
+    effectType: named(1, "InstantDamage"), tag: null, isState: false, isBuffOnSelf: false, duration: 0, endless: false, pulses: 1, stackLimit: 1,
+    allowMultiple: false, allowMixedCaster: false, isPersistent: false, canBeManuallyRemoved: false,
+    ranks: [{ rank: 0, damageType: named(1, "Magical"), customDamageType: "Fire Damage", customHealingType: null, damage: 0, hitValueType: named(0, "Flat"),
+      alteredStat: null, flatCalculation: false, cannotCrit: false, skillModifier: 0, skillModifierSkill: null,
+      weaponDamageModifier: 50, useWeapon1Damage: true, useWeapon2Damage: false, useRangedWeaponDamage: false,
+      lifesteal: 0, maxHealthModifier: 0, missingHealthModifier: 0, delay: 0, requiredEffect: null, requiredEffectDamageModifier: 0,
+      damageStat: null, damageStatModifier: 0, scaling: [], teleportType: none, teleportScene: null, lootTable: null, pet: null, petDuration: 0, petSpawnCount: 0,
+      knockbackDistance: 0, motionDistance: 0, dispelType: none, dispelEffectType: none, dispelEffectTag: null, dispelEffect: null,
+      tauntFlatThreat: 0, resurrectHealthPercent: 0, statEffects: [], nestedEffects: [], ...overrides }],
+  } };
+}
+
+const tooltip = (text: string): CatalogAbilityFacts => ({ entityKey: bolt.entityKey, ranks: [{ rankIndex: 0, lines: [{ spans: [{ text, tone: null, italic: false }] }] }] });
+
+function compare(previous: ReturnType<typeof fixture>, current: ReturnType<typeof fixture>) {
+  return comparePublishedCatalogs(previous, current, current.cohort);
+}
+
+test("pairs a same-participant reward edit and keeps an absent historical page unlinked", () => {
   const rows = [quest, apple, pear];
-  const previous = fixture(rows, { quests: [reward(apple, 2)] });
-  const current = fixture(rows, { quests: [reward(pear, 3)] });
-  expect(comparePublishedCatalogs(previous, current, current.cohort).changes).toEqual([
-    { status: "changed", kind: "quests", name: "Village Fair", link: page(quest).link, facts: [{ label: "Rewards", before: ["2 × Apple"], after: ["3 × Pear"] }] },
+  const previous = fixture(rows, { quests: [reward(apple, 2), reward(pear, 1)] });
+  const current = fixture([quest, apple], { quests: [reward(apple, 3)] });
+  expect(compare(previous, current).changes.find((entry) => entry.name === quest.name)?.facts).toMatchObject([
+    { field: "rewards", entries: [
+      { status: "changed", subject: { key: apple.entityKey, name: "Apple", slug: "apple" }, attributes: [{ field: "count", before: { amount: 2 }, after: { amount: 3 } }] },
+      { status: "removed", subject: { key: null, label: "Pear" }, attributes: [{ before: { amount: 1 }, after: null }] },
+    ] },
   ]);
 });
 
-test("reports unavailable historical facts and does not count them as additions", () => {
-  const rows = [quest, apple];
-  const previous = fixture(rows);
-  const current = fixture(rows, { quests: [reward(apple, 2)] });
-  const comparison = comparePublishedCatalogs(previous, current, current.cohort);
-  expect(comparison.changes).toEqual([]);
-  expect(comparison.coverage.gaps.find(({ kind }) => kind === "quests")?.facts).toContain("Rewards");
+test("separates known empty rewards from unavailable capture", () => {
+  const rows = [quest, apple], current = fixture(rows, { quests: [reward(apple, 2)] });
+  const unknown = compare(fixture(rows, { quests: null }), current);
+  expect(unknown.changes).toEqual([]);
+  expect(unknown.coverage.gaps.find(({ kind }) => kind === "quests")?.facts).toContainEqual({ id: "rewards", label: "Rewards", reason: "unavailable" });
+  expect(compare(fixture(rows), current).changes[0]?.facts).toMatchObject([{ field: "rewards", entries: [{ status: "added", subject: { name: "Apple" } }] }]);
 });
 
 test("reports an NPC split in both pages, not an addition or removal", () => {
   const renamed = { ...twin, name: "Forest Warden" };
   const previous = fixture([grove, twin], { pages: [page(grove, twin)] });
   const current = fixture([grove, renamed]);
-  expect(comparePublishedCatalogs(previous, current, current.cohort).changes).toMatchObject([
-    { status: "changed", name: "Forest Warden", link: page(renamed).link, facts: [{ label: "Page members", before: ["Grove Keeper", "Grove Keeper"], after: ["Forest Warden"] }, { label: "Name", before: ["Grove Keeper"], after: ["Forest Warden"] }] },
-    { status: "changed", name: "Grove Keeper", link: page(grove).link, facts: [{ label: "Page members", before: ["Grove Keeper", "Grove Keeper"], after: ["Grove Keeper"] }] },
+  expect(compare(previous, current).changes).toMatchObject([
+    { status: "changed", name: "Forest Warden", link: page(renamed).link, facts: [
+      { field: "members", entries: [{ status: "removed", subject: { key: grove.entityKey } }] },
+      { field: "name", before: { text: "Grove Keeper" }, after: { text: "Forest Warden" } },
+    ] },
+    { status: "changed", name: "Grove Keeper", link: page(grove).link, facts: [{ field: "members", entries: [{ status: "removed", subject: { key: twin.entityKey } }] }] },
   ]);
 });
 
@@ -70,18 +100,35 @@ test("keeps removed names without links and does not report shifts in site cover
   const hidden = row("items:3", "Unpublished Relic");
   const previous = fixture([apple, pear, hidden], { pages: [page(apple), page(pear)] });
   const current = fixture([apple, hidden], { pages: [page(hidden)] });
-  expect(comparePublishedCatalogs(previous, current, current.cohort).changes).toEqual([{ status: "removed", kind: "items", name: "Pear", facts: [] }]);
+  expect(compare(previous, current).changes).toMatchObject([{ status: "removed", kind: "items", name: "Pear", facts: [] }]);
+  expect(compare(previous, current).changes[0]?.link).toBeUndefined();
 });
 
-test("ignores a coordinate-only rescan and includes a real merchant addition", () => {
-  const rows = [apple, grove, innkeeper, crown];
-  const previous = fixture(rows, { position: 100, vendors: [offer(grove)] });
-  const rescanned = fixture(rows, { position: 900, vendors: [offer(grove, "different-scan-id")] });
-  expect(comparePublishedCatalogs(previous, rescanned, rescanned.cohort).changes).toEqual([]);
-  const current = fixture(rows, { position: 900, vendors: [offer(grove, "different-scan-id"), offer(innkeeper)] });
-  expect(comparePublishedCatalogs(previous, current, current.cohort).changes).toMatchObject([
-    { status: "changed", name: "Apple", facts: [{ label: "Merchants", before: ["Grove Keeper: 5 Crown"], after: ["Grove Keeper: 5 Crown", "Innkeeper: 5 Crown"] }] },
-  ]);
+test("pairs a price with the same merchant and currency despite a rescan, and keeps distinct same-name merchants", () => {
+  const secondGrove = page(twin); secondGrove.link.slug = "grove-keeper-other";
+  const rows = [apple, grove, twin, crown], pages = [page(apple), page(grove), secondGrove, page(crown)];
+  const previous = fixture(rows, { pages, position: 100, vendors: [offer(grove)] });
+  const rescanned = fixture(rows, { pages, position: 900, vendors: [offer(grove, 5, "different-scan-id")] });
+  expect(compare(previous, rescanned).changes).toEqual([]);
+  const current = fixture(rows, { pages, position: 900, vendors: [offer(grove, 7, "different-scan-id"), offer(twin)] });
+  expect(compare(previous, current).changes).toMatchObject([{ status: "changed", name: "Apple", facts: [{ label: "Sold by", entries: [
+    { status: "changed", subject: { key: grove.entityKey }, attributes: [{ field: "price", before: { price: { amount: 5 } }, after: { price: { amount: 7, currency: { key: crown.entityKey } } } }] },
+    { status: "added", subject: { key: twin.entityKey } },
+  ] }] }]);
+  const replacement = compare(previous, fixture(rows, { pages, vendors: [offer(twin)] }));
+  expect(replacement.changes[0]?.facts).toMatchObject([{ field: "soldBy", entries: [{ status: "removed", subject: { key: grove.entityKey } }, { status: "added", subject: { key: twin.entityKey } }] }]);
+  const renamed = { ...grove, name: "Forest Warden" };
+  expect(compare(previous, fixture([apple, renamed, twin, crown], { pages: [page(apple), page(renamed), secondGrove, page(crown)], vendors: [offer(renamed)] })).changes.map(({ kind }) => kind)).toEqual(["npcs"]);
+});
+
+test("cancels identical repeated offers without arbitrarily pairing the remainder", () => {
+  const rows = [apple, grove, crown];
+  const side = (amounts: number[]) => fixture(rows, { vendors: amounts.map((amount) => offer(grove, amount)) });
+  expect(compare(side([5, 6, 5]), side([5, 5, 6])).changes).toEqual([]);
+  expect(compare(side([5, 6, 5]), side([5, 9, 8])).changes[0]?.facts).toMatchObject([{ field: "soldBy", entries: [
+    { status: "removed", attributes: [{ before: { price: { amount: 6 } } }] }, { status: "removed", attributes: [{ before: { price: { amount: 5 } } }] },
+    { status: "added", attributes: [{ after: { price: { amount: 9 } } }] }, { status: "added", attributes: [{ after: { price: { amount: 8 } } }] },
+  ] }]);
 });
 
 test("withholds both sides and serving-only exclusions before comparing names, values, and counts", () => {
@@ -97,5 +144,68 @@ test("withholds both sides and serving-only exclusions before comparing names, v
     expect(comparison.coverage.compared).toEqual(expected);
   }
   const absent = fixture([apple, grove, crown], { excluded: [innkeeper.entityKey, dependent.entityKey], vendors: [offer(grove)] });
-  expect(comparePublishedCatalogs(previous, absent, absent.cohort).changes).toEqual([]);
+  expect(compare(previous, absent).changes).toEqual([]);
+  const hiddenPrice = fixture(rows, { excluded: [crown.entityKey], vendors: [offer(grove, 91)] });
+  expect(compare(previous, hiddenPrice).changes).toEqual([]);
+  expect(compare(previous, hiddenPrice).coverage.compared.some(({ kind }) => kind === "currencies")).toBe(false);
+});
+
+test("suppresses a compound vendor entry whose nested requirement is withheld", () => {
+  const condition = { conditionId: "gate", semantics: "fixture", scope: null, label: "Gate", requirements: [{ mode: "all", checkCount: false, requiredCount: null,
+    requirements: [{ type: named(0, "Quest"), rule: named(1, "Completed"), label: "Village Fair", spans: [{ endpoint: endpoint(quest) }], references: { quest: endpoint(quest) } }],
+  }] } as CatalogCondition;
+  const rows = [apple, grove, quest, crown];
+  const before = fixture(rows, { vendors: [offer(grove)] });
+  const after = fixture(rows, { vendors: [{ ...offer(grove, 99), conditionIds: ["gate"] }], excluded: [quest.entityKey], conditions: [condition] });
+  expect(compare(before, after).changes).toEqual([]);
+});
+
+test("compares a new linked application and cast change without using generated wording", () => {
+  const rows = [bolt, fire, mark], oldRank = ability([application(fire)]);
+  const before = fixture(rows, { progression: [oldRank, effect(fire), effect(mark)], abilities: [tooltip("Talent: Deals fire damage")] });
+  const cosmetic = fixture(rows, { progression: [oldRank, effect(fire), effect(mark)], abilities: [tooltip("Deals fire damage")] });
+  expect(compare(before, cosmetic).changes).toEqual([]);
+  expect(compare(before, cosmetic).coverage.gaps.find(({ kind }) => kind === "abilities")?.facts).toContainEqual({ id: "generatedText", label: "Ability text generated by the game", reason: "notCompared" });
+  const after = fixture(rows, { progression: [ability([application(fire), application(mark)], { castTime: 1.25 }), effect(fire), effect(mark)], abilities: [tooltip("Talent: Deals fire damage")] });
+  expect(compare(before, after).changes[0]?.facts).toMatchObject([
+    { field: "castTime", scope: { ranks: [1] }, before: null, after: { kind: "quantity", amount: 1.25, unit: "seconds" } },
+    { field: "appliedEffects", entries: [{ status: "added", subject: { key: mark.entityKey, slug: "exposing-mark" }, attributes: expect.arrayContaining([
+      { field: "chance", label: "Chance", before: null, after: { kind: "quantity", amount: 100, unit: "chancePerHit" } },
+      { field: "target", label: "Target", before: null, after: { kind: "effectTarget", target: "Target" } },
+    ]) }] },
+  ]);
+});
+
+test("compares the applied rank category, keeps main type distinct, and hides persistence", () => {
+  const rows = [bolt, fire, intellect, strength], spell = ability([application(fire)]);
+  const old = effect(fire, { scaling: [{ stat: endpoint(intellect), coefficientPercent: 100, source: "damageType" }] });
+  const before = fixture(rows, { progression: [spell, old], abilities: [tooltip("Fire Damage")] });
+  const arcane = effect(fire, { customDamageType: "Arcane Damage", scaling: old.details.ranks[0]!.scaling });
+  arcane.details.isPersistent = true;
+  const changed = compare(before, fixture(rows, { progression: [spell, arcane], abilities: [tooltip("Arcane Damage")] }));
+  expect(changed.changes).toMatchObject([
+    { name: bolt.name, facts: [{ field: "appliedEffects", entries: [{ subject: { key: fire.entityKey }, status: "changed", attributes: [
+      { field: "damageCategory", before: { label: "Fire Damage" }, after: { label: "Arcane Damage" } },
+    ] }] }] },
+    { name: fire.name, facts: [{ field: "damageCategory" }] },
+  ]);
+  const physical = effect(fire, { damageType: named(2, "Physical"), scaling: [{ stat: endpoint(strength), coefficientPercent: 100, source: "damageType" }] });
+  expect(compare(before, fixture(rows, { progression: [spell, physical] })).changes.find(({ kind }) => kind === "effects")?.facts).toMatchObject([
+    { field: "damageType", before: { label: "Magical" }, after: { label: "Physical" } },
+    { field: "scaling", before: { formula: { weaponPercent: 0, stats: [{ stat: { key: intellect.entityKey } }] } },
+      after: { formula: { weaponPercent: 0, stats: [{ stat: { key: strength.entityKey } }] } } },
+  ]);
+  const withheld = fixture(rows, { progression: [spell, physical], excluded: [strength.entityKey] });
+  expect(compare(before, withheld).changes).toEqual([]);
+});
+
+test("compares authored ability prose once and suppresses affected paragraphs with serving-only names", () => {
+  const before = fixture([bolt], { abilities: [tooltip("Fire Damage")] });
+  const updated = { ...bolt, description: "Strikes from a distance." };
+  const after = fixture([updated], { abilities: [tooltip("Fire Damage; strikes from a distance.")] });
+  expect(compare(before, after).changes[0]?.facts).toMatchObject([{ label: "What it does", before: null, after: { text: updated.description } }]);
+  const secret = row("npcs:9", "The Hidden Steward");
+  const onlyNew = fixture([{ ...updated, description: `Call ${secret.name}.` }]);
+  const serving = { ...onlyNew.cohort, entities: [secret], excluded: new Set([secret.entityKey]) };
+  expect(comparePublishedCatalogs(before, onlyNew, serving).changes).toEqual([]);
 });

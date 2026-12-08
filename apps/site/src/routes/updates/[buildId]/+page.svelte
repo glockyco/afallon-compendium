@@ -1,6 +1,8 @@
 <script lang="ts">
   import { base } from '$app/paths';
   import EntityHeader from '$lib/EntityHeader.svelte';
+  import EntityLink from '$lib/EntityLink.svelte';
+  import UpdateFacts from '$lib/detail/UpdateFacts.svelte';
   import PageShell from '$lib/PageShell.svelte';
   import SeoHead from '$lib/SeoHead.svelte';
   import { formatNumber } from '$lib/format';
@@ -11,7 +13,6 @@
 
   const STATUS = { added: 'Added', removed: 'Removed', changed: 'Changed' } as const;
   type Change = StaticUpdate['changes'][number];
-  type Link = NonNullable<Change['link']>;
 
   $: update = data.update;
   $: registry = new Map(data.registry.map((entry) => [entry.kind, entry]));
@@ -25,10 +26,6 @@
     }
     return { status, title, groups: [...groups] };
   }).filter(({ groups }) => groups.length > 0);
-  $: pageHref = (link: Link | undefined) => {
-    const route = link && registry.get(link.kind)?.route;
-    return route && link ? `${base}/${route}/${link.slug}/` : undefined;
-  };
 </script>
 
 <SeoHead title={`What changed in Afallon ${update.current.version} | Afallon Compendium`} description={`Compare published game facts in Afallon ${update.current.version} and ${update.previous.version}.`} />
@@ -63,7 +60,7 @@
           <summary>Not comparable</summary>
           <ul class="coverage-grid">
             {#each update.coverage.gaps as { kind, facts }}
-              <li><span class="gap-kind">{registry.get(kind)?.plural}:</span> {facts.join(', ')}</li>
+              <li><span class="gap-kind">{registry.get(kind)?.plural}:</span> {facts.map(({ label }) => label).join(', ')}</li>
             {/each}
           </ul>
         </details>
@@ -80,29 +77,10 @@
           <section class="panel kind" aria-label={`${title}: ${registry.get(kind)?.plural ?? kind}`}>
             <h3>{registry.get(kind)?.plural} <span class="count">{formatNumber(entries.length)}</span></h3>
             <ul class="entries">
-              {#each entries as entry}
-                {@const href = pageHref(entry.link)}
+              {#each entries as entry (entry.id)}
                 <li>
-                  {#if href}<a class="c-link" href={href}>{entry.name}</a>{:else}<span>{entry.name}</span>{/if}
-                  {#if entry.facts.length}
-                    <dl class="facts">
-                      {#each entry.facts as fact}
-                        <div class="fact">
-                          <dt>{fact.label}</dt>
-                          {#each [{ label: 'Before', values: fact.before }, { label: 'After', values: fact.after }] as { label, values }}
-                            <dd>
-                              <span class="side">{label}</span>
-                              {#if values.length > 1}
-                                <ul class="values">{#each values as value}<li>{value}</li>{/each}</ul>
-                              {:else}
-                                <span>{values[0] ?? 'None'}</span>
-                              {/if}
-                            </dd>
-                          {/each}
-                        </div>
-                      {/each}
-                    </dl>
-                  {/if}
+                  {#if entry.link}<EntityLink ref={{ ...entry.link, name: entry.name }} registry={data.registry} tooltip={false} />{:else}<span>{entry.name}</span>{/if}
+                  {#if entry.facts.length}<UpdateFacts facts={entry.facts} registry={data.registry} />{/if}
                 </li>
               {/each}
             </ul>
@@ -150,13 +128,7 @@
   .entries > li { padding: .5rem 0; }
   .entries > li + li { border-top: 1px solid var(--c-line-soft); }
   .count { margin-left: .2rem; font: 500 var(--c-text-small) var(--c-sans, sans-serif); color: var(--c-text-dim); }
-  .facts { margin: .35rem 0 0; }
-  .fact { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem .9rem; padding: .45rem .6rem; background: var(--c-surface-sunken); }
-  .fact + .fact { margin-top: .25rem; }
-  dt { grid-column: 1 / -1; color: var(--c-text-strong); font-weight: 600; }
+  dt { color: var(--c-text-strong); font-weight: 600; }
   dd { margin: 0; min-width: 0; color: var(--c-text-soft); }
-  .side { display: block; color: var(--c-text-dim); font-size: var(--c-text-small); }
-  .values { padding-left: 1.15rem; }
   .archive li { padding: .2rem 0; }
-  @media (max-width: 38rem) { .fact { grid-template-columns: minmax(0, 1fr); } }
 </style>

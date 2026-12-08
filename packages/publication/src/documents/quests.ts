@@ -65,6 +65,11 @@ function questPeople(rows: readonly CatalogQuestRow[], kind: "giver" | "turnIn",
   return [...people.values()].map(({ refs, areas }) => ({ npc: pageOrVariant(refs, input), areas: [...areas].sort() }));
 }
 
+export function questReward(row: CatalogQuestRow, resolve: ReferenceResolver) {
+  if (!row.counterpart || (row.kind !== "reward" && row.kind !== "rewardChoice" && row.kind !== "itemGiven")) return undefined;
+  return { counterpart: resolve(row.counterpart), count: Math.max(0, row.count ?? 1), choice: row.kind === "rewardChoice" };
+}
+
 export function projectQuest(entity: CatalogEntityRow, ref: EntityRef, input: DocumentProjectionInput, indexes: RelationIndexes, conditions: ReadonlyMap<string, CatalogCondition>): PublicQuest {
   const fact = input.facts.quests.find((candidate) => candidate.entityKey === entity.entityKey);
   const rows = indexes.questsByQuest.get(entity.entityKey) ?? [];
@@ -120,9 +125,9 @@ export function projectQuest(entity: CatalogEntityRow, ref: EntityRef, input: Do
     starts,
     turnIns: questPeople(rows, "turnIn", input, indexes),
     objectives: rows.filter((row) => row.kind === "objective" && row.task !== null).map((row) => objectiveForRow(row, input, indexes, conditions)),
-    itemsGiven: rows.filter((row) => row.kind === "itemGiven" && row.counterpart !== null).map((row) => ({ counterpart: input.resolve(row.counterpart!), count: Math.max(0, row.count ?? 1) })),
-    rewards: rows.filter((row) => row.kind === "reward" && row.counterpart !== null).map((row) => ({ counterpart: input.resolve(row.counterpart!), count: Math.max(0, row.count ?? 1), choice: false })),
-    rewardChoices: rows.filter((row) => row.kind === "rewardChoice" && row.counterpart !== null).map((row) => ({ counterpart: input.resolve(row.counterpart!), count: Math.max(0, row.count ?? 1), choice: true })),
+    itemsGiven: rows.flatMap((row) => { const reward = row.kind === "itemGiven" ? questReward(row, input.resolve) : undefined; return reward ? [{ counterpart: reward.counterpart, count: reward.count }] : []; }),
+    rewards: rows.flatMap((row) => { const reward = row.kind === "reward" ? questReward(row, input.resolve) : undefined; return reward ? [reward] : []; }),
+    rewardChoices: rows.flatMap((row) => { const reward = row.kind === "rewardChoice" ? questReward(row, input.resolve) : undefined; return reward ? [reward] : []; }),
     chainQuests: chain.map((candidate) => input.resolve({ entityKey: candidate.entityKey, label: candidate.entityKey })),
     unlocks, worldChanges,
     ...(fact?.dungeon ? { dungeon: input.resolve(fact.dungeon) } : {}),

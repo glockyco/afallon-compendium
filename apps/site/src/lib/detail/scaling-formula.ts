@@ -26,34 +26,34 @@ export function hasScaling(scaling: EffectScaling | undefined): scaling is Effec
 }
 
 /** The parts that add up to a rank's damage or healing, each with its own amount. */
-export function scalingBreakdown(scaling: EffectScaling): ScalingBreakdown {
+export function scalingBreakdown(scaling: EffectScaling, exact = false): ScalingBreakdown {
   const parts: ScalingPart[] = [];
   const category = scaling.category && scaling.category !== 'Neutral' && scaling.category !== 'None'
     ? scaling.category.replace(/ Damage$/i, '') : '';
   if (scaling.weaponPercent !== 0) parts.push({
     id: 'weapon',
     label: scaling.weapons.length ? `${capitalize(scaling.weapons.join(' and '))} weapon damage` : 'Weapon damage',
-    amount: signed(scaling.weaponPercent, `${formatNumber(Math.abs(scaling.weaponPercent))}%`),
+    amount: signed(scaling.weaponPercent, `${formatNumber(Math.abs(scaling.weaponPercent), exact)}%`),
   });
   if (scaling.baseAmount !== 0 && scaling.baseKind !== 'unknown') {
     const amount = Math.abs(scaling.baseAmount);
     if (scaling.baseKind === 'flat') {
-      parts.push({ id: 'base', label: scaling.healing ? 'Base healing' : `${category ? `${category} damage` : 'Base damage'}`, amount: signed(scaling.baseAmount, formatNumber(amount)) });
+      parts.push({ id: 'base', label: scaling.healing ? 'Base healing' : `${category ? `${category} damage` : 'Base damage'}`, amount: signed(scaling.baseAmount, formatNumber(amount, exact)) });
     } else {
       const which = scaling.baseKind === 'percentMax' ? 'maximum' : 'current';
       parts.push({ id: `base-${which}`, label: `Target's ${which} ${scaling.baseStat ? '' : 'amount'}`,
-        ...(scaling.baseStat ? { ref: scaling.baseStat } : {}), amount: signed(scaling.baseAmount, `${formatNumber(amount)}%`) });
+        ...(scaling.baseStat ? { ref: scaling.baseStat } : {}), amount: signed(scaling.baseAmount, `${formatNumber(amount, exact)}%`) });
     }
   }
   for (const row of scaling.stats) {
     if (row.coefficientPercent === 0) continue;
     parts.push({ id: `stat-${row.stat.key}`, label: "Caster's ", ref: row.stat,
-      amount: signed(row.coefficientPercent, `${formatNumber(Math.abs(row.coefficientPercent))}%`) });
+      amount: signed(row.coefficientPercent, `${formatNumber(Math.abs(row.coefficientPercent), exact)}%`) });
   }
   return {
     healing: scaling.healing, parts,
     ...(scaling.baseKind === 'unknown' && scaling.baseAmount !== 0
-      ? { note: `The game lists an amount of ${formatNumber(scaling.baseAmount)}, but how it is calculated is not known.` } : {}),
+      ? { note: `The game lists an amount of ${formatNumber(scaling.baseAmount, exact)}, but how it is calculated is not known.` } : {}),
   };
 }
 
@@ -78,10 +78,10 @@ export function scalingSentence(scaling: EffectScaling): string | undefined {
 }
 
 /** Rows of parts across ranks: one row per part, one amount per rank, blank where a rank lacks that part. */
-export function scalingRows(ranks: readonly EffectScaling[]): { part: ScalingPart; amounts: string[] }[] {
+export function scalingRows(ranks: readonly EffectScaling[], exact = false): { part: ScalingPart; amounts: string[] }[] {
   const rows = new Map<string, { part: ScalingPart; amounts: string[] }>();
   ranks.forEach((scaling, index) => {
-    for (const part of scalingBreakdown(scaling).parts) {
+    for (const part of scalingBreakdown(scaling, exact).parts) {
       const row = rows.get(part.id) ?? { part, amounts: ranks.map(() => '') };
       row.amounts[index] = part.amount;
       rows.set(part.id, row);

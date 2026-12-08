@@ -1,10 +1,26 @@
-import type { AbilityAppliedEffect, PublicEffect } from '@afallon/contracts/public';
+import { isNamedEffect, type AbilityAppliedEffect, type PublicEffect } from '@afallon/contracts/public';
 import { formatNumber, nameOf, signedAmount } from '../format';
 
 type Action = PublicEffect['ranks'][number]['actions'][number];
 /** Publication gives effects without authored names the title "Unnamed <effect type> Effect". */
 export function isNamedAppliedEffect(row: AbilityAppliedEffect): boolean {
-  return !/^Unnamed\b.*\bEffect(?: \(\d+\))?$/i.test(row.effect.name);
+  return isNamedEffect(row.effect.name);
+}
+
+export function appliedEffectTarget(target: string): string {
+  return target === 'Target' ? 'On the target' : target === 'Caster' ? 'On the caster' : `On ${target.toLocaleLowerCase()}`;
+}
+
+export function appliedEffectChance(chance: number, exact = false): string {
+  return `${formatNumber(chance, exact)}% chance per hit`;
+}
+
+export function appliedEffectDuration(seconds: number): string {
+  if (seconds < 60) return durationWords(seconds);
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${seconds % 60 ? 'About ' : ''}${formatNumber(minutes)} ${minutes === 1 ? 'minute' : 'minutes'}`;
+  const hours = Math.floor(minutes / 60), remaining = minutes % 60;
+  return `${seconds % 60 ? 'About ' : ''}${formatNumber(hours)} ${hours === 1 ? 'hour' : 'hours'}${remaining ? ` ${remaining} ${remaining === 1 ? 'minute' : 'minutes'}` : ''}`;
 }
 
 export function durationWords(seconds: number): string {

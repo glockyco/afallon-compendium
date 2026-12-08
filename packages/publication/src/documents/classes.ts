@@ -141,6 +141,21 @@ export function classStatValues(details: ProgressionClass, statKey: string) {
   return starting !== 0 || growth !== 0 ? { starting, growth, isPercent } : undefined;
 }
 
+export function classStatRows(details: ProgressionClass, facts: ReadonlyMap<string, CatalogProgressionFact>, statRef: (key: string) => EntityRef | undefined): PublicClass["stats"] {
+  const rows: PublicClass["stats"] = [];
+  const statKeys = new Set<string>();
+  for (const stats of [details.stats, details.customStats]) for (const { stat } of stats) if (stat.entityKey) statKeys.add(stat.entityKey);
+  for (const key of statKeys) {
+    const stat = statRef(key);
+    if (stat?.kind !== "stats" || !stat.slug) continue;
+    const values = classStatValues(details, key);
+    if (!values) continue;
+    const definition = facts.get(key);
+    rows.push({ stat, ...values, isPercent: values.isPercent || (definition?.kind === "stats" && definition.details.isPercentStat) });
+  }
+  return rows.sort((a, b) => a.stat.name.localeCompare(b.stat.name));
+}
+
 export function projectClass(entity: CatalogEntityRow, ref: EntityRef, input: DocumentProjectionInput, conditions: ReadonlyMap<string, CatalogCondition>): PublicClass {
   const progression = input.facts.progression, facts = new Map(progression.facts.map((fact) => [fact.entityKey, fact]));
   const fact = facts.get(entity.entityKey), details = fact?.kind === "classes" ? fact.details : undefined;
@@ -195,22 +210,7 @@ export function projectClass(entity: CatalogEntityRow, ref: EntityRef, input: Do
     ? [input.resolve({ entityKey: race.entityKey, label: displayName(race.name ?? "") })] : []);
   const highestLevel = templateCap(details?.levelTemplate, input);
   const autoAttack = optionalFactRef(input.resolve, details?.autoAttackAbility);
-  const stats: PublicClass["stats"] = [];
-  if (details) {
-    const statKeys = new Set<string>();
-    for (const rows of [details.stats, details.customStats]) {
-      for (const row of rows) if (row.stat.entityKey) statKeys.add(row.stat.entityKey);
-    }
-    for (const key of statKeys) {
-      const stat = input.references.refs.get(key);
-      if (stat?.kind !== "stats" || !stat.slug) continue;
-      const values = classStatValues(details, key);
-      if (!values) continue;
-      const definition = facts.get(key);
-      stats.push({ stat, ...values, isPercent: values.isPercent || (definition?.kind === "stats" && definition.details.isPercentStat) });
-    }
-    stats.sort((a, b) => a.stat.name.localeCompare(b.stat.name));
-  }
+  const stats = details ? classStatRows(details, facts, (key) => input.references.refs.get(key)) : [];
   return {
     ...baseDocument(entity, ref, input),
     facts: { races, weapons: [...(input.classWeapons?.get(entity.entityKey) ?? [])], ...(autoAttack ? { autoAttack } : {}), talentPoints, ...(highestLevel === undefined ? {} : { highestLevel }) },

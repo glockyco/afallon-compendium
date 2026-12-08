@@ -1,4 +1,4 @@
-import { HEROIC_TIER_KEY, type CatalogAvailabilityRule, type CatalogCondition, type CatalogEntityRow, type CatalogGatheringNode, type CatalogItemFacts, type CatalogProgressionFact, type CatalogQuestPickup } from "@afallon/contracts/catalog";
+import { HEROIC_TIER_KEY, type CatalogAvailabilityRule, type CatalogCondition, type CatalogEntityRow, type CatalogGatheringNode, type CatalogItemFacts, type CatalogProgressionFact, type CatalogQuestPickup, type CatalogRecipeRow, type CatalogVendorRow } from "@afallon/contracts/catalog";
 import { categoryLabel, type AvailabilityRule, type Craft, type DungeonFinderReward, type Enchanting, type EntityRef, type FromItemRow, isEntityRef, type ItemUse, type PublicItem, type QuestPickupRow, type Ref } from "@afallon/contracts/public";
 import { isCorruptibleEquipment } from "../corruption-rewards";
 import { recipeRank, verifiedRule } from "../crafting";
@@ -13,7 +13,7 @@ import { projectClothDrop } from "./cloth";
 import { objectDropOdds } from "./loot-chances";
 import { lootFields } from "./loot";
 import { projectItemWorldLoot } from "./world-loot-drops";
-import { baseDocument, interactionLabel, type DocumentProjectionInput, endpointOrUnknown, groupPlacementCounts, mergeCounterpartRows, optionalChance, optionalCount, optionalFactRef, projectAvailability, projectRequirementGroups, publishedPlacements, refName, type RelationIndexes, requirementsFor, skillHighestLevel } from "./projection";
+import { baseDocument, interactionLabel, type DocumentProjectionInput, endpointOrUnknown, groupPlacementCounts, mergeCounterpartRows, optionalChance, optionalCount, optionalFactRef, projectAvailability, projectRequirementGroups, publishedPlacements, refName, type ReferenceResolver, type RelationIndexes, requirementsFor, skillHighestLevel } from "./projection";
 import { objectiveForRow } from "./quests";
 import { currencyPurchases } from "./currencies";
 import { projectItemGearSet } from "./gear-sets";
@@ -266,6 +266,43 @@ export function projectItemEffects(fact: CatalogItemFacts | undefined, enchantin
   return rows;
 }
 
+export function itemCoreFacts(fact: CatalogItemFacts | undefined, resolve: ReferenceResolver) {
+  const isWeapon = fact?.itemType === "WEAPON";
+  const power = fact?.stats.find((row) => row.stat.entityKey === "stats:53")?.amount;
+  const level = fact?.equipmentRequirements.flatMap((group) => group.requirements).find((requirement) => requirement.type.name === "Level")?.amounts.primary;
+  const weaponDamageLabelValue = isWeapon && fact ? weaponDamageLabel(fact) : undefined;
+  const sellCurrency = optionalFactRef(resolve, fact?.sellCurrency), buyCurrency = optionalFactRef(resolve, fact?.buyCurrency);
+  const sell = fact?.sellPrice, buy = fact?.buyPrice;
+  return {
+    ...(fact?.rarity ? { rarity: plainText(fact.rarity) } : {}), ...itemKind(fact),
+    ...(isWeapon && fact?.attackSpeed != null ? { attackSpeed: fact.attackSpeed } : {}),
+    ...(isWeapon && optionalCount(fact?.minDamage ?? null) !== undefined ? { minDamage: optionalCount(fact?.minDamage ?? null) } : {}),
+    ...(isWeapon && optionalCount(fact?.maxDamage ?? null) !== undefined ? { maxDamage: optionalCount(fact?.maxDamage ?? null) } : {}),
+    ...(weaponDamageLabelValue === undefined ? {} : { weaponDamageLabel: weaponDamageLabelValue }),
+    ...(power === undefined ? {} : { itemPower: power }),
+    stats: (fact?.stats ?? []).filter((row) => row.stat.entityKey !== "stats:53")
+      .map((row) => ({ stat: resolve(row.stat), amount: row.amount, isPercent: row.isPercent })),
+    randomStats: (fact?.randomStats ?? []).map((row) => ({ stat: resolve(row.stat), min: row.min, max: row.max, isPercent: row.isPercent, whole: row.whole,
+      ...(optionalChance(row.chance) === undefined ? {} : { chance: optionalChance(row.chance) }) })),
+    randomStatsMax: Math.max(0, fact?.randomStatsMax ?? 0),
+    sockets: (fact?.sockets ?? []).map((row) => ({ ...(row.socketType && plainText(row.socketType) ? { socketType: plainText(row.socketType) } : {}),
+      ...(row.gemType && plainText(row.gemType) ? { gemType: plainText(row.gemType) } : {}) })),
+    ...(fact?.gem ? { gem: { ...(fact.gem.gemType && plainText(fact.gem.gemType) ? { gemType: plainText(fact.gem.gemType) } : {}),
+      stats: fact.gem.stats.map((row) => ({ stat: resolve(row.stat), amount: row.amount, isPercent: row.isPercent })) } } : {}),
+    ...(sell != null && sell >= 0 && sellCurrency ? { sellPrice: { amount: sell, currency: sellCurrency } } : {}),
+    ...(buy != null && buy >= 0 && buyCurrency ? { buyPrice: { amount: buy, currency: buyCurrency } } : {}),
+    stackLimit: Math.max(0, fact?.stackLimit ?? 0), questDropOnly: fact?.questDropOnly ?? false, corruptionToken: fact?.corruptionToken ?? false,
+    ...(level !== undefined && Number.isInteger(level) && level > 0 ? { levelRequirement: level } : {}),
+  };
+}
+
+export function itemVendorOffer(row: CatalogVendorRow, conditions: ReadonlyMap<string, CatalogCondition>, resolve: ReferenceResolver) {
+  return {
+    counterpart: resolve(row.npc), price: { amount: Math.max(0, row.cost), currency: endpointOrUnknown(resolve, row.currency, "Unknown currency") },
+    requirements: requirementsFor(row.conditionIds, conditions, resolve),
+  };
+}
+
 export function projectItem(entity: CatalogEntityRow, ref: EntityRef, input: DocumentProjectionInput, indexes: RelationIndexes, conditions: ReadonlyMap<string, CatalogCondition>, startingGear: ReadonlyMap<string, readonly EntityRef[]>, fromItems: ReadonlyMap<string, readonly FromItemRow[]>): PublicItem {
   const fact = input.facts.items.find((candidate) => candidate.entityKey === entity.entityKey);
   const clothDrop = projectClothDrop(entity.entityKey, input);
@@ -277,16 +314,12 @@ export function projectItem(entity: CatalogEntityRow, ref: EntityRef, input: Doc
   const gameAbilities = (fact?.gameActions ?? []).filter((action) => action.type === "Ability" && action.target?.entityKey && !directlyReferenced.has(action.target.entityKey));
   const enchantment = optionalFactRef(input.resolve, fact?.enchantment);
   const enchanting = projectEnchanting(fact?.enchantment?.entityKey, input);
-  const sellCurrency = optionalFactRef(input.resolve, fact?.sellCurrency), buyCurrency = optionalFactRef(input.resolve, fact?.buyCurrency);
   const currency = optionalFactRef(input.resolve, fact?.currency);
   const gearSet = fact?.gearSet?.entityKey ? projectItemGearSet(fact.gearSet.entityKey, input) : undefined;
   const droppedBy = mergeCounterpartRows((indexes.dropsByItem.get(entity.entityKey) ?? []).map((row) => ({
     counterpart: input.resolve(row.owner), ...lootFields(row, conditions, input),
   })), input);
-  const soldBy = mergeCounterpartRows((indexes.vendorsByItem.get(entity.entityKey) ?? []).map((row) => ({
-    counterpart: input.resolve(row.npc), price: { amount: Math.max(0, row.cost), currency: endpointOrUnknown(input.resolve, row.currency, "Unknown currency") },
-    requirements: requirementsFor(row.conditionIds, conditions, input.resolve),
-  })), input);
+  const soldBy = mergeCounterpartRows((indexes.vendorsByItem.get(entity.entityKey) ?? []).map((row) => itemVendorOffer(row, conditions, input.resolve)), input);
   const buys = currency && fact?.currency?.entityKey ? currencyPurchases(fact.currency.entityKey, currency, indexes, input) : [];
   // A yield of a gathering node links the node. A row of an object that a scene places belongs to the node of that
   // object, so it reads as gathered, not collected.
@@ -394,13 +427,9 @@ export function projectItem(entity: CatalogEntityRow, ref: EntityRef, input: Doc
     ? { ...(settings.mobStatBonuses === null ? {} : { mobStatBonuses: settings.mobStatBonuses.map((row) => ({
       stat: input.resolve(row.stat), amountPerLevel: row.amountPerLevel, isPercent: row.isPercent })) }),
       ...(settings.affixesPerToken === null ? {} : { affixesPerToken: settings.affixesPerToken }) } : undefined;
-  const itemPower = fact?.stats.find((row) => row.stat.entityKey === "stats:53")?.amount;
   const damagePerSecond = isWeapon && fact?.minDamage !== null && fact?.minDamage !== undefined
     && fact.maxDamage !== null && fact.maxDamage !== undefined && fact.attackSpeed !== null && fact.attackSpeed !== undefined && fact.attackSpeed > 0
     ? (roundWeaponDamage(fact.minDamage) + roundWeaponDamage(fact.maxDamage)) / 2 / fact.attackSpeed : undefined;
-  const level = fact?.equipmentRequirements.flatMap((group) => group.requirements).find((requirement) => requirement.type.name === "Level")?.amounts.primary;
-  const levelRequirement = level !== undefined && Number.isInteger(level) && level > 0 ? level : undefined;
-  const damageLabel = isWeapon && fact ? weaponDamageLabel(fact) : undefined;
   const adventurers = (input.facts.adventurerItems ?? []).filter((row) => row.itemKey === entity.entityKey).flatMap<PublicItem["adventurers"][number]>((row) => {
     if (row.kind === "kitUpgradeItem") return row.adventurer ? [{ kind: row.kind, adventurer: input.resolve(row.adventurer) }] : [];
     if (row.kind === "equipmentBand") return row.minimumContentLevel !== null ? [{ kind: row.kind, minimumContentLevel: row.minimumContentLevel }] : [];
@@ -422,36 +451,20 @@ export function projectItem(entity: CatalogEntityRow, ref: EntityRef, input: Doc
   return {
     ...baseDocument(entity, ref, input),
     facts: {
-      ...(fact?.rarity ? { rarity: plainText(fact.rarity) } : {}), ...itemKind(fact),
-      ...(isWeapon && fact?.attackSpeed !== null && fact?.attackSpeed !== undefined ? { attackSpeed: fact.attackSpeed } : {}),
-      ...(isWeapon && optionalCount(fact?.minDamage ?? null) !== undefined ? { minDamage: optionalCount(fact?.minDamage ?? null) } : {}),
-      ...(isWeapon && optionalCount(fact?.maxDamage ?? null) !== undefined ? { maxDamage: optionalCount(fact?.maxDamage ?? null) } : {}),
-      ...(damageLabel === undefined ? {} : { weaponDamageLabel: damageLabel }),
-      ...(itemPower === undefined ? {} : { itemPower }), ...(damagePerSecond === undefined ? {} : { damagePerSecond }),
+      ...itemCoreFacts(fact, input.resolve),
+      ...(damagePerSecond === undefined ? {} : { damagePerSecond }),
       ...(corruption === undefined ? {} : { corruption }), ...(dungeonRewards?.length ? { dungeonRewards } : {}),
       ...(heroic ? { heroic } : {}), ...(heroicPausedIn ? { heroicPausedIn } : {}),
       ...(tokenInfo === undefined ? {} : { tokenInfo }),
-      stats: (fact?.stats ?? []).filter((row) => row.stat.entityKey !== "stats:53")
-        .map((row) => ({ stat: input.resolve(row.stat), amount: row.amount, isPercent: row.isPercent })),
-      randomStats: (fact?.randomStats ?? []).map((row) => ({ stat: input.resolve(row.stat), min: row.min, max: row.max, isPercent: row.isPercent, whole: row.whole,
-        ...(optionalChance(row.chance) === undefined ? {} : { chance: optionalChance(row.chance) }) })),
-      randomStatsMax: Math.max(0, fact?.randomStatsMax ?? 0),
-      sockets: (fact?.sockets ?? []).map((row) => ({ ...(row.socketType && plainText(row.socketType) ? { socketType: plainText(row.socketType) } : {}),
-        ...(row.gemType && plainText(row.gemType) ? { gemType: plainText(row.gemType) } : {}) })),
-      ...(fact?.gem ? { gem: { ...(fact.gem.gemType && plainText(fact.gem.gemType) ? { gemType: plainText(fact.gem.gemType) } : {}),
-        stats: fact.gem.stats.map((row) => ({ stat: input.resolve(row.stat), amount: row.amount, isPercent: row.isPercent })) } } : {}),
       ...(enchantment === undefined ? {} : { enchantment }),
       ...(enchanting ? { enchanting } : {}),
-      ...(fact?.sellPrice !== null && fact?.sellPrice !== undefined && fact.sellPrice >= 0 && sellCurrency ? { sellPrice: { amount: fact.sellPrice, currency: sellCurrency } } : {}),
-      ...(fact?.buyPrice !== null && fact?.buyPrice !== undefined && fact.buyPrice >= 0 && buyCurrency ? { buyPrice: { amount: fact.buyPrice, currency: buyCurrency } } : {}),
       ...(currency === undefined ? {} : { currency }),
-      stackLimit: Math.max(0, fact?.stackLimit ?? 0), questDropOnly: fact?.questDropOnly ?? false, corruptionToken: fact?.corruptionToken ?? false,
       actionAbilities: [
         ...directAbilities.map((ability) => ({ ability: input.resolve(ability.ability), rankIndex: Math.max(0, ability.rankIndex) })),
         ...gameAbilities.map((action) => ({ ability: input.resolve(action.target!) })),
       ],
       useLines: fact?.useLines ?? [], equipmentRequirements: projectRequirementGroups(fact?.equipmentRequirements ?? [], input.resolve),
-      ...(levelRequirement === undefined ? {} : { levelRequirement }), useConditions: projectRequirementGroups(fact?.useConditions ?? [], input.resolve),
+      useConditions: projectRequirementGroups(fact?.useConditions ?? [], input.resolve),
       ...(gearSet === undefined ? {} : { gearSet }),
     },
     ...(crafting ? { crafting } : {}), ...(teaches ? { teaches } : {}),
@@ -494,12 +507,21 @@ export function projectItem(entity: CatalogEntityRow, ref: EntityRef, input: Doc
   };
 }
 
+export function craftRecipeRows(rows: readonly CatalogRecipeRow[]) {
+  const materials: CatalogRecipeRow[] = [];
+  let product: CatalogRecipeRow | undefined;
+  for (const row of rows) {
+    if (row.role === "material") materials.push(row);
+    else if (!product && row.role === "product") product = row;
+  }
+  return { product, materials };
+}
+
 export function projectCraft(recipeKey: string, input: DocumentProjectionInput, indexes: RelationIndexes): Craft | undefined {
   if (input.excluded?.has(recipeKey)) return undefined;
   const fact = indexes.recipes.get(recipeKey);
   if (!fact) return undefined;
-  const rows = indexes.recipesByRecipe.get(recipeKey) ?? [];
-  const product = rows.find((row) => row.role === "product");
+  const { materials, product } = craftRecipeRows(indexes.recipesByRecipe.get(recipeKey) ?? []);
   const recipe = input.resolve({ entityKey: recipeKey, label: recipeKey });
   const station = optionalFactRef(input.resolve, fact.station), skill = optionalFactRef(input.resolve, fact.skill);
   // A skill with no published level cannot supply a verified gate or experience band.
@@ -512,7 +534,7 @@ export function projectCraft(recipeKey: string, input: DocumentProjectionInput, 
     ...(product ? { product: { counterpart: input.resolve(product.item), count: Math.max(0, product.count) } } : {}),
     ...(station ? { station } : {}), ...(skill ? { skill } : {}),
     learnedByDefault: fact.learnedByDefault,
-    materials: rows.filter((row) => row.role === "material").map((row) => ({ counterpart: input.resolve(row.item), count: Math.max(0, row.count) })),
+    materials: materials.map((row) => ({ counterpart: input.resolve(row.item), count: Math.max(0, row.count) })),
     ranks, taughtBy,
   };
 }

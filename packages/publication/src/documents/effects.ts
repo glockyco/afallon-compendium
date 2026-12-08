@@ -1,4 +1,4 @@
-import type { CatalogCondition, CatalogEndpoint, CatalogEntityRow, CatalogFacts, CatalogProgressionApplier, CatalogProgressionFact, CatalogRelations, ProgressionEffect, ProgressionEffectRank } from "@afallon/contracts/catalog";
+import type { CatalogCondition, CatalogEndpoint, CatalogEntityRow, CatalogFacts, CatalogProgressionApplier, CatalogProgressionFact, CatalogRelations, ProgressionAbility, ProgressionEffect, ProgressionEffectRank } from "@afallon/contracts/catalog";
 import type { PublicEffect, Ref } from "@afallon/contracts/public";
 import type { PublishedPage } from "../references";
 import { displayName, plainText } from "../text";
@@ -68,13 +68,17 @@ function abilityApplies(abilityKey: string | null, rankIndex: number | undefined
     && (rank.effectsApplied.some((entry) => entry.effect.entityKey === effectKey)
       || rank.casterEffectsApplied.some((entry) => entry.effect.entityKey === effectKey)));
 }
+export function appliedRankEffects(rank: ProgressionAbility["ranks"][number], role: "ability" | "casterAbility") {
+  return role === "casterAbility" ? rank.casterEffectsApplied : rank.effectsApplied;
+}
+
 /** The same ability-rank application target shown on an effect page and on its source ability page. */
 export function appliedAbilityTargets(applier: CatalogProgressionApplier, facts: CatalogFacts): readonly (string | undefined)[] {
   const abilityKey = applier.source.entityKey;
   const fact = abilityKey ? abilityFacts(facts).get(abilityKey) : undefined;
   if (fact?.kind !== "abilities") return [];
   const targets = applier.rank === null ? [] : fact.details.ranks.filter((rank) => rank.rank === applier.rank).flatMap((rank) =>
-    (applier.via === "casterAbility" ? rank.casterEffectsApplied : rank.effectsApplied)
+    appliedRankEffects(rank, applier.via === "casterAbility" ? "casterAbility" : "ability")
       .filter((entry) => entry.effect.entityKey === applier.effect).map((entry) => readable(entry.target.name)));
   return targets.length ? [...new Set(targets)] : [undefined];
 }
@@ -94,7 +98,7 @@ export function appliedEffectsByAbility(facts: CatalogFacts, abilityKey: string 
       const rows = byAbility.get(key) ?? [];
       const ability = abilityFacts(facts).get(key);
       const rank = ability?.kind === "abilities" ? ability.details.ranks.find((entry) => entry.rank === applier.rank) : undefined;
-      const applied = rank ? (applier.via === "casterAbility" ? rank.casterEffectsApplied : rank.effectsApplied)
+      const applied = rank ? appliedRankEffects(rank, applier.via)
         .filter((entry) => entry.effect.entityKey === applier.effect) : [];
       for (const effect of applied) rows.push({
         effectKey: applier.effect, ...(applier.rank !== null ? { rank: applier.rank } : {}),
@@ -180,26 +184,42 @@ function readable(name: string): string {
   return name.replaceAll(/([a-z])([A-Z])/g, "$1 $2").replaceAll(/_/g, " ").replaceAll(/\s+/g, " ").trim().replace(/^./, (first) => first.toUpperCase());
 }
 
+export function rankDamageLabels(rank: ProgressionEffectRank) {
+  const mainType = rank.damageType.name === "None" ? undefined : readable(rank.damageType.name);
+  const category = rank.customDamageType?.trim() ? readable(rank.customDamageType) : undefined;
+  return { mainType, category };
+}
+
 /** Only damage and healing ranks enter the combat scaling calculation. */
-export function rankScaling(effect: ProgressionEffect, rank: ProgressionEffectRank, input: DocumentProjectionInput): PublicEffect["ranks"][number]["scaling"] {
+export function rankScaling(effect: ProgressionEffect, rank: ProgressionEffectRank, input: Pick<DocumentProjectionInput, "resolve">): PublicEffect["ranks"][number]["scaling"] {
   if (!["InstantDamage", "DamageOverTime", "InstantHeal", "HealOverTime"].includes(effect.effectType.name)) return undefined;
   const healing = effect.effectType.name === "InstantHeal" || effect.effectType.name === "HealOverTime";
   const basis = rank.hitValueType;
   const baseKind = basis?.value === 0 ? "flat" : rank.alteredStat && basis?.value === 1 ? "percentMax"
     : rank.alteredStat && basis?.value === 2 ? "percentCurrent" : "unknown";
+  const { mainType, category } = rankDamageLabels(rank);
   return {
     stats: (rank.scaling ?? []).filter((entry) => entry.coefficientPercent !== 0)
       .map((entry) => ({ stat: input.resolve(entry.stat), coefficientPercent: entry.coefficientPercent, source: entry.source })),
     baseAmount: rank.damage, baseKind,
     ...(baseKind !== "unknown" && rank.alteredStat && (healing || baseKind !== "flat") ? { baseStat: input.resolve(rank.alteredStat) } : {}),
-    ...(healing ? {} : { category: readable(rank.customDamageType?.trim() || rank.damageType.name),
-      ...(rank.damageType.name !== "None" ? { mainType: readable(rank.damageType.name) } : {}) }),
+    ...(healing ? {} : { category: category ?? mainType ?? "None", ...(mainType ? { mainType } : {}) }),
     healing, weaponPercent: rank.weaponDamageModifier,
     weapons: [
       ...(rank.useWeapon1Damage ? ["main hand" as const] : []),
       ...(rank.useWeapon2Damage ? ["off hand" as const] : []),
       ...(rank.useRangedWeaponDamage ? ["ranged" as const] : []),
     ],
+  };
+}
+
+export function appliedEffectOutcome(effect: ProgressionEffect | undefined, rankIndex: number | undefined, input: Pick<DocumentProjectionInput, "resolve">) {
+  const rank = effect?.ranks.find((entry) => entry.rank === rankIndex);
+  return {
+    rank,
+    durationSeconds: effect && effect.duration > 0 ? effect.duration : undefined,
+    endless: effect?.endless || undefined,
+    scaling: effect && rank ? rankScaling(effect, rank, input) : undefined,
   };
 }
 
@@ -211,8 +231,9 @@ export function rankActions(effect: ProgressionEffect, rank: ProgressionEffectRa
     const healing = type === "InstantHeal" || type === "HealOverTime";
     if (rank.damage !== 0) actions.push(action(healing ? "Authored Healing" : "Authored Damage", undefined, rank.damage));
     if (rank.alteredStat) actions.push(action(healing ? "Restores" : "Affects", ref(rank.alteredStat, input)));
-    if (!healing && rank.damageType.name !== "None") actions.push(action("Damage Type", undefined, undefined, undefined, readable(rank.damageType.name)));
-    if (!healing && rank.customDamageType?.trim()) actions.push(action("Damage Category", undefined, undefined, undefined, readable(rank.customDamageType)));
+    const { mainType, category } = rankDamageLabels(rank);
+    if (!healing && mainType) actions.push(action("Damage Type", undefined, undefined, undefined, mainType));
+    if (!healing && category) actions.push(action("Damage Category", undefined, undefined, undefined, category));
     if (healing && rank.customHealingType?.trim()) actions.push(action("Healing Category", undefined, undefined, undefined, readable(rank.customHealingType)));
     if (rank.skillModifierSkill && rank.skillModifier !== 0) actions.push(action("Skill Modifier", ref(rank.skillModifierSkill, input), rank.skillModifier));
     if (rank.maxHealthModifier !== 0) actions.push(action("Maximum Health Modifier", undefined, rank.maxHealthModifier));

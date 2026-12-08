@@ -32,3 +32,8 @@ export function titleWord(word: string, first: boolean): string {
 export function categoryLabel(value: string): string {
   return value.replace(/[_-]+/gu, " ").trim().split(/\s+/u).filter((word) => word !== "").map((word, index) => titleWord(word, index === 0)).join(" ");
 }
+
+/** Unnamed effects contribute to calculations but do not appear in the Applies Effects list. */
+export function isNamedEffect(name: string): boolean {
+  return !/^Unnamed\b.*\bEffect(?: \(\d+\))?$/i.test(name);
+}

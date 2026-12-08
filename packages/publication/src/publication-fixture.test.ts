@@ -5,7 +5,7 @@ import type { PublicationPlan, PublicationPresentation } from "@afallon/contract
 import { openNormalizedDatabase } from "../../catalog/src/database";
 
 // `includeDevRing` adds the item DEV RING, which has no source, so that a presentation can exclude it.
-export async function publicationFixture(root: string, buildId = "build", includeTravel = false, includeDevRing = false, store = new ArtifactStore(join(root, "store"))) {
+export async function publicationFixture(root: string, buildId = "build", includeTravel = false, includeDevRing = false, store = new ArtifactStore(join(root, "store")), itemDescription: string | null = null) {
   const tile = await store.putBytes(await sharp({ create: { width: 256, height: 256, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 1 } } }).webp().toBuffer());
   const layer = { id: "game", mapSpaceId: "world", label: "World", kind: "game-map", tileSize: 256, minZoom: 0, maxZoom: 0, extent: [0, 0, 10, 10], tiles: [{ z: 0, x: 0, y: 0, url: "tile.webp", sha256: tile.sha256, bytes: tile.bytes, width: 256, height: 256, state: "captured" }] };
   const emptyLayer = { ...layer, id: "empty-game", mapSpaceId: "empty", label: "Empty", extent: [10, 20, 30, 40] };
@@ -18,8 +18,8 @@ export async function publicationFixture(root: string, buildId = "build", includ
     db.query("INSERT INTO catalog_metadata VALUES (?, ?, ?, ?, ?)").run("c".repeat(64), buildId, "compendium.catalog.v2", "{}", "a".repeat(64));
     db.query("INSERT INTO identity_scenes VALUES (?, ?, ?)").run(buildId, 1, "scene");
     db.query("INSERT INTO map_spaces VALUES (?, ?, ?), (?, ?, ?)").run(buildId, "world", "World", buildId, "empty", "Empty");
-    db.query("INSERT INTO canonical_entities VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(buildId, "items", 1, "items:1", "Item", null, null, 1, "{}", "[]");
-    db.query("INSERT INTO entity_details VALUES (?, ?)").run("items:1", JSON.stringify({ entityKey: "items:1", kind: "items", nativeId: 1, name: "Item", internalName: null, description: null, publicData: { localization: null, gameplay: null, icon: null }, roles: [], placementIds: [], sources: [], relationships: { merchantStock: [], lootBindings: [], lootEntries: [], resourceYields: [], questAssociations: [], transitions: [], conditions: [] }, provenance: [] }));
+    db.query("INSERT INTO canonical_entities VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(buildId, "items", 1, "items:1", "Item", null, itemDescription, 1, "{}", "[]");
+    db.query("INSERT INTO entity_details VALUES (?, ?)").run("items:1", JSON.stringify({ entityKey: "items:1", kind: "items", nativeId: 1, name: "Item", internalName: null, description: itemDescription, publicData: { localization: null, gameplay: null, icon: null }, roles: [], placementIds: [], sources: [], relationships: { merchantStock: [], lootBindings: [], lootEntries: [], resourceYields: [], questAssociations: [], transitions: [], conditions: [] }, provenance: [] }));
     db.query("INSERT INTO placements (placement_id, build_id, scene_native_id, scene_path, map_space_id, world_x, world_y, world_z, map_x, map_y, label, shape_json, provenance_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run("placement", buildId, 1, "scene", "world", 0, 0, 0, 5, 5, null, "null", "[]");
     db.query("INSERT INTO imagery_assets VALUES (?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?)").run("game", buildId, "world", "game-map", imagery.sha256, imagery.bytes, JSON.stringify(layer), "[]", "empty-game", buildId, "empty", "game-map", emptyImagery.sha256, emptyImagery.bytes, JSON.stringify(emptyLayer), "[]");
     if (includeTravel) {

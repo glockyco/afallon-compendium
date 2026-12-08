@@ -1,19 +1,19 @@
 import type { CatalogEntityRow, CatalogGearSetFacts } from "@afallon/contracts/catalog";
 import { categoryLabel, type EntityRef, type GearSet, type GearSetTier, type PublicGearSet } from "@afallon/contracts/public";
 import { itemKind, itemTypeLabel } from "../item-type";
-import { baseDocument, type DocumentProjectionInput } from "./projection";
+import { baseDocument, type DocumentProjectionInput, type ReferenceResolver } from "./projection";
 
 /** Each tier as the number of equipped members it needs and the stats it grants, in the order of the game's item tooltip. */
-function gearSetTiers(fact: CatalogGearSetFacts, input: DocumentProjectionInput): GearSetTier[] {
+export function gearSetTiers(fact: CatalogGearSetFacts, resolve: ReferenceResolver): GearSetTier[] {
   return fact.tiers.map((tier) => ({ equipped: Math.max(1, tier.equipped),
-    stats: tier.stats.map((row) => ({ stat: input.resolve(row.stat), amount: row.amount, isPercent: row.isPercent })) }));
+    stats: tier.stats.map((row) => ({ stat: resolve(row.stat), amount: row.amount, isPercent: row.isPercent })) }));
 }
 
 /** The gear set of an item, in full: its members, then its tiers, which is the order the game's own item tooltip shows. */
 export function projectItemGearSet(setKey: string, input: DocumentProjectionInput): GearSet | undefined {
   const fact = input.facts.gearSets.find((candidate) => candidate.entityKey === setKey);
   if (!fact || !input.entities.some((candidate) => candidate.entityKey === setKey)) return undefined;
-  return { set: input.resolve({ entityKey: setKey, label: setKey }), members: fact.members.map(input.resolve), tiers: gearSetTiers(fact, input) };
+  return { set: input.resolve({ entityKey: setKey, label: setKey }), members: fact.members.map(input.resolve), tiers: gearSetTiers(fact, input.resolve) };
 }
 
 /** A gear set's page: each piece with what it is, then the set's tiers. */
@@ -28,5 +28,5 @@ export function projectGearSet(entity: CatalogEntityRow, ref: EntityRef, input: 
   });
   const groups = new Set(kinds.map((kind) => kind.weaponType ? "Weapons" : kind.armorType ? categoryLabel(kind.armorType) : null));
   const type = groups.size === 1 ? [...groups][0] : null;
-  return { ...baseDocument(entity, ref, input), ...(type ? { type } : {}), pieces, tiers: gearSetTiers(fact, input) };
+  return { ...baseDocument(entity, ref, input), ...(type ? { type } : {}), pieces, tiers: gearSetTiers(fact, input.resolve) };
 }

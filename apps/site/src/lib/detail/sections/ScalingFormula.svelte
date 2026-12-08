@@ -10,10 +10,11 @@
   export let registry: PublicKindEntry[];
   /** The accessible name of the table. */
   export let label: string;
+  export let exact = false;
 
   type Row = { part: ScalingPart; amounts: string[] };
-  $: rows = scalingRows(ranks.map((rank) => rank.scaling));
-  $: notes = [...new Set(ranks.flatMap((rank) => scalingBreakdown(rank.scaling).note ?? []))];
+  $: rows = scalingRows(ranks.map((rank) => rank.scaling), exact);
+  $: notes = [...new Set(ranks.flatMap((rank) => scalingBreakdown(rank.scaling, exact).note ?? []))];
   $: healing = ranks.every((rank) => rank.scaling.healing);
   $: columns = [
     { id: 'part', label: healing ? 'Healing From' : 'Damage From', value: (row: Row) => row.part.ref ? 'name' in row.part.ref ? row.part.ref.name : '' : row.part.label },

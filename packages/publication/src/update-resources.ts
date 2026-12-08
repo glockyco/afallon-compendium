@@ -16,7 +16,7 @@ export async function generateUpdateResources(store: ArtifactStore, sources: rea
   if (!sources.length) return { resources, index, retained };
   const keep = ({ sha256, bytes }: ContentIdentity) => { retained.set(sha256, { sha256, bytes }); };
   const identity = { buildId: catalog.entities.buildId, catalogId: catalog.entities.catalogId };
-  const serving = { excluded, pages: indexes.search.flatMap(({ value }) => value.entries.flatMap((entry) => {
+  const serving = { excluded, entities: catalog.entities.records, pages: indexes.search.flatMap(({ value }) => value.entries.flatMap((entry) => {
     if (!entry.document) return [];
     const document = indexes.documents.get(entry.ref.key);
     if (!document) throw new Error(`Comparison search entry has no document: ${entry.ref.key}.`);

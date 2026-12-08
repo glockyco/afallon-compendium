@@ -30,8 +30,8 @@ const searchCohortSchema = Type.Object({
 const key = Type.String({ minLength: 1 });
 const documentIdentity = { buildId: key, catalogId: key, schemaVersion: key };
 const embeddedDocumentSchema = Type.Union([
-  Type.Object({ ...documentIdentity, kind: Type.Literal("npcs"), document: Type.Object({ ref: EntityRefSchema, variants: Type.Array(Type.Object({ key })) }) }),
-  Type.Object({ ...documentIdentity, kind: Type.Literal("abilities"), document: Type.Object({ ref: EntityRefSchema, versions: Type.Array(Type.Object({ keys: Type.Array(key) })) }) }),
+  Type.Object({ ...documentIdentity, kind: Type.Literal("npcs"), document: Type.Object({ ref: EntityRefSchema, variants: Type.Array(Type.Object({ key, anchor: Type.Optional(key) })) }) }),
+  Type.Object({ ...documentIdentity, kind: Type.Literal("abilities"), document: Type.Object({ ref: EntityRefSchema, versions: Type.Array(Type.Object({ keys: Type.Array(key), anchor: Type.Optional(key) })) }) }),
   Type.Object({ ...documentIdentity, kind: Type.Literal("items"), document: Type.Object({ ref: EntityRefSchema, crafting: Type.Optional(Type.Object({ recipe: Type.Object({ key: Type.Union([key, Type.Null()]) }) })) }) }),
   Type.Object({ ...documentIdentity, kind: Type.Literal("skills"), document: Type.Object({ ref: EntityRefSchema, recipes: Type.Array(Type.Object({ recipe: Type.Object({ key: Type.Union([key, Type.Null()]) }) })) }) }),
 ]);

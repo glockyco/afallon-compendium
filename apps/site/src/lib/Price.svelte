@@ -14,4 +14,4 @@
 </script>
 
 <!-- A price flows with the text around it: the amount sits on the line's baseline and the coin centers on the letters. -->
-<span class="c-price">{#if showIcon && icon}<img src={`${base}/data/${icon.url}`} width={icon.width} height={icon.height} alt={currencyName} loading="lazy" />{/if}{formatNumber(price.amount)}{#if showName}&nbsp;{currencyName}{/if}</span>
+<span class="c-price">{#if showIcon && icon}<img src={`${base}/data/${icon.url}`} width={icon.width} height={icon.height} alt={currencyName} loading="lazy" />{/if}{formatNumber(price.amount)}{#if showName}&nbsp;<slot name="currency" {currency}>{currencyName}</slot>{/if}</span>

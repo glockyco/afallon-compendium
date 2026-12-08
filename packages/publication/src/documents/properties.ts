@@ -1,6 +1,6 @@
-import type { CatalogEntityRow } from "@afallon/contracts/catalog";
+import type { CatalogEntityRow, CatalogPropertyFacts } from "@afallon/contracts/catalog";
 import type { EntityRef, PlacementRef, PublicProperty } from "@afallon/contracts/public";
-import { baseDocument, type DocumentProjectionInput, optionalFactRef, publishedPlacements } from "./projection";
+import { baseDocument, type DocumentProjectionInput, optionalFactRef, publishedPlacements, type ReferenceResolver } from "./projection";
 
 /** The for-sale signs of a property that the publication places on the map. */
 function propertySigns(propertyKey: string, input: DocumentProjectionInput): PlacementRef[] {
@@ -13,11 +13,19 @@ export function propertySceneKey(propertyKey: string, input: DocumentProjectionI
   return scenes.size === 1 ? [...scenes][0] : undefined;
 }
 
+export function propertyFacts(fact: CatalogPropertyFacts | undefined, resolve: ReferenceResolver): PublicProperty["facts"] {
+  const currency = optionalFactRef(resolve, fact?.currency);
+  const price = (amount: number | null | undefined) => amount != null && amount >= 0 && currency ? { amount, currency } : undefined;
+  const purchase = price(fact?.purchasePrice), sale = price(fact?.sellPrice), income = price(fact?.income);
+  return {
+    ...(fact?.propertyType ? { propertyType: fact.propertyType } : {}), ...(purchase ? { price: purchase } : {}), ...(sale ? { sellPrice: sale } : {}),
+    // A nonpositive interval turns the payments off.
+    ...(income && (fact?.incomeInterval ?? 1) > 0 ? { income, ...(fact?.incomeInterval ? { incomeInterval: fact.incomeInterval } : {}) } : {}),
+  };
+}
+
 export function projectProperty(entity: CatalogEntityRow, ref: EntityRef, input: DocumentProjectionInput): PublicProperty {
   const fact = input.facts.properties.find((candidate) => candidate.entityKey === entity.entityKey);
-  const currency = optionalFactRef(input.resolve, fact?.currency);
-  const price = (amount: number | null | undefined) => amount !== null && amount !== undefined && amount >= 0 && currency ? { amount, currency } : undefined;
-  const purchase = price(fact?.purchasePrice), sale = price(fact?.sellPrice), income = price(fact?.income);
   const locations = propertySigns(entity.entityKey, input);
   const sceneKey = propertySceneKey(entity.entityKey, input);
   const area = locations[0]?.label;
@@ -31,11 +39,7 @@ export function projectProperty(entity: CatalogEntityRow, ref: EntityRef, input:
   return {
     ...baseDocument(entity, ref, input),
     locations,
-    facts: {
-      ...(fact?.propertyType ? { propertyType: fact.propertyType } : {}), ...(purchase ? { price: purchase } : {}), ...(sale ? { sellPrice: sale } : {}),
-      // A nonpositive interval turns the payments off.
-      ...(income && (fact?.incomeInterval ?? 1) > 0 ? { income, ...(fact?.incomeInterval ? { incomeInterval: fact.incomeInterval } : {}) } : {}),
-    },
+    facts: propertyFacts(fact, input.resolve),
     ...(place ? { place } : {}),
   };
 }

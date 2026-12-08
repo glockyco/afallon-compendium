@@ -15,8 +15,10 @@ export function compareFacetValues(facet: string, left: string, right: string): 
 }
 const numberFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 
-export function formatNumber(value: number): string {
-  return numberFormat.format(value);
+const exactNumberFormat = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 21 });
+
+export function formatNumber(value: number, exact = false): string {
+  return (exact ? exactNumberFormat : numberFormat).format(value);
 }
 
 const dateFormat = new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
@@ -31,8 +33,8 @@ export function formatDuration(seconds: number): string {
 }
 
 /** A duration range in one unit: minutes when both ends are whole minutes ("2–4 min"), otherwise seconds ("120–200 s"). */
-export function durationRangeText(min: number, max: number): string {
-  return max !== 0 && min % 60 === 0 && max % 60 === 0 ? `${rangeText(min / 60, max / 60)} min` : `${rangeText(min, max)} s`;
+export function durationRangeText(min: number, max: number, exact = false): string {
+  return max !== 0 && min % 60 === 0 && max % 60 === 0 ? `${rangeText(min / 60, max / 60, exact)} min` : `${rangeText(min, max, exact)} s`;
 }
 
 /** When an adventurer joins the world: at the start of a character, or after hours of play on it. */
@@ -41,9 +43,9 @@ export function joinText(hours: number): string {
 }
 
 /** A game-time interval in words: "5 minutes", "90 seconds". */
-export function intervalText(seconds: number): string {
-  if (seconds % 60 === 0) return `${formatNumber(seconds / 60)} ${seconds === 60 ? 'minute' : 'minutes'}`;
-  return `${formatNumber(seconds)} ${seconds === 1 ? 'second' : 'seconds'}`;
+export function intervalText(seconds: number, exact = false): string {
+  if (seconds % 60 === 0) return `${formatNumber(seconds / 60, exact)} ${seconds === 60 ? 'minute' : 'minutes'}`;
+  return `${formatNumber(seconds, exact)} ${seconds === 1 ? 'second' : 'seconds'}`;
 }
 
 /** A timer in minutes and seconds: "14 min 20 s", "5 min", "45 s". */
@@ -67,16 +69,16 @@ export function questStartLabel(kind: string): string {
 }
 
 /** The game writes a stat modifier sign first: `+21 Stamina`, `+11% Lifesteal`. */
-export function signedAmount(amount: number, isPercent = false): string {
+export function signedAmount(amount: number, isPercent = false, exact = false): string {
   const sign = amount < 0 ? '-' : '+';
-  return `${sign}${formatNumber(Math.abs(amount))}${isPercent ? '%' : ''}`;
+  return `${sign}${formatNumber(Math.abs(amount), exact)}${isPercent ? '%' : ''}`;
 }
 
-export function rangeText(min: number | undefined, max: number | undefined): string | null {
+export function rangeText(min: number | undefined, max: number | undefined, exact = false): string | null {
   if (min === undefined && max === undefined) return null;
-  if (max === undefined || min === max) return formatNumber(min ?? 0);
-  if (min === undefined) return formatNumber(max);
-  return `${formatNumber(min)}\u2013${formatNumber(max)}`;
+  if (max === undefined || min === max) return formatNumber(min ?? 0, exact);
+  if (min === undefined) return formatNumber(max, exact);
+  return `${formatNumber(min, exact)}\u2013${formatNumber(max, exact)}`;
 }
 
 /** A level or a level range. A range whose ends agree reads as one number, and a range without a maximum as "15+". */
@@ -99,8 +101,8 @@ export const OPEN_CHANCE_HINT = 'Shown for a qualifying open after your first ge
 const precisePercent = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 
 /** A chance with up to two decimals: "11.4%", "0.24%". */
-export function percentText(percent: number): string {
-  return `${precisePercent.format(percent)}%`;
+export function percentText(percent: number, exact = false): string {
+  return `${exact ? formatNumber(percent, true) : precisePercent.format(percent)}%`;
 }
 
 export function eventChanceText(percent: number, event: 'kill' | 'open'): string {

@@ -461,10 +461,10 @@ export function staticResourceEdges(value: StaticResource): StaticResourceRefere
       .filter((art) => art !== undefined)
       .map((art) => ({ path: art.url, sha256: art.sha256, bytes: art.bytes, schemaId: "image/webp" }))));
     case "compendium.static-imagery.v2": return value.layers.flatMap((layer) => layer.tiles.map((tile) => ({ path: tile.url, sha256: tile.sha256, bytes: tile.bytes, schemaId: tile.schemaId })));
+    case "compendium.static-update.v1": return artEdges(value.changes).map((art) => ({ path: art.url, sha256: art.sha256, bytes: art.bytes, schemaId: "image/webp" }));
     case "compendium.static-map.v4":
     case "compendium.static-geometry.v1":
     case "compendium.static-coverage.v4":
-    case "compendium.static-update.v1":
     case "compendium.static-exclusions.v2": return [];
     default:
       if (isStaticDocument(value)) return artEdges(value.document).map((art) => ({ path: art.url, sha256: art.sha256, bytes: art.bytes, schemaId: "image/webp" }));

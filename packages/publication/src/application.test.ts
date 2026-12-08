@@ -239,10 +239,11 @@ test("publishes only accepted updates and recomputes retained visibility without
   const root = await realpath(await mkdtemp(join(tmpdir(), "afallon-publish-update-")));
   try {
     const old = await publicationFixture(root, "10");
+    const description = "A token you can trade for supplies.";
     const other = async (build: string) => {
       const directory = join(root, build);
       await mkdir(directory);
-      return publicationFixture(directory, build, false, true, old.store);
+      return publicationFixture(directory, build, false, true, old.store, description);
     };
     const middle = await other("20");
     const next = await other("30");
@@ -268,8 +269,10 @@ test("publishes only accepted updates and recomputes retained visibility without
     const updates = async (output: PublicationApplicationResult): Promise<StaticUpdate[]> => {
       return Promise.all((output.manifest.updates ?? []).map(({ resource }) => Bun.file(old.store.objectPath(resource.sha256)).json()));
     };
+    const editedItem = { status: "changed", name: "Item", link: { key: "items:1", slug: "item" },
+      facts: [{ field: "description", kind: "scalar", before: null, after: { kind: "text", text: description } }] };
     expect(await updates(second)).toMatchObject([{ buildId: "20", current: { buildId: "20" }, previous: { buildId: "10" },
-      changes: [{ status: "added", name: "Dev Ring" }] }]);
+      changes: [{ status: "added", name: "Dev Ring" }, editedItem] }]);
     const beforeAcceptance = await publishFromPlan(old.store, { ...next.plan, comparison: { previous } }, { ...next.options, select: false });
     expect((await updates(beforeAcceptance)).map(({ current }) => current.buildId)).toEqual(["30"]);
     await remember(middle.plan, second);
@@ -278,11 +281,11 @@ test("publishes only accepted updates and recomputes retained visibility without
     const sameBuildPlan = await withPresentation(old.store, middle.plan, (presentation) => { presentation.exclusions = [withheld]; });
     const republished = await publishFromPlan(old.store, sameBuildPlan, { ...middle.options, select: false });
     expect(await updates(republished)).toMatchObject([{ buildId: "20", current: { buildId: "20" }, previous: { buildId: "10" },
-      changes: [], coverage: { compared: [{ kind: "items", count: 1 }] } }]);
+      changes: [editedItem], coverage: { compared: [{ kind: "items", count: 1 }] } }]);
     const nextPlan = await withPresentation(old.store, next.plan, (presentation) => { presentation.exclusions = [withheld]; });
     const later = await publishFromPlan(old.store, { ...nextPlan, comparison: { previous: input(middle.plan, second) } }, { ...next.options, select: false });
     expect(await updates(later)).toMatchObject([
-      { buildId: "30", catalogId: later.catalogId, current: { buildId: "20" }, previous: { buildId: "10" }, changes: [] },
+      { buildId: "30", catalogId: later.catalogId, current: { buildId: "20" }, previous: { buildId: "10" }, changes: [editedItem] },
       { buildId: "30", catalogId: later.catalogId, current: { buildId: "30" }, previous: { buildId: "20" }, changes: [] },
     ]);
   } finally { await rm(root, { recursive: true, force: true }); }

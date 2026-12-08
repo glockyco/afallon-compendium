@@ -2,7 +2,7 @@
   import type { AbilityAppliedEffect, PublicKindEntry } from '@afallon/contracts/public';
   import EntityLink from '../../EntityLink.svelte';
   import { formatNumber } from '../../format';
-  import { isNamedAppliedEffect } from '../effect-outcome';
+  import { appliedEffectChance, appliedEffectDuration, appliedEffectTarget, isNamedAppliedEffect } from '../effect-outcome';
   import { shownRowCount } from '../relation-table';
   import StaticMore from '../StaticMore.svelte';
 
@@ -13,20 +13,13 @@
   $: visibleRows = rows.filter(isNamedAppliedEffect);
   $: shown = shownRowCount(visibleRows.length, showAll);
 
-  const duration = (seconds: number) => {
-    if (seconds < 60) return `${formatNumber(seconds)} ${seconds === 1 ? 'second' : 'seconds'}`;
-    const minutes = Math.round(seconds / 60);
-    if (minutes < 60) return `${seconds % 60 ? 'About ' : ''}${formatNumber(minutes)} ${minutes === 1 ? 'minute' : 'minutes'}`;
-    const hours = Math.floor(minutes / 60), remaining = minutes % 60;
-    return `${seconds % 60 ? 'About ' : ''}${formatNumber(hours)} ${hours === 1 ? 'hour' : 'hours'}${remaining ? ` ${remaining} ${remaining === 1 ? 'minute' : 'minutes'}` : ''}`;
-  };
   // Ranks only tell readers something when the ability applies effects at more than one rank.
   $: ranked = new Set(rows.map((row) => row.rank ?? 0)).size > 1;
   const context = (row: AbilityAppliedEffect) => [
     ranked ? `At rank ${formatNumber((row.rank ?? 0) + 1)}` : undefined,
-    row.chance === undefined ? undefined : `${formatNumber(row.chance)}% chance per hit`,
-    row.target === 'Target' ? 'On the target' : row.target === 'Caster' ? 'On the caster' : row.target ? `On ${row.target.toLocaleLowerCase()}` : undefined,
-    row.endless ? 'Ongoing' : row.durationSeconds ? duration(row.durationSeconds) : undefined,
+    row.chance === undefined ? undefined : appliedEffectChance(row.chance),
+    row.target ? appliedEffectTarget(row.target) : undefined,
+    row.endless ? 'Ongoing' : row.durationSeconds ? appliedEffectDuration(row.durationSeconds) : undefined,
   ].filter(Boolean).join(' · ');
 </script>
 

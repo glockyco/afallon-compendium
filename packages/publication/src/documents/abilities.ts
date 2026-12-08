@@ -3,7 +3,7 @@ import { isEntityRef, type PublicAbility } from "@afallon/contracts/public";
 import { phaseAbilities } from "../adventurers";
 import type { PublishedPage } from "../references";
 import { learnersOf } from "./classes";
-import { appliedEffectsByAbility, rankScaling } from "./effects";
+import { appliedEffectOutcome, appliedEffectsByAbility } from "./effects";
 import { type DocumentProjectionInput, grantedByActions, mergeRefs, pageBase, requirementsFor } from "./projection";
 
 // An ability page shows one version for each set of records that share their rank texts, with creatures that use
@@ -37,14 +37,11 @@ export function projectAbilityPage(page: PublishedPage, input: DocumentProjectio
       const effect = input.resolve({ entityKey: row.effectKey, label: row.effectKey });
       if (!isEntityRef(effect) || !effect.slug) continue;
       const effectFact = progression.get(row.effectKey);
-      const duration = effectFact?.kind === "effects" ? effectFact.details.duration : 0;
-      const endless = effectFact?.kind === "effects" && effectFact.details.endless;
-      const effectRank = effectFact?.kind === "effects" ? effectFact.details.ranks.find((entry) => entry.rank === row.effectRank) : undefined;
-      const scaling = effectFact?.kind === "effects" && effectRank ? rankScaling(effectFact.details, effectRank, input) : undefined;
+      const { durationSeconds, endless, scaling } = appliedEffectOutcome(effectFact?.kind === "effects" ? effectFact.details : undefined, row.effectRank, input);
       appliedEffects.push({ effect, ...(row.rank === undefined ? {} : { rank: row.rank }),
         ...(row.effectRank === undefined ? {} : { effectRank: row.effectRank }),
         ...(row.chance === undefined ? {} : { chance: row.chance }), ...(row.target ? { target: row.target } : {}),
-        ...(duration > 0 ? { durationSeconds: duration } : {}), ...(endless ? { endless: true } : {}),
+        ...(durationSeconds === undefined ? {} : { durationSeconds }), ...(endless ? { endless } : {}),
         ...(scaling ? { scaling } : {}) });
     }
     const scalesWith = mergeRefs(appliedEffects.flatMap((row) => row.scaling?.stats.map((entry) => entry.stat) ?? []), input);
