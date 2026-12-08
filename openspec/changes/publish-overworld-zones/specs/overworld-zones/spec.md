@@ -6,7 +6,7 @@ Show the game's overworld zones as distinct places so readers can compare their 
 
 ### Requirement: Overworld zones follow captured region types
 
-The publication SHALL use captured region types to identify major zones. It SHALL publish every reachable region template as a distinct place. A minor subregion with a captured parent SHALL belong to that major zone. A region without a resolved parent or mapped instance SHALL remain reachable with a clear missing-location label. The publication SHALL NOT infer a region's type or owner from its name or size.
+The publication SHALL use captured region types to identify major zones. It SHALL publish each eligible region template as a distinct place without bypassing reviewed exclusions or unreleased-content withholding. A minor subregion with a verified captured parent SHALL appear under that major zone. A region without mapped geometry SHALL disclose the missing location. An unresolved parent link SHALL remain unassigned. The publication SHALL NOT infer a region's type or owner from its name or size.
 
 #### Scenario: Major zone and owned area
 - **WHEN** a captured major region owns a captured minor subregion
@@ -14,32 +14,31 @@ The publication SHALL use captured region types to identify major zones. It SHAL
 - **AND** the minor subregion appears in the owner's areas
 
 #### Scenario: Region lacks a mapped instance
-- **WHEN** a captured region template has no mapped instance
+- **WHEN** an eligible captured region template has no mapped instance
 - **THEN** the region remains reachable without a map action
 - **AND** its page explains that no mapped area is published
 
-### Requirement: Each overworld placement has a game-selected zone
+### Requirement: Overworld zone attribution requires verified game selection
 
-A mapped overworld placement SHALL belong to the smallest containing major region when major regions overlap. The publication SHALL follow the game's verified order for ties. A containing minor subregion SHALL provide a more specific area label without replacing its selected major zone. A placement without a containing major region SHALL keep its map location and an explicit unknown-zone label. The publication SHALL NOT assign that placement to a zone by name or proximity.
+The publication SHALL assign a mapped overworld placement to a major zone only when the verified game rule establishes the selection. It SHALL use the verified eligibility, containment, overlap ordering, and fallback behavior. A verified minor subregion SHALL provide a more specific area label without replacing the major zone. When the rule cannot establish a zone, the placement SHALL keep its map spot and have an explicit unknown-zone label. The publication SHALL NOT guess by name or proximity.
 
-#### Scenario: A small major region overlaps a large one
-- **WHEN** a placement lies inside two major regions of different sizes
-- **THEN** its selected zone is the smaller major region
-- **AND** its content appears in that zone only
+#### Scenario: Two active major regions overlap
+- **WHEN** the verified game rule selects one of the containing regions at a placement
+- **THEN** the placement and its content appear under that zone only
 
-#### Scenario: A minor subregion lies inside a major zone
-- **WHEN** a placement lies inside a major region and one of its active minor subregions
+#### Scenario: A minor subregion applies inside a major zone
+- **WHEN** the verified game rule selects both a major zone and a minor subregion at a placement
 - **THEN** the major region owns the placement's zone content
 - **AND** the minor subregion remains available as its specific area
 
-#### Scenario: No major region contains a placement
-- **WHEN** a mapped overworld placement has no containing major region
+#### Scenario: No major zone can be verified
+- **WHEN** a mapped overworld placement has no verified major zone
 - **THEN** the placement remains available on the map with an unknown-zone label
 - **AND** it does not appear under an unrelated zone
 
 ### Requirement: Overworld area links open the correct zone
 
-An NPC or quest location in Afallon SHALL link to its selected major zone tab on the Afallon place page. Its specific area and map location SHALL remain available. Links SHALL select the zone through the shared `tab` query parameter. A direct zone link SHALL restore the same selection after reload.
+An NPC or quest location in Afallon with a verified major zone SHALL link to that zone's tab on the Afallon place page. Its specific area and map spot SHALL remain available. Links SHALL select the zone through `tab` and restore the same selection after reload.
 
 #### Scenario: NPC in an owned subregion
 - **WHEN** an NPC stands in a minor subregion of a selected major zone
