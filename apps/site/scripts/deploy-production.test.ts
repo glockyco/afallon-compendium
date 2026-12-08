@@ -6,7 +6,7 @@ import { expect, test } from "bun:test";
 import { ArtifactStore } from "@afallon/artifacts";
 import type { AcceptedBuildDescriptorV2 } from "@afallon/contracts";
 import { resolveDeploymentArgs } from "./deploy-production";
-import { stagePublication } from "./stage-publication";
+import { appendPlaceRedirects, stagePublication } from "./stage-publication";
 
 test("deploy uses the recorded rollback selection and rejects an unaccepted selection", async () => {
   const repositoryRoot = await mkdtemp(join(await realpath(tmpdir()), "afallon-deploy-"));
@@ -47,4 +47,11 @@ test("deploy uses the recorded rollback selection and rejects an unaccepted sele
     await writeFile(descriptorPath, JSON.stringify({ ...priorDescriptor, rollback: null }));
     expect(await resolveDeploymentArgs(repositoryRoot)).toEqual({ publicationRoot, baselineRoot: acceptedDirectory, parity: "strict", expected: descriptor.stage });
   } finally { await rm(repositoryRoot, { recursive: true, force: true }); }
+});
+
+test("reviewed canonical place redirects preserve tracked rules and reject overlapping sources", () => {
+  const merges = [{ previousRegionSlug: "coalway-woods-overworld-zone", canonicalSlug: "coalway-woods" }];
+  const tracked = "/effects/old/ /effects/new/ 301";
+  expect(appendPlaceRedirects(tracked, merges)).toBe(`${tracked}\n/places/coalway-woods-overworld-zone/ /places/coalway-woods/ 301\n`);
+  expect(() => appendPlaceRedirects("/places/coalway-woods-overworld-zone/ /map/ 302\n", merges)).toThrow("conflicts with tracked source /places/coalway-woods-overworld-zone/");
 });

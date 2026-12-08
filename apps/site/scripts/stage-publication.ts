@@ -3,7 +3,7 @@ import { chmodSync, cpSync, mkdirSync, readFileSync, readdirSync, realpathSync, 
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { canonicalJson } from "@afallon/contracts";
-import type { StaticResourceReference } from "@afallon/contracts/public";
+import type { PublicationPlaceMerge, StaticResourceReference } from "@afallon/contracts/public";
 import { listFiles } from "./deployment-files";
 import { readPublicationBaseline, verifyPublicationGraph } from "./publication-graph";
 import { verifyPublicationParity, verifyUpdatePublicationParity } from "./publication-parity";
@@ -68,8 +68,11 @@ export function stagePublication(
   const report = comparePublications(baseline, baseline.sha256, graph, publicationSha256);
   readExpectedChanges(report, options.expectedChangesPath);
   assertReviewedPublication(report, options.reportDir ?? paths.reportDir);
-  if (parity === "verified-update") verifyUpdatePublicationParity(graph, baseline, trackedRedirects(siteDir));
+  const placeMerges = publication.placeMerges;
+  const tracked = parity === "verified-update" || placeMerges ? readFileSync(join(siteDir, "static", "_redirects"), "utf8") : "";
+  if (parity === "verified-update") verifyUpdatePublicationParity(graph, baseline, trackedRedirects(tracked));
   else verifyPublicationParity(graph, baseline);
+  const redirects = placeMerges ? appendPlaceRedirects(tracked, placeMerges) : undefined;
 
   for (const relativePath of listFiles(publicDir)) {
     if (!files.has(relativePath)) throw new Error(`Selected publication has an unreferenced file: ${relativePath}.`);
@@ -78,6 +81,7 @@ export function stagePublication(
   rmSync(paths.root, { recursive: true, force: true });
   mkdirSync(paths.staticDir, { recursive: true });
   copyTrackedStatic(join(siteDir, "static"), paths.staticDir);
+  if (redirects !== undefined) writeFileSync(join(paths.staticDir, "_redirects"), redirects);
   const stagedPublication = join(paths.staticDir, "data");
   cpSync(publicDir, stagedPublication, { recursive: true });
   makeWritable(stagedPublication);
@@ -91,11 +95,21 @@ export function stagePublication(
   return metadata;
 }
 
-function trackedRedirects(siteDir: string): Map<string, string> {
-  return new Map(readFileSync(join(siteDir, "static", "_redirects"), "utf8").trim().split("\n")
+function trackedRedirects(contents: string): Map<string, string> {
+  return new Map(contents.trim().split("\n")
     .map((line) => line.trim().split(/\s+/) as [string, string, string])
     .filter(([, , status]) => status === "301")
     .map(([source, destination]) => [source, destination]));
+}
+
+export function appendPlaceRedirects(tracked: string, merges: readonly Pick<PublicationPlaceMerge, "previousRegionSlug" | "canonicalSlug">[]): string {
+  const sources = new Set(tracked.split("\n").map((line) => line.trim().split(/\s+/, 1)[0]));
+  const generated = merges.map(({ previousRegionSlug, canonicalSlug }) => {
+    const source = `/places/${previousRegionSlug}/`;
+    if (sources.has(source)) throw new Error(`Reviewed place redirect conflicts with tracked source ${source}.`);
+    return `${source} /places/${canonicalSlug}/ 301`;
+  });
+  return `${tracked && !tracked.endsWith("\n") ? `${tracked}\n` : tracked}${generated.join("\n")}\n`;
 }
 
 function makeWritable(root: string): void {
