@@ -2,7 +2,7 @@ import type { CatalogEndpoint, CatalogEntityRow, CatalogFacts, CatalogRelations,
 import { categoryLabel, isEntityRef, isNamedEffect, type EffectScaling, type Price, type Ref, type RequirementGroup, type StatRow, type UpdateValue } from "@afallon/contracts/public";
 import { recordStats } from "./adventurers";
 import { classStatRows } from "./documents/classes";
-import { appliedEffectOutcome, appliedRankEffects, rankDamageLabels, rankScaling } from "./documents/effects";
+import { appliedEffectContext, appliedRankEffects, rankDamageLabels, rankScaling } from "./documents/effects";
 import { gearSetTiers } from "./documents/gear-sets";
 import { craftRecipeRows, itemCoreFacts, itemVendorOffer } from "./documents/items";
 import { lootQuantity, tableChanceOf } from "./documents/loot";
@@ -282,16 +282,13 @@ export function projectUpdateFacts(catalog: ComparisonCatalog, { resolve, tainte
           const subject = resolve(entry.effect);
           if (!isEntityRef(subject) || !subject.slug || !isNamedEffect(subject.name)) continue;
           const outcome = progression.get(subject.key);
-          const details = appliedEffectOutcome(outcome?.kind === "effects" ? outcome.details : undefined, entry.rank, { resolve });
-          const { mainType, category: damageCategory } = effectTypes(details.rank, details.scaling);
-          applications.push({ key: keyOf(role, subject.key), subject,
+          const details = appliedEffectContext(outcome?.kind === "effects" ? outcome.details : undefined, entry.rank);
+          applications.push({ key: keyOf(role, subject.key), subject, applied: { effect: subject.key, rank: entry.rank + 1 },
+            context: [DURATION, details.endless ? category("Ongoing") : quantity(details.durationSeconds, "seconds")],
             withheld: hiddenRequirements || tainted([entry.effect, details.rank]), attrs: [
               [EFFECT_RANK, quantity(entry.rank + 1)], [["chance", "Chance"], quantity(entry.chance, "chancePerHit")],
               [["target", "Target"], { kind: "effectTarget", target: categoryLabel(entry.target.name) }],
-              [DURATION, details.endless ? category("Ongoing") : quantity(details.durationSeconds, "seconds")],
               [AUTHORED_DELAY, quantity(positive(entry.delay), "seconds")],
-              [DAMAGE_TYPE, details.rank ? category(mainType) : undefined], [DAMAGE_CATEGORY, details.rank ? category(damageCategory) : undefined],
-              [SCALING, details.rank && (!details.scaling || details.rank.scaling !== undefined) ? formulaValue(details.scaling) : undefined],
             ] });
         }
       }

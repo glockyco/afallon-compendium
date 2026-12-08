@@ -34,10 +34,11 @@ const UpdateAttributeSchema = Type.Object({ field: text, label: text, ...transit
 const status = Type.Union([Type.Literal("added"), Type.Literal("removed"), Type.Literal("changed")]);
 const UpdateEntrySchema = Type.Object({
   id: text, status, subject: RefSchema, attributes: Type.Array(UpdateAttributeSchema),
+  relatedChange: Type.Optional(text),
 }, { additionalProperties: false });
 const identity = { id: text, field: text, label: text,
   scope: Type.Optional(Type.Object({
-    member: Type.Optional(RefSchema),
+    members: Type.Optional(Type.Array(RefSchema, { minItems: 1 })),
     ranks: Type.Optional(Type.Array(Type.Integer({ minimum: 1 }), { minItems: 1, uniqueItems: true })),
     threshold: Type.Optional(count),
   }, { additionalProperties: false })) };

@@ -36,7 +36,7 @@ function offer(merchant: CatalogEntityRow, cost = 5, placement = "scan-source-id
 
 const named = (value: number, name: string) => ({ value, name });
 const application = (entity: CatalogEntityRow): ProgressionAppliedEffect => ({ effect: endpoint(entity), target: named(0, "Target"), chance: 100, rank: 0, delay: 0 });
-function ability(applications: ProgressionAppliedEffect[], overrides: Partial<ProgressionAbility["ranks"][number]> = {}): CatalogProgressionFact {
+function ability(applications: ProgressionAppliedEffect[], overrides: Partial<ProgressionAbility["ranks"][number]> = {}): Extract<CatalogProgressionFact, { kind: "abilities" }> {
   return { kind: "abilities", entityKey: bolt.entityKey, name: bolt.name, details: { abilityType: named(0, "Spell"), learnedByDefault: false, requiresRangedWeapon: false,
     ranks: [{ rank: 0, unlockCost: 0, activationType: named(0, "Instant"), castTime: 0, channelTime: 0, cooldown: 2, usesGlobalCooldown: false,
       minRange: 0, maxRange: 18, targetType: named(0, "Target"), areaRadius: 0, coneDegree: 0, coneRange: 0, projectileCount: 0, maxUnitsHit: 1,
@@ -176,19 +176,18 @@ test("compares a new linked application and cast change without using generated 
   ]);
 });
 
-test("compares the applied rank category, keeps main type distinct, and hides persistence", () => {
+test("the effect entry owns its rank facts and the ability links to it without duplicating them", () => {
   const rows = [bolt, fire, intellect, strength], spell = ability([application(fire)]);
   const old = effect(fire, { scaling: [{ stat: endpoint(intellect), coefficientPercent: 100, source: "damageType" }] });
   const before = fixture(rows, { progression: [spell, old], abilities: [tooltip("Fire Damage")] });
   const arcane = effect(fire, { customDamageType: "Arcane Damage", scaling: old.details.ranks[0]!.scaling });
   arcane.details.isPersistent = true;
   const changed = compare(before, fixture(rows, { progression: [spell, arcane], abilities: [tooltip("Arcane Damage")] }));
-  expect(changed.changes).toMatchObject([
-    { name: bolt.name, facts: [{ field: "appliedEffects", entries: [{ subject: { key: fire.entityKey }, status: "changed", attributes: [
-      { field: "damageCategory", before: { label: "Fire Damage" }, after: { label: "Arcane Damage" } },
-    ] }] }] },
-    { name: fire.name, facts: [{ field: "damageCategory" }] },
+  const [abilityChange, effectChange] = changed.changes;
+  expect(abilityChange?.facts).toMatchObject([
+    { field: "appliedEffects", entries: [{ subject: { key: fire.entityKey }, status: "changed", relatedChange: effectChange?.id, attributes: [] }] },
   ]);
+  expect(effectChange?.facts).toMatchObject([{ field: "damageCategory", before: { label: "Fire Damage" }, after: { label: "Arcane Damage" } }]);
   const physical = effect(fire, { damageType: named(2, "Physical"), scaling: [{ stat: endpoint(strength), coefficientPercent: 100, source: "damageType" }] });
   expect(compare(before, fixture(rows, { progression: [spell, physical] })).changes.find(({ kind }) => kind === "effects")?.facts).toMatchObject([
     { field: "damageType", before: { label: "Magical" }, after: { label: "Physical" } },
@@ -197,6 +196,42 @@ test("compares the applied rank category, keeps main type distinct, and hides pe
   ]);
   const withheld = fixture(rows, { progression: [spell, physical], excluded: [strength.entityKey] });
   expect(compare(before, withheld).changes).toEqual([]);
+});
+
+test("a shared effect change has one link and any application edit keeps only its own attributes", () => {
+  const second = row("abilities:9", bolt.name!);
+  const grouped = { ...page(bolt, second), variants: new Map([[bolt.entityKey, "first"], [second.entityKey, "second"]]) };
+  const pages = [grouped, page(fire)], rows = [bolt, second, fire];
+  const old = effect(fire), next = effect(fire, { customDamageType: "Arcane Damage" });
+  const spell = (entity: CatalogEntityRow, chance: number) => ({
+    ...ability([application(fire), { ...application(fire), chance }]), entityKey: entity.entityKey,
+  });
+  const before = fixture(rows, { pages, progression: [spell(bolt, 25), spell(second, 25), old] });
+  const shared = compare(before, fixture(rows, { pages, progression: [spell(bolt, 25), spell(second, 25), next] }));
+  expect(shared.changes[0]?.facts).toMatchObject([{ scope: { ranks: [1] }, entries: [{ relatedChange: shared.changes[1]?.id, attributes: [] }] }]);
+  expect(shared.changes[0]?.facts[0]?.scope?.members).toBeUndefined();
+  const distinct = compare(before, fixture(rows, { pages, progression: [spell(bolt, 25), spell(second, 50), next] }));
+  expect(distinct.changes[0]?.facts).toMatchObject([
+    { scope: { members: [{ variant: "first" }] }, entries: [{ relatedChange: distinct.changes[1]?.id, attributes: [] }] },
+    { scope: { members: [{ variant: "second" }] }, entries: [{ relatedChange: distinct.changes[1]?.id, attributes: [
+      { field: "chance", before: { amount: 25 }, after: { amount: 50 } },
+    ] }] },
+  ]);
+});
+
+test("an effect change to a rank the ability does not apply creates no ability entry", () => {
+  const rows = [bolt, fire], spell = ability([application(fire)]), old = effect(fire);
+  old.details.ranks.push({ ...old.details.ranks[0]!, rank: 1 });
+  const next = { ...old, details: { ...old.details, ranks: [old.details.ranks[0]!, { ...old.details.ranks[1]!, customDamageType: "Arcane Damage" }] } };
+  expect(compare(fixture(rows, { progression: [spell, old] }), fixture(rows, { progression: [spell, next] })).changes.map(({ kind }) => kind)).toEqual(["effects"]);
+});
+
+test("the same effect link shared by two ability ranks only needs one entry", () => {
+  const rows = [bolt, fire], spell = ability([application(fire)]), old = effect(fire);
+  spell.details.ranks.push({ ...spell.details.ranks[0]!, rank: 1 });
+  const next = effect(fire, { customDamageType: "Arcane Damage" });
+  const { changes } = compare(fixture(rows, { progression: [spell, old] }), fixture(rows, { progression: [spell, next] }));
+  expect(changes[0]?.facts).toMatchObject([{ scope: { ranks: [1, 2] }, entries: [{ relatedChange: changes[1]?.id, attributes: [] }] }]);
 });
 
 test("compares authored ability prose once and suppresses affected paragraphs with serving-only names", () => {

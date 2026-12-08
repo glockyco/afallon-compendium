@@ -5,7 +5,7 @@ import { baseName, groupEntities } from "./grouping";
 import { publicKindForCatalogKind } from "./kind-registry";
 import { displayName, plainText } from "./text";
 import { projectUpdateFacts, type ComparisonCatalog } from "./update-facts";
-import { blocked, changedValues, type Field, type FieldSet, type ProjectedEntry, entryDeltas, equivalent, fieldKey } from "./update-values";
+import { blocked, changedValues, type AppliedRank, type Field, type FieldSet, type ProjectedEntry, entryDeltas, equivalent, fieldKey } from "./update-values";
 
 type Change = StaticUpdate["changes"][number];
 type PageLink = Pick<EntityRef, "key" | "slug"> & { kind: PublicPageKind; slug: string };
@@ -120,7 +120,8 @@ function withServingRefs<T>(value: T, resolve: (ref: EntityRef) => Ref): T {
   return Object.fromEntries(Object.entries(value).map(([field, child]) => [field, withServingRefs(child, resolve)])) as T;
 }
 
-function addFact(facts: UpdateFact[], field: Field, owner: string, member: Ref | undefined, left: Field | undefined, right: Field | undefined) {
+function addFact(facts: UpdateFact[], field: Field, owner: string, member: Ref | undefined, left: Field | undefined, right: Field | undefined,
+  related?: (rank: AppliedRank) => string | undefined) {
   let delta: { kind: "scalar"; before: UpdateValue | null; after: UpdateValue | null }
     | { kind: "entries"; entries: Extract<UpdateFact, { kind: "entries" }>["entries"] };
   if (field.kind === "scalar") {
@@ -128,22 +129,46 @@ function addFact(facts: UpdateFact[], field: Field, owner: string, member: Ref |
     if (before === blocked || after === blocked || equivalent(before, after)) return;
     delta = { kind: "scalar", ...changedValues(before, after) };
   } else {
-    const entries = entryDeltas(left?.kind === "entries" ? left.entries : [], right?.kind === "entries" ? right.entries : []);
+    const entries = entryDeltas(left?.kind === "entries" ? left.entries : [], right?.kind === "entries" ? right.entries : [], related);
     if (!entries.length) return;
     delta = { kind: "entries", entries };
   }
   const scope = member || field.rank !== undefined || field.threshold !== undefined ? {
-    ...(member ? { member } : {}), ...(field.rank === undefined ? {} : { ranks: [field.rank] }),
+    ...(member ? { members: [member] } : {}), ...(field.rank === undefined ? {} : { ranks: [field.rank] }),
     ...(field.threshold === undefined ? {} : { threshold: field.threshold }),
   } : undefined;
   facts.push({ id: id(owner, field.field, field.rank, field.threshold), field: field.field, label: field.label, ...(scope ? { scope } : {}), ...delta });
 }
 
+function factDelta(fact: UpdateFact) {
+  return fact.kind === "scalar" ? [fact.before, fact.after] : fact.entries.slice().sort((a, b) => a.id.localeCompare(b.id));
+}
+
+function groupIdenticalMembers(facts: UpdateFact[], count: number): UpdateFact[] {
+  if (count < 2) return facts;
+  const grouped = new Map<string, UpdateFact>();
+  const distinct = facts.filter((fact) => {
+    if (!fact.scope?.members) return true;
+    const key = JSON.stringify([fact.field, fact.scope.ranks, fact.scope.threshold, factDelta(fact)]);
+    const prior = grouped.get(key);
+    if (prior?.scope?.members) { prior.scope.members.push(...fact.scope.members); return false; }
+    grouped.set(key, fact);
+    return true;
+  });
+  for (const fact of grouped.values()) {
+    const scope = fact.scope!;
+    if (scope.members!.length !== count) continue;
+    delete scope.members;
+    if (!scope.ranks && scope.threshold === undefined) delete fact.scope;
+  }
+  return distinct;
+}
+
 function groupIdenticalRanks(facts: UpdateFact[]): UpdateFact[] {
   const grouped = new Map<string, UpdateFact>();
   return facts.filter((fact) => {
-    if (!fact.scope?.ranks || fact.kind !== "scalar") return true;
-    const key = JSON.stringify([fact.field, fact.scope.member?.key, fact.before, fact.after]);
+    if (!fact.scope?.ranks) return true;
+    const key = JSON.stringify([fact.field, fact.scope.members?.map((member) => member.key), fact.scope.threshold, factDelta(fact)]);
     const prior = grouped.get(key);
     if (prior?.scope?.ranks) { prior.scope.ranks.push(...fact.scope.ranks); return false; }
     grouped.set(key, fact);
@@ -180,6 +205,11 @@ export function comparePublishedCatalogs(previous: Input, current: Input, servin
   };
   const oldKinds = new Set(before.pages.map((page) => page.link.kind));
   const changes: Change[] = [];
+  const effectChanges = new Map<string, { id: string; ranks?: ReadonlySet<number> }>();
+  const relatedEffect = ({ effect, rank }: AppliedRank) => {
+    const change = effectChanges.get(effect);
+    if (change && (!change.ranks || change.ranks.has(rank))) return change.id;
+  };
   const compared = new Map<PublicPageKind, number>();
   const gaps = new Map<PublicPageKind, Map<string, Gap>>();
   function gap(kind: PublicPageKind, field: string, label: string, reason: Gap["reason"]) {
@@ -191,8 +221,10 @@ export function comparePublishedCatalogs(previous: Input, current: Input, servin
     if (members.every((key) => excluded.has(key))) continue;
     for (const [field, label] of Object.entries(gapsByKind[link.kind] ?? {})) gap(link.kind, field, label, field === "weight" ? "unavailable" : "notCompared");
   }
-  for (const page of after.pages) {
+  // Effects own their fact deltas. Emit an application link only after its changed effect entry is known.
+  for (const effects of [true, false]) for (const page of after.pages) {
     const kind = page.link.kind;
+    if ((kind === "effects") !== effects) continue;
     const linked = [...new Set(page.records.flatMap((row) => servingPages.get(row.entityKey) ?? []))];
     const link = linked.length === 1 ? refFor(linked[0]!) : undefined;
     const matched = page.records.filter((row) => before.byMember.has(row.entityKey));
@@ -222,12 +254,17 @@ export function comparePublishedCatalogs(previous: Input, current: Input, servin
         }
         const member = page.records.length > 1 ? memberRef(row, kind) : undefined;
         const key = fieldKey(field);
-        addFact(facts, field, row.entityKey, member, old.fields.get(key), next.fields.get(key));
+        addFact(facts, field, row.entityKey, member, old.fields.get(key), next.fields.get(key), field.field === "appliedEffects" ? relatedEffect : undefined);
       }
       for (const [field, label] of [...old.unavailable, ...next.unavailable]) gap(kind, field, label, "unavailable");
     }
-    if (facts.length) changes.push({ id: identity, status: "changed", kind, name: page.name, ...(link && { link }),
-      facts: withServingRefs(groupIdenticalRanks(facts), servingRef) });
+    if (!facts.length) continue;
+    if (effects) {
+      const ranks = facts.every((fact) => fact.scope?.ranks) ? new Set(facts.flatMap((fact) => fact.scope!.ranks!)) : undefined;
+      effectChanges.set(page.link.key, { id: identity, ranks });
+    }
+    changes.push({ id: identity, status: "changed", kind, name: page.name, ...(link && { link }),
+      facts: withServingRefs(groupIdenticalRanks(groupIdenticalMembers(facts, page.records.length)), servingRef) });
   }
   for (const page of before.pages) if (page.records.every((row) => !newEntities.has(row.entityKey))) {
     changes.push({ id: id(page.link.kind, ...page.records.map((row) => row.entityKey).sort()), status: "removed", kind: page.link.kind, name: page.name, facts: [] });

@@ -112,6 +112,7 @@ function assertUniqueUpdateIds<T>(rows: readonly T[], key: (row: T) => string, l
 function assertUpdateChanges(value: StaticUpdate): void {
   const transition = ({ before, after }: { before: unknown; after: unknown }) => before !== null || after !== null;
   assertUniqueUpdateIds(value.changes, (change) => change.id, "page");
+  const changedEffects = new Map(value.changes.flatMap((change) => change.kind === "effects" && change.status === "changed" ? [[change.id, change]] : []));
   for (const change of value.changes) {
     if (change.status === "changed" ? !change.facts.length : change.facts.length > 0) throw new Error(`Update has invalid facts for a ${change.status} page.`);
     assertUniqueUpdateIds(change.facts, (fact) => fact.id, "fact");
@@ -123,7 +124,12 @@ function assertUpdateChanges(value: StaticUpdate): void {
       assertUniqueUpdateIds(fact.entries, (entry) => entry.id, "entry");
       for (const entry of fact.entries) {
         assertUniqueUpdateIds(entry.attributes, (attribute) => attribute.field, "attribute");
-        if ((entry.status === "changed" && !entry.attributes.length) || entry.attributes.some((attribute) =>
+        if (entry.relatedChange !== undefined) {
+          const target = changedEffects.get(entry.relatedChange);
+          if (change.kind !== "abilities" || fact.field !== "appliedEffects" || entry.status !== "changed" || !target ||
+            (target.link && target.link.key !== entry.subject.key)) throw new Error("Update links to an invalid effect change.");
+        }
+        if ((entry.status === "changed" && !entry.attributes.length && !entry.relatedChange) || entry.attributes.some((attribute) =>
           !transition(attribute) || (entry.status === "added" && attribute.before !== null) ||
           (entry.status === "removed" && attribute.after !== null))) throw new Error(`Update has invalid attributes for a ${entry.status} entry.`);
       }

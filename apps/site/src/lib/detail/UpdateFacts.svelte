@@ -12,18 +12,25 @@
 </script>
 
 {#snippet comparison(before: Value | null, after: Value | null, label: string, applicationDuration = false)}
-  {@const exact = needsExactNumber(before, after, applicationDuration)}
-  <div class="comparison">
-    <div><span class="side">Before</span><UpdateValue value={before} {registry} {label} {exact} {applicationDuration} /></div>
-    <div><span class="side">After</span><UpdateValue value={after} {registry} {label} {exact} {applicationDuration} /></div>
-  </div>
+  {#if before && after}
+    {@const exact = needsExactNumber(before, after, applicationDuration)}
+    <div class="comparison">
+      <div><span class="side">Before</span><UpdateValue value={before} {registry} {label} {exact} {applicationDuration} /></div>
+      <div><span class="side">After</span><UpdateValue value={after} {registry} {label} {exact} {applicationDuration} /></div>
+    </div>
+  {:else}
+    <span class="side">{before ? 'Removed' : 'Added'}:</span>{' '}
+    <UpdateValue value={after ?? before} {registry} {label} {applicationDuration} />
+  {/if}
 {/snippet}
 
 <dl class="facts">
   {#each facts as fact (fact.id)}
     <div class="fact">
       <dt>
-        {#if fact.scope?.member}<EntityLink ref={fact.scope.member} {registry} tooltip={false} />:{' '}{/if}
+        {#if fact.scope?.members}
+          {#each fact.scope.members as member, index}{#if index > 0},{' '}{/if}<EntityLink ref={member} {registry} tooltip={false} />{/each}:{' '}
+        {/if}
         {#if fact.scope?.ranks}{fact.scope.ranks.length > 1 ? 'Ranks' : 'Rank'} {rankList.format(fact.scope.ranks.map((rank) => formatNumber(rank)))}:{' '}{/if}
         {fact.label}{#if fact.scope?.threshold !== undefined}{' '}({formatNumber(fact.scope.threshold)} pieces){/if}
       </dt>
@@ -35,7 +42,11 @@
             {#each fact.entries as entry (entry.id)}
               <li>
                 <span class="side">{entry.status === 'added' ? 'Added' : entry.status === 'removed' ? 'Removed' : 'Changed'}:</span>
-                <EntityLink ref={entry.subject} {registry} tooltip={false} />
+                {#if entry.relatedChange}
+                  <a class="c-link" href={`#change-${entry.relatedChange}`}>{entry.subject.key === null ? entry.subject.label : entry.subject.name}</a>
+                {:else}
+                  <EntityLink ref={entry.subject} {registry} tooltip={false} />
+                {/if}
                 {#if entry.attributes.length}
                   <ul class="attributes" class:paired={entry.status === 'changed'}>
                     {#each entry.attributes as attribute (attribute.field)}

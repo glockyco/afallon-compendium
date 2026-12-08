@@ -78,7 +78,7 @@
             <h3>{registry.get(kind)?.plural} <span class="count">{formatNumber(entries.length)}</span></h3>
             <ul class="entries">
               {#each entries as entry (entry.id)}
-                <li>
+                <li id={`change-${entry.id}`} tabindex="-1">
                   {#if entry.link}<EntityLink ref={{ ...entry.link, name: entry.name }} registry={data.registry} tooltip={false} />{:else}<span>{entry.name}</span>{/if}
                   {#if entry.facts.length}<UpdateFacts facts={entry.facts} registry={data.registry} />{/if}
                 </li>

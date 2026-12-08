@@ -7,7 +7,8 @@ export type FieldLabel = readonly [field: string, label: string];
 type Location = { rank?: number; threshold?: number };
 type Meta = { field: string; label: string } & Location;
 export type Field = Meta & ({ kind: "scalar"; value: Scalar | typeof blocked } | { kind: "entries"; entries: ProjectedEntry[] });
-export type ProjectedEntry = { key: string; subject: Ref; attrs: Attribute[]; withheld?: boolean };
+export type AppliedRank = { effect: string; rank: number };
+export type ProjectedEntry = { key: string; subject: Ref; attrs: Attribute[]; withheld?: boolean; applied?: AppliedRank; context?: Attribute };
 export type Attribute = readonly [field: FieldLabel, value: Scalar | undefined];
 type EntryDelta = Extract<UpdateFact, { kind: "entries" }>["entries"][number];
 
@@ -94,7 +95,11 @@ function buckets(rows: readonly ProjectedEntry[]) {
 function attributes(before: ProjectedEntry | undefined, after: ProjectedEntry | undefined): EntryDelta["attributes"] {
   const old = new Map(before?.attrs.map(([[field], value]) => [field, value]));
   const next = new Map(after?.attrs.map(([[field], value]) => [field, value]));
-  const fields = new Map([...(before?.attrs ?? []), ...(after?.attrs ?? [])].map(([[field, label]]) => [field, label]));
+  if (!after && before?.context) old.set(before.context[0][0], before.context[1]);
+  if (!before && after?.context) next.set(after.context[0][0], after.context[1]);
+  const fields = new Map([...(before?.attrs ?? []), ...(after?.attrs ?? []),
+    ...(before?.context && !after ? [before.context] : after?.context && !before ? [after.context] : []),
+  ].map(([[field, label]]) => [field, label]));
   const changes: EntryDelta["attributes"] = [];
   for (const [field, label] of fields) {
     const left = old.has(field) ? old.get(field) : null, right = next.has(field) ? next.get(field) : null;
@@ -103,9 +108,16 @@ function attributes(before: ProjectedEntry | undefined, after: ProjectedEntry | 
   return changes;
 }
 
-export function entryDeltas(before: readonly ProjectedEntry[], after: readonly ProjectedEntry[]): EntryDelta[] {
+export function entryDeltas(before: readonly ProjectedEntry[], after: readonly ProjectedEntry[], owner?: (rank: AppliedRank) => string | undefined): EntryDelta[] {
   if (!before.length && !after.length) return [];
   const old = buckets(before), next = buckets(after), deltas: EntryDelta[] = [];
+  const related = owner ? new Map<string, { subject: Ref; delta?: EntryDelta }>() : undefined;
+  const relate = (entry: ProjectedEntry, delta?: EntryDelta) => {
+    const change = entry.applied && owner?.(entry.applied);
+    if (!change || !related) return;
+    const existing = related.get(change);
+    if (!existing || (delta && !existing.delta)) related.set(change, { subject: entry.subject, ...(delta && { delta }) });
+  };
   for (const key of new Set([...old.keys(), ...next.keys()])) {
     const left = old.get(key) ?? [], right = next.get(key) ?? [];
     // Do not turn a visible older value into an apparent removal if the same entry now depends on withheld content.
@@ -117,20 +129,30 @@ export function entryDeltas(before: readonly ProjectedEntry[], after: readonly P
       if (same) same.push(row);
       else remaining.set(token, [row]);
     }
-    const removed = left.filter((row) => !remaining.get(fingerprint(row))?.pop());
+    const removed = left.filter((row) => {
+      const match = remaining.get(fingerprint(row))?.pop();
+      if (match) relate(match);
+      return !match;
+    });
     const added = [...remaining.values()].flat();
     let occurrence = 0;
     const add = (before: ProjectedEntry | undefined, after: ProjectedEntry | undefined) => {
       const delta = attributes(before, after);
-      if (before && after && !delta.length) return;
-      deltas.push({ id: canonicalJsonSha256([key, occurrence++]).slice(0, 24),
-        status: before ? after ? "changed" : "removed" : "added", subject: (after ?? before)!.subject, attributes: delta });
+      if (before && after && !delta.length) { relate(after); return; }
+      const entry: EntryDelta = { id: canonicalJsonSha256([key, occurrence++]).slice(0, 24),
+        status: before ? after ? "changed" : "removed" : "added", subject: (after ?? before)!.subject, attributes: delta };
+      deltas.push(entry);
+      if (before && after) relate(after, entry);
     };
     if (removed.length === 1 && added.length === 1) add(removed[0]!, added[0]!);
     else {
       for (const row of removed) add(row, undefined);
       for (const row of added) add(undefined, row);
     }
+  }
+  for (const [relatedChange, { subject, delta }] of related ?? []) {
+    if (delta) delta.relatedChange = relatedChange;
+    else deltas.push({ id: relatedChange, status: "changed", subject, relatedChange, attributes: [] });
   }
   return deltas;
 }

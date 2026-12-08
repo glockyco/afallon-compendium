@@ -20,6 +20,10 @@ The publication SHALL provide `/updates/<build-id>` for each accepted build with
 - **WHEN** a later site change republishes the same accepted game build
 - **THEN** its comparison with the previous game build remains available without a new same-build comparison
 
+#### Scenario: An isolated browser fixture exercises the update history
+- **WHEN** a private test uses synthetic comparisons
+- **THEN** the fixture builds are absent from the real comparison's publication index and Update history
+
 ### Requirement: Changes describe published pages and facts
 
 The page SHALL group added, removed, and changed pages by published kind.
@@ -42,7 +46,7 @@ The page SHALL group added, removed, and changed pages by published kind.
 
 ### Requirement: Changed pages show named fact values
 
-A changed page SHALL show reader-facing fact names and known values using the same units and labels as the detail pages. It SHALL show only the added, removed, or changed entries in a list. A changed entry SHALL show previous and new values for only its changed attributes.
+A changed page SHALL show reader-facing fact names and known values using the same units and labels as the detail pages. It SHALL show only the added, removed, or changed entries in a list. A changed entry SHALL show previous and new values for only its changed attributes. Effect facts SHALL be described on the effect's entry. An ability's application MAY link to that entry on the same update page but SHALL NOT repeat the effect facts.
 
 #### Scenario: An item's sell price changes
 - **WHEN** a published item's Sell price changes in the same currency
@@ -54,7 +58,9 @@ A changed page SHALL show reader-facing fact names and known values using the sa
 
 #### Scenario: A damage category changes while tooltip wording also changes
 - **WHEN** the effect on an ability rank changes its damage category and the game changes its tooltip wording
-- **THEN** the page shows the structured category change with the effect link, not the generated wording or unchanged damage type
+- **THEN** the ability shows one Changed link to the effect's entry on the same update page
+- **AND** only that effect entry shows the old and new damage categories
+- **AND** neither entry shows the generated wording or unchanged damage type
 
 #### Scenario: Only the generated lines change
 - **WHEN** the game's tooltip generator changes wording or regroups variants without changing data or members
@@ -62,7 +68,7 @@ A changed page SHALL show reader-facing fact names and known values using the sa
 
 #### Scenario: Authored ability prose changes
 - **WHEN** an ability description changes and the generated tooltip also displays the new description
-- **THEN** the page compares the description once without reporting changes to unchanged requirements
+- **THEN** the page shows the authored description once as Added when the previous description is known empty, without a Before value or a change to unchanged requirements
 
 ### Requirement: Comparison uses stable identity and grouped records
 
@@ -71,6 +77,10 @@ The page SHALL compare records and list participants by stable game identity and
 #### Scenario: Comparison uses stable identity and grouped records
 - **WHEN** A published page groups two records whose stable game identities are unchanged between catalogs.
 - **THEN** The page compares the records by their stable game identities and accounts for both records in the grouped page.
+
+#### Scenario: Grouped members share or differ in their changes
+- **WHEN** multiple members of one page have the same fact delta
+- **THEN** the page shows that delta once, naming members only when the delta applies to some but not all members
 
 ### Requirement: Current page links require existing pages
 
@@ -142,7 +152,7 @@ The update page SHALL link to the same verified Steam article as the release's e
 
 ### Requirement: The static publication owns the comparison
 
-The selected publication SHALL contain its update pages as verified static resources. Each comparison SHALL bind its current and previous catalog identities, game build identities, and matched news evidence. The publication graph SHALL reject missing resources, wrong build identities, duplicate build pages, incoherent transitions and links to unpublished pages anywhere in an update resource. The update page SHALL not query SQLite or Steam from a reader's browser.
+The selected publication SHALL contain its update pages as verified static resources. Each comparison SHALL bind its current and previous catalog identities, game build identities, and matched news evidence. The publication graph SHALL reject missing resources, wrong build identities, duplicate build pages, incoherent transitions, dangling effect change links, and links to unpublished pages anywhere in an update resource. The update page SHALL not query SQLite or Steam from a reader's browser.
 
 #### Scenario: Publication loses an update resource
 - **WHEN** a candidate root references an absent comparison document

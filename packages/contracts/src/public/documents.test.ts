@@ -349,6 +349,18 @@ test("a root reaches documents and artwork through graph edges and passes semant
   expect(() => assertStaticPublicationSemantics(withUpdate, withEntries(offer, offer))).toThrow("repeats the same entry identity");
   expect(() => assertStaticPublicationSemantics(withUpdate, withEntries({ ...offer, status: "added" }))).toThrow("invalid attributes");
   assertStaticPublicationSemantics(withUpdate, withEntries({ ...offer, status: "removed", subject: { key: null, label: "Retired vendor" }, attributes: [] }));
+  const effect: StaticUpdate["changes"][number] = { id: "effect", kind: "effects", name: "Burn", status: "changed", facts: [
+    { id: "category", kind: "scalar", field: "damageCategory", label: "Damage category", before: { kind: "category", label: "Fire" }, after: { kind: "category", label: "Arcane" } },
+  ] };
+  const ability: StaticUpdate["changes"][number] = { id: "ability", kind: "abilities", name: "Flame", status: "changed", facts: [
+    { id: "applied", kind: "entries", field: "appliedEffects", label: "Applies Effects", entries: [
+      { id: "burn", status: "changed", subject: { key: null, label: "Burn" }, relatedChange: effect.id, attributes: [] },
+    ] },
+  ] };
+  const withChanges = (...changes: StaticUpdate["changes"]) => new Map(values).set(updated.path, { ...comparison, changes });
+  assertStaticPublicationSemantics(withUpdate, withChanges(ability, effect));
+  expect(() => assertStaticPublicationSemantics(withUpdate, withChanges(ability))).toThrow("invalid effect change");
+  expect(() => assertStaticPublicationSemantics(withUpdate, withChanges(ability, { ...effect, kind: "items" }))).toThrow("invalid effect change");
   const invalidSource = new Map(values);
   invalidSource.set(itemReference.path, { ...itemDocument, document: { ...(fixtures.items as PublicItem),
     inContainers: [{ label: "Chest", availabilityIndex: 1, placementCount: 0, places: [] }] } });

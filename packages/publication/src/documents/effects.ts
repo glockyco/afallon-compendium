@@ -213,14 +213,17 @@ export function rankScaling(effect: ProgressionEffect, rank: ProgressionEffectRa
   };
 }
 
-export function appliedEffectOutcome(effect: ProgressionEffect | undefined, rankIndex: number | undefined, input: Pick<DocumentProjectionInput, "resolve">) {
-  const rank = effect?.ranks.find((entry) => entry.rank === rankIndex);
+export function appliedEffectContext(effect: ProgressionEffect | undefined, rankIndex: number | undefined) {
   return {
-    rank,
+    rank: effect?.ranks.find((entry) => entry.rank === rankIndex),
     durationSeconds: effect && effect.duration > 0 ? effect.duration : undefined,
     endless: effect?.endless || undefined,
-    scaling: effect && rank ? rankScaling(effect, rank, input) : undefined,
   };
+}
+
+export function appliedEffectOutcome(effect: ProgressionEffect | undefined, rankIndex: number | undefined, input: Pick<DocumentProjectionInput, "resolve">) {
+  const { rank, durationSeconds, endless } = appliedEffectContext(effect, rankIndex);
+  return { durationSeconds, endless, scaling: effect && rank ? rankScaling(effect, rank, input) : undefined };
 }
 
 export function rankActions(effect: ProgressionEffect, rank: ProgressionEffectRank, input: DocumentProjectionInput) {

@@ -21,13 +21,13 @@
 ## 3. Publication contracts and workflow
 
 - [x] 3.1 Replace the unpublished update fact contract with typed scalar and keyed entry deltas, stable fields and coverage gaps. Preserve the root index and verified comparison bindings without a legacy decoder.
-  - Evidence: The typed resource validates against `compendium.static-update.v1` and uses the same indexed release identities. The backfill's resource is 17,707 bytes.
+  - Evidence: The typed resource validates against `compendium.static-update.v1` and uses the same indexed release identities. The backfill's resource is 13,798 bytes.
 - [x] 3.2 Use the existing registered release-notes object and root release metadata. Require the exact complete version title and app `2597810` for a comparison. Verify that a similar title, a different app, or a missing item cannot supply the comparison's link.
   - Evidence: `release.test.ts` checks that the exact item works and that a longer version, wrong app, or absent item fails. Acceptance binds the registered object to the publish plan and root release.
 - [x] 3.3 Regenerate retained accepted comparisons with typed values, serving identity and visibility. Verify that same-build republication retains the prior distinct-build comparison and unaccepted candidates do not enter the index.
   - Evidence: `application.test.ts` retains the typed description edit after each republication, checks the serving identity and exclusions, and excludes the unaccepted comparison.
 - [x] 3.4 Verify all update resources, build and catalog bindings, byte budgets, coherent transitions and nested serving links in the publication graph. Reject dangling references and duplicate change identities.
-  - Evidence: The graph test rejects a missing update, wrong catalog, oversized resource, duplicate entry ID, incoherent entry transition, bogus anchor, and dangling price currency. The private root and its 3,155 reachable JSON resources passed semantic verification.
+  - Evidence: The graph test rejects a missing update, wrong catalog, oversized resource, duplicate entry ID, incoherent entry transition, bogus anchor, dangling price currency, and missing or wrong-kind effect change target. The real private preview root passed verification with 3,153 reachable JSON resources.
 - [x] 3.5 Bind the comparison resource and its two input releases to the operator report and acceptance. Keep declaration evidence and installation identities separate from comparison inputs, and preserve retention of the verified inputs and readability of retained v2 reports. Verify failure leaves the selected catalog, publication, and stage unchanged.
   - Evidence: The acceptance tests verify that missing and misbound comparisons leave the descriptor, selection, and stage untouched. A valid v3 report selects the matching publication and retains both inputs. The existing v2 report and rollback tests pass.
 
@@ -39,6 +39,8 @@
   - Evidence: The hub links `/updates/27015156/`. The hub, footer and current comparison all linked Steam article `1850460852998840` for app `2597810`.
 - [x] 4.3 Review current and retained pages at 1440 px and 390 px, checking long values, horizontal overflow, links and static-only requests. Save screenshots of the current comparison.
   - Evidence: Both viewports fit the current comparison and retained fixtures. The long value wraps, the effect link navigates, and neither Steam nor SQLite is loaded. Screenshots are `local/research-0-16-7/update-changes/typed-1440.png` and `typed-390.png`. The isolated preview server was stopped.
+- [x] 4.4 Give effect changes one owner, collapse equivalent grouped-member deltas, and show known scalar additions without a Before value. Check that effect links resolve within the update and keep synthetic browser fixtures out of the real preview's history.
+  - Evidence: Projector tests verify effect ownership, rank reach, identical members, and distinct application edits. At both viewport widths, the ability section has no scaling tables, Brutal Slice has one effect link, and Resurrect shows Added without a Before value. The real preview history contains no fixture builds and both fixture routes return 404 there.
 
 ## 5. Candidate and acceptance
 
