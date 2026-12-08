@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { CatalogEntityRow, CatalogFacts, CatalogNpcFacts, CatalogProgressionFact, CatalogRelations, CatalogTaskFacts, CatalogRequirement, CatalogQuestRow, ProgressionAppliedEffect, ProgressionEffectRank } from "@afallon/contracts/catalog";
-import { STATIC_DOCUMENT_SCHEMA_IDS, type LevelChance, type PublicAbility, type EntityRef, type GearSetTier, type PublicDocument, type PublicEffect, type PublicGearSet, type PublicItem, type PublicNpc, type PublicPlace, type PublicProperty, type PublicQuest, type PublicSkill } from "@afallon/contracts/public";
+import { STATIC_DOCUMENT_SCHEMA_IDS, type LevelChance, type PlaceMerge, type PublicAbility, type EntityRef, type GearSetTier, type PublicDocument, type PublicEffect, type PublicGearSet, type PublicItem, type PublicNpc, type PublicPlace, type PublicProperty, type PublicQuest, type PublicSkill } from "@afallon/contracts/public";
 import type { CatalogGatheringNode, CatalogMechanicsRule } from "@afallon/contracts/catalog";
 import type { CatalogRegionTemplate } from "@afallon/catalog";
 import { corruptionRewards, type CorruptionRewards } from "./corruption-rewards";
@@ -105,7 +105,7 @@ function worldBinding(lootTableId: number, tableRate: number, min = 0, max = 0):
   return { lootTableId, tableRate, worldLimit: 2, minimumRank: 0, levelBandRange: 4, minimumLevel: min, maximumLevel: max, hasRequirements: false, entries: [] };
 }
 
-function project(projectEntities: CatalogEntityRow[], projectFacts: CatalogFacts, projectRelations: CatalogRelations, placements: DocumentProjectionInput["placements"] = new Map(), regionIdsByMapSpace: DocumentProjectionInput["regionIdsByMapSpace"] = new Map(), npcLevels: DocumentProjectionInput["npcLevels"] = new Map(), placementIdsByKey: DocumentProjectionInput["placementIdsByKey"] = new Map(), placeVariants: NonNullable<DocumentProjectionInput["placeVariants"]> = new Map(), rewards?: CorruptionRewards, recovered: Partial<DocumentProjectionInput> = {}) {
+function project(projectEntities: CatalogEntityRow[], projectFacts: CatalogFacts, projectRelations: CatalogRelations, placements: DocumentProjectionInput["placements"] = new Map(), regionIdsByMapSpace: DocumentProjectionInput["regionIdsByMapSpace"] = new Map(), npcLevels: DocumentProjectionInput["npcLevels"] = new Map(), placementIdsByKey: DocumentProjectionInput["placementIdsByKey"] = new Map(), placeVariants: NonNullable<DocumentProjectionInput["placeVariants"]> = new Map(), rewards?: CorruptionRewards, recovered: Partial<DocumentProjectionInput> = {}, placeMerges?: readonly PlaceMerge[]) {
   // Published stat references need definitions, just as the real catalog supplies them.
   const statFacts = projectEntities.filter((entity) => entity.kind === "stats" && !projectFacts.progression.facts.some((row) => row.entityKey === entity.entityKey))
     .map((entity) => ({ kind: "stats", entityKey: entity.entityKey, name: entity.name, details: {
@@ -114,7 +114,8 @@ function project(projectEntities: CatalogEntityRow[], projectFacts: CatalogFacts
       uiCategory: null, statCategory: null, procCooldown: 0, regeneration: [], statBonuses: [], onHitEffects: [],
     } }) as CatalogProgressionFact);
   const withStats: CatalogFacts = { ...projectFacts, progression: { ...projectFacts.progression, facts: [...projectFacts.progression.facts, ...statFacts] } };
-  const references = buildEntityReferences(projectEntities, { facts: withStats, relations: projectRelations, effectWorldSources: recovered.effectWorldSources, regionTemplates: recovered.regionTemplates, excluded: recovered.excluded });
+  const references = buildEntityReferences(projectEntities, { facts: withStats, relations: projectRelations, artByEntity: recovered.artByEntity,
+    effectWorldSources: recovered.effectWorldSources, regionTemplates: recovered.regionTemplates, excluded: recovered.excluded, placeMerges });
   const input: DocumentProjectionInput = { entities: projectEntities, facts: withStats, relations: projectRelations, references, resolve: createReferenceResolver(references.refs), artByEntity: new Map(), placements, regionIdsByMapSpace, npcLevels, placementIdsByKey, placeVariants, corruptionRewards: rewards, ...recovered };
   if (input.regionTemplates) input.locationPlacements = placeLocationRefs(placements, new Map(projectRelations.placements.map(row => [row.placementId, row])), references, input.regionTemplates, recovered.excluded ?? new Set());
   return { refs: references.refs, documents: projectPublicDocuments(input), input };
@@ -1713,25 +1714,29 @@ test("a roster adventurer fights with its class abilities and stats and shows it
   expect(rows.map((row) => [row.ref.key, row.facets.class, row.facets.partyRole])).toEqual([["npcs:2", ["Shieldmaster"], ["Tank"]], ["npcs:7", ["Shieldmaster"], ["Damage"]], ["npcs:8", [], []]]);
 });
 
-test("Afallon publishes distinct region pages and links each quest location to its own selected zone", () => {
+test("a reviewed overworld merge keeps the scene's URL and lore with the region's verified placement scope", () => {
   const place = (entityKey: string, name: string, nativeId: number | null): CatalogEntityRow => ({
     entityKey, name, nativeId, kind: nativeId === null ? "regions" : "scenes", description: null, iconAssetName: null, artwork: [],
   });
   const north = place("regions:N", "North", null), south = place("regions:S", "South", null);
   const eastCamp = place("regions:E", "Camp", null), westCamp = place("regions:W", "Camp", null);
   const withheld = place("regions:X", "Hidden", null), afallon = place("scenes:47", "Afallon", 47);
+  const oldNorth = { ...place("scenes:3", "North", 3), description: "The world's northern woods." };
+  const campInterior = place("scenes:5", "Camp", 5);
+  const artwork = { url: `art/${"a".repeat(64)}.webp`, sha256: "a".repeat(64), bytes: 42, width: 160, height: 90 };
+  const merge = { sceneKey: oldNorth.entityKey, regionKey: north.entityKey, canonicalSlug: "north", previousRegionSlug: "north-overworld-zone" };
   const turnIn = { ...entities[1]!, entityKey: "npcs:4", nativeId: 4, name: "Scout" };
   const region = (entity: CatalogEntityRow, sourceKey: string, parent: string | null, regionIds: string[], major: boolean): CatalogRegionTemplate => ({
     ...entity, sourceKey, sourceFieldPath: `regions.${sourceKey}`, parentMajorRegionEntityKey: parent, provenance: [],
     gameplay: { regionType: { value: major ? 1 : 0, name: major ? "MajorRegion" : "MinorSubregion" }, parentMajorRegion: parent ? { sourceKey: parent.slice(8) } : null,
-      levelRangeMin: 1, levelRangeMax: 10, includedInAdventureGuide: true, adventureGuideDescription: `${entity.name} lore` },
+      levelRangeMin: 1, levelRangeMax: 10, includedInAdventureGuide: true, adventureGuideDescription: entity === north ? null : `${entity.name} lore` },
     instances: regionIds.map(regionId => ({ regionId, mapSpaceId: "world", sceneNativeId: 47 })),
   });
   const templates = [region(north, "N", null, ["north-1", "north-2"], true), region(south, "S", null, ["south"], true),
     region(eastCamp, "E", north.entityKey, [], false), region(westCamp, "W", south.entityKey, [], false), region(withheld, "X", north.entityKey, [], false)];
   const regionTemplates = new Map(templates.map(row => [row.entityKey, row]));
   const excluded = new Set([withheld.entityKey]);
-  const rows = [...entities, afallon, north, south, eastCamp, westCamp, withheld, turnIn];
+  const rows = [...entities, afallon, north, south, eastCamp, westCamp, withheld, turnIn, oldNorth, campInterior];
   const spots = [
     { id: "p1", majorKey: north.entityKey, minorKey: eastCamp.entityKey, npcKey: "npcs:2" },
     { id: "p2", majorKey: south.entityKey, minorKey: westCamp.entityKey, npcKey: turnIn.entityKey },
@@ -1743,7 +1748,10 @@ test("Afallon publishes distinct region pages and links each quest location to i
     associationId: kind, quest: { entityKey: "quests:3", label: "Trial" }, kind, index: 0, counterpart: null, task: null, count: null, rewardType: null,
     sourceId: null, label: null, availability: [], completions: [], worldOffer: null, placementIds: [], ...overrides,
   });
-  const { documents } = project(rows, { ...facts, entities: rows, npcs: [...facts.npcs, { ...facts.npcs[0]!, entityKey: turnIn.entityKey }] }, {
+  const placeFacts = { ...facts.places[0]!, entityKey: oldNorth.entityKey, placeType: "zone" as const, mapSpaceIds: [], guideIncluded: false };
+  const northFacts = { ...placeFacts, entityKey: north.entityKey, levelRange: { min: 1, max: 10 } };
+  const console = { placementId: "p1", mapSpaceId: "world", label: "Camp" };
+  const { documents, refs } = project(rows, { ...facts, entities: rows, places: [...facts.places, placeFacts, northFacts], npcs: [...facts.npcs, { ...facts.npcs[0]!, entityKey: turnIn.entityKey }] }, {
     ...relations, placements: spots.map(({ id, majorKey, minorKey, npcKey }) => ({
       ...relations.placements[0]!, placementId: id, sceneNativeId: 47, sceneKey: afallon.entityKey,
       zone: { majorKey, minorKey }, roles: npcKey ? [{ role: "enemy", npcEntityKey: npcKey, scope: "authored" }] : [],
@@ -1756,10 +1764,15 @@ test("Afallon publishes distinct region pages and links each quest location to i
         completions: [{ sourceId: "objective-object", label: "Altar", availability: [], placementIds: ["p1", "p2", "p4"] }] }),
       questRow("worldOffer", { worldOffer: { zoneDelaySeconds: null, pool: [] }, placementIds: ["p2"] }),
     ],
-  }, placements, new Map([["world", ["north-1", "north-2", "south"]]]), new Map(), new Map(), new Map(), undefined, { regionTemplates, excluded });
+  }, placements, new Map([["world", ["north-1", "north-2", "south"]]]), new Map(), new Map(), new Map(), undefined,
+  { regionTemplates, excluded, artByEntity: new Map([[oldNorth.entityKey, { artwork }]]), heroicConsolesByPlace: new Map([[north.entityKey, [console]]]) }, [merge]);
   const afallonPage = documents.get(afallon.entityKey) as PublicPlace;
   expect(afallonPage.zones?.map(zone => zone.place.key)).toEqual([north.entityKey, south.entityKey]);
   const northPage = documents.get(north.entityKey) as PublicPlace, southPage = documents.get(south.entityKey) as PublicPlace;
+  expect(documents.has(oldNorth.entityKey)).toBe(false);
+  expect(refs.get(oldNorth.entityKey)).toMatchObject({ key: north.entityKey, slug: "north" });
+  expect(northPage).toMatchObject({ description: oldNorth.description, art: { artwork }, facts: { levelRange: { min: 1, max: 10 }, guideIncluded: true }, heroicConsoles: [console] });
+  expect(documents.get(campInterior.entityKey)?.ref).toMatchObject({ name: "Camp", slug: "camp" });
   expect(northPage.space).toMatchObject({ regionIds: ["north-1", "north-2"], placementIds: ["p1", "p4"] });
   expect(southPage.space).toMatchObject({ regionIds: ["south"], placementIds: ["p2"] });
   expect(northPage.regions.map(ref => ref.key)).toEqual([eastCamp.entityKey]);
@@ -1768,6 +1781,12 @@ test("Afallon publishes distinct region pages and links each quest location to i
   expect(east.space).toBeNull();
   expect(east.ref.name).toBe("Camp (North)");
   expect(west.ref.name).toBe("Camp (South)");
+  expect(west.heroicConsoles).toBeUndefined();
+  const placeRegistry = PUBLIC_KIND_REGISTRY.find((entry) => entry.kind === "places")!;
+  const list = buildKindLists({ buildId: "build", catalogId: "catalog" }, [placeRegistry], documents).get("places")![0]!.rows;
+  expect(list.find(row => row.ref.key === eastCamp.entityKey)).toMatchObject({ values: { parent: "North" }, relations: { parent: [northPage.ref] }, facets: { placeType: ["region"] } });
+  expect(list.find(row => row.ref.key === north.entityKey)?.values.map).toBe("default");
+  expect(list.find(row => row.ref.key === eastCamp.entityKey)?.values.map).toBeUndefined();
   const quest = documents.get("quests:3") as PublicQuest;
   expect(quest.starts).toContainEqual(expect.objectContaining({ kind: "npc", locations: [expect.objectContaining({ label: east.ref.name, zone: { host: afallonPage.ref, tab: northPage.ref } })] }));
   expect(quest.turnIns[0]?.locations?.[0]).toMatchObject({ label: west.ref.name, placementId: "p2", zone: { tab: southPage.ref } });

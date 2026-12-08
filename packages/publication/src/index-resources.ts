@@ -12,6 +12,8 @@ import {
   type EntityRef,
   type HeroicConsoleLocation,
   type PublicLevel,
+  type PlacementRef,
+  type PlaceMerge,
   type PublicGatheringNode,
   type PublicDocument,
   type PublicItem,
@@ -124,31 +126,27 @@ function worldEffectSources(db: Database): EffectWorldSource[] {
   return [...bySource.values()];
 }
 
-/** A typed console's observed zone names its place; its catalog placement supplies the map spot. */
-function heroicConsoleLocations(db: Database, placements: ReadonlyMap<string, PublishedPlacement>, refs: ReadonlyMap<string, EntityRef>): HeroicConsoleLocation[] {
-  const observations = db.query<{ placementId: string; zoneName: string | null }, []>(`
-    SELECT DISTINCT d.placement_id AS placementId,
-      json_extract(d.data_json, '$.source.source.hierarchyNodes[1].name') AS zoneName,
-      json_extract(d.data_json, '$.source.source.hierarchyNodes[1].siblingIndex') AS zoneOrder
+/** Zone ownership follows the same verified selection as other mapped overworld content. */
+function heroicConsoleLocations(db: Database, placements: ReadonlyMap<string, PublishedPlacement>, locations: ReadonlyMap<string, PlacementRef>, refs: ReadonlyMap<string, EntityRef>): HeroicConsoleLocation[] {
+  const observations = db.query<{ placementId: string; sceneId: number }, []>(`
+    SELECT d.placement_id AS placementId, p.scene_native_id AS sceneId
     FROM source_details d JOIN placements p ON p.placement_id = d.placement_id
     WHERE d.family = 'heroicConsole'
       AND json_extract(d.data_json, '$.source.sourceScene.nativeId') = p.scene_native_id
-    ORDER BY zoneOrder, placementId
+    GROUP BY d.placement_id, p.scene_native_id
+    ORDER BY MIN(json_extract(d.data_json, '$.source.source.hierarchyNodes[1].siblingIndex')), placementId
   `).all();
-  const zones = new Map<string, EntityRef[]>();
-  for (const ref of refs.values()) if (ref.kind === "places") {
-    const name = displayName(ref.name);
-    zones.set(name, [...zones.get(name) ?? [], ref]);
-  }
-  const locations: HeroicConsoleLocation[] = [];
-  for (const { placementId, zoneName } of observations) {
+  const result: HeroicConsoleLocation[] = [], seen = new Set<string>();
+  for (const { placementId, sceneId } of observations) {
     const spot = placements.get(placementId);
-    if (!spot || !spot.categories.includes("heroicConsole")) continue;
-    const places = zoneName === null ? [] : zones.get(displayName(zoneName)) ?? [];
-    if (places.length !== 1) throw new Error(`Heroic Console ${placementId} does not have one published place for its scanned zone.`);
-    locations.push({ place: places[0]!, spot: { placementId: spot.placementId, mapSpaceId: spot.mapSpaceId, label: spot.label } });
+    if (!spot?.categories.includes("heroicConsole") || seen.has(spot.placementId)) continue;
+    const location = locations.get(placementId);
+    const place = location?.zone?.tab ?? refs.get(`scenes:${sceneId}`);
+    if (place?.kind !== "places" || !place.slug) continue;
+    seen.add(spot.placementId);
+    result.push({ place, spot: location ?? { placementId: spot.placementId, mapSpaceId: spot.mapSpaceId, label: spot.label } });
   }
-  return locations;
+  return result;
 }
 
 /** Keep world-only requirement owners grouped by their recorded scene or source, not by raw occurrence. */
@@ -291,6 +289,7 @@ export async function generateIndexResources(
   effectDisplayNames: readonly PublicationEffectDisplayName[] = [],
   unreleased: readonly UnreleasedExclusion[] = [],
   catalog: CatalogSnapshot = queryCatalogSnapshot(db),
+  placeMerges: readonly PlaceMerge[] = [],
 ): Promise<GeneratedIndexResources> {
   const { entities, facts, relations: catalogRelations, spawnCandidates } = catalog;
   // Place names and place pages read only the teleports that a player can use.
@@ -311,7 +310,7 @@ export async function generateIndexResources(
   const effectWorldChecks = worldEffectChecks(db);
   const regionTemplates = new Map(catalog.regionTemplates.records.map(region => [region.entityKey, region]));
   const references = buildEntityReferences(entities.records, { facts: facts.records, relations: relations.records, artByEntity: artwork.artByEntity, excluded,
-    unreleased: unreleasedKeys, npcLevels: spawnedLevels, effectDisplayNames, effectWorldSources, regionTemplates });
+    unreleased: unreleasedKeys, npcLevels: spawnedLevels, effectDisplayNames, effectWorldSources, regionTemplates, placeMerges });
   const refs = new Map(references.refs);
   const publishedKeys = new Set(refs.keys());
   // Each exclusion must still hold in this catalog, so the check reads the relations before exclusion.
@@ -325,7 +324,7 @@ export async function generateIndexResources(
     return [placementId, area ? { ...placement, label: area } : scene?.kind === "places" ? { ...placement, label: scene.name } : placement] as const;
   }));
   const locationPlacements = placeLocationRefs(publishedPlacements, catalogPlacements, references, regionTemplates, excluded);
-  const consoleLocations = heroicConsoleLocations(db, publishedPlacements, refs);
+  const consoleLocations = heroicConsoleLocations(db, publishedPlacements, locationPlacements, refs);
   const heroicConsolesByPlace = new Map<string, HeroicConsoleLocation["spot"][]>();
   for (const { place, spot } of consoleLocations) heroicConsolesByPlace.set(place.key, [...heroicConsolesByPlace.get(place.key) ?? [], spot]);
   const conditions = conditionsById(relations.records.conditions), resolve = createReferenceResolver(refs, unreleasedKeys);

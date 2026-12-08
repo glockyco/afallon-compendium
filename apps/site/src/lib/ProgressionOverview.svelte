@@ -3,7 +3,7 @@
   import EntityLink from './EntityLink.svelte';
   import LevelControl from './detail/LevelControl.svelte';
   import { formatNumber } from './format';
-  import { placeListName } from './place-list-name';
+  import { distinctPlaceListNames } from './place-list-name';
   import { CHARACTER_LEVEL, readerLevels, setReaderLevel } from './reader-levels';
   import { levelTicks, progressionAxis, progressionGroups, rangePosition, type ProgressionEntry } from './progression-overview';
 
@@ -21,6 +21,7 @@
   $: selectedLevel = $readerLevels[levelId];
   $: axisEnd = progressionAxis(entries, selectedLevel);
   $: groups = progressionGroups(entries);
+  $: placeNames = distinctPlaceListNames(entries.map(({ ref, range }) => ({ name: ref.name, range: range ? `${range.min}–${range.max}` : null })));
   $: ticks = levelTicks(axisEnd);
   $: marker = selectedLevel === undefined ? null : levelPoint(selectedLevel, axisEnd);
   $: ranges = entries.flatMap((entry) => entry.range ? [entry.range] : []);
@@ -100,7 +101,7 @@
             {#each group.entries as entry (entry.ref.key)}
               {@const fit = selectedLevel !== undefined && entry.range !== null && entry.range.min <= selectedLevel && selectedLevel <= entry.range.max}
               <li class:fit>
-                <div class="place-name"><EntityLink ref={{ ...(entry.artwork ? { ...entry.ref, icon: entry.artwork } : entry.ref), name: placeListName(entry.ref.name, entry.range ? `${entry.range.min}–${entry.range.max}` : null) }} {registry} forceIcon /></div>
+                <div class="place-name"><EntityLink ref={{ ...entry.ref, ...(entry.artwork ? { icon: entry.artwork } : {}), name: placeNames.get(entry.ref.name) ?? entry.ref.name }} {registry} forceIcon /></div>
                 {#if entry.coverage?.length}<div class="coverage">{entry.coverage.join(' ')}</div>{/if}
                 {#if entry.range}
                   {@const position = rangePosition(entry.range, axisEnd)}

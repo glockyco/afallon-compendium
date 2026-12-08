@@ -1,6 +1,7 @@
 /** One tab of a tab set: its key in the address, its reader-facing label, and the anchors that its panel renders. */
 export interface TabSpec {
   key: string;
+  alias?: string;
   label: string;
   anchors?: readonly string[];
 }
@@ -43,12 +44,13 @@ export function tabOwnsAnchor(tabs: readonly TabSpec[], key: string, anchor: str
  * name the selected tab when its value is unknown or names another tab than the one that shows the fragment.
  */
 export function selectTab(tabs: readonly TabSpec[], url: URL, param: string): TabSelection {
-  const requested = url.searchParams.get(param);
+  const raw = url.searchParams.get(param);
+  const requested = raw === null ? null : tabs.find((tab) => tab.key === raw || tab.alias === raw)?.key ?? null;
   const anchor = fragmentId(url.hash);
   const owner = requested !== null && tabOwnsAnchor(tabs, requested, anchor) ? requested : tabOwningAnchor(tabs, anchor);
-  if (owner !== undefined) return { key: owner, replace: requested !== owner };
-  if (requested !== null && tabs.some((tab) => tab.key === requested)) return { key: requested, replace: false };
-  return { key: tabs[0]?.key ?? '', replace: requested !== null };
+  if (owner !== undefined) return { key: owner, replace: raw !== owner };
+  if (requested) return { key: requested, replace: raw !== requested };
+  return { key: tabs[0]?.key ?? '', replace: raw !== null };
 }
 
 /**

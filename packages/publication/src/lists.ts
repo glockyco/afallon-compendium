@@ -146,10 +146,13 @@ function questRow(document: PublicQuest, rewardTypes: readonly string[], placesB
 function placeRow(document: PublicPlace): ListRow {
   const range = document.facts.levelRange ? `${document.facts.levelRange.min}–${document.facts.levelRange.max}` : null;
   const coverage = placeCoverageNotes(document).join(" ");
+  const parent = document.parent;
   return { ref: document.ref, values: { placeType: document.facts.placeType, levelRange: range, ...(coverage ? { coverage } : {}),
+    ...(parent ? { parent: refName(parent) } : {}), ...(document.space ? { map: document.variantOf ? "all" : "default" } : {}),
     creatures: document.creatures.length || null, quests: document.quests.length || null,
     bosses: document.facts.placeType === "dungeon" || document.bosses.length ? document.bosses.length : null },
-    facets: { placeType: [document.facts.placeType], guideIncluded: [String(document.facts.guideIncluded)] } };
+    facets: { placeType: [document.facts.placeType], guideIncluded: [String(document.facts.guideIncluded)] },
+    ...(parent ? { relations: { parent: [parent] } } : {}) };
 }
 
 function propertyRow(document: PublicProperty): ListRow {

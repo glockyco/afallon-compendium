@@ -3,6 +3,7 @@
   import { base } from '$app/paths';
   import { page } from '$app/stores';
   import { listDescription } from '$lib/seo';
+  import EntityLink from '$lib/EntityLink.svelte';
   import OverviewGallery from '$lib/OverviewGallery.svelte';
   import ListTable from '$lib/ListTable.svelte';
   import ProgressionOverview from '$lib/ProgressionOverview.svelte';
@@ -20,6 +21,7 @@
   $: crumbs = [{ label: 'Compendium', href: `${base}/` }, { label: data.kind.plural }];
   // Prerendering has no query string, so the levels view is the static default and the table view is chosen in the browser.
   $: placesView = data.kind.kind === 'places' && !(browser && $page.url.searchParams.get('view') === 'table');
+  $: areasView = browser && !placesView && $page.url.searchParams.get('placeType') === 'region';
   $: placesPath = `${base}/${data.kind.kind}/`;
 </script>
 
@@ -37,12 +39,14 @@
   {:else if data.kind.kind === 'places'}
     <nav class="views" aria-label="Places Views">
       <a href={placesPath} class:active={placesView} aria-current={placesView ? 'page' : undefined}>By Level</a>
-      <a href={`${placesPath}?view=table`} class:active={!placesView} aria-current={!placesView ? 'page' : undefined}>Full Table</a>
+      <a href={`${placesPath}?view=table`} class:active={!placesView && !areasView} aria-current={!placesView && !areasView ? 'page' : undefined}>Full Table</a>
+      <a href={`${placesPath}?view=table&placeType=region`} class:active={areasView} aria-current={areasView ? 'page' : undefined}>Areas</a>
     </nav>
   {/if}
   {#if illustrated && view === 'gallery'}
     {#key data.kind.kind}<OverviewGallery list={data.list} kind={data.kind} registry={data.registry} />{/key}
   {:else if placesView}
+    {#if data.placeWorld}<p class="place-world"><EntityLink ref={data.placeWorld} registry={data.registry} forceIcon /></p>{/if}
     <ProgressionOverview entries={data.places} registry={data.registry} groupTitles={PLACE_GROUP_TITLES} levelCap={data.levelCap} />
   {:else}
     <!-- Each table remounts on kind change so its filters and sorting read that list's address. -->
@@ -58,4 +62,5 @@
   .views button { cursor: pointer; }
   .views button.active, .views a.active { background: var(--c-surface-3); color: var(--c-accent-strong); }
   .views button:focus-visible, .views a:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+  .place-world { margin: 0 0 1rem; }
 </style>

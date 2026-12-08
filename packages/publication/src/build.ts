@@ -15,6 +15,7 @@ import {
   type UnreleasedContentGroup,
   type UnreleasedExclusion,
   type PublicationEffectDisplayName,
+  type PublicationPlaceMerge,
   type PublicRelease,
   type PublicWorldOffset,
   type StaticCoverage,
@@ -65,6 +66,7 @@ export async function buildStaticPublication(
   effectDisplayNames: readonly PublicationEffectDisplayName[] = [],
   unreleasedContent: readonly UnreleasedContentGroup[] = [],
   comparisonSources: readonly ComparisonSource[] = [],
+  placeMerges: readonly PublicationPlaceMerge[] = [],
 ): Promise<StaticPublicationBuildResult> {
   if (!gate.accepted) throw new Error("Publication candidate failed its catalog gate.");
   const imagery = await generateImageryResources(db, store, protection);
@@ -121,7 +123,7 @@ export async function buildStaticPublication(
   // A page that names a placement that a fold merged links the marker that shows it.
   const spots = new Map(placements);
   for (const entry of mapShards) for (const [placementId, target] of entry.mergedInto) spots.set(placementId, placements.get(target)!);
-  const indexes = await generateIndexResources(db, store, spots, placementIdsByKey, regionIdsByMapSpace, npcLevels, publishedExtents, exclusions, protection, variants.byScene, new Set(capturedMapSpaceIds), effectDisplayNames, unreleased, catalog);
+  const indexes = await generateIndexResources(db, store, spots, placementIdsByKey, regionIdsByMapSpace, npcLevels, publishedExtents, exclusions, protection, variants.byScene, new Set(capturedMapSpaceIds), effectDisplayNames, unreleased, catalog, placeMerges);
   const identity = queryCatalogMaps(db);
   assertCompleteTooltipCoverage(gate.complete, indexes.publicationIssues);
   const coverage: StaticCoverage = {
@@ -163,6 +165,7 @@ export async function buildStaticPublication(
     maps, kinds: [...PUBLIC_KIND_REGISTRY], lists: Object.fromEntries([...indexes.lists].map(([kind, resources]) => [kind, resources.map((resource) => resource.reference)])),
     search: indexes.search.map((resource) => resource.reference), coverage: coverageResource.reference, exclusions: exclusionsResource.reference,
     ...(updates.index.length > 0 ? { updates: updates.index } : {}),
+    ...(placeMerges.length ? { placeMerges: placeMerges.map(({ evidence: _evidence, ...merge }) => merge) } : {}),
   };
   Assert(StaticRootManifestSchema, manifest);
   const rootResource = await writeStaticJson(store, manifest.schemaVersion, manifest, protection);

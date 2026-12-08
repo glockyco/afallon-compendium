@@ -4,7 +4,7 @@ import { CORRUPTION_NATIVE_RULES } from "../corruption-rules";
 import { markerCategories } from "../categories";
 import { levelUnion } from "../levels";
 import { npcFact } from "./npcs";
-import { AFALLON_PLACE_KEY, baseDocument, type DocumentProjectionInput, interactionLabel, mergeRefs, pageOrVariant, projectAvailability, publishedPlacements, refKey, type RelationIndexes } from "./projection";
+import { AFALLON_PLACE_KEY, baseDocument, description, type DocumentProjectionInput, interactionLabel, mergeRefs, pageOrVariant, projectAvailability, publishedPlacements, refKey, type RelationIndexes } from "./projection";
 import { topicRef } from "../placed-rules";
 import { propertySceneKey } from "./properties";
 import { displayName } from "../text";
@@ -208,6 +208,7 @@ function startingRaces(placeKey: string, input: DocumentProjectionInput): Pick<P
 export function projectPlace(entity: CatalogEntityRow, ref: EntityRef, input: DocumentProjectionInput, indexes: RelationIndexes, conditions: ReadonlyMap<string, CatalogCondition>): PublicPlace {
   const fact = input.facts.places.find((candidate) => candidate.entityKey === entity.entityKey);
   const region = input.regionTemplates?.get(entity.entityKey);
+  const mergedScene = input.references.sceneByMergedRegion.get(entity.entityKey);
   const spaceIds = region ? [...new Set(region.instances.map(instance => instance.mapSpaceId).filter(id => id !== null))] : fact?.mapSpaceIds ?? [];
   const mapSpaceId = spaceIds.find(id => region ? region.instances.some(instance => instance.mapSpaceId === id && input.regionIdsByMapSpace.get(id)?.includes(instance.regionId)) : input.regionIdsByMapSpace.has(id)) ?? null;
   const placeType = region ? region.gameplay.regionType.value === 1 ? "zone" : "region" : fact?.placeType ?? "zone";
@@ -247,7 +248,7 @@ export function projectPlace(entity: CatalogEntityRow, ref: EntityRef, input: Do
   const startsHere = (row: CatalogQuestRow) => row.kind === "giver" && npcPlacedHere(row.counterpart?.entityKey)
     || (row.kind === "worldOffer" || row.kind === "objectStart") && placedHere(row.placementIds);
   const objectiveHere = (row: CatalogQuestRow) => row.kind === "objective" && row.task !== null && (
-    row.task.taskType === "enterScene" && row.task.target?.entityKey === entity.entityKey
+    row.task.taskType === "enterScene" && (row.task.target?.entityKey === entity.entityKey || (mergedScene && row.task.target?.entityKey === mergedScene.entityKey))
     || npcPlacedHere(row.task.target?.entityKey)
     || row.completions.some((completion) => placedHere(completion.placementIds)));
   const questRefs = (predicate: (row: CatalogQuestRow) => boolean) => [...new Map(input.relations.quests
@@ -255,13 +256,19 @@ export function projectPlace(entity: CatalogEntityRow, ref: EntityRef, input: Do
   const routes = placeRoutes(input);
   const altarIds = [...here].filter((id) => input.placements.get(id)!.categories.includes("corruptionAltar")).sort();
   const finder = input.facts.dungeonFinder;
-  const regionConsoles = region ? input.heroicConsolesByPlace?.get(AFALLON_PLACE_KEY)?.filter(console => here.has(console.placementId)) : undefined;
-  const consoles = regionConsoles ?? input.heroicConsolesByPlace?.get(entity.entityKey);
+  const consoles = region && placeType === "region"
+    ? input.heroicConsolesByPlace?.get(region.parentMajorRegionEntityKey ?? "")?.filter(console => here.has(console.placementId))
+    : input.heroicConsolesByPlace?.get(entity.entityKey);
   const turnIns = region ? questRefs(row => row.kind === "turnIn" && npcPlacedHere(row.counterpart?.entityKey)) : [];
   const supplyPack = finder?.supplyPack?.entityKey ? input.resolve({ entityKey: finder.supplyPack.entityKey, label: finder.supplyPack.label ?? finder.supplyPack.entityKey }) : undefined;
   const timed = timedDungeon(entity.entityKey, input, altarIds);
+  const base = baseDocument(region?.gameplay.adventureGuideDescription?.trim() ? { ...entity, description: region.gameplay.adventureGuideDescription } : entity, ref, input, fact?.guideDescription);
+  if (mergedScene) {
+    base.art = { ...input.artByEntity.get(mergedScene.entityKey), ...base.art };
+    base.description ??= description(mergedScene, routes.facts.get(mergedScene.entityKey)?.guideDescription);
+  }
   return {
-    ...baseDocument(region?.gameplay.adventureGuideDescription?.trim() ? { ...entity, description: region.gameplay.adventureGuideDescription } : entity, ref, input, fact?.guideDescription),
+    ...base,
     facts: { placeType, ...(levelRange ? { levelRange } : {}), guideIncluded: region?.gameplay.includedInAdventureGuide ?? fact?.guideIncluded ?? false },
     space: mapSpaceId === null ? null : {
       mapSpaceId,

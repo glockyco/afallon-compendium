@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { pushState, replaceState } from '$app/navigation';
+  import { afterNavigate, pushState, replaceState } from '$app/navigation';
   import { afterUpdate, onMount, tick } from 'svelte';
   import type { ListRow, PublicKindEntry, StaticKindList } from '@afallon/contracts/public';
   import Badge from './Badge.svelte';
@@ -8,7 +8,8 @@
   import ListFilterPanel from './ListFilterPanel.svelte';
   import ListSearchCount from './ListSearchCount.svelte';
   import Price from './Price.svelte';
-  import { placeListName } from './place-list-name';
+  import { distinctPlaceListNames } from './place-list-name';
+  import { placeOnMap } from './map-links';
   import { formatNumber, intervalText, nameOf, rarityTone, readerNoun } from './format';
   import { growingCount } from './growing-count';
   import {
@@ -54,6 +55,7 @@
   let viewportWidth = 0;
   $: narrowQuests = kind.kind === 'quests' && viewportWidth >= 960 && viewportWidth <= 1280;
   $: matchingRows = list.rows.filter((row) => matchesFilters(row, filters, kind, rangeIds));
+  $: placeNames = kind.kind === 'places' ? distinctPlaceListNames(list.rows.map(({ ref, values }) => ({ name: ref.name, range: typeof values.levelRange === 'string' ? values.levelRange : null }))) : undefined;
   // Values from the matching rows, not the entire kind, determine whether a column distinguishes these results.
   $: visibleColumns = visibleListColumns(matchingRows, kind).filter((column) => !narrowQuests || column.id !== 'giver');
   $: groups = kind.facets.map((facet) => ({ facet, options: facetOptions(list.rows, filters, kind, rangeIds, facet) })).filter((group) => group.options.length > 0);
@@ -158,9 +160,10 @@
 
   // The length of the text that a cell shows, following the branches of the row snippet below.
   function valueLength(row: ListRow, id: string): number {
-    if (id === 'name') return (kind.kind === 'places' ? placeListName(row.ref.name, typeof row.values.levelRange === 'string' ? row.values.levelRange : null) : row.ref.name).length;
+    if (id === 'name') return (placeNames?.get(row.ref.name) ?? row.ref.name).length;
     if (id.startsWith(STAT_COLUMN)) return statText(row, id.slice(STAT_COLUMN.length)).length;
     if (id === 'pieces' && typeof row.values.lastBonus === 'number') return `${row.values.pieces} (last bonus at ${row.values.lastBonus} pieces)`.length;
+    if (kind.kind === 'places' && id === 'map') return row.values.map ? 'Show on Map'.length : 0;
     const value = row.values[id];
     if (value === null || value === undefined) return 0;
     const relations = row.relations?.[id];
@@ -199,6 +202,10 @@
     mounted = true;
     listElement.addEventListener('pointerover', titleIfCut);
     return () => { window.removeEventListener('popstate', restore); window.removeEventListener('resize', onMedia); query.removeEventListener('change', onMedia); observer.disconnect(); listElement.removeEventListener('pointerover', titleIfCut); built.stop(); };
+  });
+
+  afterNavigate(({ to, type }) => {
+    if (mounted && to && type !== 'enter' && type !== 'popstate') readUrl(to.url);
   });
 
   // The table measures again when its rows or columns change, not when only its widths do.
@@ -321,8 +328,9 @@
 </script>
 
 {#snippet listRow(row: ListRow)}
+  {@const label = placeNames?.get(row.ref.name)}
   <tr>
-    <td data-label={kind.label}><EntityLink ref={kind.kind === 'places' ? { ...row.ref, name: placeListName(row.ref.name, typeof row.values.levelRange === 'string' ? row.values.levelRange : null) } : row.ref} {registry} rarity={rarityTone(String(row.values.rarity ?? ''))} forceIcon truncate /></td>
+    <td data-label={kind.label}><EntityLink ref={label ? { ...row.ref, name: label } : row.ref} {registry} rarity={rarityTone(String(row.values.rarity ?? ''))} forceIcon truncate /></td>
     {#each visibleColumns as column, index}
       {@const currency = row.relations?.[`${column.id}Currency`]?.[0]}
       <td data-label={column.label} class:c-num={column.numeric} class:wide-fact={kind.kind === 'mechanics' && column.id === 'description' || kind.kind === 'races' && column.id === 'start'} class:race-start={kind.kind === 'races' && column.id === 'start'} class:description-fact={kind.kind === 'mechanics' && column.id === 'description'}
@@ -336,6 +344,8 @@
           <span data-rarity={rarityTone(String(row.values[column.id]))}><Badge label={listValueLabel(column.id, String(row.values[column.id]))} tone="rarity" /></span>
         {:else if column.id === 'role'}
           <span class="badges">{#each cellValues(row, column.id) as role}<Badge label={listValueLabel(column.id, role)} tone={role === 'boss' ? 'boss' : 'neutral'} />{/each}</span>
+        {:else if kind.kind === 'places' && column.id === 'map'}
+          <a class="c-link" href={placeOnMap(row.ref.key, row.values.map === 'all' ? 'all' : undefined)} aria-label={`Show ${row.ref.name} on Map`}>Show on Map</a>
         {:else if row.relations?.[column.id]?.length}
           {#each row.relations[column.id] as ref, index}{#if index}{', '}{/if}<EntityLink {ref} {registry} plain truncate />{row.relationSuffixes?.[column.id]?.[index] ?? ''}{/each}
         {:else if (column.id === 'price' || column.id === 'income') && currency}

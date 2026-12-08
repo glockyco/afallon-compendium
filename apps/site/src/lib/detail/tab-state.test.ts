@@ -43,3 +43,11 @@ test('a fragment that two views render keeps the requested view, and selects the
   // An anchor that only the list renders still opens the list.
   expect(selectTab(views, new URL('https://example.test/classes/a/?view=web#tree-1'), 'view')).toEqual({ key: 'list', replace: true });
 });
+
+test('a renamed zone tab retains the requested zone and its shared anchor', () => {
+  const zones = [
+    { key: 'coalway-swamp', label: 'Coalway Swamp', anchors: ['areas'] },
+    { key: 'coalway-woods', alias: 'coalway-woods-overworld-zone', label: 'Coalway Woods', anchors: ['areas'] },
+  ];
+  expect(selectTab(zones, at('?tab=coalway-woods-overworld-zone#areas'), 'tab')).toEqual({ key: 'coalway-woods', replace: true });
+});

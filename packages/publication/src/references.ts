@@ -1,5 +1,5 @@
 import type { CatalogEndpoint, CatalogEntityRow, CatalogFacts, CatalogNpcFacts, CatalogPlacementRow, CatalogRelations } from "@afallon/contracts/catalog";
-import type { Art, EntityRef, NpcVariantField, PublicationEffectDisplayName, PublicLevel, PublicReferenceKind, Ref, UnresolvedRef } from "@afallon/contracts/public";
+import type { Art, EntityRef, NpcVariantField, PlaceMerge, PublicationEffectDisplayName, PublicLevel, PublicReferenceKind, Ref, UnresolvedRef } from "@afallon/contracts/public";
 import { categoryLabel } from "@afallon/contracts/public";
 import { baseName, compareEntityIdentity, groupEntities, nameKey, type EntityGroup } from "./grouping";
 import { PUBLIC_KIND_BY_KIND, publicKindForCatalogKind } from "./kind-registry";
@@ -8,7 +8,7 @@ import { displayName, plainText } from "./text";
 import { gatheringNodeNames } from "./gathering";
 import { abilityVersions, npcVariantFields } from "./variants";
 import { isPlayerStat } from "./documents/stats";
-import type { EffectWorldSource } from "./documents/projection";
+import { AFALLON_PLACE_KEY, type EffectWorldSource } from "./documents/projection";
 import type { CatalogRegionTemplate } from "@afallon/catalog";
 import { effectPageKeys, effectFallbackName } from "./documents/effects";
 import { unreleasedName } from "./unreleased";
@@ -26,6 +26,7 @@ export interface ReferenceBuildContext {
   effectWorldSources?: readonly EffectWorldSource[];
   effectDisplayNames?: readonly PublicationEffectDisplayName[];
   regionTemplates?: ReadonlyMap<string, CatalogRegionTemplate>;
+  placeMerges?: readonly PlaceMerge[];
 }
 
 /** One authored record of a page. `label` tells it apart from the other records of the page. */
@@ -49,6 +50,8 @@ export interface EntityReferences {
   refs: ReadonlyMap<string, EntityRef>;
   /** The pages, keyed by the key of their first member. */
   pages: ReadonlyMap<string, PublishedPage>;
+  /** Scene facts that supplement the canonical region without making a second page. */
+  sceneByMergedRegion: ReadonlyMap<string, CatalogEntityRow>;
 }
 
 class FrozenEntityRefMap extends Map<string, EntityRef> {
@@ -264,9 +267,26 @@ function variantMembers(group: EntityGroup, labels: ReadonlyMap<string, RecordLa
 export function buildEntityReferences(entities: readonly CatalogEntityRow[], context: ReferenceBuildContext = {}): EntityReferences {
   const entityByKey = new Map(entities.map((entity) => [entity.entityKey, entity]));
   const excluded = context.excluded ?? new Set<string>();
+  const merges = context.placeMerges ?? [];
+  const slugByRegion = new Map(merges.map(merge => [merge.regionKey, merge.canonicalSlug]));
+  const sceneByMergedRegion = new Map<string, CatalogEntityRow>();
+  const mergedScenes = new Set(merges.map(merge => merge.sceneKey));
+  const sceneFacts = new Map(context.facts?.places.filter(place => mergedScenes.has(place.entityKey)).map(place => [place.entityKey, place]));
+  const independentlyPlaced = new Set(context.relations?.placements.filter(place => mergedScenes.has(place.sceneKey)).map(place => place.sceneKey));
+  for (const { sceneKey, regionKey } of merges) {
+    const scene = entityByKey.get(sceneKey), region = entityByKey.get(regionKey);
+    const template = context.regionTemplates?.get(regionKey), fact = sceneFacts.get(sceneKey);
+    if (excluded.has(sceneKey) || excluded.has(regionKey)) throw new Error(`Reviewed place merge names an excluded record: ${sceneKey} and ${regionKey}.`);
+    if (scene?.kind !== "scenes" || region?.kind !== "regions" || fact?.placeType !== "zone" || fact.mapSpaceIds.length || independentlyPlaced.has(sceneKey)
+      || template?.gameplay.regionType.value !== 1 || !template.instances.some(instance => `scenes:${instance.sceneNativeId}` === AFALLON_PLACE_KEY && instance.mapSpaceId !== null)
+      || !scene.name || nameKey(scene.name) !== nameKey(region.name ?? "")) {
+      throw new Error(`Reviewed place merge no longer matches an unmapped scene and an observed major overworld region: ${sceneKey} and ${regionKey}.`);
+    }
+    sceneByMergedRegion.set(regionKey, scene);
+  }
   // An excluded record takes no part in grouping or name qualification, so a published record that shared its name only
   // with excluded records keeps the base name.
-  const groups = groupEntities(entities.filter((entity) => !excluded.has(entity.entityKey))).map((group) =>
+  const groups = groupEntities(entities.filter((entity) => !excluded.has(entity.entityKey) && !mergedScenes.has(entity.entityKey))).map((group) =>
     group.kind === "effects" && context.facts && !displayName(group.members[0]!.name ?? "")
       ? { ...group, name: effectFallbackName(group.members[0]!, context.facts) } : group);
   const reviewedNames = new Map<string, string>();
@@ -351,6 +371,7 @@ export function buildEntityReferences(entities: readonly CatalogEntityRow[], con
   ensureUniqueNames(pageEntries.filter((entry) => entry.kind !== "effects"), names);
 
   const usedSlugs = new Map<string, Set<string>>();
+  const reservedPlaceSlugs = new Set(merges.flatMap(({ canonicalSlug, previousRegionSlug }) => [canonicalSlug, previousRegionSlug]));
   const refs: Array<readonly [string, EntityRef]> = [];
   const pages = new Map<string, PublishedPage>();
   const offeredClasses = new Set(context.facts?.progression.offeredClasses ?? []);
@@ -365,14 +386,17 @@ export function buildEntityReferences(entities: readonly CatalogEntityRow[], con
     if (hasPage) {
       const used = usedSlugs.get(group.kind) ?? new Set<string>();
       const base = slugify(group.kind === "effects" ? group.name : name);
-      slug = used.has(base) ? `${base}-${group.members[0]!.nativeId}` : base;
-      if (used.has(slug)) throw new Error(`Two ${group.kind} pages share the slug ${slug}.`);
+      const canonicalSlug = group.kind === "places" ? slugByRegion.get(group.key) : undefined;
+      const placeSlugs = group.kind === "places" ? reservedPlaceSlugs : undefined;
+      slug = canonicalSlug ?? (used.has(base) || placeSlugs?.has(base) ? `${base}-${group.members[0]!.nativeId}` : base);
+      if (used.has(slug) || (!canonicalSlug && placeSlugs?.has(slug))) throw new Error(`Two ${group.kind} pages share the slug ${slug}.`);
       used.add(slug);
       usedSlugs.set(group.kind, used);
     }
     const iconOf = (entity: CatalogEntityRow) => context.artByEntity?.get(entity.entityKey)?.icon;
     const portraitOf = (entity: CatalogEntityRow) => group.kind === "npcs" ? context.artByEntity?.get(entity.entityKey)?.portrait : undefined;
-    const pageIcon = group.members.map(iconOf).find((icon) => icon !== undefined);
+    const mergedScene = sceneByMergedRegion.get(group.key);
+    const pageIcon = group.members.map(iconOf).find((icon) => icon !== undefined) ?? (mergedScene && iconOf(mergedScene));
     const pagePortrait = group.members.map(portraitOf).find((portrait) => portrait !== undefined);
     const pageRef: EntityRef = { key: group.key, kind: group.kind, name, ...(slug ? { slug } : {}), ...(pageIcon ? { icon: pageIcon } : {}), ...(pagePortrait ? { portrait: pagePortrait } : {}) };
     const variantFields = group.kind === "npcs" ? npcVariantFields(group.members.map((member) => npcFacts.get(member.entityKey)).filter((fact): fact is CatalogNpcFacts => fact !== undefined), abilityVersion) : [];
@@ -394,6 +418,7 @@ export function buildEntityReferences(entities: readonly CatalogEntityRow[], con
       refs.push([member.entity.entityKey, { ...pageRef, name: memberName, ...(variant ? { variant } : {}), ...(icon ? { icon } : {}), ...(portrait ? { portrait } : {}) }]);
     }
   }
+  for (const { sceneKey, regionKey } of merges) refs.push([sceneKey, pages.get(regionKey)!.ref]);
   // A gathering node is a publication page without a game record of its own. Its catalog key names it.
   const nodeSlugs = new Set<string>();
   for (const [key, name] of gatheringNodeNames(context.facts?.gatheringNodes ?? [])) {
@@ -430,7 +455,7 @@ export function buildEntityReferences(entities: readonly CatalogEntityRow[], con
     refs[index] = [key, target ? { ...target, name: ref.name, ...(ref.icon ? { icon: ref.icon } : {}) } : ref];
   }
   linkEnchantmentsToItems(refs, refsByKey, context.facts, excluded);
-  return { refs: new FrozenEntityRefMap(refs), pages };
+  return { refs: new FrozenEntityRefMap(refs), pages, sceneByMergedRegion };
 }
 
 /** An enchantment's own name links to the item that applies it, including differently named pairs. */

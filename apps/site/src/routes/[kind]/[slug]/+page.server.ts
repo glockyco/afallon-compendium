@@ -1,4 +1,5 @@
-import { error } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
+import { base } from '$app/paths';
 import type { EntryGenerator, PageServerLoad } from './$types';
 import { entityPageEntries } from '$lib/server/page-entries';
 import { serverMapLoader } from '$lib/server/publication';
@@ -34,13 +35,17 @@ export async function _loadLevelLoot(page: StaticDocument, loader: Pick<ReturnTy
   return lootAtLevel(guide.document, page.document.facts.level.min);
 }
 
-export const load: PageServerLoad = async ({ params }) => {
+export const load: PageServerLoad = async ({ params, url }) => {
   const loader = serverMapLoader();
   const [registry, indexes] = await Promise.all([loader.loadRegistry(), loader.loadIndexes()]);
   const kind = registry.find((entry) => entry.pages && entry.route === params.kind);
   if (!kind || !isPublicPageKind(kind.kind)) error(404, 'This compendium section is unavailable.');
   const entry = indexes.entries.find((candidate) => candidate.ref.kind === kind.kind && candidate.ref.slug === params.slug && candidate.document);
-  if (!entry?.document) error(404, 'This compendium page is unavailable.');
+  if (!entry?.document) {
+    const merge = kind.kind === 'places' ? (await loader.loadRoot()).placeMerges?.find((row) => row.previousRegionSlug === params.slug) : undefined;
+    if (merge) redirect(301, `${base}/places/${merge.canonicalSlug}/${url.search}`);
+    error(404, 'This compendium page is unavailable.');
+  }
   const page = await loader.loadDocument(kind.kind, params.slug);
   const [inlineItem, titleData, levelLoot] = await Promise.all([_loadGuideInlineItem(page, loader), pageTitle(page, registry, indexes, loader), _loadLevelLoot(page, loader)]);
   const heroicItems = page.kind === 'mechanics' && page.document.topic === 'heroic-tier'
@@ -79,9 +84,10 @@ export const load: PageServerLoad = async ({ params }) => {
     })()
     : undefined;
   const zones = page.kind === 'places' && page.document.zones ? await Promise.all(page.document.zones.map(async ({ place, label }) => {
+    const merge = (await loader.loadRoot()).placeMerges?.find((row) => row.regionKey === place.key);
     const zone = await loader.loadPageForRef(place);
     if (zone.kind !== 'places' || zone.document.ref.key !== place.key) throw new Error(`Zone ${place.key} does not resolve to its published place page.`);
-    return { label, document: zone.document };
+    return { label, document: zone.document, previousTab: merge?.previousRegionSlug };
   })) : undefined;
   return { kind, page, zones, inlineItem, heroicItems, corruptionItems, levelLoot, documentPath: entry.document.path, ...titleData };
 };

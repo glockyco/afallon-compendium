@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { distinctPlaceListNames } from './place-list-name';
 import { levelTicks, progressionAxis, progressionGroups, rangePosition, type ProgressionEntry } from './progression-overview';
 
 const entry = (name: string, group: string, range: ProgressionEntry['range']): ProgressionEntry => ({
@@ -29,4 +30,16 @@ test('axis landmarks show round levels and leave an irregular endpoint to a sepa
   expect(levelTicks(31)).toEqual([1, 10, 20, 30]);
   expect(levelTicks(45)).toEqual([1, 10, 20, 30, 40]);
   expect(levelTicks(60)).toEqual([1, 10, 20, 30, 40, 50, 60]);
+});
+
+test('a range printed beside a place does not erase the only distinction between destinations', () => {
+  const places = [
+    { name: 'Abandoned Quarry (Level 1–5)', range: '1–5' },
+    { name: 'Abandoned Quarry (Level 1–20)', range: '1–20' },
+    { name: 'Glacier Cave (Level 20–30)', range: '20–30' },
+  ];
+  const shortened = distinctPlaceListNames(places);
+  expect(places.map(({ name }) => shortened.get(name) ?? name)).toEqual([
+    'Abandoned Quarry (Level 1–5)', 'Abandoned Quarry (Level 1–20)', 'Glacier Cave',
+  ]);
 });

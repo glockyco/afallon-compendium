@@ -236,7 +236,7 @@ export async function publishFromPlan(store: ArtifactStore, plan: PublicationPla
       assertStaticResourceIdentity({ buildId: plan.buildId, catalogId: plan.catalog.catalogId }, identity);
       gate = evaluateCatalogGate(db, { mode: plan.mode, expectedBuildId: plan.buildId, expectedCatalogId: plan.catalog.catalogId, referenceIntegrity: { verified: true, failures: [] }, spatialBounds: presentation.spatialBounds });
       const comparisons = await comparisonSourcesForPlan(store, plan, await readAcceptedComparisonDescriptor(store));
-      result = await buildStaticPublication(db, store, plan.mode, gate, release, presentation.worldOffsets, presentation.capturedMapSpaceIds, presentation.exclusions, lease, presentation.effectDisplayNames, presentation.unreleasedContent, comparisons);
+      result = await buildStaticPublication(db, store, plan.mode, gate, release, presentation.worldOffsets, presentation.capturedMapSpaceIds, presentation.exclusions, lease, presentation.effectDisplayNames, presentation.unreleasedContent, comparisons, presentation.placeMerges);
       db.close();
       db = undefined;
       await store.verify(plan.catalog.object);

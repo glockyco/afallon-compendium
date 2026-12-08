@@ -44,7 +44,7 @@
   /** The published document with its kind, which selects the page of that kind. */
   export let page: StaticDocument;
   export let registry: PublicKindEntry[];
-  export let zones: { label: string; document: PublicPlace }[] | undefined = undefined;
+  export let zones: { label: string; document: PublicPlace; previousTab?: string }[] | undefined = undefined;
   export let inlineItem: Extract<StaticDocument, { kind: 'items' }>['document'] | undefined = undefined;
   export let heroicItems: ItemPickerOption[] | undefined = undefined;
   export let corruptionItems: ItemPickerOption[] | undefined = undefined;

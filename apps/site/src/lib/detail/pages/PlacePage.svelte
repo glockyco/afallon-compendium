@@ -23,9 +23,9 @@
 
   export let document: PublicPlace;
   export let registry: PublicKindEntry[];
-  export let zones: { label: string; document: PublicPlace }[] | undefined = undefined;
+  export let zones: { label: string; document: PublicPlace; previousTab?: string }[] | undefined = undefined;
 
-  $: tabs = (zones ?? []).map(zone => ({ key: zone.document.ref.slug!, label: zone.label, anchors: ['zone-overview',
+  $: tabs = (zones ?? []).map(zone => ({ key: zone.document.ref.slug!, alias: zone.previousTab, label: zone.label, anchors: ['zone-overview',
     ...(zone.document.regions.length ? ['areas'] : []),
     ...(zone.document.bosses.length ? ['bosses'] : []),
     ...(zone.document.creatures.length ? ['creatures'] : []),

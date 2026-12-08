@@ -1,6 +1,7 @@
 import type { PageServerLoad } from './$types';
 import { loadCharacterLevelCap } from '$lib/server/character-level-cap';
 import { serverMapLoader } from '$lib/server/publication';
+import { placeDestination } from '$lib/place-destinations';
 import { GUIDE_TOPICS } from '$lib/site-navigation';
 import type { ArtRef, EntityRef } from '@afallon/contracts/public';
 
@@ -24,15 +25,16 @@ export const load: PageServerLoad = async ({ parent }) => {
   const { registry } = await parent();
   const loader = serverMapLoader();
   const published = new Set<string>(registry.filter((entry) => entry.pages).map((entry) => entry.kind));
-  const [root, coverage] = await Promise.all([loader.loadRoot(), loader.loadCoverage()]);
+  const coverage = await loader.loadCoverage();
   const recipeRows = registry.some((entry) => entry.kind === 'recipes' && entry.list) ? (await loader.loadList('recipes')).rows : [];
 
   const placeRows = published.has('places') ? (await loader.loadList('places')).rows : [];
-  const places = (await Promise.all(placeRows.flatMap((row) => row.ref.slug ? [loader.loadDocument('places', row.ref.slug)] : [])))
-    .flatMap((page) => page.kind === 'places' ? [page.document] : []);
-
-  // The place that carries the name of the world is the world itself. Its artwork opens the hub.
-  const worldPlace = places.find((place) => place.ref.name === root.world.label);
+  const places = (await Promise.all(placeRows.flatMap((row) => {
+    const category = placeDestination(row.ref.key, String(row.values.placeType));
+    if (!row.ref.slug || category === 'area' || (category !== 'world' && row.values.levelRange == null)) return [];
+    return [loader.loadDocument('places', row.ref.slug)];
+  }))).flatMap((page) => page.kind === 'places' ? [page.document] : []);
+  const worldPlace = places.find((place) => placeDestination(place.ref.key, place.facts.placeType) === 'world');
   const world: HubWorld | null = worldPlace ? { ref: worldPlace.ref, range: worldPlace.facts.levelRange ?? null, artwork: worldPlace.art.artwork ?? null } : null;
 
   const ranged = places.flatMap((place) => place !== worldPlace && place.facts.levelRange ? [{ place, ...place.facts.levelRange }] : [])
@@ -43,14 +45,13 @@ export const load: PageServerLoad = async ({ parent }) => {
     const page = await loader.loadDocument('npcs', boss.slug);
     return page.kind === 'npcs' ? page.document.art.portrait ?? null : null;
   };
-  const dungeons: HubDungeon[] = await Promise.all(ranged.filter(({ place }) => place.facts.placeType === 'dungeon').map(async ({ place, min, max }) => ({
+  const dungeons: HubDungeon[] = await Promise.all(ranged.filter(({ place }) => placeDestination(place.ref.key, place.facts.placeType) === 'dungeon').map(async ({ place, min, max }) => ({
     ref: place.ref, min, max, artwork: place.art.artwork ?? null,
     bosses: await Promise.all(place.bosses.flatMap((boss) => boss.key === null ? [] : [boss]).map(async (boss) => ({ ref: boss, portrait: await portrait(boss) }))),
   })));
 
-  // Every other place with a level range, in the order of its range, with its creatures and the quests that start or
-  // have objectives there.
-  const placeTiles: HubPlace[] = ranged.filter(({ place }) => place.facts.placeType !== 'dungeon').map(({ place, min, max }) => ({
+  // Show independent destinations in range order with their creatures and quests that start or have objectives there.
+  const placeTiles: HubPlace[] = ranged.filter(({ place }) => placeDestination(place.ref.key, place.facts.placeType) === 'destination').map(({ place, min, max }) => ({
     ref: place.ref, min, max, artwork: place.art.artwork ?? null, creatures: place.creatures.length,
     quests: new Set([...place.quests, ...place.questObjectives].flatMap((quest) => quest.key === null ? [] : [quest.key])).size,
   }));
@@ -80,8 +81,8 @@ export const load: PageServerLoad = async ({ parent }) => {
     return page.kind === 'mechanics' ? [{ ref: page.document.ref, description: page.document.description }] : [];
   }))).flat() : [];
 
-  // A reader's level reaches the character level cap, not only the highest level that a place records.
-  const characterLevelCap = await loadCharacterLevelCap(loader, registry) ?? Math.max(1, ...ranged.map(({ max }) => max), world?.range?.max ?? 1);
+  // The reader can enter the character cap even when no destination reaches it.
+  const characterLevelCap = await loadCharacterLevelCap(loader, registry) ?? Math.max(1, ...ranged.map(({ max }) => max));
 
   return {
     itemGroups,
