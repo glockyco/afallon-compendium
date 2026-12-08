@@ -66,28 +66,28 @@ var readSprite = new System.Func<UnityEngine.Sprite, object>((sprite) =>
     }
 });
 
-var record = new System.Action<string, int, string, string, UnityEngine.Sprite, string>((family, nativeId, role, sourceFieldPath, sprite, sourceName) =>
+void record(string family, int? nativeId, string role, string sourceFieldPath, UnityEngine.Sprite sprite, string sourceName, string sourceKey = null)
 {
     int familyCount;
     families[family] = (families.TryGetValue(family, out familyCount) ? familyCount : 0) + 1;
     if (sprite == null)
     {
         missing++;
-        records.Add(new { family = family, nativeId = nativeId, role = role, sourceName = sourceName ?? "", sourceFieldPath = sourceFieldPath, status = "missing", reason = "The record references no sprite.", image = (object)null });
+        records.Add(new { family = family, nativeId = nativeId, sourceKey = sourceKey, role = role, sourceName = sourceName ?? "", sourceFieldPath = sourceFieldPath, status = "missing", reason = "The record references no sprite.", image = (object)null });
         return;
     }
     try
     {
         var image = readSprite(sprite);
         extracted++;
-        records.Add(new { family = family, nativeId = nativeId, role = role, sourceName = sprite.name ?? sourceName ?? "", sourceFieldPath = sourceFieldPath, status = "extracted", reason = (string)null, image = image });
+        records.Add(new { family = family, nativeId = nativeId, sourceKey = sourceKey, role = role, sourceName = sprite.name ?? sourceName ?? "", sourceFieldPath = sourceFieldPath, status = "extracted", reason = (string)null, image = image });
     }
     catch (System.Exception error)
     {
         unsupported++;
-        records.Add(new { family = family, nativeId = nativeId, role = role, sourceName = sprite.name ?? sourceName ?? "", sourceFieldPath = sourceFieldPath, status = "unsupported", reason = error.GetType().FullName + ": " + error.Message, image = (object)null });
+        records.Add(new { family = family, nativeId = nativeId, sourceKey = sourceKey, role = role, sourceName = sprite.name ?? sourceName ?? "", sourceFieldPath = sourceFieldPath, status = "unsupported", reason = error.GetType().FullName + ": " + error.Message, image = (object)null });
     }
-});
+}
 
 var iconRecord = new System.Action<string, Il2Cpp.RPGBuilderDatabaseEntry, string>((family, entry, role) =>
 {
@@ -114,7 +114,6 @@ try
     foreach (var pair in database.GetStats()) iconRecord("stats", pair.Value, "icon");
     foreach (var pair in database.GetCraftingStations()) iconRecord("craftingStations", pair.Value, "icon");
     foreach (var pair in database.GetGameScenes()) iconRecord("scenes", pair.Value, "icon");
-    foreach (var pair in database.GetRegionTemplates()) iconRecord("regions", pair.Value, "icon");
     foreach (var pair in database.GetProperties()) iconRecord("properties", pair.Value, "icon");
     foreach (var pair in database.GetGameScenes())
     {
@@ -128,7 +127,7 @@ try
             unsupported++;
             int familyCount;
             families["scenes"] = (families.TryGetValue("scenes", out familyCount) ? familyCount : 0) + 1;
-            records.Add(new { family = "scenes", nativeId = scene.ID, role = "artwork", sourceName = scene.adventureGuideImageKey ?? "", sourceFieldPath = "scenes[" + scene.ID.ToString(System.Globalization.CultureInfo.InvariantCulture) + "].GetAdventureGuideImage()", status = "unsupported", reason = guideError, image = (object)null });
+            records.Add(new { family = "scenes", nativeId = scene.ID, sourceKey = (string)null, role = "artwork", sourceName = scene.adventureGuideImageKey ?? "", sourceFieldPath = "scenes[" + scene.ID.ToString(System.Globalization.CultureInfo.InvariantCulture) + "].GetAdventureGuideImage()", status = "unsupported", reason = guideError, image = (object)null });
             continue;
         }
         record("scenes", scene.ID, "artwork", "scenes[" + scene.ID.ToString(System.Globalization.CultureInfo.InvariantCulture) + "].GetAdventureGuideImage()", guideImage, scene.adventureGuideImageKey);
@@ -137,7 +136,10 @@ try
     {
         var region = pair.Value;
         if (region == null) continue;
-        record("regions", region.ID, "artwork", "regions[" + region.ID.ToString(System.Globalization.CultureInfo.InvariantCulture) + "].adventureGuideImage", region.adventureGuideImage, region.entryName);
+        var sourceFieldPath = KeyFieldPath("RegionTemplates", pair.Key);
+        var nativeId = region.ID >= 0 ? (int?)region.ID : null;
+        record("regions", nativeId, "icon", sourceFieldPath + ".entryIcon", region.entryIcon, region.entryName, pair.Key);
+        record("regions", nativeId, "artwork", sourceFieldPath + ".adventureGuideImage", region.adventureGuideImage, region.entryName, pair.Key);
     }
     foreach (var pair in database.GetProperties())
     {
@@ -153,7 +155,7 @@ finally
 
 return new
 {
-    schemaVersion = "compendium.artwork.v1",
+    schemaVersion = "compendium.artwork.v2",
     frame = UnityEngine.Time.frameCount,
     totals = new { extracted = extracted, unsupported = unsupported, missing = missing, families = families },
     records = records

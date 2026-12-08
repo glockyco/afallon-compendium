@@ -5,7 +5,8 @@
 - [ ] 1.2 Record the physical placement and cosmetic exclusion matrix before publishing jewelry placements (gate: inventory D02, read-only runtime observation). Use configured assets and compare serialized slot fields without exposing inventories.
 - [ ] 1.3 Record the socket fit and edit matrix before enabling gem edits (gate: inventory B05, native analysis, and D03, read-only runtime observation). Reuse accepted gem identities (A06). Use consented pairs under E08 only for residual instance behavior.
 - [ ] 1.4 Verify variant source eligibility, instance bounds and fixed-stat combination before enabling dependent edits or totals (gate: inventory B06, native analysis, and D04, read-only runtime observation). Reuse partial support in A21. Do not treat the challenge cap as an item cap.
-- [ ] 1.5 Capture durable gear asset identities (gate: inventory C02, changed collector). Reuse the save-transfer gate in `show-save-progress` (inventory E08, consented paired saves) for instance joins and sentinel fixtures. Never use `nativeId=-1` or publication position as identity.
+- [x] 1.5 Capture durable gear asset identities (gate: inventory C02, changed collector). Reuse the save-transfer gate in `show-save-progress` (inventory E08, consented paired saves) for instance joins and sentinel fixtures. Never use `nativeId=-1` or publication position as identity.
+  - Evidence: `canonical.csx` and `support.csx` capture exact armor and socket dictionary keys and serialized weapon type file keys. Build 27015156's ten weapon type assets in `resources.assets` and `sharedassets0.assets` have distinct `entryFileName` values and native ID `-1`. Raw and decoder fixtures keep equal labels and unavailable IDs distinct. The focused scan and D02/D03 verify live joins. E08 still owns save-instance verification.
 
 ## 2. Settle base, derived-stat and score-input research gates
 

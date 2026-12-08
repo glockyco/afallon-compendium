@@ -2,6 +2,9 @@ import type { Database } from "bun:sqlite";
 import type { EntityDetail, NormalizedPatrolPath, CatalogDerivation, CatalogEndpoint, CatalogEntityRow, CatalogFacts, CatalogItemFacts, CatalogStatValue, CatalogNpcFacts, CatalogNpcAdventurer, CatalogNpcFlightNetwork, NormalizedNpcAdventurer, NormalizedNpcFlightNetwork, CatalogTaskFacts, CatalogQuestFacts, CatalogPlaceFacts, CatalogPropertyFacts, CatalogAbilityFacts, CatalogRecipeFacts, CatalogGearSetFacts, CatalogDropRow, CatalogVendorRow, CatalogGatherRow, CatalogContainerRow, CatalogInteractionRow, CatalogGatedSourceRow, CatalogAvailabilityRule, CatalogQuestRow, CatalogRecipeRow, CatalogPlacementRow, CatalogTransitionRow, CatalogCondition, CatalogRequirement, CatalogRequirementSpan, CatalogRequirementGroup, CatalogRequirementNamedValue, CatalogRequirementEntry, CatalogRequirementTime, CatalogRelations } from "@afallon/contracts/catalog";
 import type { CatalogClothDrops, CatalogCorruptionFacts } from "@afallon/contracts/catalog";
 import type { CatalogGatheringNode, CatalogMechanicsRule, CatalogProgression, CatalogProgressionApplier, CatalogProgressionFact, CatalogProgressionLearner, CatalogProgressionUnlock, CatalogRandomChoice, NormalizedOwnerGameAction, NormalizedReference, ProgressionDetails } from "@afallon/contracts/catalog";
+import { regionEntityKey, type ProvenanceReference } from "@afallon/contracts/catalog";
+import type { RegionGameplaySchema } from "@afallon/contracts";
+import type { Static } from "typebox";
 import { categoryLabel } from "@afallon/contracts/public";
 import { readCoverageAccountingSummary, type CoverageAccountingSummary } from "./coverage-accounting";
 import { CREATURE_TYPES } from "./decoders";
@@ -67,7 +70,7 @@ export interface CatalogMapFacts {
 export interface CatalogSearchSummary {
   entityKey: string;
   kind: string;
-  nativeId: number;
+  nativeId: number | null;
   name: string | null;
   description: string | null;
 }
@@ -77,6 +80,15 @@ export interface CatalogEntityDetail extends CatalogSearchSummary {
   placementIds: string[];
   details: unknown;
   provenance: unknown;
+}
+
+export interface CatalogRegionTemplate extends CatalogSearchSummary {
+  sourceKey: string;
+  sourceFieldPath: string;
+  gameplay: Static<typeof RegionGameplaySchema>;
+  parentMajorRegionEntityKey: string | null;
+  instances: { regionId: string; sceneNativeId: number; mapSpaceId: string | null }[];
+  provenance: ProvenanceReference[];
 }
 
 export interface CatalogItemSource {
@@ -239,14 +251,14 @@ export function queryCatalogSpatialContext(db: Database): CatalogQueryResult<Cat
 }
 
 export function queryCatalogSearch(db: Database): CatalogQueryResult<CatalogSearchSummary[]> {
-  const records = db.query<{ entity_key: string; kind: string; native_id: number; name: string | null; description: string | null }, []>(
+  const records = db.query<{ entity_key: string; kind: string; native_id: number | null; name: string | null; description: string | null }, []>(
     "SELECT entity_key, kind, native_id, name, description FROM canonical_entities ORDER BY kind, native_id, entity_key",
   ).all().map((row) => ({ entityKey: row.entity_key, kind: row.kind, nativeId: row.native_id, name: row.name, description: row.description }));
   return { ...identity(db), records };
 }
 
 export function queryCatalogEntity(db: Database, entityKey: string): CatalogQueryResult<CatalogEntityDetail | null> {
-  const row = db.query<{ entity_key: string; kind: string; native_id: number; name: string | null; internal_name: string | null; description: string | null; details_json: string; provenance_json: string }, [string]>(
+  const row = db.query<{ entity_key: string; kind: string; native_id: number | null; name: string | null; internal_name: string | null; description: string | null; details_json: string; provenance_json: string }, [string]>(
     "SELECT entity_key, kind, native_id, name, internal_name, description, details_json, provenance_json FROM canonical_entities WHERE entity_key = ?",
   ).get(entityKey);
   if (row === null) return { ...identity(db), records: null };
@@ -257,6 +269,34 @@ export function queryCatalogEntity(db: Database, entityKey: string): CatalogQuer
     ORDER BY placement_id
   `).all(entityKey, entityKey).map((placement) => placement.placement_id);
   const records = { entityKey: row.entity_key, kind: row.kind, nativeId: row.native_id, name: row.name, internalName: row.internal_name, description: row.description, placementIds, details: parse(row.details_json), provenance: parse(row.provenance_json) };
+  return { ...identity(db), records };
+}
+
+export function queryCatalogRegionTemplates(db: Database): CatalogQueryResult<CatalogRegionTemplate[]> {
+  const rows = db.query<{ entity_key: string; native_id: number | null; source_key: string; name: string | null; description: string | null; details_json: string; provenance_json: string }, []>(
+    "SELECT entity_key, native_id, source_key, name, description, details_json, provenance_json FROM canonical_entities WHERE kind = 'regions' AND typeof(source_key) = 'text' ORDER BY entity_key",
+  ).all();
+  const instances = new Map<string, CatalogRegionTemplate["instances"]>();
+  if (rows.length) for (const row of db.query<{ template_entity_key: string; region_id: string; scene_native_id: number; map_space_id: string | null }, []>(`
+    SELECT t.template_entity_key, r.region_id, r.scene_native_id, r.map_space_id
+    FROM region_template_instances t JOIN regions r USING(region_id)
+    ORDER BY t.template_entity_key, r.region_id
+  `).all()) {
+    let list = instances.get(row.template_entity_key);
+    if (!list) instances.set(row.template_entity_key, list = []);
+    list.push({ regionId: row.region_id, sceneNativeId: row.scene_native_id, mapSpaceId: row.map_space_id });
+  }
+  const keys = new Set(rows.map((row) => row.source_key));
+  const records = rows.map((row): CatalogRegionTemplate => {
+    const { gameplay, sourceFieldPath } = parse(row.details_json) as Pick<CatalogRegionTemplate, "gameplay" | "sourceFieldPath">;
+    const parent = gameplay.parentMajorRegion;
+    return {
+      entityKey: row.entity_key, kind: "regions", nativeId: row.native_id, sourceKey: row.source_key,
+      sourceFieldPath, name: row.name, description: row.description, gameplay,
+      parentMajorRegionEntityKey: parent && "sourceKey" in parent && keys.has(parent.sourceKey) ? regionEntityKey(parent.sourceKey) : null,
+      instances: instances.get(row.entity_key) ?? [], provenance: parse(row.provenance_json) as ProvenanceReference[],
+    };
+  });
   return { ...identity(db), records };
 }
 
@@ -381,7 +421,7 @@ export function queryCatalogEntities(db: Database): CatalogQueryResult<CatalogEn
   for (const row of db.query<{ entity_key: string; role: "icon" | "portrait" | "artwork"; asset_id: string; sha256: string; bytes: number; width: number; height: number; source_name: string }, []>(`
     SELECT b.entity_key, b.role, a.asset_id, a.sha256, a.bytes, a.width, a.height, a.source_name FROM artwork_bindings b JOIN artwork_assets a ON a.asset_id = b.asset_id ORDER BY b.entity_key, b.role, a.asset_id
   `).all()) { const values = artwork.get(row.entity_key) ?? []; values.push({ role: row.role, assetId: row.asset_id, sha256: row.sha256, bytes: row.bytes, width: row.width, height: row.height, sourceName: row.source_name }); artwork.set(row.entity_key, values); }
-  const records = db.query<{ entity_key: string; kind: string; native_id: number; name: string | null; internal_name: string | null; description: string | null; details_json: string }, []>("SELECT entity_key, kind, native_id, name, internal_name, description, details_json FROM canonical_entities ORDER BY kind, native_id, entity_key").all().map((row) => {
+  const records = db.query<{ entity_key: string; kind: string; native_id: number | null; name: string | null; internal_name: string | null; description: string | null; details_json: string }, []>("SELECT entity_key, kind, native_id, name, internal_name, description, details_json FROM canonical_entities ORDER BY kind, native_id, entity_key").all().map((row) => {
     const details = object(row.details_json), icon = details.icon !== null && typeof details.icon === "object" && !Array.isArray(details.icon) ? details.icon as Record<string, unknown> : null;
     const iconAssetName = icon === null ? null : typeof icon.name === "string" ? icon.name : typeof icon.textureName === "string" ? icon.textureName : null;
     return { entityKey: row.entity_key, kind: row.kind, nativeId: row.native_id, name: row.name, internalName: row.internal_name, description: row.description, iconAssetName, artwork: artwork.get(row.entity_key) ?? [] };

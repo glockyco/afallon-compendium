@@ -3,7 +3,7 @@ import type { Static, TSchema } from "typebox";
 import { Assert } from "typebox/value";
 import { ArtifactStore, resolveArtifactRun } from "@afallon/artifacts";
 import { ArtifactRunManifestSchema, ArtworkSchema, CaptureSetSchema, canonicalJson, CanonicalSchema, CanonicalV5Schema, RelationshipsSchema, LootRulesSchema, SupportSchema, LocalizationSchema, QuestLevelsSchema, PlacementIdentityResultSchema, PlacementSnapshotSchema, NpcProducersSchema, WorldSourcesSchema, WorldSourcesV8Schema, WorldSourcesV9Schema, WorldSourcesV10Schema, MapGeometrySchema, MapSpaceProfileSchema, SceneCatalogSchema, ScanTargetEnvelopeSchema, ObservationContextSchema, WorldInventorySchema, CoverageLedgerSchema, ScanCoverageSchema, ScanPlanningEvidenceSchema, decodeContract, schemaRegistry, validateScanTargetEnvelope, type ArtifactRunManifest, type ContentIdentity, type ScanTargetEnvelope, type ScanCollectorFamily, type WorldInventory, type WorldSources, type WorldSourcesV10 } from "@afallon/contracts";
-import { CanonicalV6Schema, SupportV4Schema } from "@afallon/contracts";
+import { ArtworkV1Schema, CanonicalV6Schema, CanonicalV7Schema, SupportV4Schema, SupportV5Schema, WorldSourcesV11Schema, validateCanonicalIdentityAndCounts, type Artwork, type Canonical, type Support } from "@afallon/contracts";
 import { PlacementRolesSchema, type ArtifactReference, type NormalizedDatabaseInput } from "@afallon/contracts/catalog";
 import { CatalogPlanSchema, CatalogImagerySchema, CoverageReviewSchema, CoveragePolicySchema, MechanicsRulesSchema, type CatalogPlan, type CatalogImagery, type CoverageAccountingInput, type MechanicsRules, type VerifiedCoverageEvidence, type RoleEvidence } from "@afallon/contracts/catalog";
 import { sourceIdentityRows } from "./placements";
@@ -12,12 +12,12 @@ import { coverageInventorySubjects, coverageTargetSubjects } from "./coverage-ac
 import type { SceneContext, SourceRecord } from "./context";
 
 const FAMILY_BY_SCHEMA: Readonly<Record<string, ScanCollectorFamily>> = {
-  "compendium.canonical.v4": "canonical", "compendium.canonical.v5": "canonical", "compendium.canonical.v6": "canonical", "compendium.canonical.v7": "canonical", "compendium.localization.v1": "canonical", "compendium.quest-levels.v1": "canonical", "compendium.corruption-capture.v1": "canonical", "compendium.corruption-capture.v2": "canonical", "compendium.corruption-capture.v3": "canonical", "compendium.artwork.v1": "canonical",
+  "compendium.canonical.v4": "canonical", "compendium.canonical.v5": "canonical", "compendium.canonical.v6": "canonical", "compendium.canonical.v7": "canonical", "compendium.canonical.v8": "canonical", "compendium.localization.v1": "canonical", "compendium.quest-levels.v1": "canonical", "compendium.corruption-capture.v1": "canonical", "compendium.corruption-capture.v2": "canonical", "compendium.corruption-capture.v3": "canonical", "compendium.artwork.v1": "canonical", "compendium.artwork.v2": "canonical",
   "compendium.world-inventory.v2": "inventory", "compendium.addressable-locations.v1": "inventory",
-  "compendium.npc-producers.v3": "producers", "compendium.world-sources.v8": "producers", "compendium.world-sources.v9": "producers", "compendium.world-sources.v10": "producers", "compendium.world-sources.v11": "producers",
+  "compendium.npc-producers.v3": "producers", "compendium.world-sources.v8": "producers", "compendium.world-sources.v9": "producers", "compendium.world-sources.v10": "producers", "compendium.world-sources.v11": "producers", "compendium.world-sources.v12": "producers",
   "compendium.placement-snapshot.v1": "placements", "compendium.placement-identities.v1": "placements", "compendium.serialized-assets.v2": "placements", "compendium.scene-source-issues.v2": "placements",
   "compendium.faction-roles.v1": "roles", "compendium.placement-roles.v1": "roles",
-  "compendium.relationships.v1": "relationships", "compendium.relationships.v2": "relationships", "compendium.relationships.v3": "relationships", "compendium.loot-rules.v1": "relationships", "compendium.support.v1": "relationships", "compendium.support.v2": "relationships", "compendium.support.v3": "relationships", "compendium.support.v4": "relationships", "compendium.support.v5": "relationships",
+  "compendium.relationships.v1": "relationships", "compendium.relationships.v2": "relationships", "compendium.relationships.v3": "relationships", "compendium.loot-rules.v1": "relationships", "compendium.support.v1": "relationships", "compendium.support.v2": "relationships", "compendium.support.v3": "relationships", "compendium.support.v4": "relationships", "compendium.support.v5": "relationships", "compendium.support.v6": "relationships",
   "compendium.scene-catalog.v1": "spatial", "compendium.map-geometry.v3": "spatial", "compendium.navigation-geometry.v2": "spatial",
   "compendium.scan-coverage.v1": "coverage", "compendium.coverage.v2": "coverage",
 };
@@ -68,11 +68,11 @@ export interface AdmittedTarget { manifest: ContentIdentity; run: ArtifactRunMan
 export interface AdmittedObject<T> { value: T; reference: ArtifactReference; content: ContentIdentity }
 export interface AdmittedCatalog {
   plan: CatalogPlan;
-  canonical: AdmittedObject<Static<typeof CanonicalSchema>>;
+  canonical: AdmittedObject<Canonical>;
   relationships: AdmittedObject<Static<typeof RelationshipsSchema>>;
   lootRules: AdmittedObject<Static<typeof LootRulesSchema>>;
-  support: AdmittedObject<Static<typeof SupportSchema>>;
-  artwork: AdmittedObject<Static<typeof ArtworkSchema>>;
+  support: AdmittedObject<Support>;
+  artwork: AdmittedObject<Artwork>;
   localization: AdmittedObject<Static<typeof LocalizationSchema>>;
   // The game's quest level ranges; scans made before the collector existed have none.
   questLevels: AdmittedObject<Static<typeof QuestLevelsSchema>> | null;
@@ -205,19 +205,20 @@ export async function admitCatalogPlan(store: ArtifactStore, input: CatalogPlan)
     const value = await readObject(store, artifact.content, schema, `${target.envelope.targetIdentity}/${family}`);
     return { value, reference: evidenceReference(artifact.content), content: artifact.content };
   };
-  const canonicalV7 = await loadOptional(canonicalTarget, "canonical", CanonicalSchema);
+  const keyedCanonical = await loadOptional(canonicalTarget, "canonical", CanonicalSchema);
+  const canonicalV7 = keyedCanonical ?? await loadOptional(canonicalTarget, "canonical", CanonicalV7Schema);
   const canonicalV6 = canonicalV7 === null ? await loadOptional(canonicalTarget, "canonical", CanonicalV6Schema) : null;
-  const canonicalV5 = canonicalV7 === null && canonicalV6 === null ? await load(canonicalTarget, "canonical", CanonicalV5Schema) : null;
-  const canonical = canonicalV7 ?? (canonicalV6 !== null
-    ? { ...canonicalV6, value: { ...canonicalV6.value, schemaVersion: "compendium.canonical.v7" as const, petEffects: [] } }
-    : { ...canonicalV5!, value: { ...canonicalV5!.value, schemaVersion: "compendium.canonical.v7" as const, ownerActions: [], petEffects: [] } });
+  const canonical: AdmittedObject<Canonical> = canonicalV7 ?? (canonicalV6 !== null
+    ? { ...canonicalV6, value: { ...canonicalV6.value, schemaVersion: "compendium.canonical.v7", petEffects: [] } }
+    : await load(canonicalTarget, "canonical", CanonicalV5Schema).then((legacy) => ({ ...legacy, value: { ...legacy.value, schemaVersion: "compendium.canonical.v7" as const, ownerActions: [], petEffects: [] } })));
+  validateCanonicalIdentityAndCounts(canonical.value);
   // Only the scan plan's artwork target collects artwork, so the canonical target must be that target.
-  const artwork = await load(canonicalTarget, "canonical", ArtworkSchema);
+  const artwork = await loadOptional(canonicalTarget, "canonical", ArtworkSchema) ?? await load(canonicalTarget, "canonical", ArtworkV1Schema);
   const artworkOutputs = new Map(canonicalTarget.run.outputs.map((row) => [`${row.content.sha256}:${row.content.bytes}`, row]));
   const verifiedArtwork = new Set<string>();
   for (const record of artwork.value.records) if (record.image) {
     const key = `${record.image.sha256}:${record.image.bytes}`, output = artworkOutputs.get(key);
-    if (!output || !output.name.endsWith(`/${record.image.file}`)) throw new Error(`Artwork ${record.family}:${record.nativeId}:${record.role} references image bytes not admitted by its scan run.`);
+    if (!output || !output.name.endsWith(`/${record.image.file}`)) throw new Error(`Artwork ${record.family}:${("sourceKey" in record ? record.sourceKey : null) ?? record.nativeId}:${record.role} references image bytes not admitted by its scan run.`);
     if (verifiedArtwork.has(key)) continue;
     await store.verify(output.content);
     register("artwork-asset", output.content, null, canonicalTarget.envelope.sourceRunId, canonicalTarget.envelope.targetIdentity);
@@ -225,9 +226,8 @@ export async function admitCatalogPlan(store: ArtifactStore, input: CatalogPlan)
   }
   const relationships = await load(canonicalTarget, "relationships", RelationshipsSchema);
   const lootRules = await load(canonicalTarget, "relationships", LootRulesSchema);
-  const supportV5 = await loadOptional(canonicalTarget, "relationships", SupportSchema);
-  const supportV4 = supportV5 === null ? await load(canonicalTarget, "relationships", SupportV4Schema) : null;
-  const support = supportV5 ?? { ...supportV4!, value: { ...supportV4!.value, schemaVersion: "compendium.support.v5" as const, healthStatId: null } };
+  const supportV5 = await loadOptional(canonicalTarget, "relationships", SupportSchema) ?? await loadOptional(canonicalTarget, "relationships", SupportV5Schema);
+  const support: AdmittedObject<Support> = supportV5 ?? await load(canonicalTarget, "relationships", SupportV4Schema).then((legacy) => ({ ...legacy, value: { ...legacy.value, schemaVersion: "compendium.support.v5" as const, healthStatId: null } }));
   const localization = await load(canonicalTarget, "canonical", LocalizationSchema);
   const questLevels = await loadOptional(canonicalTarget, "canonical", QuestLevelsSchema);
   const sceneCatalog = await load(canonicalTarget, "spatial", SceneCatalogSchema);
@@ -247,13 +247,11 @@ export async function admitCatalogPlan(store: ArtifactStore, input: CatalogPlan)
     const roles = await load(target, "roles", PlacementRolesSchema);
     const snapshot = await load(target, "placements", PlacementSnapshotSchema);
     const npc = await load(target, "producers", NpcProducersSchema);
-    const world = target.envelope.artifacts.some((artifact) => artifact.schema.id === "compendium.world-sources.v11")
-      ? await load(target, "producers", WorldSourcesSchema)
-      : target.envelope.artifacts.some((artifact) => artifact.schema.id === "compendium.world-sources.v10")
-        ? await load(target, "producers", WorldSourcesV10Schema)
-        : target.envelope.artifacts.some((artifact) => artifact.schema.id === "compendium.world-sources.v9")
-          ? await load(target, "producers", WorldSourcesV9Schema)
-          : await load(target, "producers", WorldSourcesV8Schema);
+    const world = await loadOptional(target, "producers", WorldSourcesSchema)
+      ?? await loadOptional(target, "producers", WorldSourcesV11Schema)
+      ?? await loadOptional(target, "producers", WorldSourcesV10Schema)
+      ?? await loadOptional(target, "producers", WorldSourcesV9Schema)
+      ?? await load(target, "producers", WorldSourcesV8Schema);
     const geometry = await load(target, "spatial", MapGeometrySchema);
     const scene = snapshot.value.context;
     const snapshotArtifact = target.envelope.artifacts.find((artifact) => artifact.schema.id === "compendium.placement-snapshot.v1")!;
@@ -274,10 +272,10 @@ export async function admitCatalogPlan(store: ArtifactStore, input: CatalogPlan)
       if (artifacts.length !== 1) throw new Error(`Target ${target.envelope.targetIdentity} requires one role input ${schemaId}.`);
       return evidenceReference(artifacts[0]!.content);
     };
-    const canonicalRoleSchemaId = ["compendium.canonical.v7", "compendium.canonical.v6", "compendium.canonical.v5"].find((schemaId) => target.envelope.artifacts.some((artifact) => artifact.schema.id === schemaId))!;
+    const canonicalRoleSchemaId = ["compendium.canonical.v8", "compendium.canonical.v7", "compendium.canonical.v6", "compendium.canonical.v5"].find((schemaId) => target.envelope.artifacts.some((artifact) => artifact.schema.id === schemaId))!;
     const relationshipsRoleSchemaId = target.envelope.artifacts.some((artifact) => artifact.schema.id === "compendium.relationships.v3") ? "compendium.relationships.v3" : "compendium.relationships.v2";
     const roleEvidenceReferences: SceneContext["roleEvidenceReferences"] = { canonical: roleArtifact(canonicalRoleSchemaId), relationships: roleArtifact(relationshipsRoleSchemaId), "npc-producers": npc.reference, "world-sources": world.reference, "faction-roles": roleArtifact("compendium.faction-roles.v1") };
-    const upgradedWorld: WorldSources | WorldSourcesV10 = world.value.schemaVersion === "compendium.world-sources.v11" || world.value.schemaVersion === "compendium.world-sources.v10" ? world.value : world.value.schemaVersion === "compendium.world-sources.v9" ? {
+    const upgradedWorld: WorldSources | WorldSourcesV10 = world.value.schemaVersion === "compendium.world-sources.v12" || world.value.schemaVersion === "compendium.world-sources.v11" || world.value.schemaVersion === "compendium.world-sources.v10" ? world.value : world.value.schemaVersion === "compendium.world-sources.v9" ? {
       ...world.value, schemaVersion: "compendium.world-sources.v10",
       interactions: world.value.interactions.map((row) => "visualEffects" in row ? {
         ...row, visualEffects: row.visualEffects.map((effect) => ({

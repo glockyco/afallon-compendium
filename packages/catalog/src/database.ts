@@ -50,17 +50,23 @@ export function openNormalizedDatabase(path: string): Database {
       CREATE TABLE IF NOT EXISTS canonical_entities (
         build_id TEXT NOT NULL REFERENCES normalized_builds(build_id),
         kind TEXT NOT NULL,
-        native_id INTEGER NOT NULL,
+        native_id INTEGER,
         entity_key TEXT NOT NULL,
         name TEXT,
         internal_name TEXT,
         description TEXT,
-        source_key INTEGER,
+        source_key ANY,
         details_json TEXT NOT NULL,
         provenance_json TEXT NOT NULL,
-        PRIMARY KEY(build_id, kind, native_id),
+        PRIMARY KEY(build_id, kind, entity_key),
         UNIQUE(entity_key),
-        CHECK(entity_key = kind || ':' || native_id)
+        CHECK(
+          (kind <> 'regions' AND native_id IS NOT NULL AND (source_key IS NULL OR typeof(source_key) = 'integer') AND entity_key = kind || ':' || native_id)
+          OR
+          (kind = 'regions' AND (native_id IS NULL OR native_id >= 0) AND typeof(source_key) = 'text'
+            AND length(trim(source_key, char(9, 10, 11, 12, 13, 32))) > 0
+            AND entity_key = 'regions:' || replace(replace(replace(source_key, '%', '%25'), ':', '%3A'), '/', '%2F'))
+        )
       ) STRICT;
       CREATE TABLE IF NOT EXISTS entity_details (
         entity_key TEXT PRIMARY KEY NOT NULL REFERENCES canonical_entities(entity_key),
@@ -137,6 +143,11 @@ export function openNormalizedDatabase(path: string): Database {
         FOREIGN KEY(build_id, map_space_id) REFERENCES map_spaces,
         CHECK((map_space_id IS NULL AND map_geometry_json IS NULL) OR (map_space_id IS NOT NULL AND map_geometry_json IS NOT NULL))
       ) STRICT;
+      CREATE TABLE IF NOT EXISTS region_template_instances (
+        region_id TEXT PRIMARY KEY NOT NULL REFERENCES regions(region_id),
+        template_entity_key TEXT NOT NULL REFERENCES canonical_entities(entity_key) CHECK(template_entity_key LIKE 'regions:%')
+      ) STRICT;
+      CREATE INDEX IF NOT EXISTS region_template_instance_lookup ON region_template_instances(template_entity_key, region_id);
       CREATE TABLE IF NOT EXISTS placement_areas (
         placement_id TEXT PRIMARY KEY NOT NULL REFERENCES placements(placement_id),
         region_id TEXT NOT NULL REFERENCES regions(region_id),
@@ -765,6 +776,7 @@ export function populateNormalizedDatabase(db: Database, input: NormalizedDataba
     }
     for (const region of input.regions) {
       insertChecked(db, "regions", ["region_id"], ["region_id", "build_id", "scene_native_id", "scene_path", "name", "internal_name", "shape", "world_geometry_json", "map_space_id", "map_geometry_json", "provenance_json"], [region.regionId, input.buildId, region.sceneNativeId, region.scenePath, region.name, region.internalName, region.shape, json(region.worldGeometry), region.mapSpaceId, region.mapGeometry === null ? null : json(region.mapGeometry), json(region.provenance)]);
+      if (region.templateEntityKey !== undefined) insertChecked(db, "region_template_instances", ["region_id"], ["region_id", "template_entity_key"], [region.regionId, region.templateEntityKey]);
     }
     for (const row of input.placementAreas) insertChecked(db, "placement_areas", ["placement_id"], ["placement_id", "region_id", "area_name"], [row.placementId, row.regionId, row.areaName]);
     for (const source of input.sources) {

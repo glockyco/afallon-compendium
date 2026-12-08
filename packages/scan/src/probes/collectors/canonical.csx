@@ -39,6 +39,9 @@ var stats = databaseAvailable ? database.GetStats() : null;
 var regions = databaseAvailable ? database.GetRegionTemplates() : null;
 var properties = databaseAvailable ? database.GetProperties() : null;
 var worldPositions = databaseAvailable ? database.GetWorldPositions() : null;
+var weaponTypeFiles = IndexWeaponTypeFiles();
+var armorSlotKeys = IndexSourceKeys(databaseAvailable ? database.GetArmorSlots() : null);
+var gemSocketTypeKeys = IndexSourceKeys(databaseAvailable ? database.GetGemSocketTypes() : null);
 
 var sourceItemTotal = items == null ? -1 : items.Count;
 var sourceNpcTotal = npcs == null ? -1 : npcs.Count;
@@ -208,7 +211,7 @@ if (items != null)
             itemGem = new
             {
                 socketType = item.gemData.socketType,
-                gemSocketType = item.gemData.GemSocketType == null ? (object)new { available = false } : new { available = true, nativeId = item.gemData.GemSocketType.ID, name = item.gemData.GemSocketType.entryDisplayName ?? item.gemData.GemSocketType.entryName },
+                gemSocketType = GearAssetReference(item.gemData.GemSocketType, gemSocketTypeKeys, "GameDatabase.GemSocketTypes"),
                 statsAvailable = item.gemData.gemStats != null,
                 stats = itemGemStats
             };
@@ -221,7 +224,7 @@ if (items != null)
             {
                 var socket = item.sockets[socketIndex];
                 if (socket == null) { itemSockets.Add(new { sourceIndex = socketIndex, unavailable = "null SOCKETS_DATA record" }); continue; }
-                itemSockets.Add(new { sourceIndex = socketIndex, socketType = socket.socketType, gemSocketType = socket.GemSocketType == null ? (object)new { available = false } : new { available = true, nativeId = socket.GemSocketType.ID, name = socket.GemSocketType.entryDisplayName ?? socket.GemSocketType.entryName } });
+                itemSockets.Add(new { sourceIndex = socketIndex, socketType = socket.socketType, gemSocketType = GearAssetReference(socket.GemSocketType, gemSocketTypeKeys, "GameDatabase.GemSocketTypes") });
             }
         }
 
@@ -286,8 +289,8 @@ if (items != null)
             gameplay = new
             {
                 itemType = item.ItemType == null ? (object)new { available = false, sourceName = item.itemType } : new { available = true, nativeId = item.ItemType.ID, name = item.ItemType.entryDisplayName ?? item.ItemType.entryName, sourceName = item.itemType, canBeEquipped = item.ItemType.CanBeEquipped },
-                armorSlot = item.ArmorSlot == null ? (object)new { available = false, sourceName = item.equipmentSlot } : new { available = true, nativeId = item.ArmorSlot.ID, name = item.ArmorSlot.entryDisplayName ?? item.ArmorSlot.entryName, sourceName = item.equipmentSlot },
-                weaponType = item.WeaponType == null ? (object)new { available = false, sourceName = item.weaponType } : new { available = true, nativeId = item.WeaponType.ID, name = item.WeaponType.entryDisplayName ?? item.WeaponType.entryName, sourceName = item.weaponType },
+                armorSlot = GearAssetReference(item.ArmorSlot, armorSlotKeys, "GameDatabase.ArmorSlots", item.equipmentSlot),
+                weaponType = GearAssetReference(item.WeaponType, weaponTypeFiles, "RPGBWeaponType.entryFileName", item.weaponType),
                 armorType = item.ArmorType == null ? (object)new { available = false, sourceName = item.armorType } : new { available = true, nativeId = item.ArmorType.ID, name = item.ArmorType.entryDisplayName ?? item.ArmorType.entryName, sourceName = item.armorType },
                 weaponSlot = item.WeaponSlot == null ? (object)new { available = false, sourceName = item.slotType } : new { available = true, nativeId = item.WeaponSlot.ID, name = item.WeaponSlot.entryDisplayName ?? item.WeaponSlot.entryName, sourceName = item.slotType },
                 rarity = item.ItemRarity == null ? (object)new { available = false, sourceName = item.rarity } : new { available = true, nativeId = item.ItemRarity.ID, name = item.ItemRarity.entryDisplayName ?? item.ItemRarity.entryName, sourceName = item.rarity },
@@ -1140,8 +1143,32 @@ if (stats != null)
     }
 }
 
-// RegionTemplate records use string dictionary keys while runtime IDs are -1 in this build.
-// They remain observed but unpublished until the identity contract supports that key.
+var nullRegionCount = 0;
+var regionKeys = IndexSourceKeys(regions);
+if (regions != null) foreach (var pair in regions)
+{
+    var region = pair.Value;
+    if (region == null) { nullRegionCount++; continue; }
+    var parent = region.parentMajorRegion;
+    var parentKey = GetSourceKey(parent, regionKeys);
+    var sourceFieldPath = KeyFieldPath("RegionTemplates", pair.Key);
+    canonicalRegions.Add(new
+    {
+        sourceKey = pair.Key, nativeId = region.ID >= 0 ? (int?)region.ID : null,
+        name = region.entryDisplayName ?? region.entryName, internalName = region.entryName, description = region.entryDescription,
+        localization = new { language = localizationLanguage, entryName = region.entryName, entryDisplayName = region.entryDisplayName, entryFileName = region.entryFileName },
+        icon = new { available = region.entryIcon != null, name = region.entryIcon == null ? null : region.entryIcon.name },
+        sourceFieldPath = sourceFieldPath,
+        gameplay = new
+        {
+            regionType = new { value = (int)region.regionType, name = region.regionType.ToString() },
+            parentMajorRegion = parent == null ? null : parentKey != null ? (object)new { sourceKey = parentKey } :
+                new { unavailable = "Region template object has no unique dictionary key.", sourceFieldPath = sourceFieldPath + ".parentMajorRegion" },
+            levelRangeMin = region.LevelRangeMin, levelRangeMax = region.LevelRangeMax,
+            includedInAdventureGuide = region.includedInAdventureGuide, adventureGuideDescription = region.adventureGuideDescription
+        }
+    });
+}
 
 if (properties != null)
 {
@@ -1328,7 +1355,7 @@ if (databaseAvailable)
 
 return new
 {
-    schemaVersion = "compendium.canonical.v7",
+    schemaVersion = "compendium.canonical.v8",
     databaseAvailable = databaseAvailable,
     databaseError = databaseError,
     localization = new
@@ -1365,7 +1392,7 @@ return new
         properties = canonicalProperties.Count,
         worldPositions = canonicalWorldPositions.Count
     },
-    guideCoverage = new { regionsObserved = regions == null ? 0 : regions.Count, regionsExported = canonicalRegions.Count, regionsOmittedReason = "RegionTemplate runtime IDs are -1; the dictionary key is a string and is outside the integer identity contract." },
+    guideCoverage = new { regionsObserved = sourceRegionTotal, regionsExported = canonicalRegions.Count, regionsNull = nullRegionCount },
     items = canonicalItems,
     npcs = canonicalNpcs,
     quests = canonicalQuests,

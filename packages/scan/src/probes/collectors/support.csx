@@ -35,10 +35,18 @@ object ListOf<T>(Il2CppSystem.Collections.Generic.List<T> list, string path, Sys
 }
 // A null record in a game table stays visible as an unavailable row with its field path.
 object NullRecord(string table, int key) { return new { sourceKey = key, unavailable = "null record", sourceFieldPath = At("GameDatabase." + table, key) }; }
-// Armor slots are keyed by name and have no id without their record.
-object NullNamedRecord(string table, string key) { return new { sourceKey = -1, unavailable = "null record", sourceFieldPath = "GameDatabase." + table + "[\"" + key + "\"]" }; }
 object Named(System.Enum value) { return value == null ? null : new { value = System.Convert.ToInt32(value, System.Globalization.CultureInfo.InvariantCulture), name = value.ToString() }; }
 object Record(Il2Cpp.RPGBuilderDatabaseEntry entry) { return entry == null ? null : new { nativeId = entry.ID, name = getEntryName(entry) }; }
+var weaponTypeFiles = IndexWeaponTypeFiles();
+var armorSlotTable = database.GetArmorSlots();
+var armorSlotKeys = IndexSourceKeys(armorSlotTable);
+var socketTypeTable = database.GetGemSocketTypes();
+object NamedGearAsset(string table, string key, Il2Cpp.RPGBuilderDatabaseEntry asset, object gameplay = null)
+{
+    var path = KeyFieldPath(table, key);
+    return asset == null ? (object)new { sourceKey = key, unavailable = "null record", sourceFieldPath = path } :
+        new { sourceKey = key, sourceFieldPath = path, entry = projectSupportEntry(asset, null), gameplay = gameplay };
+}
 object Requirements(bool useTemplate, Il2CppBLINK.RPGBuilder.Templates.RequirementsTemplate template, Il2CppSystem.Collections.Generic.List<Il2Cpp.RequirementsData.RequirementGroup> groups, string path)
 {
     return new { useRequirementsTemplate = useTemplate, groups = ListOf(groups, path + ".Requirements", (group, index, groupPath) => projectGroup(group, groupPath, index)), template = projectTemplate(template, path + ".RequirementsTemplate") };
@@ -49,7 +57,11 @@ object CustomStats(Il2CppSystem.Collections.Generic.List<Il2CppBLINK.RPGBuilder.
 }
 object StatTemplate(Il2CppBLINK.RPGBuilder.Templates.StatListTemplate template, string path)
 {
-    return template == null ? null : new { nativeId = template.ID, name = getEntryName(template), customStats = CustomStats(template.CustomStats, path + ".CustomStats") };
+    return template == null ? null : new
+    {
+        nativeId = template.ID, name = getEntryName(template), fileName = template.entryFileName, sourceFieldPath = path,
+        customStats = CustomStats(template.CustomStats, path + ".CustomStats")
+    };
 }
 var skills = new System.Collections.Generic.List<object>();
 foreach (var pair in database.GetSkills())
@@ -169,7 +181,7 @@ foreach (var pair in database.GetClasses())
     {
         foreach (var weaponType in classEntry.AllowedWeaponTypes)
         {
-            if (weaponType != null) allowedWeaponTypes.Add(new { nativeId = weaponType.ID, name = weaponType.entryDisplayName ?? weaponType.entryName });
+            if (weaponType != null) allowedWeaponTypes.Add(GearAssetReference(weaponType, weaponTypeFiles, "RPGBWeaponType.entryFileName"));
         }
     }
     var path = At("GameDatabase.Classes", pair.Key);
@@ -189,15 +201,31 @@ foreach (var pair in database.GetClasses())
     } });
 }
 var armorSlots = new System.Collections.Generic.List<object>();
-foreach (var pair in database.GetArmorSlots())
+foreach (var pair in armorSlotTable)
 {
-    if (pair.Value == null) { armorSlots.Add(NullNamedRecord("ArmorSlots", pair.Key)); continue; }
     var armorSlot = pair.Value;
-    var itemSlot = armorSlot.ItemSlot;
-    armorSlots.Add(new { sourceKey = armorSlot.ID, entry = projectSupportEntry(armorSlot, null), gameplay = new { itemSlot = itemSlot == null ? (object)null : new { nativeId = itemSlot.ID, name = itemSlot.entryDisplayName ?? itemSlot.entryName } } });
+    armorSlots.Add(NamedGearAsset("ArmorSlots", pair.Key, armorSlot, armorSlot == null ? null : new
+    {
+        itemSlotKey = GetSourceKey(armorSlot.ItemSlot, armorSlotKeys),
+        itemCategoryKey = GetSourceKey(armorSlot.ItemCategory, armorSlotKeys)
+    }));
 }
+var gemSocketTypes = new System.Collections.Generic.List<object>();
+foreach (var pair in socketTypeTable) gemSocketTypes.Add(NamedGearAsset("GemSocketTypes", pair.Key, pair.Value));
 var races = new System.Collections.Generic.List<object>();
-foreach (var pair in database.GetRaces()) { if (pair.Value == null) { races.Add(NullRecord("Races", pair.Key)); continue; } races.Add(new { sourceKey = pair.Key, entry = projectSupportEntry(pair.Value, "race"), gameplay = new { startingSceneId = pair.Value.startingSceneID, startingPositionId = pair.Value.startingPositionID, availableClasses = ListOf(pair.Value.availableClasses, At("GameDatabase.Races", pair.Key) + ".availableClasses", (row, index, rowPath) => (object)new { sourceIndex = index, classId = row.classID }) } }); }
+foreach (var pair in database.GetRaces())
+{
+    if (pair.Value == null) { races.Add(NullRecord("Races", pair.Key)); continue; }
+    var race = pair.Value;
+    var path = At("GameDatabase.Races", pair.Key);
+    races.Add(new { sourceKey = pair.Key, entry = projectSupportEntry(race, "race"), gameplay = new
+    {
+        startingSceneId = race.startingSceneID, startingPositionId = race.startingPositionID,
+        availableClasses = ListOf(race.availableClasses, path + ".availableClasses", (row, index, rowPath) => (object)new { sourceIndex = index, classId = row.classID }),
+        stats = ListOf(race.stats, path + ".stats", (row, index, rowPath) => (object)new { sourceIndex = index, statId = row.statID, amount = row.amount, isPercent = row.isPercent }),
+        customStats = CustomStats(race.CustomStats, path + ".CustomStats"), useStatListTemplate = race.UseStatListTemplate, statListTemplate = StatTemplate(race.StatListTemplate, path + ".StatListTemplate")
+    } });
+}
 var levels = new System.Collections.Generic.List<object>();
 foreach (var pair in database.GetLevels())
 {
@@ -281,7 +309,7 @@ foreach (var pair in database.GetEnchantments())
     var enchantment = pair.Value; var path = At("GameDatabase.Enchantments", pair.Key);
     enchantments.Add(new { sourceKey = pair.Key, entry = projectSupportEntry(enchantment, null), gameplay = new
     {
-        applyRequirements = ListOf(enchantment.applyRequirements, path + ".applyRequirements", (row, index, rowPath) => (object)new { sourceIndex = index, type = Named(row.type), itemType = Record(row.ItemType), itemRarity = Record(row.ItemRarity), weaponType = Record(row.WeaponType), armorType = Record(row.ArmorType), armorSlot = Record(row.ArmorSlot), weaponSlot = Record(row.WeaponSlot) }),
+        applyRequirements = ListOf(enchantment.applyRequirements, path + ".applyRequirements", (row, index, rowPath) => (object)new { sourceIndex = index, type = Named(row.type), itemType = Record(row.ItemType), itemRarity = Record(row.ItemRarity), weaponType = row.WeaponType == null ? null : GearAssetReference(row.WeaponType, weaponTypeFiles, "RPGBWeaponType.entryFileName"), armorType = Record(row.ArmorType), armorSlot = row.ArmorSlot == null ? null : GearAssetReference(row.ArmorSlot, armorSlotKeys, "GameDatabase.ArmorSlots"), weaponSlot = Record(row.WeaponSlot) }),
         tiers = ListOf(enchantment.enchantmentTiers, path + ".enchantmentTiers", (tier, index, tierPath) => (object)new
         {
             tierIndex = index, successRate = tier.successRate, enchantTime = tier.enchantTime, skillId = tier.skillID, skillExperience = tier.skillXPAmount,
@@ -392,4 +420,4 @@ object heroicTierSettings = heroicSettings == null
         affixChance = heroicSettings.AffixChance, extraAffixChance = heroicSettings.ExtraAffixChance, maxAffixes = heroicSettings.MaxAffixes, rareGuaranteedAffixes = heroicSettings.RareGuaranteedAffixes,
         affixLootDropMultiplier = heroicSettings.AffixLootDropMultiplier, heroicGearStatBonusPercent = heroicSettings.HeroicGearStatBonusPercent,
     };
-return new { schemaVersion = "compendium.support.v5", requirementIssues = unresolved, language = Il2Cpp.Localize.CurrentLanguage, healthStatId = database.GetCombatSettings() == null ? (int?)null : database.GetCombatSettings().HealthStatID, sourceTotals = new { skills = database.GetSkills().Count, stats = database.GetStats().Count, abilities = database.GetAbilities().Count, effects = database.GetEffects().Count, factions = database.GetFactions().Count, classes = database.GetClasses().Count, armorSlots = database.GetArmorSlots().Count, races = database.GetRaces().Count, levels = database.GetLevels().Count, worldQuests = database.GetWorldQuests().Count, worldPositions = database.GetWorldPositions().Count, properties = database.GetProperties().Count, currencies = database.GetCurrencies().Count, tasks = database.GetTasks().Count, recipes = database.GetRecipes().Count, craftingStations = database.GetCraftingStations().Count, treePoints = database.GetPoints().Count, weaponTemplates = database.GetWeaponTemplates().Count, enchantments = database.GetEnchantments().Count, gearSets = database.GetGearSets().Count, bonuses = database.GetBonuses().Count, dialogues = database.GetDialogues().Count, talentTrees = database.GetTalentTrees().Count, spellbooks = database.GetSpellbooks().Count, combos = database.GetCombos().Count, species = database.GetSpecies().Count, gameModifiers = database.GetGameModifiers().Count }, tables = new { craftingStations = craftingStations, skills = skills, stats = stats, abilities = abilities, effects = effects, factions = factions, classes = classes, armorSlots = armorSlots, races = races, levels = levels, worldQuests = worldQuests, worldPositions = worldPositions, properties = properties, currencies = currencies, tasks = tasks, recipes = recipes, treePoints = treePoints, weaponTemplates = weaponTemplates, enchantments = enchantments, gearSets = gearSets, bonuses = bonuses, dialogues = dialogues, talentTrees = talentTrees, spellbooks = spellbooks, combos = combos, species = species, gameModifiers = gameModifiers }, heroicTierSettings = heroicTierSettings };
+return new { schemaVersion = "compendium.support.v6", requirementIssues = unresolved, language = Il2Cpp.Localize.CurrentLanguage, healthStatId = database.GetCombatSettings() == null ? (int?)null : database.GetCombatSettings().HealthStatID, sourceTotals = new { skills = database.GetSkills().Count, stats = database.GetStats().Count, abilities = database.GetAbilities().Count, effects = database.GetEffects().Count, factions = database.GetFactions().Count, classes = database.GetClasses().Count, races = database.GetRaces().Count, levels = database.GetLevels().Count, worldQuests = database.GetWorldQuests().Count, worldPositions = database.GetWorldPositions().Count, properties = database.GetProperties().Count, currencies = database.GetCurrencies().Count, tasks = database.GetTasks().Count, recipes = database.GetRecipes().Count, craftingStations = database.GetCraftingStations().Count, treePoints = database.GetPoints().Count, weaponTemplates = database.GetWeaponTemplates().Count, enchantments = database.GetEnchantments().Count, gearSets = database.GetGearSets().Count, bonuses = database.GetBonuses().Count, dialogues = database.GetDialogues().Count, talentTrees = database.GetTalentTrees().Count, spellbooks = database.GetSpellbooks().Count, combos = database.GetCombos().Count, species = database.GetSpecies().Count, gameModifiers = database.GetGameModifiers().Count }, tables = new { craftingStations = craftingStations, skills = skills, stats = stats, abilities = abilities, effects = effects, factions = factions, classes = classes, races = races, levels = levels, worldQuests = worldQuests, worldPositions = worldPositions, properties = properties, currencies = currencies, tasks = tasks, recipes = recipes, treePoints = treePoints, weaponTemplates = weaponTemplates, enchantments = enchantments, gearSets = gearSets, bonuses = bonuses, dialogues = dialogues, talentTrees = talentTrees, spellbooks = spellbooks, combos = combos, species = species, gameModifiers = gameModifiers }, heroicTierSettings = heroicTierSettings, gearAssets = new { armorSlots = armorSlots, gemSocketTypes = gemSocketTypes } };

@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import type { Canonical } from "@afallon/contracts";
 import type { NormalizedDatabaseInput, NormalizedEntity } from "@afallon/contracts/catalog";
+import { regionEntityKey } from "@afallon/contracts/catalog";
 import { collectQuestPickups, collectTypedFacts, collectRaceStarts, collectAdventurerInviteEffects } from "./normalize";
 import { classifyItemCondition } from "./conditions";
 import type { AdmittedCatalog } from "./evidence";
@@ -515,6 +516,38 @@ test("binds tree artwork to its entity and bonus artwork to its progression fact
     ["artwork-unavailable", "bonuses:9:icon"],
     ["missing-reference", "artwork:bonuses:99:icon"],
   ]);
+});
+
+test("binds sprites for duplicate-name regions by exact key and reports an unknown parent", () => {
+  const first = "West/Outer", second = "West:Outer";
+  const region = (sourceKey: string, parentMajorRegion: { sourceKey: string } | null) => ({
+    sourceKey, nativeId: null, name: "West", description: null, gameplay: {
+      regionType: parentMajorRegion ? { value: 0, name: "MinorSubregion" } : { value: 1, name: "MajorRegion" },
+      parentMajorRegion, levelRangeMin: 5, levelRangeMax: 10, includedInAdventureGuide: false, adventureGuideDescription: null,
+    },
+  });
+  const art = (sourceKey: string, role: "icon" | "artwork", content: string) => ({
+    sourceKey, nativeId: null, sourceName: "West", family: "regions", role, status: "extracted", reason: null,
+    image: { sha256: content.repeat(64), bytes: 12, width: 2, height: 2, file: `artwork/${content.repeat(64)}.png` },
+  });
+  const baseline = admittedItems([]);
+  const candidate = { ...baseline,
+    canonical: { ...baseline.canonical, value: { ...baseline.canonical.value, schemaVersion: "compendium.canonical.v8",
+      regions: [region(first, null), region(second, { sourceKey: "unknown" })] } },
+    artwork: { value: { records: [art(first, "icon", "a"), art(second, "icon", "b"), art(second, "artwork", "a")] }, reference },
+  } as unknown as AdmittedCatalog;
+  const entities = [first, second].map((sourceKey): NormalizedEntity => ({
+    ...entity("regions", 0, "West"), entityKey: regionEntityKey(sourceKey), sourceKey, nativeId: null,
+  }));
+  const blockers: Blocker[] = [];
+  const rows = collectTypedFacts(candidate, entities, [], [], blockers);
+  expect(rows.artworkBindings).toMatchObject([
+    { entityKey: "regions:West%2FOuter", role: "icon", assetId: "a".repeat(64), provenance: [{ pointer: "/records/0" }] },
+    { entityKey: "regions:West%3AOuter", role: "artwork", assetId: "a".repeat(64), provenance: [{ pointer: "/records/2" }] },
+    { entityKey: "regions:West%3AOuter", role: "icon", assetId: "b".repeat(64), provenance: [{ pointer: "/records/1" }] },
+  ]);
+  expect(blockers).toMatchObject([{ kind: "missing-reference", key: "region-parent:regions:West%3AOuter",
+    provenance: [{ pointer: "/regions/1/gameplay/parentMajorRegion" }] }]);
 });
 
 test("race starts resolve their own world positions and do not infer an absent scene from its arrival", () => {

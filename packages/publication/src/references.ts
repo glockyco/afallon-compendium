@@ -1,7 +1,7 @@
 import type { CatalogEndpoint, CatalogEntityRow, CatalogFacts, CatalogNpcFacts, CatalogPlacementRow, CatalogRelations } from "@afallon/contracts/catalog";
 import type { Art, EntityRef, NpcVariantField, PublicationEffectDisplayName, PublicLevel, PublicReferenceKind, Ref, UnresolvedRef } from "@afallon/contracts/public";
 import { categoryLabel } from "@afallon/contracts/public";
-import { baseName, groupEntities, nameKey, type EntityGroup } from "./grouping";
+import { baseName, compareEntityIdentity, groupEntities, nameKey, type EntityGroup } from "./grouping";
 import { PUBLIC_KIND_BY_KIND, publicKindForCatalogKind } from "./kind-registry";
 import { levelText } from "./levels";
 import { displayName, plainText } from "./text";
@@ -231,7 +231,7 @@ function ensureUniqueNames(entries: readonly { entity: CatalogEntityRow; kind: s
     else groups.set(key, [entry]);
   }
   for (const group of groups.values()) if (group.length > 1) {
-    [...group].sort((left, right) => left.entity.nativeId - right.entity.nativeId)
+    [...group].sort((left, right) => compareEntityIdentity(left.entity, right.entity))
       .forEach((entry, index) => names.set(entry.entity.entityKey, `${names.get(entry.entity.entityKey)!} (${index + 1})`));
   }
 }
@@ -317,7 +317,7 @@ export function buildEntityReferences(entities: readonly CatalogEntityRow[], con
   const candidatesOf = (kind: PublicReferenceKind) => kind === "items" ? itemLabels : kind === "places" ? placeLabels : kind === "npcs" ? npcLabelCandidates : [];
   for (const same of qualified.values()) {
     if (same.length === 1) { names.set(same[0]!.key, reviewedNames.get(same[0]!.key) ?? same[0]!.name); continue; }
-    const rows = same.map((group) => group.members[0]!).sort((left, right) => left.nativeId - right.nativeId);
+    const rows = same.map((group) => group.members[0]!).sort(compareEntityIdentity);
     const kind = same[0]!.kind;
     // Effect pages keep their authored names. Their distinct URLs, links, and outcomes give context without record ids.
     if (kind === "effects") {

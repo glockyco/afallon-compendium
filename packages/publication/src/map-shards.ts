@@ -367,7 +367,8 @@ export async function generateMapShards(db: Database, store: ArtifactStore, page
   const spatial = queryCatalogSpatialContext(db).records;
   const search = queryCatalogSearch(db);
   if (search.buildId !== maps.buildId) throw new Error("Catalog search and map records belong to different builds.");
-  const craftingStationNames = new Map(search.records.filter((entity) => entity.kind === "craftingStations" && entity.name !== null).map((entity) => [entity.nativeId, entity.name!]));
+  const craftingStationNames = new Map(search.records.flatMap((entity) =>
+    entity.kind === "craftingStations" && entity.nativeId !== null && entity.name !== null ? [[entity.nativeId, entity.name] as const] : []));
   const gameplayByEntity = new Map(queryCatalogFullEntities(db).records.map((detail) => [detail.entityKey, detail.publicData.gameplay]));
   const result: GeneratedMapShard[] = [];
   for (const map of maps.records) {

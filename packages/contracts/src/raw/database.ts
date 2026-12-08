@@ -21,6 +21,34 @@ const canonicalEntry = Type.Object({
   sourceKey: integer, nativeId: integer, name: nullableText, internalName: nullableText,
   description: nullableText, localization: rawObject, icon: rawObject, gameplay: rawObject,
 });
+export const SourceAssetKeySchema = Type.String({ minLength: 1, pattern: "\\S" });
+export const GearSourceAssetSchema = Type.Object({
+  source: Type.Union([Type.Literal("RPGBWeaponType.entryFileName"), Type.Literal("GameDatabase.ArmorSlots"), Type.Literal("GameDatabase.GemSocketTypes")]),
+  key: SourceAssetKeySchema,
+});
+export const GearAssetReferenceSchema = Type.Object({
+  available: Type.Boolean(), nativeId: Type.Optional(integer), name: Type.Optional(nullableText), sourceName: Type.Optional(nullableText),
+  sourceAsset: Type.Optional(Type.Union([GearSourceAssetSchema, Type.Null()])),
+});
+const gearReference = Type.Optional(GearAssetReferenceSchema);
+const canonicalItem = Type.Object({
+  ...canonicalEntry.properties,
+  gameplay: Type.Intersect([rawObject, Type.Object({
+    weaponType: gearReference, armorSlot: gearReference,
+    sockets: Type.Optional(Type.Array(Type.Object({ gemSocketType: gearReference }))),
+    gemData: Type.Optional(Type.Union([Type.Null(), Type.Object({ gemSocketType: gearReference })])),
+  })]),
+});
+const nullableRuntimeId = Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]);
+export const RegionGameplaySchema = Type.Object({
+  regionType: Type.Object({ value: integer, name: text }),
+  parentMajorRegion: Type.Union([Type.Null(), Type.Object({ sourceKey: SourceAssetKeySchema }), Type.Object({ unavailable: text, sourceFieldPath: text })]),
+  levelRangeMin: integer, levelRangeMax: integer, includedInAdventureGuide: Type.Boolean(), adventureGuideDescription: nullableText,
+});
+const canonicalRegion = Type.Object({
+  ...canonicalEntry.properties, nativeId: nullableRuntimeId, sourceKey: SourceAssetKeySchema,
+  sourceFieldPath: text, gameplay: RegionGameplaySchema,
+});
 const vector = Type.Object({ x: Type.Number(), y: Type.Number(), z: Type.Number() });
 // RPGWorldPosition: the arrival point of the first entry into a scene (RPGGameScene.startPositionID).
 const canonicalWorldPosition = Type.Object({
@@ -44,7 +72,7 @@ const petEffect = Type.Union([
     ]),
   }),
 ]);
-export const CanonicalSchema = Type.Object({
+export const CanonicalV7Schema = Type.Object({
   schemaVersion: Type.Literal("compendium.canonical.v7"),
   databaseAvailable: Type.Literal(true),
   localization: Type.Object({ apiAvailable: Type.Literal(true), language: text, loadedEntryCount: integer }),
@@ -61,30 +89,39 @@ export const CanonicalSchema = Type.Object({
   })),
   petEffects: Type.Array(petEffect),
 });
-const { petEffects: _petEffects, ...canonicalV6Properties } = CanonicalSchema.properties;
+const { petEffects: _petEffects, ...canonicalV6Properties } = CanonicalV7Schema.properties;
 export const CanonicalV6Schema = Type.Object({ ...canonicalV6Properties, schemaVersion: Type.Literal("compendium.canonical.v6") });
 const { ownerActions: _ownerActions, ...canonicalV5Properties } = CanonicalV6Schema.properties;
 export const CanonicalV5Schema = Type.Object({ ...canonicalV5Properties, schemaVersion: Type.Literal("compendium.canonical.v5") });
 export const CanonicalV4Schema = Type.Object({ ...canonicalV5Properties, schemaVersion: Type.Literal("compendium.canonical.v4") });
-export type Canonical = Static<typeof CanonicalSchema>;
+export const CanonicalSchema = Type.Object({
+  ...CanonicalV7Schema.properties, schemaVersion: Type.Literal("compendium.canonical.v8"),
+  items: Type.Array(canonicalItem),
+  guideCoverage: Type.Object({ regionsObserved: Type.Integer({ minimum: 0 }), regionsExported: Type.Integer({ minimum: 0 }), regionsNull: Type.Integer({ minimum: 0 }) }),
+  regions: Type.Array(canonicalRegion),
+});
+export type Canonical = Static<typeof CanonicalSchema> | Static<typeof CanonicalV7Schema>;
 
-export function validateCanonicalIdentityAndCounts(canonical: Canonical): Record<string, Set<number>> {
-  const ids: Record<string, Set<number>> = {};
+export function validateCanonicalIdentityAndCounts(canonical: Canonical | Static<typeof CanonicalV6Schema> | Static<typeof CanonicalV5Schema>): void {
   for (const kind of canonicalKinds) {
     const rows = canonical[kind];
-    const omittedRegions = kind === "regions" && rows.length === 0
-      && canonical.sourceTotals.regions === canonical.guideCoverage.regionsObserved
-      && canonical.exportedTotals.regions === canonical.guideCoverage.regionsExported
-      && canonical.guideCoverage.regionsExported === 0;
-    const countsReconcile = rows.length === canonical.sourceTotals[kind] && rows.length === canonical.exportedTotals[kind];
-    const rowIdentitiesReconcile = new Set(rows.map(row => row.nativeId)).size === rows.length
-      && rows.every(row => row.nativeId >= 0 && row.nativeId === row.sourceKey);
-    if ((!omittedRegions && !countsReconcile) || (!omittedRegions && !rowIdentitiesReconcile)) {
-      throw new Error(`Canonical ${kind} identities or counts do not reconcile.`);
+    if (kind === "regions" && canonical.schemaVersion === "compendium.canonical.v8") {
+      const { regionsObserved, regionsExported, regionsNull } = canonical.guideCoverage;
+      const keys = new Set(canonical.regions.map((row) => row.sourceKey));
+      if (keys.size === rows.length && rows.length === regionsExported && rows.length === canonical.exportedTotals.regions
+          && regionsObserved === canonical.sourceTotals.regions && regionsObserved === regionsExported + regionsNull
+          && canonical.regions.every((row) => /\S/u.test(row.sourceKey))) continue;
+    } else {
+      const omittedRegions = kind === "regions" && rows.length === 0
+        && canonical.sourceTotals.regions === canonical.guideCoverage.regionsObserved
+        && canonical.exportedTotals.regions === canonical.guideCoverage.regionsExported
+        && canonical.guideCoverage.regionsExported === 0;
+      if (omittedRegions || (rows.length === canonical.sourceTotals[kind] && rows.length === canonical.exportedTotals[kind]
+          && new Set(rows.map((row) => row.nativeId)).size === rows.length
+          && rows.every((row) => row.nativeId !== null && row.nativeId >= 0 && row.nativeId === row.sourceKey))) continue;
     }
-    ids[kind] = new Set(rows.map(row => row.nativeId));
+    throw new Error(`Canonical ${kind} identities or counts do not reconcile.`);
   }
-  return ids;
 }
 
 export const LocalizationSchema = Type.Object({
@@ -150,14 +187,46 @@ export const SupportV4Schema = Type.Object({
   tables: supportTables,
   heroicTierSettings: HeroicTierSettingsSchema,
 });
-export const SupportSchema = Type.Object({
+export const SupportV5Schema = Type.Object({
   schemaVersion: Type.Literal("compendium.support.v5"), language: text, requirementIssues: rawRows,
   sourceTotals: Type.Record(text, integer),
   tables: supportTables,
   heroicTierSettings: HeroicTierSettingsSchema,
   healthStatId: Type.Union([integer, Type.Null()]),
 });
-export type Support = Static<typeof SupportSchema>;
+const unavailableStatList = Type.Object({ unavailable: text, sourceFieldPath: text });
+const unavailableStatRow = Type.Object({ ...unavailableStatList.properties, sourceIndex: integer });
+const raceStat = Type.Object({ sourceIndex: integer, statId: integer, amount: number, isPercent: Type.Boolean() });
+const customStat = Type.Object({
+  sourceIndex: integer, statId: integer, overrideMinValue: Type.Boolean(), minValue: number,
+  overrideMaxValue: Type.Boolean(), maxValue: number, overrideStartPercentage: Type.Boolean(), startPercentage: number,
+  addedValue: number, valuePerLevel: number, isPercent: Type.Boolean(), chance: number,
+});
+const raceStats = Type.Union([Type.Array(Type.Union([raceStat, unavailableStatRow])), unavailableStatList]);
+const raceCustomStats = Type.Union([Type.Array(Type.Union([customStat, unavailableStatRow])), unavailableStatList]);
+export const RaceStatCaptureSchema = Type.Object({
+  stats: raceStats, customStats: raceCustomStats, useStatListTemplate: Type.Boolean(),
+  statListTemplate: Type.Union([Type.Null(), Type.Object({
+    nativeId: integer, name: nullableText, fileName: nullableText, sourceFieldPath: text, customStats: raceCustomStats,
+  })]),
+});
+const raceEntry = Type.Object({
+  ...SupportEntrySchema.properties,
+  gameplay: Type.Intersect([rawObject, RaceStatCaptureSchema]),
+});
+const namedGearAsset = Type.Object({ sourceKey: SourceAssetKeySchema, sourceFieldPath: text, entry: definition });
+const unavailableGearAsset = Type.Object({ sourceKey: SourceAssetKeySchema, sourceFieldPath: text, unavailable: text });
+export const SupportSchema = Type.Object({
+  ...SupportV5Schema.properties, schemaVersion: Type.Literal("compendium.support.v6"),
+  tables: Type.Intersect([supportTables, Type.Object({ races: Type.Array(Type.Union([raceEntry, SupportUnavailableSchema])) })]),
+  gearAssets: Type.Object({
+    armorSlots: Type.Array(Type.Union([Type.Object({
+      ...namedGearAsset.properties, gameplay: Type.Object({ itemSlotKey: nullableText, itemCategoryKey: nullableText }),
+    }), unavailableGearAsset])),
+    gemSocketTypes: Type.Array(Type.Union([namedGearAsset, unavailableGearAsset])),
+  }),
+});
+export type Support = Static<typeof SupportSchema> | Static<typeof SupportV5Schema>;
 
 const requirementGroup = Type.Object({ nativeRequirementCount: integer, requirements: rawRows });
 const template = Type.Union([Type.Null(), Type.Object({ nativeId: integer, sourceName: text, groups: Type.Array(requirementGroup) })]);

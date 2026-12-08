@@ -1,6 +1,6 @@
 import { CoverageLedgerSchema, ScanCoverageSchema, ScanTargetEnvelopeSchema, decodeContract, type Canonical, type CorruptionCapture } from "@afallon/contracts";
 import { compileMapSpaces } from "@afallon/contracts/spatial";
-import { entityKey, publicEntityDetails, stableJson, type ArtifactReference, type NormalizedDatabaseInput, type NormalizedEntity, type ItemSource, type NormalizedSceneSpawn, type NormalizedRaceStart, type ProvenanceReference, type CatalogDerivation, type CatalogEndpoint, type NormalizedReference } from "@afallon/contracts/catalog";
+import { entityKey, regionEntityKey, publicEntityDetails, stableJson, type ArtifactReference, type NormalizedDatabaseInput, type NormalizedEntity, type ItemSource, type NormalizedSceneSpawn, type NormalizedRaceStart, type ProvenanceReference, type CatalogDerivation, type CatalogEndpoint, type NormalizedReference } from "@afallon/contracts/catalog";
 import { collectPlacements, collectRegions, attachShapes } from "./placements";
 import { collectPatrolPaths, collectWorldConditions, conditionRowsFor, conditionSemanticPayload, classifyItemCondition, producerRows } from "./conditions";
 import { addSourceIndex, relationRows } from "./relations";
@@ -141,7 +141,10 @@ export function collectAdventurerInviteEffects(
 
 function canonicalEntities(canonical: Canonical, buildId: string, reference: ArtifactReference): NormalizedEntity[] {
   const entities: NormalizedEntity[] = [];
-  for (const kind of ["items", "npcs", "quests", "lootTables", "scenes", "resources", "stats", "regions", "properties"] as const) for (const [index, row] of canonical[kind].entries()) entities.push({ entityKey: entityKey(kind, row.nativeId), buildId, kind, nativeId: row.nativeId, ...publicEntityDetails(row), sourceKey: row.sourceKey, publicData: { localization: row.localization, gameplay: row.gameplay, icon: row.icon }, provenance: [pointer(reference, `/${kind}/${index}`)] });
+  for (const kind of ["items", "npcs", "quests", "lootTables", "scenes", "resources", "stats", "properties"] as const) for (const [index, row] of canonical[kind].entries()) entities.push({ entityKey: entityKey(kind, row.nativeId), buildId, kind, nativeId: row.nativeId, ...publicEntityDetails(row), sourceKey: row.sourceKey, publicData: { localization: row.localization, gameplay: row.gameplay, icon: row.icon }, provenance: [pointer(reference, `/${kind}/${index}`)] });
+  if (canonical.schemaVersion === "compendium.canonical.v8") for (const [index, row] of canonical.regions.entries()) {
+    entities.push({ entityKey: regionEntityKey(row.sourceKey), buildId, kind: "regions", nativeId: row.nativeId, ...publicEntityDetails(row), sourceKey: row.sourceKey, publicData: { localization: row.localization, gameplay: row.gameplay, icon: row.icon, sourceFieldPath: row.sourceFieldPath }, provenance: [pointer(reference, `/regions/${index}`)] });
+  }
   const seen = new Set<string>();
   for (const entity of entities) { if (seen.has(entity.entityKey)) throw new Error(`Duplicate canonical identity ${entity.entityKey}.`); seen.add(entity.entityKey); }
   return entities;
@@ -240,7 +243,7 @@ export function collectTypedFacts(admitted: AdmittedCatalog, entities: Normalize
   for (const [index, item] of admitted.canonical.value.items.entries()) {
     const path = `/items/${index}/gameplay`, provenance = [pointer(admitted.canonical.reference, `/items/${index}`)], decoded = decodeItemGameplay(item.gameplay, admitted.canonical.reference, path);
     issueRows(entityKey("items", item.nativeId), decoded.issues, admitted.canonical.reference);
-    const value = decoded.value, enumName = (field: typeof value.itemType): string | null => field?.available === true && typeof field.name === "string" ? field.name : null;
+    const value = decoded.value, enumName = (field: typeof value.weaponType): string | null => field?.available === true && typeof field.name === "string" ? field.name : null;
     const itemType = enumName(value.itemType), hasArmorFields = itemType === "ARMOR" || itemType === "Trinket", hasWeaponFields = itemType === "WEAPON";
     const enchantment = reference("enchantments", value.enchantmentId, `Enchantment ${String(value.enchantmentId ?? "unknown")}`, `${path}/enchantmentId`, provenance);
     const sell = decodedPrice(value.sellPrice, value.sellCurrencyId), buy = decodedPrice(value.buyPrice, value.buyCurrencyId);
@@ -342,7 +345,16 @@ export function collectTypedFacts(admitted: AdmittedCatalog, entities: Normalize
   const mapsByScene = new Map<number, string[]>();
   for (const binding of bindings) { const values = mapsByScene.get(binding.sceneNativeId) ?? []; values.push(binding.mapSpaceId); mapsByScene.set(binding.sceneNativeId, values); }
   for (const [index, scene] of admitted.canonical.value.scenes.entries()) { const path = `/scenes/${index}/gameplay`, provenance = [pointer(admitted.canonical.reference, `/scenes/${index}`)], decoded = decodeSceneGameplay(scene.gameplay, admitted.canonical.reference, path), value = decoded.value, guideIncluded = value.includedInAdventureGuide ?? false, hasDungeonLevels = (value.dungeonLevelMin ?? 0) > 0 || (value.dungeonLevelMax ?? 0) > 0; rows.placeFacts.push({ entityKey: entityKey("scenes", scene.nativeId), placeType: guideIncluded && hasDungeonLevels ? "dungeon" : "zone", guideIncluded, guideDescription: value.adventureGuideDescription ?? scene.description, ...placeLevels(hasDungeonLevels ? value.dungeonLevelMin : value.zoneScalingMinLevel, hasDungeonLevels ? value.dungeonLevelMax : value.zoneScalingMaxLevel), mapSpaceIds: [...new Set(mapsByScene.get(scene.nativeId) ?? [])].sort(), bosses: (value.adventureGuideBosses ?? []).map((boss, bossIndex) => reference("npcs", boss.npcId, `NPC ${boss.npcId}`, `${path}/adventureGuideBosses/${bossIndex}`, provenance)).filter((boss): boss is NormalizedReference => boss !== null), parentSceneKey: null, provenance }); }
-  for (const [index, region] of admitted.canonical.value.regions.entries()) { const path = `/regions/${index}/gameplay`, provenance = [pointer(admitted.canonical.reference, `/regions/${index}`)], value = decodeRegionGameplay(region.gameplay, admitted.canonical.reference, path).value, parent = reference("scenes", value.parentSceneId, `Scene ${String(value.parentSceneId ?? "unknown")}`, `${path}/parentSceneId`, provenance); rows.placeFacts.push({ entityKey: entityKey("regions", region.nativeId), placeType: "region", guideIncluded: value.includedInAdventureGuide ?? false, guideDescription: value.adventureGuideDescription ?? region.description, ...placeLevels(value.levelRangeMin, value.levelRangeMax), mapSpaceIds: [], bosses: [], parentSceneKey: parent?.entityKey ?? null, provenance }); }
+  if (admitted.canonical.value.schemaVersion === "compendium.canonical.v8") for (const [index, region] of admitted.canonical.value.regions.entries()) {
+    const key = regionEntityKey(region.sourceKey), path = `/regions/${index}/gameplay`, provenance = [pointer(admitted.canonical.reference, `/regions/${index}`)];
+    const { value, issues } = decodeRegionGameplay(region.gameplay, admitted.canonical.reference, path);
+    issueRows(key, issues, admitted.canonical.reference);
+    const parent = value.parentMajorRegion;
+    if (parent && "sourceKey" in parent && !entityByKey.has(regionEntityKey(parent.sourceKey))) {
+      blockers.push({ kind: "missing-reference", key: `region-parent:${key}`, detail: `Major parent dictionary key ${parent.sourceKey} was not captured.`, provenance: [pointer(admitted.canonical.reference, `${path}/parentMajorRegion`)] });
+    }
+    rows.placeFacts.push({ entityKey: key, placeType: "region", guideIncluded: value.includedInAdventureGuide, guideDescription: value.adventureGuideDescription ?? region.description, ...placeLevels(value.levelRangeMin, value.levelRangeMax), mapSpaceIds: [], bosses: [], parentSceneKey: null, provenance });
+  }
   for (const [index, property] of admitted.canonical.value.properties.entries()) { const path = `/properties/${index}/gameplay`, provenance = [pointer(admitted.canonical.reference, `/properties/${index}`)], decoded = decodePropertyGameplay(property.gameplay, admitted.canonical.reference, path), value = decoded.value; issueRows(entityKey("properties", property.nativeId), decoded.issues, admitted.canonical.reference); rows.propertyFacts.push({ entityKey: entityKey("properties", property.nativeId), income: value.income ?? value.incomeAmount ?? null, incomeInterval: admitted.relationships.value.propertySettings?.incomeInterval ?? null, purchasePrice: value.purchasePrice ?? null, sellPrice: value.sellPrice ?? null, currency: reference("currencies", value.currencyId, `Currency ${String(value.currencyId ?? "unknown")}`, `${path}/currencyId`, provenance), propertyType: value.propertyType?.name ?? null, provenance }); }
 
   const supportFamilies = ["abilities", "recipes", "craftingStations", "gearSets"] as const;
@@ -374,16 +386,29 @@ export function collectTypedFacts(admitted: AdmittedCatalog, entities: Normalize
   // Tree artwork belongs to its canonical entity; bonus artwork belongs to its progression fact.
   const assets = new Map<string, NonNullable<NormalizedDatabaseInput["artworkAssets"]>[number]>(), bindingsByRole = new Map<string, string>();
   for (const [index, record] of admitted.artwork.value.records.entries()) {
-    const provenance = [pointer(admitted.artwork.reference, `/records/${index}`)], key = entityKey(record.family, record.nativeId);
+    const provenance = [pointer(admitted.artwork.reference, `/records/${index}`)];
+    const key = record.family === "regions"
+      ? "sourceKey" in record && record.sourceKey !== null ? regionEntityKey(record.sourceKey) : null
+      : record.nativeId === null ? null : entityKey(record.family, record.nativeId);
+    if (key === null) {
+      blockers.push({ kind: "unresolved-artwork-identity", key: `artwork:${record.family}:${index}`, detail: "Artwork has no usable authored entity key.", provenance });
+      continue;
+    }
     if (record.status !== "extracted" || record.image === null) { blockers.push({ kind: "artwork-unavailable", key: `${key}:${record.role}`, detail: record.reason ?? `Artwork status is ${record.status}.`, provenance }); continue; }
     if (record.family === "bonuses" ? !progressionLabels.has(key) : !entityByKey.has(key)) { blockers.push({ kind: "missing-reference", key: `artwork:${key}:${record.role}`, detail: `Artwork references missing ${key}.`, provenance }); continue; }
-    const previous = assets.get(record.image.sha256), asset = { assetId: record.image.sha256, sha256: record.image.sha256, bytes: record.image.bytes, width: record.image.width, height: record.image.height, sourceName: record.sourceName, provenance };
-    if (previous && (previous.bytes !== asset.bytes || previous.width !== asset.width || previous.height !== asset.height)) throw new Error(`Artwork asset ${asset.sha256} has conflicting metadata.`);
-    if (previous) { previous.provenance.push(...provenance); if (asset.sourceName.localeCompare(previous.sourceName) < 0) previous.sourceName = asset.sourceName; }
-    else assets.set(asset.sha256, asset);
-    const roleKey = `${key}:${record.role}`, bound = bindingsByRole.get(roleKey); if (bound && bound !== asset.assetId) throw new Error(`Artwork binding ${roleKey} names multiple assets.`); bindingsByRole.set(roleKey, asset.assetId);
-    if (record.family === "bonuses") rows.bonusArtworkBindings.push({ factKey: key, role: record.role, assetId: asset.assetId, provenance });
-    else rows.artworkBindings.push({ entityKey: key, role: record.role, assetId: asset.assetId, provenance });
+    const { sha256: assetId, bytes, width, height } = record.image, previous = assets.get(assetId);
+    if (previous) {
+      if (previous.bytes !== bytes || previous.width !== width || previous.height !== height) throw new Error(`Artwork asset ${assetId} has conflicting metadata.`);
+      previous.provenance.push(...provenance);
+      if (record.sourceName.localeCompare(previous.sourceName) < 0) previous.sourceName = record.sourceName;
+    } else {
+      assets.set(assetId, { assetId, sha256: assetId, bytes, width, height, sourceName: record.sourceName, provenance: [...provenance] });
+    }
+    const roleKey = `${key}:${record.role}`, bound = bindingsByRole.get(roleKey);
+    if (bound && bound !== assetId) throw new Error(`Artwork binding ${roleKey} names multiple assets.`);
+    bindingsByRole.set(roleKey, assetId);
+    if (record.family === "bonuses") rows.bonusArtworkBindings.push({ factKey: key, role: record.role, assetId, provenance });
+    else rows.artworkBindings.push({ entityKey: key, role: record.role, assetId, provenance });
   }
   rows.artworkAssets.push(...[...assets.values()].sort((a, b) => a.assetId.localeCompare(b.assetId)));
   rows.artworkBindings = mergeEvidence(rows.artworkBindings, (row) => `${row.entityKey}:${row.role}`);
@@ -448,10 +473,14 @@ export function normalizeCatalog(admitted: AdmittedCatalog, planReference: Artif
   const placements = collectPlacements(contexts, bindings, resolver, profileReference, blockers, exclusions);
   const choices = randomChoices(contexts, blockers);
   attachShapes(contexts, placements.sourceForComponent, placements.placements, blockers);
-  const regions = collectRegions(contexts, plan.buildId, resolver, blockers);
+  const regionKeys = new Set(canonical.value.schemaVersion === "compendium.canonical.v8" ? canonical.value.regions.map(region => region.sourceKey) : []);
+  const regions = collectRegions(contexts, plan.buildId, resolver, blockers, regionKeys);
   for (const placement of placements.placements) placement.buildId = plan.buildId;
   for (const source of placements.sources) source.buildId = plan.buildId;
   const entities = canonicalEntities(canonical.value, plan.buildId, canonical.reference);
+  if (canonical.value.schemaVersion !== "compendium.canonical.v8" && canonical.value.regions.length) {
+    blockers.push({ kind: "unresolved-region-identity", key: "legacy-region-templates", detail: "Legacy canonical region templates do not carry dictionary keys.", provenance: [pointer(canonical.reference, "/regions")] });
+  }
   const supportKinds = ["abilities", "effects", "recipes", "craftingStations", "factions", "currencies", "skills", "classes", "races", "talentTrees", "enchantments", "gearSets", "species", "stats"] as const;
   const admittedKeys = new Set(entities.map((row) => row.entityKey));
   for (const [kind, table] of Object.entries(admitted.support.value.tables)) for (const [index, row] of table.entries()) {

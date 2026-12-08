@@ -1,5 +1,5 @@
 import { Type, type Static, type TObject, type TProperties, type TSchema } from "typebox";
-import { decodeContract, schemaRegistry, type Support } from "@afallon/contracts";
+import { decodeContract, RaceStatCaptureSchema, schemaRegistry, type Support } from "@afallon/contracts";
 import { entityKey, HEROIC_TIER_KEY, type ArtifactReference, type NormalizedCondition, type NormalizedProgressionFact, type NormalizedProgressionLink, type NormalizedReference, type NormalizedSpellbookNode, type NormalizedTalentNode, type ProgressionAppliedEffect, type ProgressionCustomStat, type ProgressionDetails, type ProgressionEnum, type ProgressionStat } from "@afallon/contracts/catalog";
 import { conditionFrom } from "./conditions";
 import { pointer, type Blocker } from "./context";
@@ -53,6 +53,7 @@ const TreePointSchema = Type.Object({ startAmount: integer, maxPoints: integer, 
 const BonusSchema = Type.Object({ learnedByDefault: boolean, ranks: list(Type.Object({ rankIndex: integer, unlockCost: integer, isEmpty: boolean, emptyTooltip: nullableText, requirements: requirementGroups, statEffects: stat, petStatEffects: indexed(Type.Object({ targetType: valueEnum, npcId: integer, speciesId: integer, statId: integer, amount: number, isPercent: boolean })) })) });
 const TalentTreeSchema = Type.Object({ tiers: integer, slotsPerTier: integer, treePointId: integer, nodes: indexed(Type.Object({ nodeType: valueEnum, abilityId: integer, recipeId: integer, resourceNodeId: integer, bonusId: integer, tier: integer, row: integer, requirements: requirementGroups })) });
 const RaceSchema = Type.Object({ startingSceneId: integer, startingPositionId: integer, availableClasses: indexed(Type.Object({ classId: integer })) });
+const raceWithStats = Type.Intersect([RaceSchema, RaceStatCaptureSchema]);
 const SpellbookSchema = Type.Object({ sourceType: valueEnum, nodes: indexed(Type.Object({ nodeType: valueEnum, abilityId: integer, bonusId: integer, unlockLevel: integer })) });
 const AbilitySchema = Type.Object({
   abilityType: valueEnum, learnedByDefault: boolean, requiresRangedWeapon: boolean,
@@ -60,6 +61,12 @@ const AbilitySchema = Type.Object({
 }, { additionalProperties: true });
 
 for (const [name, schema] of [["class", ClassSchema], ["skill", SkillSchema], ["level-template", LevelSchema], ["effect", EffectSchema], ["enchantment", EnchantmentSchema], ["stat", StatSchema], ["faction", FactionSchema], ["tree-point", TreePointSchema], ["bonus", BonusSchema], ["talent-tree", TalentTreeSchema], ["spellbook", SpellbookSchema], ["race", RaceSchema], ["ability", AbilitySchema]] as const) schemaRegistry.register(`compendium.catalog-${name}-progression.v${["effect", "talent-tree", "race"].includes(name) ? 2 : 1}`, schema);
+schemaRegistry.register("compendium.catalog-race-progression.v3", raceWithStats);
+
+export function decodeRaceGameplay(value: unknown, reference: ArtifactReference, path: string, capturedStats: boolean) {
+  const context = { objectId: reference.sha256, target: `${reference.path}${path}` };
+  return capturedStats ? decodeContract(raceWithStats, value, context) : decodeContract(RaceSchema, value, context);
+}
 
 type Rows<T> = Static<typeof unavailableList> | Array<T | Static<typeof unavailableRow>>;
 
@@ -284,7 +291,7 @@ export function normalizeProgression(support: Support, reference: ArtifactRefere
     }
   });
   each("races", (key, gameplay, path) => {
-    const value = decode(RaceSchema, gameplay, path);
+    const value = decodeRaceGameplay(gameplay, reference, path, support.schemaVersion === "compendium.support.v6");
     fact({ entityKey: key, kind: "races", details: { offeredClasses: rows(value.availableClasses, `${path}/availableClasses`).map(({ row, path: rowPath }) => required("classes", row.classId, `${rowPath}/classId`)) } }, path);
   });
   each("abilities", (key, gameplay, path) => {

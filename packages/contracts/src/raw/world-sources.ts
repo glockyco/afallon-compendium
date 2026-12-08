@@ -1,4 +1,5 @@
 import { Type, type Static, type TSchema } from "typebox";
+import { SourceAssetKeySchema } from "./database";
 
 const integer = Type.Integer();
 const number = Type.Number();
@@ -899,7 +900,7 @@ const exportedTotals = Type.Object({
   mapIcons: integer,
 });
 
-export const WorldSourcesSchema = Type.Object({
+export const WorldSourcesV11Schema = Type.Object({
   schemaVersion: Type.Literal("compendium.world-sources.v11"),
   coverage: Type.Object({
     scope: text,
@@ -934,8 +935,12 @@ export const WorldSourcesSchema = Type.Object({
   totals: Type.Object({ source: sourceTotals, exported: exportedTotals, unresolved: integer }),
   unresolved: Type.Array(diagnostic),
 });
+export const WorldSourcesSchema = Type.Object({
+  ...WorldSourcesV11Schema.properties, schemaVersion: Type.Literal("compendium.world-sources.v12"),
+  regions: Type.Array(Type.Object({ ...region.properties, regionTemplateKey: nullable(SourceAssetKeySchema) })),
+});
 export const WorldSourcesV10Schema = Type.Object({
-  ...WorldSourcesSchema.properties,
+  ...WorldSourcesV11Schema.properties,
   schemaVersion: Type.Literal("compendium.world-sources.v10"),
   interactions: Type.Array(interactionV10),
 });
@@ -945,7 +950,7 @@ export const WorldSourcesV9Schema = Type.Object({
   schemaVersion: Type.Literal("compendium.world-sources.v9"),
   interactions: Type.Array(interactionV9),
 });
-const { questFieldInteractions: _questPickups, huntTanneryDirectors: _huntDirectors, ...legacyWorldProperties } = WorldSourcesSchema.properties;
+const { questFieldInteractions: _questPickups, huntTanneryDirectors: _huntDirectors, ...legacyWorldProperties } = WorldSourcesV11Schema.properties;
 const { questFieldInteractions: _sourcePickups, huntTanneryDirectors: _sourceDirectors, ...legacySourceTotals } = sourceTotals.properties;
 const { questFieldInteractions: _exportPickups, huntTanneryDirectors: _exportDirectors, ...legacyExportedTotals } = exportedTotals.properties;
 export const WorldSourcesV8Schema = Type.Object({
@@ -954,4 +959,4 @@ export const WorldSourcesV8Schema = Type.Object({
   interactions: Type.Array(interaction),
   totals: Type.Object({ source: Type.Object(legacySourceTotals), exported: Type.Object(legacyExportedTotals), unresolved: integer }),
 });
-export type WorldSources = Static<typeof WorldSourcesSchema>;
+export type WorldSources = Static<typeof WorldSourcesSchema> | Static<typeof WorldSourcesV11Schema>;

@@ -1,6 +1,6 @@
 import type { Canonical, WorldGameAction } from "@afallon/contracts";
 import { Assert } from "typebox/value";
-import { entityKey, stableJson, type ArtifactReference, type NormalizedEntity, type NormalizedOwnerGameAction, type NormalizedReference, type ProvenanceReference } from "@afallon/contracts/catalog";
+import { entityKey, regionEntityKey, stableJson, type ArtifactReference, type NormalizedEntity, type NormalizedOwnerGameAction, type NormalizedReference, type ProvenanceReference } from "@afallon/contracts/catalog";
 import { pointer, type SceneContext, type Blocker } from "./context";
 import { ItemGameActionsSchema } from "./decoders";
 import { GAME_ACTION_TARGETS, itemGameActions } from "./item-actions";
@@ -27,7 +27,8 @@ export function ownerGameActions(owners: Canonical["ownerActions"], entities: No
   for (const [ownerIndex, owner] of owners.entries()) {
     const path = `/ownerActions/${ownerIndex}`;
     const ownerKind = ownerEntities[owner.ownerKind];
-    const ownerEntityKey = ownerKind === undefined ? null : entityKey(ownerKind, Number(owner.ownerId));
+    const ownerEntityKey = owner.ownerKind === "regions"
+      ? regionEntityKey(owner.ownerId) : ownerKind === undefined ? null : entityKey(ownerKind, Number(owner.ownerId));
     const evidence = [{ path: reference.path, sha256: reference.sha256, pointer: path }];
     if (ownerEntityKey !== null && !byKey.has(ownerEntityKey)) blockers.push({ kind: "unresolved-game-action-owner", key: `${owner.ownerKind}:${owner.ownerPath}`, detail: `Game action owner ${ownerEntityKey} was not captured as a catalog entity.`, provenance: evidence });
     const payload: unknown = { useTemplateFlag: owner.template !== null, template: owner.template, available: true, actions: owner.actions };

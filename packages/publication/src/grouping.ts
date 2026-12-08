@@ -55,9 +55,15 @@ function pageTitle(members: readonly CatalogEntityRow[], kind: PublicReferenceKi
   return [...spellings].sort(([, a], [, b]) => b.count - a.count || a.first - b.first)[0]![0];
 }
 
+export function compareEntityIdentity(left: CatalogEntityRow, right: CatalogEntityRow): number {
+  return (left.nativeId ?? Number.MAX_SAFE_INTEGER) - (right.nativeId ?? Number.MAX_SAFE_INTEGER) || left.entityKey.localeCompare(right.entityKey);
+}
+
 export function groupEntities(entities: readonly CatalogEntityRow[]): EntityGroup[] {
   const groups = new Map<string, { kind: PublicReferenceKind; members: CatalogEntityRow[] }>();
   for (const entity of entities) {
+    // Keyed templates stay in the catalog until their overworld visibility and attribution are reviewed.
+    if (entity.kind === "regions") continue;
     const kind = publicKindForCatalogKind(entity.kind);
     if (kind === null) continue;
     // Records without a name are different characters or abilities, so each keeps a page of its own.
@@ -68,7 +74,7 @@ export function groupEntities(entities: readonly CatalogEntityRow[]): EntityGrou
     else groups.set(key, { kind, members: [entity] });
   }
   return [...groups.values()].map(({ kind, members }) => {
-    const sorted = [...members].sort((left, right) => left.nativeId - right.nativeId || left.entityKey.localeCompare(right.entityKey));
+    const sorted = [...members].sort(compareEntityIdentity);
     return { kind, key: sorted[0]!.entityKey, name: pageTitle(sorted, kind), members: sorted };
   });
 }

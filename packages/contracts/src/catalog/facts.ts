@@ -14,7 +14,7 @@ export interface CatalogLevelRange { min: number; max: number }
 export interface CatalogEntityRow {
   entityKey: string;
   kind: string;
-  nativeId: number;
+  nativeId: number | null;
   name: string | null;
   internalName?: string | null;
   description: string | null;

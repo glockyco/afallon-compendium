@@ -1,5 +1,5 @@
 import { Type, type Static, type TSchema } from "typebox";
-import { decodeContract, schemaRegistry, type Canonical, type Relationships } from "@afallon/contracts";
+import { decodeContract, GearAssetReferenceSchema, RegionGameplaySchema as RegionCaptureSchema, schemaRegistry, type Canonical, type Relationships } from "@afallon/contracts";
 import type { ArtifactReference } from "@afallon/contracts/catalog";
 
 const integer = Type.Integer();
@@ -72,12 +72,12 @@ export const ItemGameActionsSchema = Type.Object({
 });
 
 export const ItemGameplaySchema = Type.Object({
-  itemType: optional(availableEnum), armorSlot: optional(availableEnum), weaponType: optional(availableEnum), armorType: optional(availableEnum), weaponSlot: optional(availableEnum), rarity: optional(availableEnum),
+  itemType: optional(availableEnum), armorSlot: optional(GearAssetReferenceSchema), weaponType: optional(GearAssetReferenceSchema), armorType: optional(availableEnum), weaponSlot: optional(availableEnum), rarity: optional(availableEnum),
   questDropOnly: optional(boolean), attackSpeed: optional(number), minDamage: optional(number), maxDamage: optional(number), weaponDamageType: optional(availableEnum), attackMode: optional(text), physicalLabel: optional(text), autoAttackAbilityId: optional(integer),
   sellPrice: optional(number), convertToCurrencyId: optional(integer), sellCurrencyId: optional(integer), buyPrice: optional(number), buyCurrencyId: optional(integer), stackLimit: optional(integer),
   isCorruptionToken: optional(boolean), enchantmentId: optional(integer), randomStatsMax: optional(integer), stats: optional(Type.Array(stat)),
-  randomStats: optional(Type.Array(Type.Object({ sourceIndex: optional(integer), statId: integer, minValue: number, maxValue: number, isPercent: boolean, isInt: optional(boolean), chance: optional(number) }))), sockets: optional(Type.Array(Type.Object({ sourceIndex: optional(integer), socketType: optional(text), gemSocketType: optional(availableEnum) }))),
-  gemDataAvailable: optional(boolean), gemData: optional(Type.Object({ socketType: optional(text), gemSocketType: optional(availableEnum), statsAvailable: optional(boolean), stats: optional(Type.Array(stat)) })),
+  randomStats: optional(Type.Array(Type.Object({ sourceIndex: optional(integer), statId: integer, minValue: number, maxValue: number, isPercent: boolean, isInt: optional(boolean), chance: optional(number) }))), sockets: optional(Type.Array(Type.Object({ sourceIndex: optional(integer), socketType: optional(text), gemSocketType: optional(GearAssetReferenceSchema) }))),
+  gemDataAvailable: optional(boolean), gemData: optional(Type.Union([Type.Null(), Type.Object({ socketType: optional(text), gemSocketType: optional(GearAssetReferenceSchema), statsAvailable: optional(boolean), stats: optional(Type.Array(stat)) })])),
   actionAbilities: Type.Array(contextualAbilityReference), gameActions: optional(ItemGameActionsSchema), nativeUseTooltip: itemNativeTooltip,
   requirementsGroupCount: optional(integer), useRequirementsTemplate: optional(boolean), requirementsTemplateId: optional(Type.Union([integer, Type.Null()])),
 });
@@ -215,7 +215,7 @@ function valueEnumIssue(value: { value: number; name: string } | undefined, name
   if (value.value < 0 || value.value >= names.length || names[value.value] !== value.name) issues.push({ path, detail: `Unsupported enum value ${value.value} (${value.name}).` });
   return value.name;
 }
-export function availableEnumName(value: { available: boolean; name?: string } | undefined, path: string, issues: GameplayCoverageIssue[]): string | null {
+export function availableEnumName(value: { available: boolean; name?: string | null } | undefined, path: string, issues: GameplayCoverageIssue[]): string | null {
   if (!value) return null;
   if (!value.available || !value.name) { issues.push({ path, detail: "Enum value is unavailable." }); return null; }
   return value.name;
@@ -264,7 +264,14 @@ export function decodeQuestGameplay(value: unknown, reference: ArtifactReference
   return { value: decoded, issues };
 }
 export function decodeSceneGameplay(value: unknown, reference: ArtifactReference, path: string): DecodedGameplay<SceneGameplay> { return { value: decode(SceneGameplaySchema, value, reference, path), issues: [] }; }
-export function decodeRegionGameplay(value: unknown, reference: ArtifactReference, path: string): DecodedGameplay<RegionGameplay> { return { value: decode(RegionGameplaySchema, value, reference, path), issues: [] }; }
+export function decodeRegionGameplay(value: unknown, reference: ArtifactReference, path: string): DecodedGameplay<Static<typeof RegionCaptureSchema>> {
+  const decoded = decode(RegionCaptureSchema, value, reference, path), issues: GameplayCoverageIssue[] = [];
+  valueEnumIssue(decoded.regionType, ["MinorSubregion", "MajorRegion"], `${path}/regionType`, issues);
+  if (decoded.parentMajorRegion && "unavailable" in decoded.parentMajorRegion) {
+    issues.push({ path: `${path}/parentMajorRegion`, detail: `${decoded.parentMajorRegion.unavailable} At ${decoded.parentMajorRegion.sourceFieldPath}.` });
+  }
+  return { value: decoded, issues };
+}
 export function decodePropertyGameplay(value: unknown, reference: ArtifactReference, path: string): DecodedGameplay<PropertyGameplay> { const decoded = decode(PropertyGameplaySchema, value, reference, path), issues: GameplayCoverageIssue[] = []; valueEnumIssue(decoded.propertyType, propertyTypes, `${path}/propertyType`, issues); return { value: decoded, issues }; }
 export function decodeTaskGameplay(value: unknown, reference: ArtifactReference, path: string): DecodedGameplay<TaskGameplay> { const decoded = decode(TaskGameplaySchema, value, reference, path), issues: GameplayCoverageIssue[] = []; if (decoded.taskTypeValue < 0 || decoded.taskTypeValue >= taskTypes.length || taskTypes[decoded.taskTypeValue] !== decoded.taskType) issues.push({ path: `${path}/taskType`, detail: `Unsupported task type ${decoded.taskTypeValue} (${decoded.taskType}).` }); return { value: decoded, issues }; }
 export function decodeRecipeGameplay(value: unknown, reference: ArtifactReference, path: string): DecodedGameplay<RecipeGameplay> { return { value: decode(RecipeGameplaySchema, value, reference, path), issues: [] }; }
@@ -293,19 +300,20 @@ const RequirementGroupSchema = Type.Object({ nativeRequirementCount: integer, ch
 export const RequirementTemplateSchema = Type.Union([Type.Null(), Type.Object({ nativeId: integer, sourceName: Type.Union([text, Type.Null()]), groups: Type.Array(Type.Union([RequirementGroupSchema, Type.Null()])) })]);
 export const RelationshipExtrasSchema = Type.Object({ sourceFieldPath: optional(text), dropRateSemantics: optional(text), rewardSource: optional(text), rewardIndex: optional(integer), itemIndex: optional(integer), count: optional(number), useRequirementsTemplate: optional(boolean) });
 
-schemaRegistry.register("compendium.catalog-item-gameplay.v3", ItemGameplaySchema);
+schemaRegistry.register("compendium.catalog-item-gameplay.v4", ItemGameplaySchema);
 schemaRegistry.register("compendium.catalog-npc-gameplay.v1", NpcGameplaySchema);
 schemaRegistry.register("compendium.catalog-quest-gameplay.v1", QuestGameplaySchema);
 schemaRegistry.register("compendium.catalog-quest-localization.v1", QuestLocalizationSchema);
 schemaRegistry.register("compendium.catalog-scene-gameplay.v1", SceneGameplaySchema);
 schemaRegistry.register("compendium.catalog-region-gameplay.v1", RegionGameplaySchema);
+schemaRegistry.register("compendium.catalog-region-gameplay.v2", RegionCaptureSchema);
 schemaRegistry.register("compendium.catalog-property-gameplay.v1", PropertyGameplaySchema);
 schemaRegistry.register("compendium.catalog-task-gameplay.v1", TaskGameplaySchema);
 schemaRegistry.register("compendium.catalog-recipe-gameplay.v1", RecipeGameplaySchema);
 schemaRegistry.register("compendium.catalog-crafting-station-gameplay.v1", CraftingStationGameplaySchema);
 schemaRegistry.register("compendium.catalog-gear-set-gameplay.v1", GearSetGameplaySchema);
 schemaRegistry.register("compendium.catalog-ability-gameplay.v1", AbilityGameplaySchema);
-schemaRegistry.register("compendium.catalog-supported-gameplay.v2", SupportedGameplaySchema);
+schemaRegistry.register("compendium.catalog-supported-gameplay.v3", SupportedGameplaySchema);
 schemaRegistry.register("compendium.catalog-requirement-template.v1", RequirementTemplateSchema);
 schemaRegistry.register("compendium.catalog-relationship-extras.v1", RelationshipExtrasSchema);
 
@@ -313,7 +321,7 @@ export function decodeGameplay(value: unknown, reference: ArtifactReference, poi
 
 export function validateSupportedSemantics(canonical: Canonical, relationships: Relationships, canonicalReference: ArtifactReference, relationshipReference: ArtifactReference) {
   const gameplay = new Map<string, SupportedGameplay>();
-  for (const kind of ["items", "npcs", "quests", "lootTables", "scenes", "resources", "stats", "regions", "properties"] as const) for (const [index, row] of canonical[kind].entries()) gameplay.set(`${kind}:${row.nativeId}`, decodeGameplay(row.gameplay, canonicalReference, `/${kind}/${index}`));
+  for (const kind of ["items", "npcs", "quests", "lootTables", "scenes", "resources", "stats", "properties"] as const) for (const [index, row] of canonical[kind].entries()) gameplay.set(`${kind}:${row.nativeId}`, decodeGameplay(row.gameplay, canonicalReference, `/${kind}/${index}`));
   for (const [family, rows] of Object.entries(relationships)) {
     if (!Array.isArray(rows)) continue;
     for (const [index, row] of rows.entries()) {

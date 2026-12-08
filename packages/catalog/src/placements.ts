@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Canonical, LootRules, NpcProducersInput, PlacementIdentityResult, PlacementSnapshot, Relationships, WorldSources, MapGeometry, SpatialResolution } from "@afallon/contracts";
 import type { ArtifactReference, NormalizedCondition, NormalizedDatabaseInput, NormalizedEntity, ItemSource, NormalizedPlacement, NormalizedRegion, NormalizedRegionGeometry, NormalizedPatrolPath, NormalizedSource, NormalizedSourceDetail, NormalizedSceneSpawn, NormalizedSpawnCandidate, EntityDetail, CategoryMetadata, CatalogCoverageState, PlacementRoles } from "@afallon/contracts/catalog";
-import { entityKey, publicEntityDetails, stableJson } from "@afallon/contracts/catalog";
+import { entityKey, regionEntityKey, publicEntityDetails, stableJson } from "@afallon/contracts/catalog";
 import { hashRelation } from "./database";
 import { record, array, integerOrNull, pointer, sorted, compareText, jsonHash, type SceneContext, type SourceIdentityRow, type Blocker, type Exclusion } from "./context";
 export function sourceIdentityRows(value: PlacementIdentityResult): SourceIdentityRow[] {
@@ -223,7 +223,7 @@ function projectRegionGeometry(region: RegionGeometryWithWorld, context: SceneCo
   return { mapSpaceId, geometry: { kind: "sphere", center: projected[0]!, radius: Math.hypot(dx, dy) } };
 }
 
-export function collectRegions(contexts: SceneContext[], buildId: string, resolver: { resolve(sceneNativeId: number, scenePath: string, position: { x: number; y: number; z: number }): SpatialResolution }, blockers: Blocker[]): NormalizedRegion[] {
+export function collectRegions(contexts: SceneContext[], buildId: string, resolver: { resolve(sceneNativeId: number, scenePath: string, position: { x: number; y: number; z: number }): SpatialResolution }, blockers: Blocker[], knownTemplateKeys: ReadonlySet<string>): NormalizedRegion[] {
   const regions = new Map<string, NormalizedRegion>();
   for (const context of contexts) {
     const worldRegions = context.world.regions;
@@ -246,6 +246,13 @@ export function collectRegions(contexts: SceneContext[], buildId: string, resolv
         continue;
       }
       const template = row.regionTemplate;
+      const sourceKey = "regionTemplateKey" in row && typeof row.regionTemplateKey === "string" ? row.regionTemplateKey : null;
+      const templateEntityKey = sourceKey !== null && knownTemplateKeys.has(sourceKey) ? regionEntityKey(sourceKey) : undefined;
+      if (template && templateEntityKey === undefined && (knownTemplateKeys.size > 0 || "regionTemplateKey" in row)) {
+        blockers.push({ kind: "unresolved-region-template-key", key, detail: sourceKey === null
+          ? "RegionTemplate has no unique captured dictionary key." : `RegionTemplate dictionary key ${sourceKey} was not captured in canonical evidence.`,
+        provenance: [pointer(context.worldReference, `/regions/${index}/${"regionTemplateKey" in row ? "regionTemplateKey" : "regionTemplate"}`)] });
+      }
       const name = template && typeof template.name === "string" && template.name.length > 0 ? template.name : null;
       if (!template) {
         blockers.push({ kind: "region-issue", key, detail: "Region has no RegionTemplate.", provenance: [...provenance, pointer(context.worldReference, `/regions/${index}/regionTemplate`)] });
@@ -273,10 +280,12 @@ export function collectRegions(contexts: SceneContext[], buildId: string, resolv
       const regionId = jsonHash(["region", buildId, identity.sourceId]);
       const projection = projectRegionGeometry(regionGeometry, context, resolver);
       if (!projection) blockers.push({ kind: "unresolved-region-space", key: regionId, detail: "Region geometry does not resolve to one reviewed map space.", provenance: [...provenance, pointer(context.mapGeometryReference, `/regions/${geometryRow.index}`)] });
-      const normalized: NormalizedRegion = { regionId, buildId, sceneNativeId: context.sceneNativeId, scenePath: context.scenePath, name, internalName: typeof template.internalName === "string" ? template.internalName : null, shape: regionGeometry.geometry.kind, worldGeometry: regionGeometry.geometry, mapSpaceId: projection?.mapSpaceId ?? null, mapGeometry: projection?.geometry ?? null, provenance: [...provenance, pointer(context.mapGeometryReference, `/regions/${geometryRow.index}`)] };
+      const normalized: NormalizedRegion = { regionId, buildId, sceneNativeId: context.sceneNativeId, scenePath: context.scenePath, name, internalName: template.internalName, shape: regionGeometry.geometry.kind, ...(templateEntityKey === undefined ? {} : { templateEntityKey }), worldGeometry: regionGeometry.geometry, mapSpaceId: projection?.mapSpaceId ?? null, mapGeometry: projection?.geometry ?? null, provenance: [...provenance, pointer(context.mapGeometryReference, `/regions/${geometryRow.index}`)] };
       const previous = regions.get(regionId);
       if (previous) {
-        if (stableJson({ ...previous, provenance: [] }) !== stableJson({ ...normalized, provenance: [] })) throw new Error(`Conflicting repeated region identity ${regionId}.`);
+        if (stableJson({ ...previous, templateEntityKey: undefined, provenance: [] }) !== stableJson({ ...normalized, templateEntityKey: undefined, provenance: [] })
+          || (previous.templateEntityKey !== undefined && templateEntityKey !== undefined && previous.templateEntityKey !== templateEntityKey)) throw new Error(`Conflicting repeated region identity ${regionId}.`);
+        if (templateEntityKey !== undefined) previous.templateEntityKey = templateEntityKey;
         previous.provenance.push(...normalized.provenance);
       } else regions.set(regionId, normalized);
     }

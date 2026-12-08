@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { decodeAbilityGameplay, decodeItemGameplay, decodeNpcGameplay, decodePropertyGameplay, decodeQuestGameplay, decodeTaskGameplay, decodedPrice, decodedReference } from "./decoders";
+import { decodeAbilityGameplay, decodeItemGameplay, decodeNpcGameplay, decodePropertyGameplay, decodeQuestGameplay, decodeRegionGameplay, decodeTaskGameplay, decodedPrice, decodedReference } from "./decoders";
+import { decodeRaceGameplay } from "./progression";
 
 const reference = { path: "objects/gameplay.json", sha256: "a".repeat(64) };
 const successfulItemTooltip = { generator: "ConsumableTooltip.Build(RPGItem, false)", includeHint: false, succeeded: true, text: null, error: null } as const;
@@ -69,4 +70,42 @@ test("turns negative reference sentinels into absent facts", () => {
   expect(decodedReference(-1, "Unknown ability")).toBeNull();
   expect(decodedPrice(0, -1)).toBeNull();
   expect(decodedReference(12, "Known ability")).toEqual({ nativeId: 12, label: "Known ability" });
+});
+
+test("decodes gear references independently of equal labels and unavailable native IDs", () => {
+  const sourceAsset = (source: string, key: string) => ({ available: true, nativeId: -1, name: "Shared", sourceAsset: { source, key } });
+  const weapon = sourceAsset("RPGBWeaponType.entryFileName", "BOW_WEAPON_TYPE");
+  const slot = sourceAsset("GameDatabase.ArmorSlots", "ring-two");
+  const socket = sourceAsset("GameDatabase.GemSocketTypes", "white-socket");
+  const gem = sourceAsset("GameDatabase.GemSocketTypes", "white-other");
+  const source = { weaponType: weapon, armorSlot: slot, sockets: [{ sourceIndex: 0, gemSocketType: socket }], gemData: { gemSocketType: gem } };
+  expect(decodeItemGameplay(itemGameplay(source), reference, "/items/0/gameplay").value).toMatchObject(source);
+  const legacy = { available: true, nativeId: -1, name: "Shared" };
+  expect(decodeItemGameplay(itemGameplay({ weaponType: legacy }), reference, "/items/0/gameplay").value.weaponType?.sourceAsset).toBeUndefined();
+  expect(() => decodeItemGameplay(itemGameplay({ weaponType: sourceAsset("RPGBWeaponType.entryFileName", "") }), reference, "/items/0/gameplay")).toThrow();
+});
+
+test("decodes a region's declared parent separately from type and guide fields", () => {
+  const guide = { levelRangeMin: 5, levelRangeMax: 10, includedInAdventureGuide: false, adventureGuideDescription: null };
+  const path = "/regions/0/gameplay";
+  const parent = { sourceKey: "Overworld:West/Outer" };
+  expect(decodeRegionGameplay({ ...guide, regionType: enumValue(0, "MinorSubregion"), parentMajorRegion: parent }, reference, path))
+    .toMatchObject({ value: { parentMajorRegion: parent, ...guide }, issues: [] });
+  const missing = { unavailable: "No unique key.", sourceFieldPath: "GameDatabase.RegionTemplates[\"Outer\"].parentMajorRegion" };
+  expect(decodeRegionGameplay({ ...guide, regionType: enumValue(3, "3"), parentMajorRegion: missing }, reference, path).issues.map((row) => row.path))
+    .toEqual([`${path}/regionType`, `${path}/parentMajorRegion`]);
+});
+
+test("decodes race stats, missing lists and legacy absence without fabricating growth", () => {
+  const start = { startingSceneId: 47, startingPositionId: 5, availableClasses: [] };
+  const legacy = decodeRaceGameplay(start, reference, "/tables/races/0/gameplay", false);
+  expect(legacy).not.toHaveProperty("stats");
+  const ordinary = { sourceIndex: 2, statId: 0, amount: 5, isPercent: true };
+  const custom = { sourceIndex: 0, statId: 0, overrideMinValue: false, minValue: 1, overrideMaxValue: true, maxValue: 100, overrideStartPercentage: true, startPercentage: 50, addedValue: 0, valuePerLevel: 10, isPercent: false, chance: 100 };
+  const empty = { unavailable: "null list", sourceFieldPath: "GameDatabase.Races[2].CustomStats" };
+  const capture = { ...start, stats: [ordinary], customStats: empty, useStatListTemplate: true, statListTemplate: { nativeId: -1, name: null, fileName: "DwarfStats", sourceFieldPath: "GameDatabase.Races[2].StatListTemplate", customStats: [custom] } };
+  const decoded = decodeRaceGameplay(capture, reference, "/tables/races/0/gameplay", true);
+  expect(decoded).toEqual(capture);
+  expect(decoded).toHaveProperty("stats.0", ordinary);
+  expect(() => decodeRaceGameplay({ ...capture, statListTemplate: { ...capture.statListTemplate, customStats: [{ ...custom, chance: "100" }] } }, reference, "/tables/races/0/gameplay", true)).toThrow();
 });

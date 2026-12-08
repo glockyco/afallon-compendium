@@ -2454,6 +2454,8 @@ for (var index = 0; index < worldMapZoneCount; index++)
     });
 }
 
+var worldRegionDatabase = Il2CppBLINK.RPGBuilder.Managers.GameDatabase.Instance;
+var worldRegionKeys = IndexSourceKeys(worldRegionDatabase == null ? null : worldRegionDatabase.GetRegionTemplates());
 var worldRegionsNative = UnityEngine.Object.FindObjectsOfType<Il2CppBLINK.RPGBuilder._THMSV.RPGBuilder.Scripts.World.Region>(true);
 var worldRegionCount = worldRegionsNative == null ? 0 : worldRegionsNative.Length;
 for (var index = 0; index < worldRegionCount; index++)
@@ -2466,15 +2468,21 @@ for (var index = 0; index < worldRegionCount; index++)
     }
     var sourceEvidence = worldSource(region, "Il2CppBLINK.RPGBuilder._THMSV.RPGBuilder.Scripts.World.Region", index);
     var template = region.RegionTemplate;
+    var templateKey = GetSourceKey(template, worldRegionKeys);
     if (template == null)
     {
         unresolved.Add(new { kind = "regionTemplateReference", source = sourceEvidence, detail = "The authored Region has no RegionTemplate reference." });
+    }
+    else if (templateKey == null)
+    {
+        unresolved.Add(new { kind = "regionTemplateReference", source = sourceEvidence, detail = "The RegionTemplate object has no unique dictionary key." });
     }
     worldRegions.Add(new
     {
         source = sourceEvidence,
         disposition = "extracted",
         regionShape = new { value = (int)region.shapeType, name = region.shapeType.ToString() },
+        regionTemplateKey = templateKey,
         regionTemplate = template == null ? null : (object)new { nativeId = template.ID, name = getEntryName(template), internalName = template.entryName, fileName = template.entryFileName },
         regionTemplateProjection = template == null ? null : (object)projectEntry(template),
         captureBoundsValidated = false
@@ -2574,7 +2582,7 @@ var worldExportedTotal = new
 
 return new
 {
-    schemaVersion = "compendium.world-sources.v11",
+    schemaVersion = "compendium.world-sources.v12",
     coverage = new
     {
         scope = "currently loaded Unity scenes and candidate prefab assets visible to the current process",

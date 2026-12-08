@@ -10,7 +10,7 @@ import type { TooltipLine } from "./tooltip";
 import type { CatalogAdventurerWorldSettings, CatalogDungeonFinderTankSettings, CatalogDungeonFinder, CatalogQuestPickup } from "./facts";
 
 export const NORMALIZED_PLAN_SCHEMA_VERSION = "compendium.normalization-plan.v1" as const;
-export const NORMALIZED_OUTPUT_SCHEMA_VERSION = "compendium.normalized-output.v15" as const;
+export const NORMALIZED_OUTPUT_SCHEMA_VERSION = "compendium.normalized-output.v16" as const;
 
 const hash = Type.String({ pattern: "^[a-f0-9]{64}$" });
 const text = Type.String({ minLength: 1 });
@@ -173,12 +173,12 @@ export interface NormalizedEntity {
   entityKey: string;
   buildId: string;
   kind: CanonicalKind;
-  nativeId: number;
+  nativeId: number | null;
   name: string | null;
   internalName: string | null;
   description: string | null;
-  sourceKey: number | null;
-  publicData: { localization: unknown | null; gameplay: unknown | null; icon: unknown | null };
+  sourceKey: number | string | null;
+  publicData: { localization: unknown | null; gameplay: unknown | null; icon: unknown | null; sourceFieldPath?: string };
   provenance: ProvenanceReference[];
 }
 
@@ -203,6 +203,7 @@ export interface NormalizedRegion {
   name: string;
   internalName: string | null;
   shape: "box" | "sphere";
+  templateEntityKey?: string;
   worldGeometry: NormalizedRegionGeometry;
   mapSpaceId: string | null;
   mapGeometry: NormalizedRegionGeometry | null;
@@ -316,7 +317,7 @@ export interface EntityRelationshipProjection {
 export interface EntityDetail {
   entityKey: string;
   kind: string;
-  nativeId: number;
+  nativeId: number | null;
   name: string | null;
   internalName: string | null;
   description: string | null;
@@ -492,6 +493,10 @@ export interface NormalizedDatabaseInput {
 
 export function entityKey(kind: string, nativeId: number): string {
   return `${kind}:${nativeId}`;
+}
+
+export function regionEntityKey(sourceKey: string): string {
+  return `regions:${sourceKey.replaceAll("%", "%25").replaceAll(":", "%3A").replaceAll("/", "%2F")}`;
 }
 
 export function assertNormalizationPlan(value: unknown): asserts value is NormalizationPlan {

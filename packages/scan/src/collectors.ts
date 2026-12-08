@@ -44,6 +44,7 @@ import { collectNpcRoleFacts } from "./npc-roles";
 import { collectFactionRoleFacts } from "./faction-roles";
 import { ScanCollectionError, validateInventoryContext, validateObservationContext, validateTargetContext } from "./observation";
 
+import sourceAssetKeys from "./probes/collectors/source-asset-keys.csx" with { type: "text" };
 import canonicalSource from "./probes/collectors/canonical.csx" with { type: "text" };
 import artworkSource from "./probes/collectors/artwork.csx" with { type: "text" };
 import localizationSource from "./probes/collectors/localization.csx" with { type: "text" };
@@ -63,6 +64,7 @@ import navigation_geometrySource from "./probes/collectors/navigation-geometry.c
 import conditionsSource from "./probes/collectors/conditions.csx" with { type: "text" };
 
 const COLLECTOR_SOURCES: Record<string, string> = {
+  "source-asset-keys": sourceAssetKeys,
   "canonical": canonicalSource,
   "artwork": artworkSource,
   "localization": localizationSource,
@@ -104,18 +106,18 @@ export interface CollectedScanEvidence {
 }
 
 const DEFINITIONS: readonly CollectorDefinition[] = [
-  { family: "canonical", name: "canonical", schema: CanonicalSchema, modules: ["canonical"] },
+  { family: "canonical", name: "canonical", schema: CanonicalSchema, modules: ["source-asset-keys", "canonical"] },
   { family: "canonical", name: "localization", schema: LocalizationSchema, modules: ["localization"] },
   { family: "canonical", name: "quest-levels", schema: QuestLevelsSchema, modules: ["quest-levels"] },
   { family: "canonical", name: "corruption", schema: CorruptionCaptureSchema, modules: ["corruption"] },
   { family: "inventory", name: "addressable-locations", schema: AddressableGraphSchema, modules: ["addressable-locations"] },
   { family: "producers", name: "npc-producers", schema: NpcProducersSchema, modules: ["conditions", "npc-producers"] },
-  { family: "producers", name: "world-sources", schema: WorldSourcesSchema, modules: ["conditions", "world-sources"] },
+  { family: "producers", name: "world-sources", schema: WorldSourcesSchema, modules: ["conditions", "source-asset-keys", "world-sources"] },
   { family: "placements", name: "placement-snapshot", schema: PlacementSnapshotSchema, modules: ["placement-snapshot"] },
   { family: "roles", name: "faction-roles", schema: FactionRolesSchema, modules: ["faction-roles"] },
   { family: "relationships", name: "relationships", schema: RelationshipsSchema, modules: ["conditions", "relationships"] },
   { family: "relationships", name: "loot-rules", schema: LootRulesSchema, modules: ["loot-rules"] },
-  { family: "relationships", name: "support", schema: SupportSchema, modules: ["conditions", "support"] },
+  { family: "relationships", name: "support", schema: SupportSchema, modules: ["conditions", "source-asset-keys", "support"] },
   { family: "spatial", name: "map-geometry", schema: MapGeometrySchema, modules: ["map-geometry"] },
   { family: "spatial", name: "navigation-geometry", schema: NavigationGeometrySchema, modules: ["navigation-geometry"] },
 ];
@@ -125,7 +127,7 @@ const DEFINITIONS: readonly CollectorDefinition[] = [
 // world inventory, so the scene evidence does not depend on how long the artwork takes. An object that a
 // CountdownDestroyer removes a fixed time after the scene starts stays in the scene evidence unless that time ends
 // before the scene is read.
-const ARTWORK: CollectorDefinition = { family: "canonical", name: "artwork", schema: ArtworkSchema, modules: ["artwork"], timeoutMs: 600_000 };
+const ARTWORK: CollectorDefinition = { family: "canonical", name: "artwork", schema: ArtworkSchema, modules: ["source-asset-keys", "artwork"], timeoutMs: 600_000 };
 
 function collectorBundle(definition: CollectorDefinition): Promise<ScanCollectorBundle> {
   return createProbeBundle({

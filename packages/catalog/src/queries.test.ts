@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { openNormalizedDatabase, recordCoverageIssue } from "./database";
-import { queryCatalogCoverage, queryCatalogEntity, queryCatalogImagery, queryCatalogItemSources, queryCatalogMaps, queryCatalogSearch, queryConditions, queryContainerRows, queryDropRows, queryVendorRows, queryQuestRewardTypes, queryQuestRows, queryInteractionRows, queryContainment, queryGatedSources, queryCatalogFacts, queryWorldLootTables } from "./queries";
+import { queryCatalogCoverage, queryCatalogEntity, queryCatalogImagery, queryCatalogItemSources, queryCatalogMaps, queryCatalogRegionTemplates, queryCatalogSearch, queryConditions, queryContainerRows, queryDropRows, queryVendorRows, queryQuestRewardTypes, queryQuestRows, queryInteractionRows, queryContainment, queryGatedSources, queryCatalogFacts, queryWorldLootTables } from "./queries";
+import { regionEntityKey } from "@afallon/contracts/catalog";
 import { relationRows } from "./relations";
 import { containerTypeFromHierarchyPath } from "./world";
 
@@ -436,5 +437,34 @@ test("adventurer rules read captured job bounds, tank thresholds, and the invite
       effect: { entityKey: "effects:21", label: "Call Guardian" }, effectType: { value: 14, name: "Pet" }, duration: 45, endless: false,
       inviteEffectSourceFieldPath: "GameDatabase.GetNPCs()[3].InviteEffectID",
       firstRank: { petNpcId: 3, pet: { entityKey: "npcs:3", label: "Guardian" }, petDuration: 0, petSpawnCount: 1, sourceFieldPaths: petPaths } }]);
+  } finally { db.close(); }
+});
+
+test("keeps duplicate-name region templates and binds an unmapped instance to its exact key", () => {
+  const db = openNormalizedDatabase(":memory:");
+  try {
+    db.query("INSERT INTO normalized_builds VALUES ('build', 'schema', '{}')").run();
+    db.query("INSERT INTO catalog_metadata VALUES (?, 'build', 'schema', '{}', ?)").run("a".repeat(64), "b".repeat(64));
+    const major = "West/Outer", minor = "West%2FOuter";
+    const majorKey = regionEntityKey(major), minorKey = regionEntityKey(minor);
+    const insert = db.query("INSERT INTO canonical_entities VALUES ('build', 'regions', ?, ?, 'West', NULL, NULL, ?, ?, '[]')");
+    const details = (sourceKey: string, parentMajorRegion: { sourceKey: string } | null) => JSON.stringify({
+      sourceFieldPath: `GameDatabase.RegionTemplates[${JSON.stringify(sourceKey)}]`, gameplay: {
+        regionType: parentMajorRegion ? { value: 0, name: "MinorSubregion" } : { value: 1, name: "MajorRegion" },
+        parentMajorRegion, levelRangeMin: 5, levelRangeMax: 10, includedInAdventureGuide: false, adventureGuideDescription: null,
+      },
+    });
+    insert.run(null, majorKey, major, details(major, null));
+    insert.run(null, minorKey, minor, details(minor, { sourceKey: major }));
+    expect(() => insert.run(-1, "regions:-1", null, "{}")).toThrow();
+    expect(() => insert.run(null, "regions:Wrong", major, "{}")).toThrow();
+    db.query("INSERT INTO identity_scenes VALUES ('build', 47, 'afallon')").run();
+    db.query("INSERT INTO regions VALUES ('instance', 'build', 47, 'afallon', 'West', NULL, 'box', '{}', NULL, NULL, '[]')").run();
+    db.query("INSERT INTO region_template_instances VALUES ('instance', ?)").run(minorKey);
+    expect(queryCatalogRegionTemplates(db).records).toMatchObject([
+      { entityKey: "regions:West%252FOuter", nativeId: null, sourceKey: minor, parentMajorRegionEntityKey: majorKey,
+        instances: [{ regionId: "instance", sceneNativeId: 47, mapSpaceId: null }] },
+      { entityKey: "regions:West%2FOuter", nativeId: null, sourceKey: major, parentMajorRegionEntityKey: null, instances: [] },
+    ]);
   } finally { db.close(); }
 });
