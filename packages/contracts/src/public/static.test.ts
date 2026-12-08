@@ -105,3 +105,15 @@ test("reviewed effect display names require evidence and unique effect keys", ()
   expect(() => assertPublicationPresentation({ ...presentation, effectDisplayNames: [{ ...reviewed, key: "items:280" }] })).toThrow();
   expect(() => assertPublicationPresentation({ ...presentation, effectDisplayNames: [reviewed, reviewed] })).toThrow("Publication effect display names repeat a key: effects:280.");
 });
+
+test("reviewed place merges require evidence and cannot claim a source address twice", () => {
+  const presentation = { schemaVersion: "compendium.publication-presentation.v3", buildId: "build", catalogId: "b".repeat(64),
+    worldOffsets: [{ mapSpaceId: "world", worldX: 0, worldY: 0, source: "native", status: "placed" }],
+    spatialBounds: [{ mapSpaceId: "world", minX: 0, minY: 0, maxX: 1, maxY: 1 }], capturedMapSpaceIds: [], exclusions: [], unreleasedContent: [] };
+  const woods = { sceneKey: "scenes:3", regionKey: "regions:Coalway woods", canonicalSlug: "coalway-woods", previousRegionSlug: "coalway-woods-overworld-zone" };
+  expect(() => assertPublicationPresentation({ ...presentation, placeMerges: [woods] })).toThrow();
+  const reviewed = { ...woods, evidence: "The unmapped scene and captured major region are one destination." };
+  assertPublicationPresentation({ ...presentation, placeMerges: [reviewed] });
+  expect(() => assertPublicationPresentation({ ...presentation, placeMerges: [reviewed, reviewed] })).toThrow("repeat a key");
+  expect(() => assertPublicationPresentation({ ...presentation, placeMerges: [{ ...reviewed, canonicalSlug: reviewed.previousRegionSlug }] })).toThrow("repeat a slug");
+});

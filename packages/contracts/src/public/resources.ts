@@ -185,6 +185,32 @@ export const PublicReleaseSchema = Type.Object({
 }, { additionalProperties: false });
 export type PublicRelease = Static<typeof PublicReleaseSchema>;
 
+const placeSlug = Type.String({ pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$" });
+const PlaceMergeFields = {
+  sceneKey: Type.String({ pattern: "^scenes:[0-9]+$" }),
+  regionKey: Type.String({ pattern: "^regions:.+$" }),
+  canonicalSlug: placeSlug,
+  previousRegionSlug: placeSlug,
+};
+const PlaceMergeSchema = Type.Object(PlaceMergeFields, { additionalProperties: false });
+export type PlaceMerge = Static<typeof PlaceMergeSchema>;
+const PublicationPlaceMergeSchema = Type.Object({ ...PlaceMergeFields, evidence: text }, { additionalProperties: false });
+export type PublicationPlaceMerge = Static<typeof PublicationPlaceMergeSchema>;
+
+export function assertDistinctPlaceMerges(merges: readonly PlaceMerge[]): void {
+  const keys = new Set<string>(), slugs = new Set<string>();
+  for (const { sceneKey, regionKey, canonicalSlug, previousRegionSlug } of merges) {
+    for (const key of [sceneKey, regionKey]) {
+      if (keys.has(key)) throw new Error(`Reviewed place merges repeat a key: ${key}.`);
+      keys.add(key);
+    }
+    for (const slug of [canonicalSlug, previousRegionSlug]) {
+      if (slugs.has(slug)) throw new Error(`Reviewed place merges repeat a slug: ${slug}.`);
+      slugs.add(slug);
+    }
+  }
+}
+
 export const StaticRootManifestSchema = Type.Object({
   schemaVersion: Type.Literal("compendium.static-root.v9"),
   ...StaticResourceIdentityFields,
@@ -199,6 +225,7 @@ export const StaticRootManifestSchema = Type.Object({
   coverage: resourceReference("compendium.static-coverage.v4"),
   exclusions: resourceReference("compendium.static-exclusions.v2"),
   updates: Type.Optional(StaticUpdateIndexSchema),
+  placeMerges: Type.Optional(Type.Array(PlaceMergeSchema, { minItems: 1 })),
 }, { additionalProperties: false });
 export type StaticRootManifest = Static<typeof StaticRootManifestSchema>;
 
@@ -389,12 +416,14 @@ export const PublicationPresentationSchema = Type.Object({
   exclusions: Type.Array(PublicationExclusionSchema),
   unreleasedContent: Type.Array(UnreleasedContentGroupSchema),
   effectDisplayNames: Type.Optional(Type.Array(PublicationEffectDisplayNameSchema)),
+  placeMerges: Type.Optional(Type.Array(PublicationPlaceMergeSchema, { minItems: 1 })),
 }, { additionalProperties: false });
 export type PublicationPresentation = Static<typeof PublicationPresentationSchema>;
 
 /** Validates a presentation input, including the identities that the schema cannot express as unique. */
 export function assertPublicationPresentation(value: unknown): asserts value is PublicationPresentation {
   Assert(PublicationPresentationSchema, value);
+  assertDistinctPlaceMerges(value.placeMerges ?? []);
   if (new Set(value.worldOffsets.map((offset) => offset.mapSpaceId)).size !== value.worldOffsets.length) throw new Error("Publication world offsets repeat a map identity.");
   if (new Set(value.spatialBounds.map((bounds) => bounds.mapSpaceId)).size !== value.spatialBounds.length) throw new Error("Publication spatial bounds repeat a map identity.");
   for (const bounds of value.spatialBounds) if (bounds.minX > bounds.maxX || bounds.minY > bounds.maxY) throw new Error(`Publication spatial bounds are reversed: ${bounds.mapSpaceId}.`);

@@ -1,6 +1,7 @@
 import { Assert } from "typebox/value";
 import {
   StaticResourceReferenceSchema,
+  assertDistinctPlaceMerges,
   assertStaticResourceIdentity,
   type StaticCoverage,
   type StaticResource,
@@ -180,6 +181,16 @@ function assertCompendiumSemantics(root: StaticRootManifest, values: ReadonlyMap
   }
   const zoneTabsByHost = new Map<string, Set<string>>();
   const placeDocuments = new Map([...values.values()].flatMap(value => isStaticDocument(value) && value.kind === "places" ? [[value.document.ref.key, value.document] as const] : []));
+  assertDistinctPlaceMerges(root.placeMerges ?? []);
+  for (const { sceneKey, regionKey, canonicalSlug, previousRegionSlug } of root.placeMerges ?? []) {
+    if (published.has(sceneKey) || excluded.has(sceneKey) || excluded.has(regionKey) || slugs.has(`places/${previousRegionSlug}`)) {
+      throw new Error(`Reviewed place merge conflicts with a published or excluded record: ${sceneKey} and ${regionKey}.`);
+    }
+    const zone = placeDocuments.get(regionKey);
+    if (zone?.ref.slug !== canonicalSlug || zone.facts.placeType !== "zone" || !zone.space) {
+      throw new Error(`Reviewed place merge has no matching canonical zone: ${regionKey}.`);
+    }
+  }
   for (const [key, document] of placeDocuments) if (document.zones?.length) {
     const tabs = new Set<string>();
     const spots = new Set<string>();

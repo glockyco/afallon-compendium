@@ -1,4 +1,4 @@
-import type { StaticResourceReference } from "@afallon/contracts/public";
+import type { PlaceMerge, StaticResourceReference } from "@afallon/contracts/public";
 import { readPublicationBaseline } from "./publication-graph";
 
 type Bounds = { min: { x: number; y: number }; max: { x: number; y: number } };
@@ -27,6 +27,9 @@ export interface PublicationSummary {
   /** Public page identity for verifying that a removed effect has a same-name redirect target. */
   entityPages?: Map<string, { name: string; kind: string; slug: string }>;
   redirectedPageKeys?: Set<string>;
+  placeMerges?: readonly PlaceMerge[];
+  placeDocuments?: ReadonlyMap<string, Json>;
+  guideConsoleSpots?: ReadonlySet<string>;
   itemKeys: Set<string>;
   regionKeys: Set<string>;
   placementIds: Set<string>;
@@ -75,6 +78,8 @@ type Json = Record<string, unknown>;
 const object = (value: unknown): Json => value !== null && typeof value === "object" && !Array.isArray(value) ? value as Json : {};
 const array = (value: unknown): readonly unknown[] => Array.isArray(value) ? value : [];
 const text = (value: unknown): string => typeof value === "string" ? value : "";
+const keyOf = (value: unknown): string => text(object(value).key);
+const spotKey = (value: unknown): string => `${text(object(value).mapSpaceId)}:${text(object(value).placementId)}`;
 const number = (value: unknown): number => typeof value === "number" ? value : Number.NaN;
 const point = (value: unknown): { x: number; y: number } => {
   const record = object(value);
@@ -154,6 +159,7 @@ export function summarizePublication(graph: PublicationView): PublicationSummary
   for (const key of uniqueSet(searchKeys, "searchable entity")) entityKeys.add(key);
   const artworkOwners = new Map<string, Set<string>>();
   const own = (key: unknown, value: unknown) => ownArtwork(value, text(key), artworkOwners);
+  const placeDocuments = new Map<string, Json>(), guideConsoleSpots = new Set<string>();
   for (const value of graph.resources.values()) {
     const record = object(value), document = object(record.document);
     if (Array.isArray(record.rows) && typeof record.kind === "string") listKinds.add(record.kind);
@@ -164,6 +170,8 @@ export function summarizePublication(graph: PublicationView): PublicationSummary
     pageKinds.add(text(object(document.ref).kind));
     entityKeys.add(text(object(document.ref).key));
     if (document.ref && object(document.ref).slug) entityPages.set(text(object(document.ref).key), { kind: text(object(document.ref).kind), name: text(object(document.ref).name), slug: text(object(document.ref).slug) });
+    if (object(document.ref).kind === "places") placeDocuments.set(keyOf(document.ref), document);
+    if (document.topic === "heroic-tier") for (const console of array(document.consoles)) guideConsoleSpots.add(spotKey(object(console).spot));
     for (const variant of array(document.variants)) entityKeys.add(text(object(variant).key));
     for (const version of array(document.versions)) for (const key of array(object(version).keys)) entityKeys.add(text(key));
     for (const craft of [document.crafting, document.teaches]) entityKeys.add(text(object(object(craft).recipe).key));
@@ -206,6 +214,7 @@ export function summarizePublication(graph: PublicationView): PublicationSummary
     offsets,
     placementsByMap, placementsByCategory, tileLayers,
     entityKeys, entityPages, itemKeys: uniqueSet(itemKeys, "searchable item"),
+    placeMerges: array(root.placeMerges) as readonly PlaceMerge[], placeDocuments, guideConsoleSpots,
     regionKeys: uniqueSet(regionKeys, "map region"),
     placementIds,
     placementLocations: new Map(placements.map((placement) => [placement.placementId, { mapSpaceId: placement.mapSpaceId, position: placement.position, categories: placement.categories, entityKeys: placement.entityKeys, itemKeys: placement.itemKeys }])),
@@ -245,6 +254,48 @@ function assertRegions(candidate: PublicationSummary, baseline: PublicationSumma
   assertContains(candidate.regionKeys, baseline.regionKeys, "map regions", (key) => kept.has(geometry(key)));
 }
 
+function retains(actual: unknown, previous: unknown, key: (value: unknown) => string): boolean {
+  const keys = new Set(array(actual).map(key));
+  return array(previous).every((value) => keys.has(key(value)));
+}
+
+function mergedPlaceKeys(candidate: PublicationSummary, baseline: PublicationSummary): Set<string> {
+  const merged = new Set<string>();
+  const merges = candidate.placeMerges ?? [];
+  for (const old of baseline.placeMerges ?? []) {
+    if (!merges.some((merge) => merge.sceneKey === old.sceneKey && merge.regionKey === old.regionKey
+      && merge.canonicalSlug === old.canonicalSlug && merge.previousRegionSlug === old.previousRegionSlug)) {
+      throw new Error(`Publication changes the reviewed place redirect for ${old.sceneKey}.`);
+    }
+  }
+  for (const { sceneKey, regionKey, canonicalSlug, previousRegionSlug } of merges) {
+    if (!baseline.entityKeys.has(sceneKey) || candidate.entityKeys.has(sceneKey)) continue;
+    const scene = baseline.placeDocuments?.get(sceneKey), region = baseline.placeDocuments?.get(regionKey);
+    const zone = candidate.placeDocuments?.get(regionKey), replacement = candidate.entityPages?.get(regionKey);
+    if (!scene || !zone || baseline.entityPages?.get(sceneKey)?.slug !== canonicalSlug || replacement?.slug !== canonicalSlug
+      || (region && baseline.entityPages?.get(regionKey)?.slug !== previousRegionSlug)) {
+      throw new Error(`Publication place merge does not retain both expected addresses: ${sceneKey} and ${regionKey}.`);
+    }
+    const sourceArt = { ...object(scene.art), ...object(region?.art) };
+    const targetArt = object(zone.art);
+    const artworkRetained = Object.entries(sourceArt).every(([role, art]) => object(targetArt[role]).url === object(art).url);
+    const space = object(zone.space), oldSpace = object(region?.space);
+    const mapRetained = Boolean(zone.space) && (!region?.space || space.mapSpaceId === oldSpace.mapSpaceId
+      && retains(space.regionIds, oldSpace.regionIds, text) && retains(space.placementIds, oldSpace.placementIds, text));
+    const zoneLinks = ["regions", "bosses", "quests", "questObjectives", "questTurnIns"];
+    const linksRetained = zoneLinks.every((field) => retains(zone[field], region?.[field], keyOf))
+      && retains(zone.creatures, region?.creatures, (row) => keyOf(object(row).counterpart))
+      && retains(zone.heroicConsoles, scene.heroicConsoles, spotKey)
+      && retains(zone.heroicConsoles, region?.heroicConsoles, spotKey)
+      && [...baseline.guideConsoleSpots ?? []].every((spot) => candidate.guideConsoleSpots?.has(spot));
+    if (!artworkRetained || !mapRetained || !linksRetained || (region?.description ?? scene.description) !== zone.description) {
+      throw new Error(`Publication place merge loses artwork, lore, links, or map facts: ${regionKey}.`);
+    }
+    merged.add(sceneKey);
+  }
+  return merged;
+}
+
 // The candidate may leave out an entity that a reviewed exclusion or an unreleased content seed names, and the artwork
 // that only such entities showed. A record that the candidate withholds only as a dependent of unreleased content does
 // not excuse a removal: released content leaves only through a reviewed key.
@@ -252,7 +303,8 @@ function assertListedRemovals(candidate: PublicationSummary, baseline: Publicati
   const excluded = (key: string) => candidate.excludedKeys.has(key);
   const dependents = [...baseline.entityKeys].filter((key) => !candidate.entityKeys.has(key) && !excluded(key) && candidate.dependentKeys.has(key));
   if (dependents.length > 0) throw new Error(`Publication withdraws released records as dependents of unreleased content: ${dependents.map((key) => `${key} (${candidate.dependentKeys.get(key)})`).join(", ")}.`);
-  assertContains(candidate.entityKeys, baseline.entityKeys, "published entities", (key) => excluded(key) || Boolean(candidate.redirectedPageKeys?.has(key)));
+  const merged = mergedPlaceKeys(candidate, baseline);
+  assertContains(candidate.entityKeys, baseline.entityKeys, "published entities", (key) => excluded(key) || merged.has(key) || Boolean(candidate.redirectedPageKeys?.has(key)));
   assertContains(candidate.itemKeys, baseline.itemKeys, "searchable items", excluded);
   assertContains(candidate.artworkAssets, baseline.artworkAssets, "published artwork", (path) => {
     const owners = baseline.artworkOwners.get(path);
@@ -293,8 +345,8 @@ function summarizeBaseline(baseline: PublicationView): PublicationSummary {
   return summary;
 }
 
-export function verifyPublicationParity(candidate: PublicationView, baselineRoot: string): void {
-  assertNonRegressivePublication(summarizePublication(candidate), summarizeBaseline(readPublicationBaseline(baselineRoot)));
+export function verifyPublicationParity(candidate: PublicationView, baseline: string | PublicationView): void {
+  assertNonRegressivePublication(summarizePublication(candidate), summarizeBaseline(typeof baseline === "string" ? readPublicationBaseline(baseline) : baseline));
 }
 
 export function assertUpdatePublicationParity(candidate: PublicationSummary, baseline: PublicationSummary): void {
@@ -387,8 +439,9 @@ export function mergedEffectRedirectKeys(candidate: PublicationSummary, baseline
   return retained;
 }
 
-export function verifyUpdatePublicationParity(candidate: PublicationView, baselineRoot: string, redirects?: ReadonlyMap<string, string>): void {
-  const baseline = readPublicationBaseline(baselineRoot), candidateSummary = summarizePublication(candidate), baselineSummary = summarizeBaseline(baseline);
+export function verifyUpdatePublicationParity(candidate: PublicationView, baselineInput: string | PublicationView, redirects?: ReadonlyMap<string, string>): void {
+  const baseline = typeof baselineInput === "string" ? readPublicationBaseline(baselineInput) : baselineInput;
+  const candidateSummary = summarizePublication(candidate), baselineSummary = summarizeBaseline(baseline);
   if (redirects) candidateSummary.redirectedPageKeys = mergedEffectRedirectKeys(candidateSummary, baselineSummary, redirects);
   if (object(candidate.publication).buildId === object(baseline.publication).buildId) assertCorrectedPublicationParity(candidateSummary, baselineSummary);
   else assertUpdatePublicationParity(candidateSummary, baselineSummary);

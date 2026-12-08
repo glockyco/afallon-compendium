@@ -231,6 +231,34 @@ test("a removed effect needs a same-name surviving page and an explicit permanen
   ]) }, previous, redirects)).toEqual(new Set());
 });
 
+test("a reviewed place merge protects the two addresses, scene facts, linked areas and map spots", () => {
+  const merge = { sceneKey: "scenes:3", regionKey: "regions:Woods", canonicalSlug: "woods", previousRegionSlug: "woods-overworld-zone" };
+  const sceneRef = { key: merge.sceneKey, kind: "places", name: "Woods", slug: merge.canonicalSlug };
+  const regionRef = { key: merge.regionKey, kind: "places", name: "Woods", slug: merge.previousRegionSlug };
+  const areaRef = { key: "regions:Camp", kind: "places", name: "Camp", slug: "camp" };
+  const art = { artwork: { url: `art/${"a".repeat(64)}.webp` } };
+  const spot = { mapSpaceId: "world", placementId: "placement-1" };
+  const space = { mapSpaceId: "world", regionIds: ["woods-shape"], placementIds: [spot.placementId] };
+  const scene = { ref: sceneRef, art, description: "The wooded shore.", heroicConsoles: [spot] };
+  const region = { ref: regionRef, regions: [areaRef], space };
+  const correct = { ...region, ...scene, ref: { ...regionRef, slug: merge.canonicalSlug } };
+  const previous = summarizePublication(view([scene, region, { ref: areaRef }]));
+  const candidate = (place: typeof correct) => summarizePublication({
+    ...view([place, { ref: areaRef }]),
+    publication: { ...view([]).publication as object, placeMerges: [merge] },
+  });
+  assertCorrectedPublicationParity(candidate(correct), previous);
+  expect(() => assertCorrectedPublicationParity(summarizePublication(view([correct, { ref: areaRef }])), previous)).toThrow("published entities: scenes:3");
+  expect(() => assertCorrectedPublicationParity(candidate({ ...correct, ref: regionRef }), previous)).toThrow("expected addresses");
+  for (const lost of [
+    { ...correct, art: { artwork: { url: "art/other.webp" } } },
+    { ...correct, description: "" },
+    { ...correct, regions: [] },
+    { ...correct, space: { ...space, placementIds: [] } },
+    { ...correct, heroicConsoles: [] },
+  ]) expect(() => assertCorrectedPublicationParity(candidate(lost), previous)).toThrow("loses artwork, lore, links, or map facts");
+});
+
 test("withholding a referenced effect removes only its artwork, not artwork owned by the surviving page", () => {
   const lost = { url: `art/${"c".repeat(64)}.webp` };
   const kept = { url: `art/${"d".repeat(64)}.webp` };
