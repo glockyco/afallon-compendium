@@ -399,10 +399,13 @@ export async function generateIndexResources(
     const placementIds = [...new Set(placementIdsByKey.get(key) ?? [])].filter((placementId) => placements.has(placementId));
     const sceneKeys = new Set(placementIds.map((placementId) => catalogPlacements.get(placementId)?.sceneKey).filter((sceneKey): sceneKey is string => sceneKey !== undefined && refs.get(sceneKey)?.kind === "places"));
     const onlySceneKey = sceneKeys.size === 1 ? sceneKeys.values().next().value : undefined;
-    const place = onlySceneKey === undefined ? (sceneKeys.size > 1 ? `${sceneKeys.size} places` : undefined) : refs.get(onlySceneKey)?.name;
+    const placeDocument = document.ref.kind === "places" ? document as PublicPlace : undefined;
+    const parent = placeDocument?.parent;
+    const place = parent ? parent.key === null ? parent.label : parent.name
+      : onlySceneKey === undefined ? (sceneKeys.size > 1 ? `${sceneKeys.size} places` : undefined) : refs.get(onlySceneKey)?.name;
     const aliases = searchAliases(document);
     entries.push({ ref: document.ref, ...(aliases.length ? { aliases } : {}), ...(level === undefined ? {} : { level }), ...(place ? { place } : {}),
-      hasPlacements: placementIds.length > 0 || document.ref.kind === "gatheringNodes" && (document as PublicGatheringNode).spotCount > 0,
+      hasPlacements: placeDocument ? placeDocument.space !== null : placementIds.length > 0 || document.ref.kind === "gatheringNodes" && (document as PublicGatheringNode).spotCount > 0,
       sourceKinds: listRowsByKey.get(key)?.facets.sourceKind ?? itemSourceKinds(document),
       document: resource.reference as PublicSearchEntry["document"],
     });

@@ -23,6 +23,7 @@ test("emits documents, lists, and one page-indexing search corpus", async () => 
     db.query("INSERT INTO canonical_entities VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(
       "build", "scenes", 10, "scenes:10", "Crypt", null, "A dungeon", null, "{}", "[]",
     );
+    db.query("INSERT INTO place_facts VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run("scenes:10", "dungeon", 0, null, null, null, '[\"world\"]', "[]", null, "[]");
     db.query("INSERT INTO identity_scenes VALUES (?, ?, ?)").run("build", 10, "scene");
     db.query("INSERT INTO map_spaces VALUES (?, ?, ?)").run("build", "world", "World");
     db.query("INSERT INTO placements (placement_id, build_id, scene_native_id, scene_path, map_space_id, world_x, world_y, world_z, map_x, map_y, label, shape_json, provenance_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(
@@ -53,6 +54,7 @@ test("emits documents, lists, and one page-indexing search corpus", async () => 
     expect(entries.find((entry) => entry.ref.key === "quests:3")).toMatchObject({ hasPlacements: false, level: { min: 18, max: 20 } });
     expect(generated.documents.get("quests:3")?.value.document).toMatchObject({ facts: { levelRange: { min: 18, max: 20 }, levelRequirement: 16 }, dungeon: { key: "scenes:10", name: "Crypt" } });
     expect(entries.find((entry) => entry.ref.key === "npcs:2")).toMatchObject({ hasPlacements: true, place: "Crypt" });
+    expect(entries.find((entry) => entry.ref.key === "scenes:10")?.hasPlacements).toBe(true);
     expect(generated.documents.size).toBe(4);
     expect(entries).toHaveLength(4);
     const npcRows = generated.lists.get("npcs")?.flatMap((part) => part.value.rows) ?? [];

@@ -1328,6 +1328,7 @@ export type StaticKindList = Static<typeof StaticKindListSchema>;
 // keys, so the map resolves an entry's places from data it has loaded; repeating them here cost
 // 1.86 MB of a 2.93 MB corpus, up to 594 ids for one creature. `hasPlacements` is the one bit a
 // result needs to offer a map link before the shards are consulted.
+// For places this bit includes mapped regions even when they have no markers.
 export const PublicSearchEntrySchema = Type.Object({
   ref: EntityRefSchema, level: optional(Type.Union([count, PublicLevelRangeSchema])), place: optional(text),
   hasPlacements: Type.Boolean(), sourceKinds: Type.Array(text, { uniqueItems: true }),
