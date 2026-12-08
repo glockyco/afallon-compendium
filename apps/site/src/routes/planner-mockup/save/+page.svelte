@@ -9,9 +9,9 @@
   import Section from '$lib/detail/Section.svelte';
   import Sections from '$lib/detail/Sections.svelte';
   import '../kit/planner.css';
-  import type { PlannerMock } from '../data.server';
+  import type { PageData } from './$types';
 
-  export let data: { registry: never; release: never; mock: PlannerMock };
+  export let data: PageData;
   $: mock = data.mock;
   $: read = $page.url.searchParams.has('read');
   $: druid = mock.classIcons.Druid ? `${base}/data/${mock.classIcons.Druid.url}` : undefined;

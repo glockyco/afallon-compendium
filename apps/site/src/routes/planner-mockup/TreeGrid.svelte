@@ -17,7 +17,7 @@
   $: tiers = Math.max(...tree.rows.map((row) => row.tier));
   $: rowsByAnchor = new Map(tree.rows.map((row) => [row.anchor, row]));
   $: centre = (row: TalentRow) => ({ x: row.position * CELL + CELL / 2, y: (row.tier - 1) * CELL + CELL / 2 });
-  $: edges = doc.web.edges.filter((edge) => rowsByAnchor.has(edge.from) && rowsByAnchor.has(edge.to));
+  $: edges = doc.web?.edges.filter((edge) => rowsByAnchor.has(edge.from) && rowsByAnchor.has(edge.to)) ?? [];
   const requirementName = (label: string) => label.replace(/ (learned|rank \d+ or higher)$/, '');
   $: byName = new Map(doc.trees.flatMap((entry) => entry.rows).map((row) => [row.name, row]));
   $: available = (row: TalentRow) => row.requirements.every((group) => group.requirements.every((requirement) => {

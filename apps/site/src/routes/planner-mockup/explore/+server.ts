@@ -85,7 +85,7 @@ export async function GET({ url }: { url: URL }) {
       stats: mock.statLines.map((line) => `${line.stat} ${line.amount}${line.percent ? '%' : ''} <- ${line.sources.map((s) => `${s.label} ${s.amount}`).join(', ')}`),
       sets: mock.sets.map((set) => `${set.name} ${set.worn.length}/${set.members.length} tiers ${JSON.stringify(set.tiers)}`),
       gearScore: mock.gearScore,
-      helmets: mock.helmets.map((h) => `${h.ref.name} L${h.facts.levelRequirement} ${h.facts.armorType}`),
+      helmets: mock.helmets.map(({ document }) => `${document.ref.name} L${document.facts.levelRequirement} ${document.facts.armorType}`),
       comparison: mock.comparison,
       party: mock.party.map((p) => `${p.adventurer.name} ${p.class.name} ${p.role} start ${p.startingLevel} entered ${p.entered} portrait ${Boolean(p.portrait)}`),
       member: { adventurer: mock.memberDetail.adventurer, kit: mock.memberDetail.kit.length, preference: mock.memberDetail.preference },

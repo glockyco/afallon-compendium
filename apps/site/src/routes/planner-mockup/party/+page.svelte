@@ -9,9 +9,9 @@
   import PartyList from '../kit/PartyList.svelte';
   import MemberDetail from '../kit/MemberDetail.svelte';
   import RoleCounts from '../kit/RoleCounts.svelte';
-  import type { PlannerMock } from '../data.server';
+  import type { PageData } from './$types';
 
-  export let data: { registry: never; release: never; mock: PlannerMock };
+  export let data: PageData;
   $: mock = data.mock;
   $: preview = $page.url.searchParams.has('preview');
   $: classIcon = mock.talents.doc.art.icon ? `${base}/data/${mock.talents.doc.art.icon.url}` : undefined;

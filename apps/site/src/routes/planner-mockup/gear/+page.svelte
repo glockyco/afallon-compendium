@@ -9,9 +9,9 @@
   import Workspace from '../kit/Workspace.svelte';
   import SlotList from '../kit/SlotList.svelte';
   import GearEditor from '../kit/GearEditor.svelte';
-  import type { PlannerMock } from '../data.server';
+  import type { PageData } from './$types';
 
-  export let data: { registry: never; release: never; mock: PlannerMock };
+  export let data: PageData;
   $: mock = data.mock;
   $: preview = $page.url.searchParams.has('preview');
   $: helmet = mock.slots.find((slot) => slot.placement === 'helmet')!;
@@ -30,7 +30,9 @@
   </AnswerCard>
 
   <svelte:fragment slot="inspector">
-    <div class="c-game-frame wide-only"><ItemTooltip document={helmet.document} registry={data.registry} corruptionLevel={helmet.corruption ?? 0} heroic={Boolean(helmet.heroic)} /></div>
+    {#if helmet.document}
+      <div class="c-game-frame wide-only"><ItemTooltip document={helmet.document} registry={data.registry} corruptionLevel={helmet.corruption ?? 0} heroic={Boolean(helmet.heroic)} /></div>
+    {/if}
     <div class="wide-only"><SideCard title="Helmet"><GearEditor entry={helmet} registry={data.registry} id="side" /></SideCard></div>
   </svelte:fragment>
 

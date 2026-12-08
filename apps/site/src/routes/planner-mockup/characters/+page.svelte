@@ -7,9 +7,9 @@
   import AnswerCard from '$lib/detail/AnswerCard.svelte';
   import SideCard from '$lib/detail/SideCard.svelte';
   import '../kit/planner.css';
-  import type { PlannerMock } from '../data.server';
+  import type { PageData } from './$types';
 
-  export let data: { registry: never; release: never; mock: PlannerMock };
+  export let data: PageData;
   $: mock = data.mock;
   $: importing = $page.url.searchParams.has('import');
   $: deleted = $page.url.searchParams.has('deleted');

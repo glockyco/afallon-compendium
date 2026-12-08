@@ -7,9 +7,9 @@
   import Workspace from '../../kit/Workspace.svelte';
   import MemberDetail from '../../kit/MemberDetail.svelte';
   import RoleCounts from '../../kit/RoleCounts.svelte';
-  import type { PlannerMock } from '../../data.server';
+  import type { PageData } from './$types';
 
-  export let data: { registry: never; release: never; mock: PlannerMock };
+  export let data: PageData;
   $: mock = data.mock;
   $: inParty = new Set(mock.party.map((member) => member.adventurer.slug));
   $: rows = mock.roster.filter((row) => row.startingLevel >= 20).sort((a, b) => a.role.localeCompare(b.role) || a.adventurer.name.localeCompare(b.adventurer.name));

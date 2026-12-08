@@ -8,8 +8,9 @@
   import { rarityTone } from '$lib/format';
   import Workspace from '../../kit/Workspace.svelte';
   import type { PlannerMock } from '../../data.server';
+  import type { PageData } from './$types';
 
-  export let data: { registry: never; release: never; mock: PlannerMock };
+  export let data: PageData;
   $: mock = data.mock;
   $: candidate = mock.candidate;
   $: shown = mock.helmets.slice(0, 12);

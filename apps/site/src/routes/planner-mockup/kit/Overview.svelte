@@ -1,15 +1,16 @@
 <script lang="ts">
   // Throwaway: the character sheet. What the build is and what is left to do, with each part one click from its view.
   import { base } from '$app/paths';
+  import type { TalentRow } from '@afallon/contracts/public';
   import AnswerCard from '$lib/detail/AnswerCard.svelte';
   import SideCard from '$lib/detail/SideCard.svelte';
   import Section from '$lib/detail/Section.svelte';
   import Sections from '$lib/detail/Sections.svelte';
   import { rarityTone } from '$lib/format';
   import Workspace from './Workspace.svelte';
-  import type { PlannerMock } from '../data.server';
+  import type { PageData } from '../$types';
 
-  export let data: { registry: never; release: never; mock: PlannerMock };
+  export let data: Pick<PageData, 'registry' | 'release' | 'mock'>;
   export let preview = false;
   export let source: 'link' | 'save' = 'link';
   export let moreOpen = false;
@@ -34,7 +35,7 @@
     ...(worldNeeds.length ? [{ label: 'Out in the World', what: worldNeeds.map((key) => needs.get(key)?.item.name).join(', ') }] : []),
   ];
   $: equipped = mock.slots.filter((slot) => slot.document);
-  const iconOf = (row: PlannerMock['talents']['doc']['trees'][number]['rows'][number]) => (row.ability && 'icon' in row.ability ? row.ability.icon : undefined) ?? row.icon;
+  const iconOf = (row: TalentRow) => (row.ability && 'icon' in row.ability ? row.ability.icon : undefined) ?? row.icon;
   const signed = (amount: number, percent: boolean) => `${amount < 0 ? '−' : '+'}${Math.abs(amount).toLocaleString('en-US')}${percent ? '%' : ''}`;
   const link = (key: string) => `${base}/planner-mockup/${key}/${preview ? '?preview=1' : ''}`;
 </script>

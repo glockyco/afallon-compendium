@@ -1,6 +1,6 @@
 // Throwaway mockup data for the whole planner: one Druid character with talents, gear and a party, computed from the
 // published documents. Nothing here is shipped; it only feeds the layout study.
-import type { ListRow, PublicItem, PublicNpc, StaticPlanner } from '@afallon/contracts/public';
+import type { ListRow, PublicItem, PublicNpc, Ref, StaticPlanner } from '@afallon/contracts/public';
 import { serverMapLoader } from '$lib/server/publication';
 import { loadMockup } from './mockup-state.server';
 import { buildAcquisition } from './acquire.server';
@@ -73,7 +73,7 @@ async function buildPlannerMock() {
     line.sources.push({ label, detail, amount: round(amount) });
     stats.set(key, line);
   };
-  const sets = new Map<string, { name: string; slug?: string; members: ItemRef[]; tiers: { equipped: number; stats: { stat: string; amount: number; percent: boolean }[] }[]; worn: string[] }>();
+  const sets = new Map<Ref['key'], { name: string; slug?: string; members: ItemRef[]; tiers: { equipped: number; stats: { stat: string; amount: number; percent: boolean }[] }[]; worn: string[] }>();
   let gearScore = 0;
   for (const slot of slots) {
     const document = slot.document;

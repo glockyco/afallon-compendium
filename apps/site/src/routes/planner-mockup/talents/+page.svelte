@@ -10,9 +10,9 @@
   import TalentTreeSection from '$lib/detail/sections/TalentTreeSection.svelte';
   import Workspace from '../kit/Workspace.svelte';
   import TreeGrid from '../TreeGrid.svelte';
-  import type { PlannerMock } from '../data.server';
+  import type { PageData } from './$types';
 
-  export let data: { registry: never; release: never; mock: PlannerMock };
+  export let data: PageData;
   $: mock = data.mock.talents;
   $: doc = mock.doc;
   $: preview = $page.url.searchParams.has('preview');
@@ -67,7 +67,9 @@
           <TreeGrid {doc} learned={mock.learned} treeSpent={mock.treeSpent} selected={mock.selected.anchor} />
           <p class="tree-line">31 points in Stellar Balance · <button class="text-button">Reset Tree</button></p>
         {:else if view === 'web'}
-          <TalentWeb web={doc.web} trees={webTrees} registry={data.registry} selectedAnchor={mock.selected.anchor} {rankLabels} highlighted={learnedSet} showDetail={false} />
+          {#if doc.web}
+            <TalentWeb web={doc.web} trees={webTrees} registry={data.registry} selectedAnchor={mock.selected.anchor} {rankLabels} highlighted={learnedSet} showDetail={false} />
+          {/if}
         {:else if view === 'list'}
           <TabSet tabs={treeTabs} label="Talent Trees" idPrefix="planner-trees" let:key>
             {#each doc.trees.filter((tree) => tree.anchor === key) as tree (tree.anchor)}<TalentTreeSection {tree} registry={data.registry} />{/each}

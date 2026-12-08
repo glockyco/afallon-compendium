@@ -9,9 +9,10 @@
   import { rarityTone } from '$lib/format';
   import Workspace from '../kit/Workspace.svelte';
   import type { PlannerMock } from '../data.server';
+  import type { PageData } from './$types';
 
   type Group = PlannerMock['acquisition']['groups'][number];
-  export let data: { registry: never; release: never; mock: PlannerMock };
+  export let data: PageData;
   $: mock = data.mock;
   $: preview = $page.url.searchParams.has('preview');
   $: needs = new Map(mock.needs.map((need) => [need.key, need]));
@@ -51,7 +52,9 @@
   </AnswerCard>
 
   <svelte:fragment slot="inspector">
-    <div class="c-game-frame wide-only"><ItemTooltip document={helmet.document} registry={data.registry} corruptionLevel={helmet.corruption ?? 0} /></div>
+    {#if helmet.document}
+      <div class="c-game-frame wide-only"><ItemTooltip document={helmet.document} registry={data.registry} corruptionLevel={helmet.corruption ?? 0} /></div>
+    {/if}
     <div class="wide-only">
       <SideCard title="In Elara’s Plan">
         <dl class="pm-dl">

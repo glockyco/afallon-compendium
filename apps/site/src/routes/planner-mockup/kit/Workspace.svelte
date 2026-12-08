@@ -3,16 +3,15 @@
   // is whatever the reader selected and whose last card is the character itself.
   import { base } from '$app/paths';
   import './planner.css';
-  import type { PublicKindEntry } from '@afallon/contracts/public';
   import PageShell from '$lib/PageShell.svelte';
   import DetailFrame from '$lib/detail/DetailFrame.svelte';
   import TitleBlock from '$lib/detail/TitleBlock.svelte';
   import SideCard from '$lib/detail/SideCard.svelte';
   import LevelControl from '$lib/detail/LevelControl.svelte';
   import EntityLink from '$lib/EntityLink.svelte';
-  import type { PlannerMock } from '../data.server';
+  import type { PageData } from '../$types';
 
-  export let data: { registry: PublicKindEntry[]; release: never; mock: PlannerMock };
+  export let data: Pick<PageData, 'registry' | 'release' | 'mock'>;
   export let view: 'overview' | 'talents' | 'gear' | 'party' | 'get';
   export let preview = false;
   export let moreOpen = false;

@@ -7,9 +7,9 @@
   import SideCard from '$lib/detail/SideCard.svelte';
   import LevelControl from '$lib/detail/LevelControl.svelte';
   import '../kit/planner.css';
-  import type { PlannerMock } from '../data.server';
+  import type { PageData } from './$types';
 
-  export let data: { registry: never; release: never; mock: PlannerMock };
+  export let data: PageData;
   $: mock = data.mock;
   $: races = mock.talents.doc.facts.races;
   const classes = ['Shieldmaster', 'Wizard', 'Necromancer', 'Assassin', 'Druid', 'Hunter'];
@@ -35,7 +35,7 @@
             <legend class="pm-label">Race</legend>
             <div class="options three">
               {#each races as race, index}
-                <label class="option" class:chosen={index === 0}><input type="radio" name="race" checked={index === 0} />{#if 'icon' in race && race.icon}<img src={`${base}/data/${race.icon.url}`} alt="" />{/if}<span>{race.name}</span></label>
+                <label class="option" class:chosen={index === 0}><input type="radio" name="race" checked={index === 0} />{#if race.icon}<img src={`${base}/data/${race.icon.url}`} alt="" />{/if}<span>{race.key === null ? race.label : race.name}</span></label>
               {/each}
             </div>
           </fieldset>
