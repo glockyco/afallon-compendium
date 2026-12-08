@@ -85,40 +85,54 @@ The route `/` SHALL NOT show an arbitrary sample of individual recipes.
 #### Scenario: Home excludes arbitrary recipe samples
 - **WHEN** A reader views the home crafting and gathering content.
 - **THEN** It contains no arbitrary sample of individual recipes.
+
 ### Requirement: Level entry uses published place facts
 
-The hub SHALL show a place's level range only when the publication records that range.
+The hub SHALL show ranges only for displayed destinations with a recorded range. The remembered level SHALL mark matches in both the places and dungeon sections without recommending one as best. The hub SHALL check both sections for matches and for the highest recorded level.
 
 #### Scenario: Place has a published level range
-- **WHEN** a published place has a level range
-- **THEN** the hub shows the recorded range beside a link to that place
-- **AND** it makes no claim that the place is best for that level
+- **WHEN** a displayed destination has a published range
+- **THEN** the hub shows its recorded range beside its page link without saying the place is best
 
 #### Scenario: Place has no level range
-- **WHEN** a published place has no level range
-- **THEN** its page remains reachable through the Places list
-- **AND** the hub does not invent a range for it
+- **WHEN** a place has no published range
+- **THEN** its page remains reachable through Places and the hub invents no range
 
 #### Scenario: Reader enters a character level
-- **WHEN** a reader enters level 25 on the hub
-- **THEN** the places whose recorded range contains 25 come first, each marked, and the others follow in range order
-- **AND** no place is described as the best place for that level
+- **WHEN** a reader enters a level on the hub
+- **THEN** the matching tiles in each section come first and carry a mark
 
 #### Scenario: Reader enters a level that no place covers
-- **WHEN** a reader steps the hub's level from 31 to 45 in a version whose places reach level 31
-- **THEN** the control accepts 45, no tile is marked, and the hub says that no place covers level 45 and that places go up to level 31
+- **WHEN** a reader steps the level beyond the highest displayed range
+- **THEN** the control accepts it up to the character cap and reports the uncovered level
 
 #### Scenario: Level entry uses published place facts
-- **WHEN** A published place has no recorded level range.
-- **THEN** The hub does not show a level range for that place.
+- **WHEN** a published place has no recorded level range
+- **THEN** the hub shows no level range for it
+
+#### Scenario: Only a dungeon covers the reader's level
+- **WHEN** the remembered level is covered by a displayed dungeon and no other displayed destination
+- **THEN** the dungeon is marked and no uncovered-level explanation appears
+
+#### Scenario: No displayed destination covers the level
+- **WHEN** the reader enters a level not covered by either section
+- **THEN** no tile is marked and the hub reports the highest level across both sections
 
 ### Requirement: Ranged places appear as informative tiles
 
-Each place outside the dungeons that has a range SHALL appear as a tile with its artwork, its range, a link to its published page, and its counts of creatures and quests.
+The hub SHALL share destination eligibility with Places By Level. It SHALL show each ranged major overworld zone and ranged independent non-dungeon place as a tile, with its published range, page link, and available creature and quest counts. When no artwork is available the tile SHALL omit the empty art frame. Dungeons SHALL have a separate section. Afallon SHALL remain accessible as the world overview, not as a destination tile.
 
 #### Scenario: Ranged places appear as informative tiles
-- **WHEN** A place outside the dungeons has a published range.
-- **THEN** Its tile shows its artwork, range, published page link, and counts of creatures and quests.
+- **WHEN** a non-dungeon destination has a published range
+- **THEN** its tile shows the recorded range, page link, and available counts and artwork
+
+#### Scenario: Ranged camp in a major zone
+- **WHEN** both a major zone and its camp have published ranges
+- **THEN** the zone gets a tile and the camp remains reachable in the Places table, search, and its zone rather than getting a tile
+
+#### Scenario: Destination lacks artwork or activities
+- **WHEN** an independent place has a published range but has no artwork or recorded activities
+- **THEN** its tile still shows the recorded range and page link without a blank image well
 
 ### Requirement: Place tiles follow range order
 
@@ -199,6 +213,7 @@ The hub SHALL distinguish an authored range from advice about where a character 
 #### Scenario: Authored ranges remain distinct from advice
 - **WHEN** The hub displays an authored place range.
 - **THEN** The hub distinguishes that range from advice about where a character should go.
+
 ### Requirement: Featured entities share reference previews
 
 A featured place, boss, zone, class, skill, or mechanics page on the hub SHALL use the site's entity link when that page is published.
