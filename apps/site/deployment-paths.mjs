@@ -6,5 +6,6 @@ export function deploymentPaths(siteDir = process.cwd()) {
     root,
     staticDir: join(root, "static"),
     outputDir: join(root, "output"),
+    reportDir: join(siteDir, ".stage", "publication-review"),
   };
 }

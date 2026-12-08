@@ -17,7 +17,10 @@ export async function resolveDeploymentArgs(repositoryRoot: string) {
   Assert(AcceptedBuildDescriptorSchema, descriptor);
   if (descriptor.schemaVersion !== "compendium.accepted-build.v2") throw new Error("Deployment requires an accepted-build descriptor with a publication root. Pass --publication-root on the next acceptance.");
   const publicationRoot = realpathSync(resolve(repositoryRoot, descriptor.publicationRoot));
-  if (!descriptor.rollback) return { publicationRoot, baselineRoot: selectedPublicationDirectory(publicationRoot, `publications/${descriptor.publication.root.sha256}`), parity: "strict" as const, expected: descriptor.stage };
+  const expectedChanges = descriptor.expectedChanges;
+  if (expectedChanges) await store.verify(expectedChanges);
+  const review = expectedChanges ? { expectedChangesPath: store.objectPath(expectedChanges.sha256) } : {};
+  if (!descriptor.rollback) return { publicationRoot, baselineRoot: selectedPublicationDirectory(publicationRoot, `publications/${descriptor.publication.root.sha256}`), parity: "strict" as const, expected: descriptor.stage, ...review };
 
   await store.verify(descriptor.rollback.selection);
   const selection: unknown = JSON.parse(readFileSync(store.objectPath(descriptor.rollback.selection.sha256), "utf8"));
@@ -25,14 +28,14 @@ export async function resolveDeploymentArgs(repositoryRoot: string) {
   Assert(StaticResourceReferenceSchema, selection.root);
   const baselineRoot = selectedPublicationDirectory(publicationRoot, selection.directory);
   if (selection.root.sha256 !== descriptor.rollback.publicationId || hashFile(join(baselineRoot, "publication.json")) !== descriptor.rollback.publicationId) throw new Error("Rollback publication does not match the accepted-build descriptor.");
-  return { publicationRoot, baselineRoot, parity: "verified-update" as const, expected: descriptor.stage };
+  return { publicationRoot, baselineRoot, parity: "verified-update" as const, expected: descriptor.stage, ...review };
 }
 
 if (import.meta.main) {
   if (Bun.argv.length !== 2) throw new Error("usage: deploy-production");
   const siteDir = resolve(import.meta.dirname, "..");
-  const { publicationRoot, baselineRoot, parity, expected } = await resolveDeploymentArgs(resolve(siteDir, "../.."));
-  const metadata = stagePublication(publicationRoot, siteDir, baselineRoot, parity, expected);
+  const { publicationRoot, baselineRoot, parity, expected, expectedChangesPath } = await resolveDeploymentArgs(resolve(siteDir, "../.."));
+  const metadata = stagePublication(publicationRoot, siteDir, baselineRoot, parity, expected, { expectedChangesPath });
   run("bun", ["run", "build:production"], siteDir);
   run("bun", ["run", "assert:deployment"], siteDir);
   // Static files are served directly. The Worker in wrangler.toml runs only for addresses with no file.

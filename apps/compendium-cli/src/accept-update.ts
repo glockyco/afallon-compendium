@@ -24,7 +24,8 @@ export interface AcceptUpdateOptions {
   repositoryRoot?: string;
   siteDirectory?: string;
   expectedDescriptorSha256?: string | null;
-  stage: (publicationRoot: string, siteDirectory: string, baselineRoot: string, parity: "strict" | "verified-update") => Promise<DeploymentMetadata>;
+  expectedChangesPath?: string;
+  stage: (publicationRoot: string, siteDirectory: string, baselineRoot: string, parity: "strict" | "verified-update", expectedChangesPath?: string) => Promise<DeploymentMetadata>;
 }
 
 async function optionalBytes(path: string): Promise<Buffer | null> {
@@ -205,6 +206,11 @@ async function accept(options: AcceptUpdateOptions, store: ArtifactStore, report
   const candidateRoot = { path: `resources/${publicationOutput.content.sha256}.json`, ...publicationOutput.content, schemaId: rootValue.schemaVersion };
   await verifyReaderComparison(store, report, plan, priorValue, rollback?.descriptor.buildId, rootValue, publicationRun,
     { manifest: report.artifacts.publication.content, root: candidateRoot }, news);
+  let expectedChanges: ContentIdentity | undefined;
+  if (options.expectedChangesPath !== undefined) {
+    const { sha256, bytes } = await store.putBytes(await readFile(options.expectedChangesPath), lease);
+    expectedChanges = { sha256, bytes };
+  }
   const selection = await materializeCandidate(store, rootPath, rootValue, publicationOutput);
   const selectionBytes = new TextEncoder().encode(`${canonicalJson(selection)}\n`), selectionIdentity = identity(selectionBytes);
   const stageBackup = `${stageRoot}.rollback-${randomUUID()}`;
@@ -215,7 +221,8 @@ async function accept(options: AcceptUpdateOptions, store: ArtifactStore, report
     await replace(selectionPath, selectionBytes);
     selectionChanged = true;
     stageStarted = true;
-    const metadata = await options.stage(rootPath, siteDirectory, rollback?.directory ?? join(rootPath, selection.directory), rollback ? "verified-update" : "strict");
+    const metadata = await options.stage(rootPath, siteDirectory, rollback?.directory ?? join(rootPath, selection.directory), rollback ? "verified-update" : "strict",
+      expectedChanges === undefined ? undefined : store.objectPath(expectedChanges.sha256));
     if (metadata.buildId !== report.current.buildId || metadata.catalogId !== plan.catalog.catalogId || metadata.publicationId !== publicationOutput.content.sha256 || metadata.selectionSha256 !== selectionIdentity.sha256 || metadata.publicationSha256 !== publicationOutput.content.sha256 || metadata.coverageComplete !== rootValue.complete || metadata.mode !== rootValue.mode) {
       throw new Error("Staged production metadata does not match the accepted candidate.");
     }
@@ -230,6 +237,7 @@ async function accept(options: AcceptUpdateOptions, store: ArtifactStore, report
       catalog: { catalogId: plan.catalog.catalogId, manifest: plan.catalog.manifest, object: plan.catalog.object },
       publication: { manifest: report.artifacts.publication.content, root: selection.root }, stage: metadata,
       rollback: rollback?.descriptor ?? null,
+      ...(expectedChanges === undefined ? {} : { expectedChanges }),
     };
     Assert(AcceptedBuildDescriptorV2Schema, descriptor);
     await replace(descriptorPath, new TextEncoder().encode(`${canonicalJson(descriptor)}\n`));
@@ -267,6 +275,7 @@ async function releaseRoots(store: ArtifactStore, descriptor: AcceptedBuildDescr
     ["publication-manifest", descriptor.publication.manifest],
     ["publication-root", { sha256: descriptor.publication.root.sha256, bytes: descriptor.publication.root.bytes }],
   ];
+  if (descriptor.schemaVersion === "compendium.accepted-build.v2" && descriptor.expectedChanges) named.push(["expected-publication-changes", descriptor.expectedChanges]);
   try {
     const report = validateUpdateReport(JSON.parse(await readFile(store.objectPath(descriptor.report.sha256), "utf8")));
     named.push(...reportEvidence(report).map((identity, index): [string, ContentIdentity] => [`report-evidence:${index}`, identity]));

@@ -212,17 +212,23 @@ test("accepts a store-only candidate using the v2 descriptor and the current sel
     let stageCalls = 0;
     const store = new ArtifactStore(value.storeRoot);
     const candidateDirectory = join(value.acceptedRoot, "publications", value.candidatePublicationId);
+    const expectedChangesPath = join(value.repositoryRoot, "expected-changes.json");
+    const reviewed = bytes(JSON.stringify({ baseline: value.priorPublicationId, candidate: value.candidatePublicationId, changes: [] }));
+    await writeFile(expectedChangesPath, reviewed);
     expect(await Bun.file(join(candidateDirectory, "publication.json")).exists()).toBe(false);
     const accepted = await acceptUpdate({
       ...value,
       expectedDescriptorSha256: value.priorDescriptorIdentity.sha256,
+      expectedChangesPath,
       // Clean cannot start while acceptance holds the cited evidence that the descriptor will name.
-      stage: async (root, _site, baseline, parity) => {
+      stage: async (root, _site, baseline, parity, storedReviewPath) => {
         stageCalls++;
         expect(() => acquireExclusiveStoreLock(store)).toThrow(StoreBusyError);
         expect(root).toBe(value.acceptedRoot);
         expect(baseline).toBe(join(value.acceptedRoot, "publications", value.priorPublicationId));
         expect(parity).toBe("verified-update");
+        await rm(expectedChangesPath);
+        expect(await readFile(storedReviewPath!)).toEqual(Buffer.from(reviewed));
         for (const [file, sha256] of [["publication.json", value.candidatePublicationId], [value.candidateResourcePath, value.candidateResourceSha256], [value.candidateAssetPath, value.candidateAssetSha256]] as const) {
           expect(identity(await readFile(join(candidateDirectory, file))).sha256).toBe(sha256);
         }
@@ -237,12 +243,15 @@ test("accepts a store-only candidate using the v2 descriptor and the current sel
       buildId: BUILD_ID,
       catalog: { catalogId: CATALOG_ID },
       publication: { root: { sha256: value.candidatePublicationId } },
+      expectedChanges: identity(reviewed),
       rollback: { selection: value.priorSelectionIdentity, acceptedDescriptor: value.priorDescriptorIdentity, buildId: BUILD_ID, publicationId: value.priorPublicationId },
     });
     expect(await readFile(join(value.stageRoot, "version.txt"), "utf8")).toBe("candidate stage");
     expect(JSON.parse(await readFile(value.descriptorPath, "utf8"))).toEqual(accepted);
     expect(await readFile(store.objectPath(value.priorSelectionIdentity.sha256), "utf8")).toBe(new TextDecoder().decode(value.priorSelectionBytes));
     expect(await readFile(store.objectPath(value.priorDescriptorIdentity.sha256), "utf8")).toBe(new TextDecoder().decode(value.priorDescriptorBytes));
+    const retained = await acceptedReleaseRoots(store);
+    expect(retained.roots).toContainEqual({ label: "accepted:expected-publication-changes", identity: identity(reviewed), strict: true });
 
     await expect(acceptUpdate({ ...value, expectedDescriptorSha256: "0".repeat(64), stage: async () => { stageCalls++; return successfulStage(value); } })).rejects.toThrow(/compare-and-swap/);
     expect(stageCalls).toBe(1);

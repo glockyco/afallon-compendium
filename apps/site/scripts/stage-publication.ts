@@ -1,11 +1,13 @@
 import { createHash } from "node:crypto";
 import { chmodSync, cpSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { parseArgs } from "node:util";
 import { canonicalJson } from "@afallon/contracts";
 import type { StaticResourceReference } from "@afallon/contracts/public";
 import { listFiles } from "./deployment-files";
-import { verifyPublicationGraph } from "./publication-graph";
+import { readPublicationBaseline, verifyPublicationGraph } from "./publication-graph";
 import { verifyPublicationParity, verifyUpdatePublicationParity } from "./publication-parity";
+import { assertReviewedPublication, comparePublications, readExpectedChanges } from "./publication-diff";
 import { deploymentPaths } from "../deployment-paths.mjs";
 
 interface SelectedPublication {
@@ -37,6 +39,7 @@ export function stagePublication(
   baselineRoot = process.env.PUBLICATION_BASELINE_ROOT,
   parity: "strict" | "verified-update" = "strict",
   expected?: DeploymentMetadata,
+  options: { expectedChangesPath?: string; reportDir?: string } = {},
 ): DeploymentMetadata {
   if (!baselineRoot) throw new Error("Publication parity requires PUBLICATION_BASELINE_ROOT or an explicit baseline root.");
   const root = realpathSync(resolve(publicationRoot));
@@ -59,20 +62,19 @@ export function stagePublication(
     publicationSha256,
   };
   if (expected && canonicalJson(metadata) !== canonicalJson(expected)) throw new Error("Staged publication does not match the accepted-build descriptor.");
-  if (parity === "verified-update") {
-    const redirects = new Map(readFileSync(join(siteDir, "static", "_redirects"), "utf8").trim().split("\n")
-      .map((line) => line.trim().split(/\s+/) as [string, string, string])
-      .filter(([, , status]) => status === "301")
-      .map(([source, destination]) => [source, destination] as const));
-    verifyUpdatePublicationParity(graph, resolve(baselineRoot), redirects);
-  }
-  else verifyPublicationParity(graph, resolve(baselineRoot));
+  const baselineDirectory = realpathSync(resolve(baselineRoot));
+  const paths = deploymentPaths(siteDir);
+  const baseline = baselineDirectory === publicDir ? graph : readPublicationBaseline(baselineDirectory);
+  const report = comparePublications(baseline, baseline.sha256, graph, publicationSha256);
+  readExpectedChanges(report, options.expectedChangesPath);
+  assertReviewedPublication(report, options.reportDir ?? paths.reportDir);
+  if (parity === "verified-update") verifyUpdatePublicationParity(graph, baseline, trackedRedirects(siteDir));
+  else verifyPublicationParity(graph, baseline);
 
   for (const relativePath of listFiles(publicDir)) {
     if (!files.has(relativePath)) throw new Error(`Selected publication has an unreferenced file: ${relativePath}.`);
   }
 
-  const paths = deploymentPaths(siteDir);
   rmSync(paths.root, { recursive: true, force: true });
   mkdirSync(paths.staticDir, { recursive: true });
   copyTrackedStatic(join(siteDir, "static"), paths.staticDir);
@@ -85,7 +87,15 @@ export function stagePublication(
   symlinkSync(relative(join(siteDir, "static"), stagedPublication), devData);
 
   writeFileSync(join(paths.staticDir, "_deployment.json"), `${JSON.stringify(metadata)}\n`);
+  writeFileSync(join(paths.root, "publication-counts.json"), `${JSON.stringify(report.candidate)}\n`);
   return metadata;
+}
+
+function trackedRedirects(siteDir: string): Map<string, string> {
+  return new Map(readFileSync(join(siteDir, "static", "_redirects"), "utf8").trim().split("\n")
+    .map((line) => line.trim().split(/\s+/) as [string, string, string])
+    .filter(([, , status]) => status === "301")
+    .map(([source, destination]) => [source, destination]));
 }
 
 function makeWritable(root: string): void {
@@ -110,7 +120,16 @@ function copyTrackedStatic(source: string, target: string): void {
 
 
 if (import.meta.main) {
-  const publicationRoot = Bun.argv[2], baselineRoot = Bun.argv[3], mode = Bun.argv[4];
-  if (!publicationRoot || (mode !== undefined && mode !== "--verified-update")) throw new Error("usage: stage-publication <selected-publication-root> [baseline-publication-root] [--verified-update]");
-  process.stdout.write(`${JSON.stringify(stagePublication(publicationRoot, undefined, baselineRoot, mode === "--verified-update" ? "verified-update" : "strict"), null, 2)}\n`);
+  const usage = "usage: stage-publication <selected-publication-root> [baseline-publication-root] [--verified-update] [--expected-changes FILE] [--report-dir DIRECTORY]";
+  const { values, positionals } = parseArgs({
+    args: Bun.argv.slice(2), allowPositionals: true, options: {
+      "verified-update": { type: "boolean" }, "expected-changes": { type: "string" }, "report-dir": { type: "string" },
+    },
+  });
+  const [publicationRoot, baselineRoot] = positionals;
+  if (!publicationRoot || positionals.length > 2) throw new Error(usage);
+  const metadata = stagePublication(publicationRoot, undefined, baselineRoot, values["verified-update"] ? "verified-update" : "strict", undefined, {
+    expectedChangesPath: values["expected-changes"], reportDir: values["report-dir"],
+  });
+  process.stdout.write(`${JSON.stringify(metadata, null, 2)}\n`);
 }

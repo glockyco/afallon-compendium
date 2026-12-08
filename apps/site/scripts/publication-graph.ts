@@ -69,6 +69,7 @@ export interface PublicationBaseline {
   publication: unknown;
   resources: ReadonlyMap<string, unknown>;
   references: ReadonlyMap<string, StaticResourceReference>;
+  sha256: string;
 }
 
 // Every resource or image reference in a value, found by shape: a resource has a path and a schema id, and an image has
@@ -101,7 +102,9 @@ export function readPublicationBaseline(directory: string): PublicationBaseline 
     if (!lstatSync(target).isFile() || relative(root, realpathSync(target)) !== path) throw new Error(`Baseline resource is not a contained regular file: ${path}.`);
     return readFileSync(target);
   };
-  const publication: unknown = JSON.parse(read('publication.json').toString('utf8'));
+  const rootBytes = read('publication.json');
+  const sha256 = createHash('sha256').update(rootBytes).digest('hex');
+  const publication: unknown = JSON.parse(rootBytes.toString('utf8'));
   const references = new Map<string, StaticResourceReference>(), resources = new Map<string, unknown>();
   const pending = referenceEdges(publication).map((reference) => ({ reference, parent: 'publication.json' }));
   while (pending.length) {
@@ -122,5 +125,5 @@ export function readPublicationBaseline(directory: string): PublicationBaseline 
     resources.set(reference.path, value);
     for (const edge of referenceEdges(value)) pending.push({ reference: edge, parent: reference.path });
   }
-  return { publication, resources, references };
+  return { publication, resources, references, sha256 };
 }

@@ -6,12 +6,14 @@ import { verifyPublicationGraph } from "./publication-graph";
 import type { DeploymentMetadata } from "./stage-publication.ts";
 import { assertPageHeads } from "./page-heads";
 import { isStaticDocument } from "@afallon/contracts/public";
+import type { PublicationCounts } from "./publication-diff";
+import { assertSharedPages } from "./assert-shared-pages";
 
 const FREE_ASSET_LIMIT = 20_000;
 const MAX_ASSET_BYTES = 25 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = new Set([".html", ".json", ".js", ".css", ".webp", ".png", ".ico", ".xml", ".txt", ""]);
 const siteDir = resolve(import.meta.dirname, "..");
-const outputDir = deploymentPaths(siteDir).outputDir;
+const { root: stageDir, outputDir } = deploymentPaths(siteDir);
 const files = listFiles(outputDir);
 
 for (const required of ["index.html", "404.html", "items/index.html", "coverage/index.html", "data/publication.json", "_deployment.json", "_headers", "_redirects", "favicon.ico", "favicon-32x32.png", "apple-touch-icon.png", "logo.webp", "map-marker-icons.png", "og-default.png", "sitemap.xml", "robots.txt"]) {
@@ -53,10 +55,14 @@ if (metadata.buildId !== publication.buildId || metadata.catalogId !== publicati
 if (metadata.publicationSha256 !== hashFile(publicationPath)) throw new Error("The staged publication hash changed during the build.");
 if (publication.mode === "release" && !publication.complete) throw new Error("A release publication must report complete coverage.");
 if (publication.mode === "preview" && publication.complete) throw new Error("A preview publication cannot report complete coverage.");
+const counts = parseJson<PublicationCounts>(join(stageDir, "publication-counts.json"));
+if (counts.publicationId !== metadata.publicationId) throw new Error("Publication review does not match the built publication.");
 const teleportPaths = new Set<string>();
+let searchEntries = 0;
 for (const reference of publication.search) {
   const part = resources.get(reference.path);
   if (!part || part.schemaVersion !== "compendium.static-search.v6") throw new Error(`Missing search part ${reference.path}.`);
+  searchEntries += part.entries.length;
   for (const entry of part.entries) {
     if (entry.ref.kind !== "effects" || !entry.ref.slug || !entry.document) continue;
     const page = resources.get(entry.document.path);
@@ -64,6 +70,7 @@ for (const reference of publication.search) {
     if (page.document.type === "Teleport") teleportPaths.add(`effects/${entry.ref.slug}/index.html`);
   }
 }
+assertSharedPages(outputDir, counts, searchEntries);
 assertPageHeads(outputDir, files, teleportPaths);
 
 const casingCheck = Bun.spawnSync([process.execPath, join(siteDir, "scripts", "assert-reader-casing.ts"), "--all", "--strict"]);

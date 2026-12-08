@@ -123,6 +123,7 @@ const AcceptedBuildDescriptorV1Schema = schemaRegistry.register("compendium.acce
 export const AcceptedBuildDescriptorV2Schema = schemaRegistry.register("compendium.accepted-build.v2", Type.Object({
   schemaVersion: Type.Literal("compendium.accepted-build.v2"),
   publicationRoot: Type.String({ pattern: "^(?!/|[A-Za-z]:)[^\\\\]+$" }),
+  expectedChanges: Type.Optional(ContentIdentitySchema),
   ...acceptedBuildFields,
 }, { additionalProperties: false })).schema;
 export const AcceptedBuildDescriptorSchema = Type.Union([AcceptedBuildDescriptorV1Schema, AcceptedBuildDescriptorV2Schema]);
