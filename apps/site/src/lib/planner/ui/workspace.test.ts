@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import type { StaticPlanner } from '@afallon/contracts/public';
+import type { StaticPlanner, TalentWeb } from '@afallon/contracts/public';
 import fixture from '../talents.fixture.json';
 import { createTalentEvaluator } from '../talents';
 import { identityRef, newBuild, nodeAnchor, requirementLabel, workspaceWeb } from './workspace';
@@ -9,19 +9,24 @@ test('new setup is a complete build, keeping source data and no implicit point o
   const build = newBuild(payload, 'races:1', 'classes:7', 30);
   expect(build).toEqual({ catalog: payload.catalogId, race: 'races:1', class: 'classes:7', level: 30, points: [], talents: { kind: 'ordered', purchases: [] }, heroic: [], gear: [], party: { role: null, members: [] } });
 });
-test('workspace adapts published nodes to the existing web without fetching class pages or inventing routes', () => {
+test('planner selections and display rows match the published web anchors', () => {
   const build = newBuild(payload, 'races:1', 'classes:7', 30);
-  const evaluator = createTalentEvaluator(payload), scope = evaluator.scope(build);
-  const drawing = workspaceWeb(scope.trees, evaluator, build);
-  expect(drawing.web.nodes.length).toBe(scope.nodes.size);
-  expect(drawing.trees.flatMap(tree => tree.rows).map(row => row.anchor).sort()).toEqual(drawing.web.nodes.map(row => row.talent).sort());
-  expect(new Set(drawing.web.nodes.map(row => row.talent)).size).toBe(scope.nodes.size);
-  const keys = new Set([...drawing.web.nodes.map(row => row.talent), ...drawing.web.wedges.map(row => row.tree)]);
-  expect(drawing.web.edges.every(edge => keys.has(edge.from) && keys.has(edge.to))).toBe(true);
+  const { trees } = createTalentEvaluator(payload).scope(build);
+  const web: TalentWeb = {
+    wedges: [{ tree: 'tree-29', angle: 90, width: 70 }],
+    nodes: [{ talent: 'talent-29-0', x: 0, y: 300 }],
+    edges: [],
+  };
+  const drawing = workspaceWeb(trees, web);
+  const wedge = drawing.trees.find(tree => tree.anchor === web.wedges[0]!.tree);
+  const anchor = nodeAnchor({ tree: 'talentTrees:29', node: 0 });
+  expect(wedge?.rows.find(row => row.anchor === anchor)?.name).toBe(trees[0]!.nodes[0]!.target.name);
+  expect(anchor).toBe(web.nodes[0]!.talent);
+});
+test('planner identities use published references without inventing routes', () => {
   expect(identityRef({ key: 'bonuses:1', name: 'Passive' })).toEqual({ key: null, label: 'Passive' });
   const ref = { key: 'classes:7', kind: 'classes' as const, name: 'Hunter', slug: 'hunter' };
   expect(identityRef({ key: ref.key, name: ref.name, ref })).toBe(ref);
-  expect(nodeAnchor({ tree: 'talentTrees:13', node: 2 })).toBe('plan-talentTrees-13-2');
 });
 test('requirement rows explain native comparison operands without showing internal identifiers', () => {
   const node = payload.trees.flatMap(tree => tree.nodes)[0]!;

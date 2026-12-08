@@ -9,6 +9,7 @@ import { projectStat } from "./documents/stats";
 import { projectPublicDocuments } from "./documents";
 import { PUBLIC_KIND_REGISTRY } from "./kind-registry";
 import { buildKindLists } from "./lists";
+import { projectPlanner } from "./planner";
 import { buildEntityReferences, createReferenceResolver } from "./references";
 import { auditPublicTooltipCoverage } from "./tooltip-coverage";
 
@@ -26,7 +27,7 @@ function requirement(type: string, spans: CatalogRequirementSpan[]): CatalogRequ
   const label = spans.map((span) => "text" in span ? span.text : span.endpoint.label ?? "").join("");
   return { type: { value: 0, name: type }, rule: { value: 0, name: "Mandatory" }, label, spans, references: emptyReferences, knowledge: null, state: null, comparison: null, value: null, ownership: null, itemCondition: null, progression: null, entity: null, pointType: null, dialogueNodeState: null, effectCondition: null, amountType: null, timeType: null, timeValue: null, effectType: null, questState: null, amounts: { primary: 0, secondary: 0, float: 0, isPercent: false }, flags: { consume: false, first: false, second: false, third: false }, subtypes: { effectTag: null, factionStance: null, itemType: null, weaponType: null, weaponSlot: null, armorType: null, armorSlot: null, gender: null, npcFamily: null, region: null }, dialogueNode: null, times: [null, null] };
 }
-const condition = (conditionId: string, type: string, spans: CatalogRequirementSpan[]) => ({ conditionId, semantics: "inline-requirements", scope: null, label: "", requirements: [{ mode: "all" as const, checkCount: false, requiredCount: null, requirements: [requirement(type, spans)] }] });
+const condition = (conditionId: string, type: string, spans: CatalogRequirementSpan[], options?: Partial<CatalogRequirement>) => ({ conditionId, semantics: "inline-requirements", scope: null, label: "", requirements: [{ mode: "all" as const, checkCount: false, requiredCount: null, requirements: [{ ...requirement(type, spans), ...options }] }] });
 
 const classDetails = (autoAttack: string | null): ProgressionClass => ({ autoAttackAbility: autoAttack ? ref(autoAttack, "Auto attack") : null, levelTemplate: ref("levels:0", "ClassLevels"), stats: [], customStats: [], statListTemplate: null, skillBonuses: [], startItems: [{ item: ref("items:1", "Potion"), count: 2, equipped: false }], actionAbilities: [], allocationStatPoints: 0, allocatedStats: [] });
 const skillDetails = (maxLevel: number): ProgressionSkill => ({ automaticallyAdded: maxLevel > 0, maxLevel, levelTemplate: ref("levels:3", "GatheringSkillProgression"), stats: [], customStats: [], statListTemplate: null, startItems: [], actionAbilities: [] });
@@ -95,11 +96,14 @@ const facts: CatalogFacts = {
     unlocks: [], appliers: [], offeredClasses: ["classes:0", "classes:5"], mechanicsRules: craftingRules,
   },
 };
+const weightedStrikes = ref("bonuses:288", "Weighted Strikes");
 const relations: CatalogRelations = {
   drops: [], vendors: [], gathers: [], containers: [], interactions: [], quests: [], placements: [], transitions: [], gatedSources: [],
   recipes: [{ recipe: ref("recipes:81", "Elixir"), item: ref("items:1", "Potion"), role: "product", count: 1, chance: 100, rank: 0 }],
   conditions: [
-    condition("needs-strikes", "Bonus", [{ endpoint: ref("bonuses:288", "Weighted Strikes") }, { text: " rank 4 or higher" }]),
+    condition("needs-strikes", "Bonus", [{ endpoint: weightedStrikes }, { text: " rank 4 or higher" }], {
+      knowledge: named(0, "Known"), references: { ...emptyReferences, bonus: weightedStrikes },
+    }),
     condition("needs-might", "Bonus", [{ endpoint: ref("bonuses:103", "Heroic Might") }, { text: " learned" }]),
     condition("cost", "StatCost", [{ text: "costs 9 " }, { endpoint: ref("stats:121", "Mana") }]),
   ],
@@ -107,8 +111,8 @@ const relations: CatalogRelations = {
 
 function project(current = facts) {
   const references = buildEntityReferences(current.entities, { facts: current, relations });
-  const documents = projectPublicDocuments({ entities: current.entities, facts: current, relations, references, resolve: createReferenceResolver(references.refs), artByEntity: new Map(), placements: new Map(), regionIdsByMapSpace: new Map(), npcLevels: new Map(), placementIdsByKey: new Map(), classWeapons: new Map([["classes:0", ["Shield"]]]) });
-  return { refs: references.refs, documents };
+  const input = { entities: current.entities, facts: current, relations, references, resolve: createReferenceResolver(references.refs), artByEntity: new Map(), placements: new Map(), regionIdsByMapSpace: new Map(), npcLevels: new Map(), placementIdsByKey: new Map(), classWeapons: new Map([["classes:0", ["Shield"]]]) };
+  return { refs: references.refs, documents: projectPublicDocuments(input), input };
 }
 
 test("only classes that a race offers get a page", () => {
@@ -129,6 +133,20 @@ test("a class page shows its trees in order, talent ranks, requirements, and pro
   expect(breaker!.rows[2]!.requirements[0]?.requirements[0]?.spans[0]).toEqual({ ref: { key: "classes:0", kind: "classes", name: "Weighted Strikes", slug: "shieldmaster", variant: "talent-0-1" } });
   expect(shieldmaster.startingGear).toEqual([{ item: { key: "items:1", kind: "items", name: "Potion", slug: "potion" }, count: 2, equipped: false }]);
   expect("experience" in shieldmaster).toBe(false);
+});
+
+test("the planner publishes each offered class web with the same anchors and geometry as its class page", () => {
+  const { documents, input } = project();
+  const planner = projectPlanner({ buildId: "25653798", catalogId: "a".repeat(64) }, input, [], documents);
+  const shieldmaster = documents.get("classes:0") as PublicClass;
+  const assassin = documents.get("classes:5") as PublicClass;
+  expect(shieldmaster.web?.nodes.map((node) => node.talent)).toContain("talent-0-2");
+  expect(shieldmaster.web?.edges.map(({ from, to }) => [from, to])).toContainEqual(["talent-0-1", "talent-0-2"]);
+  expect(assassin.web?.nodes.map((node) => node.talent)).toContain("talent-27-1");
+  expect(planner.classes.map(({ key, web }) => [key, web])).toEqual([
+    ["classes:0", shieldmaster.web],
+    ["classes:5", assassin.web],
+  ]);
 });
 
 test("class and stat pages agree on starting stats and per-level growth", () => {

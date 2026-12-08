@@ -20,7 +20,7 @@ function fixture() {
   ];
   const input = { facts: { progression, abilities: [] }, artByEntity: new Map(), resolve: (endpoint: CatalogEndpoint) => endpoint.entityKey?.startsWith("classes:") ? { key: endpoint.entityKey, kind: "classes" as const, name: "Offered Class", slug: "offered-class" } : { key: null, label: endpoint.label ?? endpoint.entityKey ?? "" } };
   const identity = { buildId: "25653798", catalogId: "a".repeat(64) };
-  return { input, identity, conditions, project: () => projectPlanner(identity, input, conditions) };
+  return { input, identity, conditions, project: () => projectPlanner(identity, input, conditions, new Map()) };
 }
 
 test("publishes every authored cost, limit, default and raw optional threshold separately from rank use", () => {

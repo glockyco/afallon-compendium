@@ -74,8 +74,9 @@
   $: if (offeredClasses.length && !offeredClasses.some(row => row.key === setupClass)) setupClass = offeredClasses[0]?.key ?? '';
   $: if (scope && !scope.trees.some(row => row.key === selectedTree)) selectedTree = scope.trees[0]?.key ?? '';
   $: tree = scope?.trees.find(row => row.key === selectedTree);
-  $: if (scope && evaluator && build && layoutClass !== build.class) {
-    drawing = workspaceWeb(scope.trees, evaluator, build); layoutClass = build.class; selected = null;
+  $: if (scope && build && layoutClass !== build.class) {
+    drawing = characterClass?.web ? workspaceWeb(scope.trees, characterClass.web) : null;
+    layoutClass = build.class; selected = null;
   }
   $: ranks = new Map([
     ...[...(scope?.nodes.values() ?? [])].map(({ tree, node }) => [nodeAnchor({ tree: tree.key!, node: node.index }), String(node.defaultRank ?? '?')] as const),
@@ -235,7 +236,7 @@
                     <details class="level-view"><summary>Earliest With Base Talent Points</summary><label class="check"><input type="checkbox" bind:checked={earliest} /> Show the ordered prefix at this level</label><LevelControl id="earliest-level" label="Projection Level" min={characterClass?.levels?.min ?? 1} max={characterClass?.levels?.max ?? 60} level={viewLevel} onSelect={value => viewLevel = value ?? 1} /><p>This is the earliest affordable prefix of your chosen order using base Talent Points, free starting ranks and purchase requirements. A blocked or unknown earlier choice stops later purchases. Entered totals are not projected backwards. Heroic ranks have no purchase level. This is not your character's history.</p>{#if build.talents.kind === 'unknown-order'}<p>Order is unknown for this snapshot. Final ranks stay visible; no level history is invented.</p>{/if}</details>
                     <div class="talent-centre">
                       <div class="tree-view"><TabSet tabs={[{ key: 'web', label: 'Web', anchors: [] }, { key: 'list', label: 'List', anchors: [] }]} label="Talent View" idPrefix="planner-tree" param="talent-view" let:key={treeView}>
-                        {#if treeView === 'web' && drawing?.web.wedges.length}<TalentWeb web={drawing.web} trees={drawing.trees} registry={data.registry} selectedAnchor={selected ? nodeAnchor(selected) : ''} onSelect={selectAnchor} rankLabels={ranks} {highlighted} showDetail={false} />
+                        {#if treeView === 'web' && drawing}<TalentWeb web={drawing.web} trees={drawing.trees} registry={data.registry} selectedAnchor={selected ? nodeAnchor(selected) : ''} onSelect={selectAnchor} rankLabels={ranks} {highlighted} showDetail={false} />
                         {:else if tree}<RelationTable {columns} rows={tree.nodes} label={tree.name}><svelte:fragment slot="cell" let:row let:column>{#if column === 'talent'}<button type="button" class="talent-name" class:related={highlighted?.has(nodeAnchor({ tree: tree!.key!, node: row.index }))} on:click={() => selectNode({ tree: tree!.key!, node: row.index })}>{row.target.name}</button>{:else}{ranks.get(nodeAnchor({ tree: tree!.key!, node: row.index })) ?? row.defaultRank ?? 'Not Verified'} / {row.rankLimit ?? 'Not Verified'}{/if}</svelte:fragment></RelationTable>{/if}
                       </TabSet></div>
                       {#if viewportWidth <= 1000}<div class="inspector inline"><TalentInspector {evaluator} {build} {selected} registry={data.registry} {busy} previewMode={Boolean(isPreview || localDraft)} add={() => rankEdit('add')} remove={() => rankEdit('remove')} /></div>{/if}

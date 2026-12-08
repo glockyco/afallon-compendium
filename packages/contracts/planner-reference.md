@@ -56,6 +56,7 @@ FROM conditions ORDER BY condition_id;
 The schema is [public/planner.ts](src/public/planner.ts); projection is [publication/planner.ts](../publication/src/planner.ts). The payload contains:
 
 - Offered races, authored class offers, offered classes and individual class level bounds. Identities that resolve to a public entity carry the existing `EntityRef` as `ref` (native key, kind, name, published slug/variant and artwork); bonus/tree/point identities without reference pages do not invent routes. The planner uses those refs for reference navigation without downloading class pages or the search index.
+- Each offered class's published talent web, when available. It uses the same tree and talent anchors, positions and edges as the class page.
 - Every linked tree, point key, tier/slot dimensions and every node's catalog index, authored tier/row position, kind, target name and available icon.
 - One-based public ranks, every authored cost and array limit, and explicit default rank (zero, one or unknown). `rawData.rank` retains the catalog's zero-based index. `rawData` retains intermediate stat, pet and effect data; `text` retains available ability tooltip lines, including authored blank lines, and bonus tooltip text.
 - `purchaseCondition` and separately labelled `useEffectCondition` on each rank. Condition IDs, source paths, selected inline/template semantics and raw groups preserve all authored predicate fields, optional thresholds and future operands. Their presence does **not** verify their behavior.

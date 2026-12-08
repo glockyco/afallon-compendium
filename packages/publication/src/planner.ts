@@ -1,7 +1,7 @@
 import type { Database } from "bun:sqlite";
 import { Assert } from "typebox/value";
 import type { CatalogEndpoint } from "@afallon/contracts/catalog";
-import { StaticPlannerSchema, type PlannerCondition, type StaticPlanner } from "@afallon/contracts/public";
+import { StaticPlannerSchema, type PlannerCondition, type PublicDocument, type StaticPlanner } from "@afallon/contracts/public";
 import type { DocumentProjectionInput } from "./documents/projection";
 import { displayName, withoutMarkup } from "./text";
 
@@ -16,7 +16,7 @@ export function plannerConditionRows(db: Database): PlannerConditionRow[] {
 
 export function projectPlanner(identity: { buildId: string; catalogId: string },
   input: { facts: Pick<DocumentProjectionInput["facts"], "progression" | "abilities">; artByEntity: DocumentProjectionInput["artByEntity"]; resolve: DocumentProjectionInput["resolve"] },
-  conditionRows: readonly PlannerConditionRow[]): StaticPlanner {
+  conditionRows: readonly PlannerConditionRow[], documents: ReadonlyMap<string, PublicDocument>): StaticPlanner {
   const progression = input.facts.progression;
   const facts = new Map(progression.facts.map((fact) => [fact.entityKey, fact]));
   const conditions = new Map(conditionRows.map((row) => [row.id, row]));
@@ -56,7 +56,9 @@ export function projectPlanner(identity: { buildId: string; catalogId: string },
     const levelKey = fact?.kind === "classes" ? fact.details.levelTemplate?.entityKey : null;
     const template = levelKey ? facts.get(levelKey) : undefined;
     const levels = template?.kind === "levels" && template.details.levels > 0 ? { min: 1, max: template.details.levels } : null;
-    return { ...named(key), levels,
+    const document = documents.get(key);
+    const web = document && "web" in document ? document.web : undefined;
+    return { ...named(key), levels, ...(web ? { web } : {}),
       trees: progression.links.filter((link) => link.owner === key && link.linkKind === "talentTree").sort((a, b) => a.linkIndex - b.linkIndex).map((link) => ref(link.target)),
       gaps: [...(fact?.kind === "classes" ? [] : ["class-fact-missing"]), ...(levels ? [] : ["level-bounds-missing"]),
         ...(progression.links.some((link) => link.owner === key && link.linkKind === "talentTree" && link.target.entityKey === null) ? ["tree-reference-unresolved"] : [])] };

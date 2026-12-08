@@ -1,5 +1,5 @@
 import { Type, type Static, type TSchema } from "typebox";
-import { ArtRefSchema, EntityRefSchema } from "./documents";
+import { ArtRefSchema, EntityRefSchema, TalentWebSchema } from "./documents";
 import { count, number, text, StaticResourceIdentityFields } from "./primitives";
 
 const nullable = <T extends TSchema>(schema: T) => Type.Union([schema, Type.Null()]);
@@ -33,7 +33,7 @@ export const StaticPlannerSchema = Type.Object({
   races: Type.Array(Type.Object({ ...identity.properties, offeredClasses: Type.Array(identity), gaps }, { additionalProperties: false })),
   classes: Type.Array(Type.Object({ ...identity.properties,
     levels: nullable(Type.Object({ min: Type.Integer({ minimum: 1 }), max: Type.Integer({ minimum: 1 }) }, { additionalProperties: false })),
-    trees: Type.Array(identity), gaps,
+    trees: Type.Array(identity), web: Type.Optional(TalentWebSchema), gaps,
   }, { additionalProperties: false })),
   trees: Type.Array(PlannerTreeSchema),
   pointTypes: Type.Array(Type.Object({ ...identity.properties,

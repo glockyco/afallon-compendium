@@ -349,7 +349,7 @@ export async function generateIndexResources(
     classWeapons: classWeapons(queryCatalogFullEntities(db).records), corruptionRewards: rewards, overworldMapSpaceIds, challengeStones,
     worldLootTables: queryWorldLootTables(db).records, effectWorldSources, effectWorldChecks, ...recovery };
   const entityDocuments = projectPublicDocuments(projectionInput);
-  const plannerValue = projectPlanner(identity, projectionInput, plannerConditionRows(db));
+  const plannerValue = projectPlanner(identity, projectionInput, plannerConditionRows(db), entityDocuments);
   const planner = await writeStaticJson(store, plannerValue.schemaVersion, plannerValue, protection);
   const levelLoot = { worldLoot: projectWorldLoot(projectionInput), cloth: projectClothLoot(projectionInput) };
   const publicDocuments = new Map<string, PublicDocument>([...entityDocuments, ...projectMechanicsDocuments(facts.records, publishedKeys, spawnedLevels, resolve, conditions, entityDocuments, bossDropTables, rewards, consoleLocations, levelLoot), ...nodeDocuments]);
