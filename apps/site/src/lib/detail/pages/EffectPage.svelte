@@ -6,7 +6,7 @@
   import AnswerCard from '../AnswerCard.svelte';
   import DetailFrame from '../DetailFrame.svelte';
   import DetailsDisclosure from '../DetailsDisclosure.svelte';
-  import { actionWords, durationWords, effectImpact, rankOutcome } from '../effect-outcome';
+  import { actionWords, durationWords, effectImpact, rankOutcome, summonOutcome } from '../effect-outcome';
   import FactsCard from '../FactsCard.svelte';
   import HowItWorks from '../HowItWorks.svelte';
   import { mergeRows, planColumns, omitWhenShared, type RelationColumn } from '../relation-table';
@@ -64,9 +64,7 @@
   $: scalingRanks = document.ranks.flatMap((rank) => hasScaling(rank.scaling) ? [{ label: `Rank ${formatNumber(rank.rank + 1)}`, scaling: rank.scaling }] : [])
     .filter((rank, index, all) => all.findIndex((other) => JSON.stringify(other.scaling) === JSON.stringify(rank.scaling)) === index);
   $: leadImpact = ['Instant Damage', 'Damage Over Time', 'Instant Heal', 'Heal Over Time', 'Pet'].includes(document.type) || !actions.length ? impact : '';
-  $: summon = document.type === 'Pet' ? actions.find((entry) => entry.label === 'Summons') : undefined;
-  $: summonCount = actions.find((entry) => entry.label === 'Summon Count')?.amount;
-  $: summonDuration = actions.find((entry) => entry.label === 'Pet Duration')?.amount;
+  $: summon = document.type === 'Pet' ? summonOutcome(actions) : undefined;
   $: detailActions = actions.filter((entry) => !['Authored Damage', 'Authored Healing', 'Damage Type', 'Damage Category', 'Life Steal Modifier', 'Summons', 'Summon Count', 'Pet Duration'].includes(entry.label)
     && !(entry.label === 'Restores' && actions.some((action) => action.label === 'Authored Healing')));
   $: hasRanks = document.ranks.length > 1 && document.ranks.some((rank) =>
@@ -98,7 +96,7 @@
         {#each document.explainedBy as explanation (explanation.rule.id)}
           <div class="impact"><RulePhrase rule={explanation.rule} {registry} self={document.ref.key} /></div>
         {/each}
-      {:else if summon?.target}<p class="impact">Summons {summonCount && summonCount > 1 ? `${formatNumber(summonCount)} ` : ''}<EntityLink ref={summon.target} {registry} />{summonDuration ? ` for ${durationWords(summonDuration)}` : ''}.</p>
+      {:else if summon?.target}<p class="impact">{summon.before}<EntityLink ref={summon.target} {registry} />{summon.after}</p>
       {:else if scales}{#if first?.scaling?.mainType && !first.scaling.healing}<p>{first.scaling.mainType} damage.</p>{/if}<ScalingFormula ranks={scalingRanks} {registry} label={`${document.ref.name} ${first?.scaling?.healing ? 'healing' : 'damage'}`} />
       {:else if leadImpact}<p class="impact">{leadImpact}</p>{/if}
       {#if scales && (condition || document.explainedBy.length)}

@@ -226,7 +226,7 @@ export function appliedEffectOutcome(effect: ProgressionEffect | undefined, rank
   return { durationSeconds, endless, scaling: effect && rank ? rankScaling(effect, rank, input) : undefined };
 }
 
-export function rankActions(effect: ProgressionEffect, rank: ProgressionEffectRank, input: DocumentProjectionInput) {
+export function rankActions(effect: ProgressionEffect, rank: ProgressionEffectRank, input: DocumentProjectionInput, rosterInvitation = false) {
   const type = effect.effectType.name;
   const actions: PublicEffect["ranks"][number]["actions"] = [];
   if (type === "Stat") for (const stat of rank.statEffects) actions.push(action("Changes", ref(stat.stat, input), stat.amount, stat.isPercent ? "%" : undefined));
@@ -247,7 +247,7 @@ export function rankActions(effect: ProgressionEffect, rank: ProgressionEffectRa
   if (type === "Pet") {
     if (rank.pet) actions.push(action("Summons", ref(rank.pet, input)));
     if (rank.petSpawnCount > 0) actions.push(action("Summon Count", undefined, rank.petSpawnCount));
-    if (rank.petDuration > 0) actions.push(action("Pet Duration", undefined, rank.petDuration, "Seconds"));
+    if (!rosterInvitation && rank.petDuration > 0) actions.push(action("Pet Duration", undefined, rank.petDuration, "Seconds"));
   }
   if (type === "Teleport") {
     if (rank.teleportScene) {
@@ -377,6 +377,10 @@ export function projectEffectPage(page: PublishedPage, input: EffectInput, _cond
   const fact = input.facts.progression.facts.find((candidate) => candidate.entityKey === key);
   if (fact?.kind !== "effects") throw new Error(`Missing effect facts for ${key}.`);
   const effect = fact.details;
+  const rosterInvitation = effect.effectType.name === "Pet" && (
+    input.facts.adventurerInviteEffects.some((invite) => invite.effect.entityKey === key)
+    || input.effectWorldSources?.some((source) => source.effectKey === key && source.family === "npcInvitation")
+  );
   const explainedBy: PublicEffect["explainedBy"] = input.facts.progression.mechanicsRules.flatMap((rule) => {
     if (rule.status !== "verified" || !rule.topic || !rule.links.some((link) => link.entityKey === key)) return [];
     const section = GUIDES[rule.topic].sections.find((entry) => entry.id === rule.section);
@@ -389,7 +393,7 @@ export function projectEffectPage(page: PublishedPage, input: EffectInput, _cond
     persistent: effect.isPersistent, canBeManuallyRemoved: effect.canBeManuallyRemoved,
     ranks: effect.ranks.map((rank) => {
       const scaling = rankScaling(effect, rank, input);
-      return { rank: rank.rank, actions: rankActions(effect, rank, input),
+      return { rank: rank.rank, actions: rankActions(effect, rank, input, rosterInvitation),
         ...(scaling ? { scaling } : {}),
         ...(rank.requiredEffect ? { requiredEffect: ref(rank.requiredEffect, input), requiredEffectDamageModifier: rank.requiredEffectDamageModifier } : {}) };
     }),

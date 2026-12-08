@@ -54,6 +54,18 @@ export function actionSummary(entry: Action): string {
   return `${before}${entry.target ? nameOf(entry.target) : ''}${after}`.trim();
 }
 
+export function summonOutcome(actions: readonly Action[]) {
+  const summon = actions.find((entry) => entry.label === 'Summons');
+  if (!summon) return undefined;
+  const count = actions.find((entry) => entry.label === 'Summon Count')?.amount;
+  const duration = actions.find((entry) => entry.label === 'Pet Duration')?.amount;
+  return {
+    target: summon.target,
+    before: `Summons ${count && count > 1 ? `${formatNumber(count)} ` : ''}`,
+    after: `${duration ? ` for ${durationWords(duration)}` : ''}.`,
+  };
+}
+
 export function effectImpact(document: PublicEffect, rank = document.ranks[0]): string {
   if (!rank) return document.description ?? '';
   const actions = rank.actions;
@@ -62,12 +74,8 @@ export function effectImpact(document: PublicEffect, rank = document.ranks[0]): 
     const restored = actions.find((entry) => entry.label === 'Restores')?.target;
     return restored ? `Restores ${formatNumber(authoredHeal.amount)} ${nameOf(restored)}.` : `Heals ${formatNumber(authoredHeal.amount)}.`;
   }
-  const summon = actions.find((entry) => entry.label === 'Summons');
-  if (summon) {
-    const count = actions.find((entry) => entry.label === 'Summon Count')?.amount;
-    const duration = actions.find((entry) => entry.label === 'Pet Duration')?.amount;
-    return `Summons ${count && count > 1 ? `${formatNumber(count)} ` : ''}${summon.target ? nameOf(summon.target) : 'a companion'}${duration ? ` for ${durationWords(duration)}` : ''}.`;
-  }
+  const summon = summonOutcome(actions);
+  if (summon) return `${summon.before}${summon.target ? nameOf(summon.target) : 'a companion'}${summon.after}`;
   const damage = actions.find((entry) => entry.label === 'Authored Damage');
   const healing = actions.find((entry) => entry.label === 'Life Steal Modifier');
   if (damage?.amount !== undefined) {

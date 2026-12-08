@@ -159,9 +159,8 @@ function appliedEffects(page: PublishedPage, input: DocumentProjectionInput, rec
     if (!invite.adventurer.entityKey || !keys.has(invite.adventurer.entityKey) || !invite.effect.entityKey) continue;
     const effect = resolve(invite.effect.entityKey);
     if (!effect) continue;
-    const durationSeconds = invite.firstRank?.petDuration || invite.duration;
     const summons = invite.firstRank?.pet?.entityKey ? input.resolve(invite.firstRank.pet) : undefined;
-    result.push({ effect, via: "Invitation", ...(durationSeconds > 0 ? { durationSeconds } : {}), ...(summons ? { summons } : {}) });
+    result.push({ effect, via: "Invitation", ...(summons ? { summons } : {}) });
   }
   for (const source of input.effectWorldSources ?? []) {
     if (source.family !== "npcInvitation" || !source.place?.entityKey || !keys.has(source.place.entityKey)) continue;
@@ -170,9 +169,8 @@ function appliedEffects(page: PublishedPage, input: DocumentProjectionInput, rec
     const fact = input.facts.progression.facts.find((entry) => entry.entityKey === source.effectKey);
     const details = fact?.kind === "effects" ? fact.details : undefined;
     const firstRank = details?.ranks[0];
-    const durationSeconds = firstRank?.petDuration || details?.duration || 0;
     const summons = firstRank?.pet ? input.resolve(firstRank.pet) : undefined;
-    result.push({ effect, via: "Invitation", ...(durationSeconds > 0 ? { durationSeconds } : {}), ...(summons ? { summons } : {}) });
+    result.push({ effect, via: "Invitation", ...(summons ? { summons } : {}) });
   }
   for (const { fact } of records) {
     // Roster adventurers fight with class abilities, not the unused phases on their NPC records.

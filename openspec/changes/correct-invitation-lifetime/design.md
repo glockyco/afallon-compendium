@@ -2,7 +2,7 @@
 
 ## Context
 
-The public documents currently project an NPC invitation and its effect ranks separately. Both use a Pet duration field that describes authored data, not the recruitment timer. See the proposal for the correction's scope.
+The public documents project an NPC invitation and its effect ranks separately. The catalog rank stores the authored Pet duration, not the recruitment timer. See the proposal for the correction's scope.
 
 ## Goals / Non-Goals
 

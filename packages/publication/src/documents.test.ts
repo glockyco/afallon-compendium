@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import type { CatalogEntityRow, CatalogFacts, CatalogNpcFacts, CatalogProgressionFact, CatalogRelations, CatalogTaskFacts, CatalogRequirement, CatalogQuestRow, ProgressionAppliedEffect } from "@afallon/contracts/catalog";
-import { STATIC_DOCUMENT_SCHEMA_IDS, type LevelChance, type PublicAbility, type EntityRef, type GearSetTier, type PublicDocument, type PublicGearSet, type PublicItem, type PublicNpc, type PublicPlace, type PublicProperty, type PublicQuest, type PublicSkill } from "@afallon/contracts/public";
+import type { CatalogEntityRow, CatalogFacts, CatalogNpcFacts, CatalogProgressionFact, CatalogRelations, CatalogTaskFacts, CatalogRequirement, CatalogQuestRow, ProgressionAppliedEffect, ProgressionEffectRank } from "@afallon/contracts/catalog";
+import { STATIC_DOCUMENT_SCHEMA_IDS, type LevelChance, type PublicAbility, type EntityRef, type GearSetTier, type PublicDocument, type PublicEffect, type PublicGearSet, type PublicItem, type PublicNpc, type PublicPlace, type PublicProperty, type PublicQuest, type PublicSkill } from "@afallon/contracts/public";
 import type { CatalogGatheringNode, CatalogMechanicsRule } from "@afallon/contracts/catalog";
 import type { CatalogRegionTemplate } from "@afallon/catalog";
 import { corruptionRewards, type CorruptionRewards } from "./corruption-rewards";
@@ -114,7 +114,7 @@ function project(projectEntities: CatalogEntityRow[], projectFacts: CatalogFacts
       uiCategory: null, statCategory: null, procCooldown: 0, regeneration: [], statBonuses: [], onHitEffects: [],
     } }) as CatalogProgressionFact);
   const withStats: CatalogFacts = { ...projectFacts, progression: { ...projectFacts.progression, facts: [...projectFacts.progression.facts, ...statFacts] } };
-  const references = buildEntityReferences(projectEntities, { facts: withStats, relations: projectRelations, regionTemplates: recovered.regionTemplates, excluded: recovered.excluded });
+  const references = buildEntityReferences(projectEntities, { facts: withStats, relations: projectRelations, effectWorldSources: recovered.effectWorldSources, regionTemplates: recovered.regionTemplates, excluded: recovered.excluded });
   const input: DocumentProjectionInput = { entities: projectEntities, facts: withStats, relations: projectRelations, references, resolve: createReferenceResolver(references.refs), artByEntity: new Map(), placements, regionIdsByMapSpace, npcLevels, placementIdsByKey, placeVariants, corruptionRewards: rewards, ...recovered };
   if (input.regionTemplates) input.locationPlacements = placeLocationRefs(placements, new Map(projectRelations.placements.map(row => [row.placementId, row])), references, input.regionTemplates, recovered.excluded ?? new Set());
   return { refs: references.refs, documents: projectPublicDocuments(input), input };
@@ -1384,6 +1384,64 @@ test("only adventurers on the world roster link their NPC page to the invitation
     target: "adventurers", guide: expect.objectContaining({ key: "mechanics:adventurers" }), section: "meeting-and-inviting",
   });
   expect((projected.get(visitor.entityKey) as PublicNpc).placedRules.some((entry) => entry.target === "adventurers")).toBe(false);
+});
+
+test("roster invitation effects link their summon without a timer while other Pet effects keep theirs", () => {
+  const pet = { entityKey: "npcs:2", label: "Guardian" };
+  const effectType = { name: "Pet", value: 14 };
+  const none = { name: "None", value: 0 };
+  const rank: ProgressionEffectRank = {
+    rank: 0, damageType: none, customDamageType: null, customHealingType: null,
+    damage: 0, hitValueType: null, alteredStat: null, flatCalculation: false, cannotCrit: false,
+    skillModifier: 0, skillModifierSkill: null, weaponDamageModifier: 0, useWeapon1Damage: false, useWeapon2Damage: false, useRangedWeaponDamage: false,
+    lifesteal: 0, maxHealthModifier: 0, missingHealthModifier: 0, delay: 0,
+    requiredEffect: null, requiredEffectDamageModifier: 0, damageStat: null, damageStatModifier: 0,
+    teleportType: none, teleportScene: null, lootTable: null, pet, petDuration: 3600, petSpawnCount: 1,
+    knockbackDistance: 0, motionDistance: 0, dispelType: none, dispelEffectType: none, dispelEffectTag: null, dispelEffect: null,
+    tauntFlatThreat: 0, resurrectHealthPercent: 0, statEffects: [], nestedEffects: [],
+  };
+  const effect = (nativeId: number, name: string): CatalogEntityRow =>
+    ({ kind: "effects", entityKey: `effects:${nativeId}`, nativeId, name, description: null, iconAssetName: null, artwork: [] });
+  const invite = effect(21, "Guardian");
+  const recoveredInvite = effect(22, "Call for help");
+  const timedPet = effect(23, "Invite Familiar");
+  const effects = [invite, recoveredInvite, timedPet];
+  const source: CatalogFacts = {
+    ...facts, entities: [...entities, ...effects],
+    progression: { ...facts.progression, facts: effects.map(({ entityKey, name }) => ({
+      kind: "effects", entityKey, name, details: {
+        effectType, tag: null, isState: false, isBuffOnSelf: false, duration: 0, endless: entityKey !== timedPet.entityKey,
+        pulses: 1, stackLimit: 1, allowMultiple: false, allowMixedCaster: false,
+        isPersistent: false, canBeManuallyRemoved: false, ranks: [rank],
+      },
+    })) },
+    adventurerInviteEffects: [{
+      adventurer: pet, effect: { entityKey: invite.entityKey, label: invite.name! }, effectType, duration: 0, endless: true,
+      firstRank: { petNpcId: 2, pet, petDuration: rank.petDuration, petSpawnCount: rank.petSpawnCount,
+        sourceFieldPaths: { petNpcId: "Effect.ranks[0].petNPCDataID", petDuration: "Effect.ranks[0].petDuration", petSpawnCount: "Effect.ranks[0].petSPawnCount" } },
+      inviteEffectSourceFieldPath: "NPC.InviteEffectID", sourceFieldPath: "Effect", firstRankSourceFieldPath: "Effect.ranks[0]",
+      sourceFieldPaths: { effectType: "Effect.type", duration: "Effect.duration", endless: "Effect.endless" }, provenance: [],
+    }],
+  };
+  const { documents } = project(source.entities, source, relations, undefined, undefined, undefined, undefined, undefined, undefined, {
+    effectWorldSources: [
+      { effectKey: recoveredInvite.entityKey, family: "npcInvitation", place: pet, placementIds: [], label: "Guardian", sourceId: pet.entityKey },
+      { effectKey: timedPet.entityKey, family: "interactable", place: { entityKey: "scenes:10", label: "Crypt" }, placementIds: ["p1"], label: "Familiar Portal", sourceId: "familiar-portal" },
+    ],
+  });
+  const npc = documents.get(pet.entityKey) as PublicNpc;
+  const inviteEffects = [invite, recoveredInvite].map(({ entityKey }) => documents.get(entityKey) as PublicEffect);
+  expect(npc.appliedEffects).toEqual(inviteEffects.map(({ ref }) => ({
+    effect: expect.objectContaining({ key: ref.key, slug: ref.slug }), via: "Invitation", summons: expect.objectContaining({ key: pet.entityKey }),
+  })));
+  const summonActions = [
+    { label: "Summons", target: expect.objectContaining({ key: pet.entityKey }) },
+    { label: "Summon Count", amount: 1 },
+  ];
+  for (const effect of inviteEffects) expect(effect.ranks[0]!.actions).toEqual(summonActions);
+  expect((documents.get(timedPet.entityKey) as PublicEffect).ranks[0]!.actions).toEqual([
+    ...summonActions, { label: "Pet Duration", amount: 3600, unit: "Seconds" },
+  ]);
 });
 
 test("adventurer-only kits have their own coverage group, while player sources remain independent", () => {

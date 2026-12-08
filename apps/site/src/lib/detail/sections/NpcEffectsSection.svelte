@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { NpcAppliedEffect, PublicKindEntry } from '@afallon/contracts/public';
   import EntityLink from '../../EntityLink.svelte';
-  import { formatNumber, intervalText, nameOf } from '../../format';
+  import { formatNumber, nameOf } from '../../format';
   import { omitAlways, planColumns, type RelationColumn } from '../relation-table';
   import RelationTable from '../RelationTable.svelte';
   import Section from '../Section.svelte';
@@ -11,8 +11,6 @@
   export let registry: PublicKindEntry[];
   $: invitations = rows.filter((row) => row.via === 'Invitation');
   $: abilities = rows.filter((row) => row.via === 'NPC Ability');
-  const duration = (seconds: number) => seconds > 0 && seconds % 3600 === 0
-    ? `${formatNumber(seconds / 3600)} ${seconds === 3600 ? 'hour' : 'hours'}` : intervalText(seconds);
   const columns: RelationColumn<NpcAppliedEffect>[] = [
     { id: 'effect', label: 'Effect', value: (row) => nameOf(row.effect), sort: (row) => nameOf(row.effect) },
     { id: 'ability', label: 'Ability', value: (row) => row.ability && nameOf(row.ability), sort: (row) => row.ability && nameOf(row.ability) },
@@ -27,7 +25,7 @@
   <Section id="joining" title="When they join">
     <div class="c-stack">
       {#each invitations as row (row.effect.key)}
-        <p>{#if row.summons}Inviting {name} summons {nameOf(row.summons) === name ? 'them' : nameOf(row.summons)}{#if row.durationSeconds}{' '}for {duration(row.durationSeconds)}{/if}. See the <EntityLink ref={row.effect} {registry} /> effect.{:else}Inviting {name} gives the <EntityLink ref={row.effect} {registry} /> effect{#if row.durationSeconds}{' '}for {duration(row.durationSeconds)}{/if}.{/if}</p>
+        <p>Inviting {name} adds them to your party with no time limit. See the <EntityLink ref={row.effect} {registry} /> effect.</p>
       {/each}
     </div>
   </Section>
