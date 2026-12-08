@@ -42,7 +42,7 @@
 
     <section class="panel" aria-labelledby="comparison-coverage">
       <h2 id="comparison-coverage">Comparison coverage</h2>
-      <p>This comparison covers published game facts. It does not include every change in the patch notes.</p>
+      <p>This comparison covers published game facts. See the patch notes for changes outside this comparison.</p>
       <details>
         <summary>Pages compared</summary>
         {#if update.coverage.compared.length}
@@ -57,7 +57,7 @@
       </details>
       {#if update.coverage.gaps.length}
         <details>
-          <summary>Not comparable</summary>
+          <summary>Not compared</summary>
           <ul class="coverage-grid">
             {#each update.coverage.gaps as { kind, facts }}
               <li><span class="gap-kind">{registry.get(kind)?.plural}:</span> {facts.map(({ label }) => label).join(', ')}</li>

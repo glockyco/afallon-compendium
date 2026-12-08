@@ -124,7 +124,7 @@ export function projectUpdateFacts(catalog: ComparisonCatalog, { resolve, tainte
       fields.scalar(["requiredLevel", "Required level"], tainted(item.equipmentRequirements) ? blocked : quantity(core.levelRequirement));
       addStats(fields.entries(["stats", "Stats"]), core.stats);
       addStats(fields.entries(["gemStats", "Gem stats"]), core.gem?.stats ?? []);
-      fields.scalar(["randomStatsMax", "At most"], core.randomStats.some(({ stat }) => tainted(stat)) ? blocked
+      fields.scalar(["randomStatsMax", "Maximum random stats"], core.randomStats.some(({ stat }) => tainted(stat)) ? blocked
         : quantity(core.randomStats.length && core.randomStatsMax > 0 ? core.randomStatsMax : null));
       const randomStats = fields.entries(["randomStats", "Random stats"]);
       for (const { stat, min, max, isPercent, chance } of core.randomStats) randomStats.push({ key: refKey(stat), subject: stat, withheld: tainted(stat),
@@ -151,7 +151,7 @@ export function projectUpdateFacts(catalog: ComparisonCatalog, { resolve, tainte
         droppers.push({ key: endpointKey(row.owner), subject: resolve(row.owner),
           withheld: tainted(row.owner) || conditionWithheld(row.conditionIds), attrs: [
             [COUNT, range(min, max, "count")], [["chance", "Listed chance"], quantity(optionalChance(row.rawRate), "percent")],
-            [["lootListChance", "Loot list chance"], quantity(tableChanceOf(row), "percent")],
+            [["lootListChance", "Loot list roll chance"], quantity(tableChanceOf(row), "percent")],
             [["requirements", "Requirements"], requirements(requirementsFor(row.conditionIds, conditionMap, resolve))],
           ] });
       }

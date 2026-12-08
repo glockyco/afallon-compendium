@@ -38,7 +38,7 @@ The page SHALL group added, removed, and changed pages by published kind.
 
 #### Scenario: A historical fact is unavailable
 - **WHEN** the previous catalog has no supported representation of a published fact
-- **THEN** the page labels that fact as not comparable and does not call it added
+- **THEN** the page lists that fact under "Not compared" rather than as an addition
 
 #### Scenario: Changes describe published pages and facts
 - **WHEN** The comparison contains added quests, removed NPC pages, and changed item pages.
@@ -104,7 +104,7 @@ The page SHALL identify any kind or fact that the older catalog cannot compare i
 
 #### Scenario: Historical comparison gaps are identified
 - **WHEN** The older catalog cannot compare a published kind because historical capture is missing.
-- **THEN** The page identifies that kind as not comparable rather than treating the missing historical capture as a game addition.
+- **THEN** the page lists that kind under "Not compared" rather than as an addition
 
 #### Scenario: A supported list gains its first entry
 - **WHEN** both catalogs support the same fact and its previous list is known empty
