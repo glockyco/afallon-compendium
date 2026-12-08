@@ -9,6 +9,7 @@ import { gatheringNodeNames } from "./gathering";
 import { abilityVersions, npcVariantFields } from "./variants";
 import { isPlayerStat } from "./documents/stats";
 import type { EffectWorldSource } from "./documents/projection";
+import type { CatalogRegionTemplate } from "@afallon/catalog";
 import { effectPageKeys, effectFallbackName } from "./documents/effects";
 import { unreleasedName } from "./unreleased";
 
@@ -24,6 +25,7 @@ export interface ReferenceBuildContext {
   unreleased?: ReadonlySet<string>;
   effectWorldSources?: readonly EffectWorldSource[];
   effectDisplayNames?: readonly PublicationEffectDisplayName[];
+  regionTemplates?: ReadonlyMap<string, CatalogRegionTemplate>;
 }
 
 /** One authored record of a page. `label` tells it apart from the other records of the page. */
@@ -324,8 +326,26 @@ export function buildEntityReferences(entities: readonly CatalogEntityRow[], con
       for (const group of same) names.set(group.key, reviewedNames.get(group.key) ?? group.name);
       continue;
     }
-    const suffixes = recordLabels(rows, candidatesOf(kind), (position) => String(position), kind === "places" ? entrances : undefined);
-    for (const group of same) names.set(group.key, `${group.name} (${suffixes.get(group.key)!.text})`);
+    const scenes = rows.filter(row => row.kind !== "regions");
+    const regions = rows.filter(row => row.kind === "regions");
+    const sceneLabels = scenes.length > 1 ? recordLabels(scenes, candidatesOf(kind), String, kind === "places" ? entrances : undefined) : undefined;
+    for (const row of scenes) {
+      const suffix = sceneLabels?.get(row.entityKey)?.text;
+      const name = same.find(group => group.key === row.entityKey)!.name;
+      names.set(row.entityKey, suffix ? `${name} (${suffix})` : name);
+    }
+    const qualifiers = regions.map((row) => {
+      const region = context.regionTemplates?.get(row.entityKey);
+      const parent = entityByKey.get(region?.parentMajorRegionEntityKey ?? "");
+      if (parent && !excluded.has(parent.entityKey) && displayName(parent.name ?? "")) return displayName(parent.name!);
+      return region?.gameplay.regionType.value === 1 ? "Overworld Zone" : "Area";
+    });
+    for (const [index, row] of regions.entries()) {
+      const qualifier = qualifiers[index]!;
+      const peers = qualifiers.filter(label => label === qualifier);
+      const suffix = peers.length > 1 ? `${qualifier} ${qualifiers.slice(0, index + 1).filter(label => label === qualifier).length}` : qualifier;
+      names.set(row.entityKey, `${same.find(group => group.key === row.entityKey)!.name} (${suffix})`);
+    }
   }
   const pageEntries = groups.map((group) => ({ entity: group.members[0]!, kind: group.kind }));
   ensureUniqueNames(pageEntries.filter((entry) => entry.kind !== "effects"), names);

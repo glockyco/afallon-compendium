@@ -1,5 +1,5 @@
 import type { CatalogEndpoint, CatalogFacts } from "@afallon/contracts/catalog";
-import { categoryLabel, collectRefs } from "@afallon/contracts/public";
+import { categoryLabel, collectRefs, placeCoverageNotes } from "@afallon/contracts/public";
 import { itemTypeLabel } from "./item-type";
 import { resolveCatalogEndpoint } from "./references";
 import { levelText } from "./levels";
@@ -132,7 +132,7 @@ function npcRow(document: PublicNpc, placesByName: ReadonlyMap<string, EntityRef
 function questRow(document: PublicQuest, rewardTypes: readonly string[], placesByName: ReadonlyMap<string, EntityRef>): ListRow {
   const starts = document.starts;
   const types = [...new Set(starts.map((start) => start.kind))];
-  const areas = [...new Set(starts.flatMap((start) => start.kind === "npc" ? start.areas : start.placements.map((placement) => placement.label)))].sort();
+  const areas = [...new Set(starts.flatMap((start) => start.kind === "npc" ? [...start.areas, ...start.locations?.map(placement => placement.label) ?? []] : start.placements.map((placement) => placement.label)))].sort();
   const giver = starts.find((start) => start.kind === "npc");
   const range = document.facts.levelRange ? `${document.facts.levelRange.min}–${document.facts.levelRange.max}` : null;
   return { ref: document.ref,
@@ -145,7 +145,8 @@ function questRow(document: PublicQuest, rewardTypes: readonly string[], placesB
 
 function placeRow(document: PublicPlace): ListRow {
   const range = document.facts.levelRange ? `${document.facts.levelRange.min}–${document.facts.levelRange.max}` : null;
-  return { ref: document.ref, values: { placeType: document.facts.placeType, levelRange: range,
+  const coverage = placeCoverageNotes(document).join(" ");
+  return { ref: document.ref, values: { placeType: document.facts.placeType, levelRange: range, ...(coverage ? { coverage } : {}),
     creatures: document.creatures.length || null, quests: document.quests.length || null,
     bosses: document.facts.placeType === "dungeon" || document.bosses.length ? document.bosses.length : null },
     facets: { placeType: [document.facts.placeType], guideIncluded: [String(document.facts.guideIncluded)] } };

@@ -178,6 +178,22 @@ function assertCompendiumSemantics(root: StaticRootManifest, values: ReadonlyMap
       published.set(entry.ref.key, { kind: entry.ref.kind, slug: entry.ref.slug, ...(anchors && { anchors: new Set(anchors) }) });
     }
   }
+  const zoneTabsByHost = new Map<string, Set<string>>();
+  const placeDocuments = new Map([...values.values()].flatMap(value => isStaticDocument(value) && value.kind === "places" ? [[value.document.ref.key, value.document] as const] : []));
+  for (const [key, document] of placeDocuments) if (document.zones?.length) {
+    const tabs = new Set<string>();
+    const spots = new Set<string>();
+    for (const { place } of document.zones) {
+      const zone = placeDocuments.get(place.key);
+      if (!zone || zone.facts.placeType !== "zone" || !place.slug || place.key === key || tabs.has(place.key)) throw new Error(`Invalid zone tab ${place.key} on ${key}.`);
+      tabs.add(place.key);
+      for (const spot of zone.space?.placementIds ?? []) {
+        if (spots.has(spot)) throw new Error(`Placement belongs to two zone tabs: ${spot} on ${key}.`);
+        spots.add(spot);
+      }
+    }
+    zoneTabsByHost.set(key, tabs);
+  }
   for (const [path, value] of values) if (isStaticDocument(value) && !published.has(value.document.ref.key)) throw new Error(`Published document is absent from the search corpus: ${path}.`);
   const updates = new Set<string>();
   for (const entry of root.updates ?? []) {
@@ -210,7 +226,13 @@ function assertCompendiumSemantics(root: StaticRootManifest, values: ReadonlyMap
   for (const [path, value] of values) {
     if (isStaticDocument(value)) {
       for (const ref of collectRefs(value.document)) checkRef(ref, path);
-      for (const placement of collectPlacementRefs(value.document)) if (!placementIds.has(placement.placementId)) throw new Error(`Document placement is not a published placement: ${placement.placementId} in ${path}.`);
+      for (const placement of collectPlacementRefs(value.document)) {
+        if (!placementIds.has(placement.placementId)) throw new Error(`Document placement is not a published placement: ${placement.placementId} in ${path}.`);
+        if (placement.zone && !zoneTabsByHost.get(placement.zone.host.key)?.has(placement.zone.tab.key)) throw new Error(`Location references an unpublished zone tab: ${placement.zone.tab.key} in ${path}.`);
+      }
+      if (value.kind === "places" && value.document.space?.placementIds?.some(id => !placementIds.has(id))) {
+        throw new Error(`Place references an unpublished placement in ${path}.`);
+      }
       if (value.kind === "items" && [...value.document.inContainers, ...value.document.collectedFrom]
         .some((row) => value.document.sourceAvailabilities[row.availabilityIndex] === undefined))
         throw new Error(`Item source has an unpublished availability group in ${path}.`);

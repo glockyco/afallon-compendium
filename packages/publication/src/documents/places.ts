@@ -4,7 +4,7 @@ import { CORRUPTION_NATIVE_RULES } from "../corruption-rules";
 import { markerCategories } from "../categories";
 import { levelUnion } from "../levels";
 import { npcFact } from "./npcs";
-import { baseDocument, type DocumentProjectionInput, interactionLabel, mergeRefs, pageOrVariant, projectAvailability, publishedPlacements, refKey, type RelationIndexes } from "./projection";
+import { AFALLON_PLACE_KEY, baseDocument, type DocumentProjectionInput, interactionLabel, mergeRefs, pageOrVariant, projectAvailability, publishedPlacements, refKey, type RelationIndexes } from "./projection";
 import { topicRef } from "../placed-rules";
 import { propertySceneKey } from "./properties";
 import { displayName } from "../text";
@@ -207,15 +207,36 @@ function startingRaces(placeKey: string, input: DocumentProjectionInput): Pick<P
 
 export function projectPlace(entity: CatalogEntityRow, ref: EntityRef, input: DocumentProjectionInput, indexes: RelationIndexes, conditions: ReadonlyMap<string, CatalogCondition>): PublicPlace {
   const fact = input.facts.places.find((candidate) => candidate.entityKey === entity.entityKey);
-  const mapSpaceId = fact?.mapSpaceIds.find((candidate) => input.regionIdsByMapSpace.has(candidate)) ?? null;
-  const placeType = fact?.placeType ?? (entity.kind === "regions" ? "region" : "zone");
+  const region = input.regionTemplates?.get(entity.entityKey);
+  const spaceIds = region ? [...new Set(region.instances.map(instance => instance.mapSpaceId).filter(id => id !== null))] : fact?.mapSpaceIds ?? [];
+  const mapSpaceId = spaceIds.find(id => region ? region.instances.some(instance => instance.mapSpaceId === id && input.regionIdsByMapSpace.get(id)?.includes(instance.regionId)) : input.regionIdsByMapSpace.has(id)) ?? null;
+  const placeType = region ? region.gameplay.regionType.value === 1 ? "zone" : "region" : fact?.placeType ?? "zone";
+  const levelRange = fact?.levelRange;
+  const publishedRegionRef = (key: string | null | undefined) => {
+    const ref = key ? input.references.pages.get(key)?.ref : undefined;
+    return ref?.kind === "places" && ref.slug ? ref : undefined;
+  };
+  const zones = entity.entityKey === AFALLON_PLACE_KEY ? [...input.regionTemplates?.values() ?? []].flatMap(template => {
+    const place = publishedRegionRef(template.entityKey);
+    return template.gameplay.regionType.value === 1 && place ? [{ place, label: displayName(template.name ?? "") || place.name }] : [];
+  }).sort((a, b) => a.label.localeCompare(b.label)) : [];
+  const ownedAreas = region && placeType === "zone" ? [...input.regionTemplates?.values() ?? []].flatMap(template => {
+    const place = template.parentMajorRegionEntityKey === entity.entityKey ? publishedRegionRef(template.entityKey) : undefined;
+    return place ? [place] : [];
+  }).sort((a, b) => a.name.localeCompare(b.name)) : [];
+  const parent = region ? publishedRegionRef(region.parentMajorRegionEntityKey) : undefined;
   const variant = input.placeVariants?.get(entity.entityKey);
   // A placement whose published area exactly names an unmapped zone proves its inhabitants and quests are there.
   const namedArea = mapSpaceId === null && placeType === "zone" && (fact?.guideDescription?.trim() || entity.description?.trim())
     ? displayName(entity.name ?? "") : "";
-  const placePlacements = (namedArea
-    ? input.relations.placements.filter((placement) => input.placements.get(placement.placementId)?.label === namedArea)
-    : indexes.placementsByScene.get(entity.entityKey) ?? [])
+  const placePlacements = (region
+    ? (indexes.placementsByScene.get(AFALLON_PLACE_KEY) ?? []).filter(placement => {
+      const location = input.locationPlacements?.get(placement.placementId);
+      return placeType === "zone" ? location?.zone?.tab.key === entity.entityKey : location?.area?.key === entity.entityKey;
+    })
+    : namedArea
+      ? input.relations.placements.filter((placement) => displayName(placement.area ?? "") === namedArea)
+      : indexes.placementsByScene.get(entity.entityKey) ?? [])
     .filter((placement) => !variant?.copiedPlacementIds.has(placement.placementId));
   const resourceCategories: Record<string, true> = { oreVein: true, herb: true, mushroom: true, fishingSpot: true };
   if (variant) resourceCategories.interactiveObject = true;
@@ -234,23 +255,32 @@ export function projectPlace(entity: CatalogEntityRow, ref: EntityRef, input: Do
   const routes = placeRoutes(input);
   const altarIds = [...here].filter((id) => input.placements.get(id)!.categories.includes("corruptionAltar")).sort();
   const finder = input.facts.dungeonFinder;
+  const regionConsoles = region ? input.heroicConsolesByPlace?.get(AFALLON_PLACE_KEY)?.filter(console => here.has(console.placementId)) : undefined;
+  const consoles = regionConsoles ?? input.heroicConsolesByPlace?.get(entity.entityKey);
+  const turnIns = region ? questRefs(row => row.kind === "turnIn" && npcPlacedHere(row.counterpart?.entityKey)) : [];
   const supplyPack = finder?.supplyPack?.entityKey ? input.resolve({ entityKey: finder.supplyPack.entityKey, label: finder.supplyPack.label ?? finder.supplyPack.entityKey }) : undefined;
   const timed = timedDungeon(entity.entityKey, input, altarIds);
   return {
-    ...baseDocument(entity, ref, input, fact?.guideDescription),
-    facts: { placeType, ...(fact?.levelRange ? { levelRange: fact.levelRange } : {}), guideIncluded: fact?.guideIncluded ?? false },
-    space: mapSpaceId === null ? null : { mapSpaceId, regionIds: variant ? [] : [...(input.regionIdsByMapSpace.get(mapSpaceId) ?? [])], ...(variant ? { placementIds: [...new Set([...here].map((id) => input.placements.get(id)!.placementId))].sort() } : {}) },
+    ...baseDocument(region?.gameplay.adventureGuideDescription?.trim() ? { ...entity, description: region.gameplay.adventureGuideDescription } : entity, ref, input, fact?.guideDescription),
+    facts: { placeType, ...(levelRange ? { levelRange } : {}), guideIncluded: region?.gameplay.includedInAdventureGuide ?? fact?.guideIncluded ?? false },
+    space: mapSpaceId === null ? null : {
+      mapSpaceId,
+      regionIds: variant ? [] : region ? region.instances.flatMap(instance => instance.mapSpaceId === mapSpaceId && input.regionIdsByMapSpace.get(mapSpaceId)?.includes(instance.regionId) ? [instance.regionId] : []) : [...(input.regionIdsByMapSpace.get(mapSpaceId) ?? [])],
+      ...(variant || region ? { placementIds: [...new Set([...here].map((id) => input.placements.get(id)!.placementId))].sort() } : {}),
+    },
+    ...(zones.length ? { zones } : {}),
     ...(variant ? { variantOf: input.resolve({ entityKey: variant.hostKey, label: variant.hostKey }) } : {}),
     bosses: mergeRefs((fact?.bosses ?? []).filter((boss) => !variant || npcPlacedHere(boss.entityKey)).map((boss) => input.resolve(boss)), input), creatures: creaturesForPlace(placePlacements, input, indexes, true), npcs: creaturesForPlace(placePlacements, input, indexes, false),
     services: placementGroups(placePlacements, SERVICE_CATEGORIES, input), resources: placementGroups(placePlacements, resourceCategories, input), containers: placementGroups(placePlacements, containerCategories, input),
-    ...(input.heroicConsolesByPlace?.get(entity.entityKey)?.length ? { heroicConsoles: [...input.heroicConsolesByPlace.get(entity.entityKey)!] } : {}),
-    lootObjects: lootObjects(entity.entityKey, variant ? { key: variant.hostKey, here } : undefined, input, indexes, conditions),
-    quests: questRefs(startsHere), questObjectives: questRefs(objectiveHere),
-    properties: input.facts.properties.filter((property) => propertySceneKey(property.entityKey, input) === entity.entityKey).map((property) => input.resolve({ entityKey: property.entityKey, label: property.entityKey })),
+    ...(consoles?.length ? { heroicConsoles: [...consoles] } : {}),
+    lootObjects: lootObjects(entity.entityKey, variant ? { key: variant.hostKey, here } : region ? { key: AFALLON_PLACE_KEY, here } : undefined, input, indexes, conditions),
+    quests: questRefs(startsHere), questObjectives: questRefs(objectiveHere), ...(turnIns.length ? { questTurnIns: turnIns } : {}),
+    properties: input.facts.properties.filter(property => region ? placedHere(input.placementIdsByKey.get(property.entityKey) ?? []) : propertySceneKey(property.entityKey, input) === entity.entityKey)
+      .map(property => input.resolve({ entityKey: property.entityKey, label: property.entityKey })),
     ...startingRaces(entity.entityKey, input),
     entrances: entrances(entity.entityKey, input, routes), placesToEnter: placesToEnter(entity.entityKey, input, routes),
-    regions: variant ? [] : input.facts.places.filter((candidate) => candidate.placeType === "region" && candidate.parentSceneKey === entity.entityKey).map((candidate) => input.resolve({ entityKey: candidate.entityKey, label: candidate.entityKey })),
-    ...(fact?.parentSceneKey ? { parent: input.resolve({ entityKey: fact.parentSceneKey, label: fact.parentSceneKey }) } : {}),
+    regions: variant ? [] : region ? ownedAreas : input.facts.places.filter((candidate) => candidate.placeType === "region" && candidate.parentSceneKey === entity.entityKey).map((candidate) => input.resolve({ entityKey: candidate.entityKey, label: candidate.entityKey })),
+    ...(parent ? { parent } : fact?.parentSceneKey ? { parent: input.resolve({ entityKey: fact.parentSceneKey, label: fact.parentSceneKey }) } : {}),
     ...(finder?.dungeons.some((dungeon) => dungeon.entityKey === entity.entityKey) ? { dungeonFinder: supplyPack && isEntityRef(supplyPack) ? { supplyPack } : {} } : {}),
     ...(timed ? { timedDungeon: timed } : {}),
   };

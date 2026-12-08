@@ -361,7 +361,7 @@ export function outsideExtent(position: readonly [number, number], extent: MapEx
   return position[0] < extent[0] || position[1] < extent[1] || position[0] >= extent[2] || position[1] >= extent[3];
 }
 
-export async function generateMapShards(db: Database, store: ArtifactStore, pageOf: PageOfRecord, worldOffsets: readonly PublicWorldOffset[] = [], protection?: ObjectWriteProtection, publishedMapSpaceIds?: ReadonlySet<string>, publishedExtents?: ReadonlyMap<string, MapExtent>, copiedPlacementIds: ReadonlySet<string> = new Set()): Promise<GeneratedMapShard[]> {
+export async function generateMapShards(db: Database, store: ArtifactStore, pageOf: PageOfRecord, worldOffsets: readonly PublicWorldOffset[] = [], protection?: ObjectWriteProtection, publishedMapSpaceIds?: ReadonlySet<string>, publishedExtents?: ReadonlyMap<string, MapExtent>, copiedPlacementIds: ReadonlySet<string> = new Set(), excludedRegionIds: ReadonlySet<string> = new Set()): Promise<GeneratedMapShard[]> {
   const offsets = new Map(worldOffsets.map((offset) => [offset.mapSpaceId, { worldX: offset.worldX, worldY: offset.worldY }]));
   const maps = queryCatalogMaps(db);
   const spatial = queryCatalogSpatialContext(db).records;
@@ -422,7 +422,7 @@ export async function generateMapShards(db: Database, store: ArtifactStore, page
       }];
     });
     const placements = foldTravelPlacements(unfoldedPlacements, merged);
-    const regions = foldRegions(queried.records.regions.map(publicRegion).filter((region): region is PublicRegion => region !== null).map((region) => ({ ...region, polygon: region.polygon.map(([x, y]) => [x + offset.worldX, y + offset.worldY]) })));
+    const regions = foldRegions(queried.records.regions.filter(region => !excludedRegionIds.has(region.regionId)).map(publicRegion).filter((region): region is PublicRegion => region !== null).map((region) => ({ ...region, polygon: region.polygon.map(([x, y]) => [x + offset.worldX, y + offset.worldY]) })));
     const identity = { buildId: maps.buildId, catalogId: maps.catalogId, mapSpaceId: map.mapSpaceId };
     // The item keys stay beside each tuple until a part is cut, so each part lists every distinct item set once.
     const compact = placements.map((placement) => ({

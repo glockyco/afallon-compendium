@@ -1,8 +1,8 @@
 import type { CatalogCondition, CatalogEntityRow, CatalogGatedSourceRow, CatalogQuestRow, CatalogTaskFacts } from "@afallon/contracts/catalog";
-import type { EntityRef, PublicQuest, QuestObjective, QuestStart, QuestTurnIn, QuestWorldChange, Ref } from "@afallon/contracts/public";
+import type { EntityRef, PlacementRef, PublicQuest, QuestObjective, QuestStart, QuestTurnIn, QuestWorldChange, Ref } from "@afallon/contracts/public";
 import { placedRules } from "../placed-rules";
 import { displayName, plainText } from "../text";
-import { baseDocument, description, type DocumentProjectionInput, endpointOrUnknown, groupPlacedRows, mergeRefs, optionalCount, pageOrVariant, projectAvailability, publishedPlacements, recordLocations, type ReferenceResolver, refKey, type RelationIndexes, requirementsFor } from "./projection";
+import { baseDocument, description, type DocumentProjectionInput, endpointOrUnknown, groupPlacedRows, mergeRefs, optionalCount, pageOrVariant, placementLocationKey, projectAvailability, publishedPlacements, recordLocations, type ReferenceResolver, refKey, type RelationIndexes, requirementsFor } from "./projection";
 
 const TASK_TYPE: Readonly<Record<string, QuestObjective["type"]>> = {
   killNPC: "killNpc", getItem: "getItem", talkToNPC: "talkToNpc", useItem: "useItem",
@@ -35,9 +35,14 @@ export function objectiveForRow(row: CatalogQuestRow, input: DocumentProjectionI
   const completions = groupPlacedRows(row.completions.map((completion) => ({
     ...(displayName(completion.label ?? "") ? { label: displayName(completion.label!) } : {}),
     availability: projectAvailability(completion.availability, conditions, input.resolve),
-    placements: publishedPlacements(completion.placementIds, input.placements),
+    placements: publishedPlacements(completion.placementIds, input.locationPlacements ?? input.placements),
   })));
-  return projectQuestObjective(task, input.resolve, row.index, text, completions);
+  const objective = projectQuestObjective(task, input.resolve, row.index, text, completions);
+  if ((objective.type === "killNpc" || objective.type === "talkToNpc") && task.target?.entityKey && input.locationPlacements) {
+    const locations = recordLocations(task.target.entityKey, indexes, input.locationPlacements).filter(spot => spot.zone !== undefined);
+    if (locations.length) objective.locations = locations;
+  }
+  return objective;
 }
 
 function conditionNamesQuest(conditionId: string, questKey: string, conditions: ReadonlyMap<string, CatalogCondition>): boolean {
@@ -53,16 +58,21 @@ const WORLD_SOURCE_KIND: Readonly<Record<CatalogGatedSourceRow["family"], QuestW
 
 // A character that gives or completes a quest appears once, with the areas of every variant that does so.
 function questPeople(rows: readonly CatalogQuestRow[], kind: "giver" | "turnIn", input: DocumentProjectionInput, indexes: RelationIndexes): QuestTurnIn[] {
-  const people = new Map<string, { refs: Ref[]; areas: Set<string> }>();
+  const people = new Map<string, { refs: Ref[]; areas: Set<string>; locations: Map<string, PlacementRef> }>();
   for (const row of rows) {
     if (row.kind !== kind || row.counterpart === null) continue;
     const ref = input.resolve(row.counterpart);
-    const person = people.get(refKey(ref)) ?? { refs: [], areas: new Set<string>() };
+    const person = people.get(refKey(ref)) ?? { refs: [], areas: new Set<string>(), locations: new Map<string, PlacementRef>() };
     person.refs.push(ref);
-    for (const placement of recordLocations(row.counterpart.entityKey ?? "", indexes, input.placements)) person.areas.add(placement.label);
+    for (const placement of recordLocations(row.counterpart.entityKey ?? "", indexes, input.locationPlacements ?? input.placements)) {
+      if (placement.zone === undefined) person.areas.add(placement.label);
+      else person.locations.set(placementLocationKey(placement), placement);
+    }
     people.set(refKey(ref), person);
   }
-  return [...people.values()].map(({ refs, areas }) => ({ npc: pageOrVariant(refs, input), areas: [...areas].sort() }));
+  return [...people.values()].map(({ refs, areas, locations }) => ({
+    npc: pageOrVariant(refs, input), areas: [...areas].sort(), ...(locations.size ? { locations: [...locations.values()] } : {}),
+  }));
 }
 
 export function questReward(row: CatalogQuestRow, resolve: ReferenceResolver) {
@@ -79,7 +89,7 @@ export function projectQuest(entity: CatalogEntityRow, ref: EntityRef, input: Do
   const starts: QuestStart[] = questPeople(rows, "giver", input, indexes).map((person) => ({ kind: "npc" as const, ...person }));
   starts.push(...groupPlacedRows(rows.filter((row) => row.kind === "worldOffer" && row.worldOffer !== null).map((row) => ({
     kind: "worldZone" as const,
-    placements: publishedPlacements(row.placementIds, input.placements),
+    placements: publishedPlacements(row.placementIds, input.locationPlacements ?? input.placements),
     availability: projectAvailability(row.availability, conditions, input.resolve),
     ...(row.worldOffer!.zoneDelaySeconds === null ? {} : { zoneDelaySeconds: row.worldOffer!.zoneDelaySeconds }),
     pool: [...new Map(row.worldOffer!.pool.filter((quest) => quest.entityKey !== entity.entityKey)
@@ -88,7 +98,7 @@ export function projectQuest(entity: CatalogEntityRow, ref: EntityRef, input: Do
   }))));
   starts.push(...groupPlacedRows(rows.filter((row) => row.kind === "objectStart").map((row) => ({
     kind: "object" as const, ...(displayName(row.label ?? "") ? { label: displayName(row.label!) } : {}),
-    placements: publishedPlacements(row.placementIds, input.placements),
+    placements: publishedPlacements(row.placementIds, input.locationPlacements ?? input.placements),
     availability: projectAvailability(row.availability, conditions, input.resolve),
   }))));
   const unlocks = input.facts.quests.filter((candidate) => candidate.conditionIds.some((id) => conditionNamesQuest(id, entity.entityKey, conditions)))
@@ -107,7 +117,7 @@ export function projectQuest(entity: CatalogEntityRow, ref: EntityRef, input: Do
       source.family === "interaction" && displayName(source.label ?? "") === item.name)
       ? { label: displayName(source.label!) } : {}),
     availability: projectAvailability(source.availability, conditions, input.resolve),
-    placements: publishedPlacements(source.placementIds, input.placements),
+    placements: publishedPlacements(source.placementIds, input.locationPlacements ?? input.placements),
   }))).filter((row) => row.availability.length > 0);
   return {
     ...baseDocument(entity, ref, input),

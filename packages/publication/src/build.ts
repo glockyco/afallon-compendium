@@ -95,7 +95,8 @@ export async function buildStaticPublication(
   const excluded = new Set([...exclusions, ...unreleased].map((exclusion) => exclusion.key));
   const pageOf = pagesOfRecords(catalog.entities.records.filter((entity) => !excluded.has(entity.entityKey)), "npcs");
   const variants = catalogPlaceVariants(db, publishedMapIds);
-  const mapShards = await generateMapShards(db, store, pageOf, publishedOffsets, protection, publishedMapIds, publishedExtents, variants.copiedPlacementIds);
+  const excludedRegionIds = new Set(catalog.regionTemplates.records.flatMap(template => excluded.has(template.entityKey) ? template.instances.map(instance => instance.regionId) : []));
+  const mapShards = await generateMapShards(db, store, pageOf, publishedOffsets, protection, publishedMapIds, publishedExtents, variants.copiedPlacementIds, excludedRegionIds);
   const npcLevels = new Map(mapShards.flatMap((entry) => [...entry.npcLevels]));
   const imageryByMap = new Map(imagery.map((entry) => [entry.mapSpaceId, entry.resource]));
   const placements = new Map<string, PublishedPlacement>();

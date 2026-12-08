@@ -68,7 +68,11 @@ export type UnresolvedRef = Static<typeof UnresolvedRefSchema>;
 export const RefSchema = Type.Union([EntityRefSchema, UnresolvedRefSchema]);
 export type Ref = Static<typeof RefSchema>;
 
-export const PlacementRefSchema = Type.Object({ placementId: text, mapSpaceId: text, label: text }, { additionalProperties: false });
+const AreaZoneSchema = Type.Object({ host: EntityRefSchema, tab: EntityRefSchema }, { additionalProperties: false });
+export const PlacementRefSchema = Type.Object({
+  placementId: text, mapSpaceId: text, label: text,
+  area: optional(EntityRefSchema), zone: optional(Type.Union([AreaZoneSchema, Type.Null()])),
+}, { additionalProperties: false });
 export type PlacementRef = Static<typeof PlacementRefSchema>;
 
 const tooltipTone = Type.Union([Type.Literal("positive"), Type.Literal("info"), Type.Literal("effect"), Type.Literal("muted"), Type.Literal("damage"), Type.Literal("negative"), Type.Literal("control"), Type.Literal("description")]);
@@ -289,7 +293,7 @@ export type ObjectiveCompletion = Static<typeof ObjectiveCompletionSchema>;
 // Quest objectives follow the native task types. `text` is the task's authored description, or its name
 // when it has none. `unsupported` keeps the raw type name so a task the decoder does not understand stays
 // visible instead of vanishing.
-const objectiveBase = { index: count, text, completions: Type.Array(ObjectiveCompletionSchema), timeLimit: optional(number) };
+const objectiveBase = { index: count, text, completions: Type.Array(ObjectiveCompletionSchema), locations: optional(placements), timeLimit: optional(number) };
 export const QuestObjectiveSchema = Type.Union([
   Type.Object({ ...objectiveBase, type: Type.Literal("killNpc"), target: RefSchema, count: Type.Integer({ minimum: 1 }) }, { additionalProperties: false }),
   Type.Object({ ...objectiveBase, type: Type.Literal("getItem"), target: RefSchema, count: Type.Integer({ minimum: 1 }), keepItems: Type.Boolean() }, { additionalProperties: false }),
@@ -306,7 +310,7 @@ export const QuestObjectiveRowSchema = Type.Object({ counterpart: RefSchema, obj
 export type QuestObjectiveRow = Static<typeof QuestObjectiveRowSchema>;
 
 // A character that starts or completes a quest, with the areas where its variants that do so stand.
-const questPerson = { npc: RefSchema, areas: Type.Array(text, { uniqueItems: true }) };
+const questPerson = { npc: RefSchema, areas: Type.Array(text, { uniqueItems: true }), locations: optional(placements) };
 export const QuestTurnInSchema = Type.Object(questPerson, { additionalProperties: false });
 export type QuestTurnIn = Static<typeof QuestTurnInSchema>;
 
@@ -748,9 +752,23 @@ export const PublicPlaceSchema = Type.Object({
   quests: refs, questObjectives: refs, properties: refs, entrances: Type.Array(PlaceEntranceSchema), placesToEnter: Type.Array(PlaceToEnterSchema),
   startingRaces: Type.Array(PlaceStartingRaceSchema, { uniqueItems: true }), allPlayableRacesStartHere: Type.Boolean(),
   regions: refs, parent: optional(RefSchema), challengeStoneStart: optional(ChallengeStoneStartSchema),
+  zones: optional(Type.Array(Type.Object({ place: EntityRefSchema, label: text }, { additionalProperties: false }))),
+  questTurnIns: optional(refs),
   dungeonFinder: optional(PlaceDungeonFinderSchema), timedDungeon: optional(TimedDungeonSchema),
 }, { additionalProperties: false });
 export type PublicPlace = Static<typeof PublicPlaceSchema>;
+
+export function placeCoverageNotes(place: PublicPlace): string[] {
+  const notes: string[] = [];
+  if (!place.space) notes.push(place.ref.key.startsWith("regions:") ? "No mapped area is published." : "No published map.");
+  if (!place.bosses.length && !place.creatures.length && !place.npcs.length && !place.services.length && !place.heroicConsoles?.length
+    && !place.resources.length && !place.containers.length && !place.lootObjects.length && !place.quests.length
+    && !place.questObjectives.length && !place.questTurnIns?.length && !place.properties.length && !place.entrances.length
+    && !place.placesToEnter.length && !place.regions.length && !place.startingRaces.length && !place.zones?.length) {
+    notes.push("No published activities or points of interest.");
+  }
+  return notes;
+}
 
 // The authored RPGProperty record: House or Business, and the purchase price, the sell price, and the income in the
 // property's currency. The game pays the income of each owned property once every `incomeInterval` seconds of game

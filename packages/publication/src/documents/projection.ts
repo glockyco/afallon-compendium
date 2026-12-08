@@ -1,6 +1,6 @@
 import type { CatalogAvailabilityRule, CatalogCondition, CatalogEndpoint, CatalogEntityRow, CatalogFacts, CatalogGatedSourceRow, CatalogGatheringNode, CatalogNpcFacts, CatalogPlacementRow, CatalogRelations, CatalogRequirement, CatalogRequirementGroup } from "@afallon/contracts/catalog";
 import { type Art, type AvailabilityRule, type EntityRef, isEntityRef, isPublicPageKind, type PlacementRef, type PlaceSpots, type PublicLevel, type PublicMarkerCategory, type Ref, type RequirementGroup, type RequirementRef, type SourceAction } from "@afallon/contracts/public";
-import type { CatalogWorldLootTable } from "@afallon/catalog";
+import type { CatalogRegionTemplate, CatalogWorldLootTable } from "@afallon/catalog";
 import type { CorruptionRewards } from "../corruption-rewards";
 import { type CraftingRule, craftingRule, recipeTeachings } from "../crafting";
 import { placedNodeBySource } from "../gathering";
@@ -10,6 +10,34 @@ import type { EntityReferences, PublishedPage } from "../references";
 import { displayName, plainText, withoutMarkup } from "../text";
 
 export type ReferenceResolver = (endpoint: CatalogEndpoint) => Ref;
+
+export const AFALLON_PLACE_KEY = "scenes:47";
+
+export function placeLocationRefs(
+  placements: ReadonlyMap<string, PublishedPlacement>, catalog: ReadonlyMap<string, CatalogPlacementRow>,
+  references: EntityReferences, templates: ReadonlyMap<string, CatalogRegionTemplate>, excluded: ReadonlySet<string>,
+): ReadonlyMap<string, PlacementRef> {
+  const host = references.pages.get(AFALLON_PLACE_KEY)?.ref;
+  if (!host?.slug || !templates.size) return placements;
+  const locations = new Map<string, PlacementRef>(placements);
+  for (const [id, spot] of placements) {
+    const selection = catalog.get(id)?.zone;
+    if (!selection) continue;
+    // A folded map marker has one owner even if the source observations disagree.
+    const marker = catalog.get(spot.placementId)?.zone;
+    const major = selection.majorKey === marker?.majorKey ? selection.majorKey : null;
+    const tab = major ? references.pages.get(major)?.ref : undefined;
+    const area = selection.minorKey && selection.minorKey === marker?.minorKey ? references.pages.get(selection.minorKey)?.ref : undefined;
+    const regionName = major ? displayName(templates.get(major)?.name ?? "") : "";
+    const withheldArea = selection.minorKey !== null && excluded.has(selection.minorKey);
+    const withheldZone = selection.majorKey !== null && excluded.has(selection.majorKey);
+    locations.set(id, { placementId: spot.placementId, mapSpaceId: spot.mapSpaceId,
+      label: area?.name ?? (tab ? regionName || tab.name : withheldArea || withheldZone ? host.name : spot.label),
+      ...(area ? { area } : {}), zone: tab?.slug ? { host, tab } : null,
+    });
+  }
+  return locations;
+}
 
 export type PublishedPlacement = PlacementRef & { categories: readonly PublicMarkerCategory[] };
 /** An effect action on a scanned world source, before equivalent sources are grouped for a page. */
@@ -39,6 +67,8 @@ export interface DocumentProjectionInput {
   artByEntity: ReadonlyMap<string, Art>;
   placements: ReadonlyMap<string, PublishedPlacement>;
   regionIdsByMapSpace: ReadonlyMap<string, readonly string[]>;
+  regionTemplates?: ReadonlyMap<string, CatalogRegionTemplate>;
+  locationPlacements?: ReadonlyMap<string, PlacementRef>;
   /** For each published placement, the level of each creature record that it produces. */
   npcLevels: ReadonlyMap<string, ReadonlyMap<string, PublicLevel>>;
   /** The published placements that the map links to each entity key, such as the for-sale signs of a property. */
@@ -243,9 +273,13 @@ export function groupPlacedRows<T extends { placements: PlacementRef[] }>(rows: 
       current = { facts: facts as Omit<T, "placements">, placements: new Map() };
       groups.set(key, current);
     }
-    for (const placement of placements) current.placements.set(placement.placementId, placement);
+    for (const placement of placements) current.placements.set(placementLocationKey(placement), placement);
   }
   return [...groups.values()].map(({ facts, placements }) => ({ ...facts, placements: [...placements.values()] }) as T);
+}
+
+export function placementLocationKey(placement: PlacementRef): string {
+  return placement.zone === undefined ? placement.placementId : JSON.stringify([placement.placementId, placement.zone?.tab.key, placement.area?.key]);
 }
 
 export function publishedPlacements(ids: readonly string[], placements: ReadonlyMap<string, PlacementRef>): PlacementRef[] {
@@ -253,10 +287,12 @@ export function publishedPlacements(ids: readonly string[], placements: Readonly
   const seen = new Set<string>();
   for (const id of ids) {
     const placement = placements.get(id);
-    if (placement && !seen.has(placement.placementId)) {
-      result.push({ placementId: placement.placementId, mapSpaceId: placement.mapSpaceId, label: placement.label });
-      seen.add(placement.placementId);
-    }
+    if (!placement) continue;
+    const key = placementLocationKey(placement);
+    if (seen.has(key)) continue;
+    const { placementId, mapSpaceId, label, zone, area } = placement;
+    result.push({ placementId, mapSpaceId, label, ...(zone !== undefined ? { zone } : {}), ...(area ? { area } : {}) });
+    seen.add(key);
   }
   return result;
 }

@@ -62,8 +62,6 @@ export function compareEntityIdentity(left: CatalogEntityRow, right: CatalogEnti
 export function groupEntities(entities: readonly CatalogEntityRow[]): EntityGroup[] {
   const groups = new Map<string, { kind: PublicReferenceKind; members: CatalogEntityRow[] }>();
   for (const entity of entities) {
-    // Keyed templates stay in the catalog until their overworld visibility and attribution are reviewed.
-    if (entity.kind === "regions") continue;
     const kind = publicKindForCatalogKind(entity.kind);
     if (kind === null) continue;
     // Records without a name are different characters or abilities, so each keeps a page of its own.

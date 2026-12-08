@@ -1,7 +1,7 @@
 import type { Database } from "bun:sqlite";
 import { Assert, AssertError } from "typebox/value";
 import { ArtifactStore, type ObjectWriteProtection } from "@afallon/artifacts";
-import { queryCatalogEntities, queryCatalogFacts, queryCatalogFullEntities, queryCatalogRelations, queryChallengeStoneRoutes, queryQuestRewardTypes, querySpawnCandidateNpcs, queryWorldLootTables, type CatalogQueryResult } from "@afallon/catalog";
+import { queryCatalogEntities, queryCatalogFacts, queryCatalogFullEntities, queryCatalogRegionTemplates, queryCatalogRelations, queryChallengeStoneRoutes, queryQuestRewardTypes, querySpawnCandidateNpcs, queryWorldLootTables, type CatalogQueryResult, type CatalogRegionTemplate } from "@afallon/catalog";
 import {
   PUBLICATION_DOCUMENT_BUDGET,
   STATIC_DOCUMENT_SCHEMA_IDS,
@@ -39,7 +39,7 @@ import { projectClothLoot } from "./documents/cloth";
 import { projectWorldLoot } from "./documents/world-loot-drops";
 import { mergeEquivalentEffects } from "./duplicate-effects";
 import { startingGearByItem } from "./documents/classes";
-import { conditionsById, type DocumentProjectionInput, type EffectWorldCheck, type EffectWorldSource, type PublishedPlacement, requirementsFor } from "./documents/projection";
+import { conditionsById, type DocumentProjectionInput, type EffectWorldCheck, type EffectWorldSource, type PublishedPlacement, placeLocationRefs, requirementsFor } from "./documents/projection";
 import { projectGatheringNodeDocuments } from "./gathering";
 import { projectChallengeStoneUses, projectMechanicsDocuments } from "./mechanics";
 import { assertExclusionEvidence, withoutExcludedRelations } from "./exclusions";
@@ -264,13 +264,15 @@ export interface CatalogSnapshot {
   facts: CatalogQueryResult<CatalogFacts>;
   relations: CatalogQueryResult<CatalogRelations>;
   spawnCandidates: CatalogQueryResult<string[]>;
+  regionTemplates: CatalogQueryResult<CatalogRegionTemplate[]>;
 }
 
 export function queryCatalogSnapshot(db: Database): CatalogSnapshot {
-  const snapshot = { entities: queryCatalogEntities(db), facts: queryCatalogFacts(db), relations: queryCatalogRelations(db), spawnCandidates: querySpawnCandidateNpcs(db) };
+  const snapshot = { entities: queryCatalogEntities(db), facts: queryCatalogFacts(db), relations: queryCatalogRelations(db), spawnCandidates: querySpawnCandidateNpcs(db), regionTemplates: queryCatalogRegionTemplates(db) };
   assertSameIdentity(snapshot.entities, snapshot.facts, "Fact");
   assertSameIdentity(snapshot.entities, snapshot.relations, "Relation");
   assertSameIdentity(snapshot.entities, snapshot.spawnCandidates, "Spawn candidate");
+  assertSameIdentity(snapshot.entities, snapshot.regionTemplates, "Region template");
   return snapshot;
 }
 
@@ -307,8 +309,9 @@ export async function generateIndexResources(
   for (const levels of npcLevels.values()) for (const [key, level] of levels) levelsByRecord.set(key, [...levelsByRecord.get(key) ?? [], level]);
   const spawnedLevels = new Map([...levelsByRecord].map(([key, levels]) => [key, levelUnion(levels)!] as const));
   const effectWorldChecks = worldEffectChecks(db);
+  const regionTemplates = new Map(catalog.regionTemplates.records.map(region => [region.entityKey, region]));
   const references = buildEntityReferences(entities.records, { facts: facts.records, relations: relations.records, artByEntity: artwork.artByEntity, excluded,
-    unreleased: unreleasedKeys, npcLevels: spawnedLevels, effectDisplayNames, effectWorldSources });
+    unreleased: unreleasedKeys, npcLevels: spawnedLevels, effectDisplayNames, effectWorldSources, regionTemplates });
   const refs = new Map(references.refs);
   const publishedKeys = new Set(refs.keys());
   // Each exclusion must still hold in this catalog, so the check reads the relations before exclusion.
@@ -317,9 +320,11 @@ export async function generateIndexResources(
   const catalogPlacements = new Map(relations.records.placements.map((placement) => [placement.placementId, placement]));
   const publishedPlacements = new Map([...placements].map(([placementId, placement]) => {
     const catalogPlacement = catalogPlacements.get(placementId), scene = catalogPlacement ? refs.get(catalogPlacement.sceneKey) : undefined;
-    const area = displayName(catalogPlacement?.area ?? "");
+    const area = catalogPlacement?.zone?.minorKey && excluded.has(catalogPlacement.zone.minorKey)
+      || catalogPlacement?.zone?.majorKey && excluded.has(catalogPlacement.zone.majorKey) ? "" : displayName(catalogPlacement?.area ?? "");
     return [placementId, area ? { ...placement, label: area } : scene?.kind === "places" ? { ...placement, label: scene.name } : placement] as const;
   }));
+  const locationPlacements = placeLocationRefs(publishedPlacements, catalogPlacements, references, regionTemplates, excluded);
   const consoleLocations = heroicConsoleLocations(db, publishedPlacements, refs);
   const heroicConsolesByPlace = new Map<string, HeroicConsoleLocation["spot"][]>();
   for (const { place, spot } of consoleLocations) heroicConsolesByPlace.set(place.key, [...heroicConsolesByPlace.get(place.key) ?? [], spot]);
@@ -344,7 +349,7 @@ export async function generateIndexResources(
   const projectionInput: DocumentProjectionInput = { entities: entities.records, facts: facts.records, relations: relations.records, references,
     resolve, artByEntity: artwork.artByEntity, placements: publishedPlacements, regionIdsByMapSpace, npcLevels, placementIdsByKey, excluded, placeVariants, heroicConsolesByPlace,
     classWeapons: classWeapons(queryCatalogFullEntities(db).records), corruptionRewards: rewards, overworldMapSpaceIds, challengeStones,
-    worldLootTables: queryWorldLootTables(db).records, effectWorldSources, effectWorldChecks, ...recovery };
+    worldLootTables: queryWorldLootTables(db).records, effectWorldSources, effectWorldChecks, regionTemplates, locationPlacements, ...recovery };
   const entityDocuments = projectPublicDocuments(projectionInput);
   const levelLoot = { worldLoot: projectWorldLoot(projectionInput), cloth: projectClothLoot(projectionInput) };
   const publicDocuments = new Map<string, PublicDocument>([...entityDocuments, ...projectMechanicsDocuments(facts.records, publishedKeys, spawnedLevels, resolve, conditions, entityDocuments, bossDropTables, rewards, consoleLocations, levelLoot), ...nodeDocuments]);

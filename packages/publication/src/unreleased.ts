@@ -115,6 +115,7 @@ const NON_PROVIDER_PATHS = new Set([
   "relations.gathers[].skill.entityKey",
   "relations.interactions[].cost.currency.entityKey",
   "relations.placements[].sceneKey",
+  "relations.placements[].zone.majorKey", "relations.placements[].zone.minorKey",
   "relations.vendors[].currency.entityKey",
 ]);
 

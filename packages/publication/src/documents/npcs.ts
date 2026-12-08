@@ -87,11 +87,12 @@ function npcLocations(page: PublishedPage, input: DocumentProjectionInput, index
     for (const row of indexes.gatedSourcesBySubject.get(key) ?? []) if (row.family === "npcProducer") for (const placementId of row.placementIds) gates.set(placementId, [...gates.get(placementId) ?? [], ...row.availability]);
     const quests = questLinks(key, input, indexes);
     for (const placement of indexes.placementsByNpc.get(key) ?? []) {
-      const published = input.placements.get(placement.placementId);
+      const published = (input.locationPlacements ?? input.placements).get(placement.placementId);
       if (!published) continue;
       const rules = [...new Map((gates.get(placement.placementId) ?? []).map((rule) => [JSON.stringify(rule), rule])).values()];
+      const { placementId, mapSpaceId, label, zone, area } = published;
       spots.push({
-        anchor: member.anchor, placement, published: { placementId: published.placementId, mapSpaceId: published.mapSpaceId, label: published.label },
+        anchor: member.anchor, placement, published: { placementId, mapSpaceId, label, ...(zone !== undefined ? { zone } : {}), ...(area ? { area } : {}) },
         level: input.npcLevels.get(placement.placementId)?.get(key),
         roles: markerCategories(placement.roles.filter((role) => role.npcEntityKey === key), [fact]),
         availability: projectAvailability(rules, conditions, input.resolve), quests,
@@ -109,7 +110,7 @@ function npcLocations(page: PublishedPage, input: DocumentProjectionInput, index
     const choices = spot.placement.randomChoices, inner = choices.at(-1);
     const exclusive = inner !== undefined && (optionsByChoice.get(inner.choiceId)?.size ?? 0) > 1;
     const alternative = inner === undefined ? null : exclusive ? ["options", choices.map((choice) => choice.choiceId)] : ["chance", chancePercent(choicesChance(choices))];
-    const key = JSON.stringify([spot.published.mapSpaceId, spot.published.label, spot.availability, spot.level ?? null, spot.roles, spot.quests, alternative]);
+    const key = JSON.stringify([spot.published.mapSpaceId, spot.published.label, spot.published.zone?.tab.key, spot.published.area?.key, spot.published.zone === null, spot.availability, spot.level ?? null, spot.roles, spot.quests, alternative]);
     const entry = entries.get(key);
     if (entry) entry.spots.push(spot);
     else entries.set(key, { spots: [spot], exclusive });
