@@ -210,6 +210,15 @@ export interface NormalizedRegion {
   provenance: ProvenanceReference[];
 }
 
+export interface NormalizedPlacementZone {
+  majorKey: string | null;
+  majorRegionId: string | null;
+  minorKey: string | null;
+  minorRegionId: string | null;
+  method: "containment" | "authored-fallback" | "unknown";
+  provenance: ProvenanceReference[];
+}
+
 export interface NormalizedPlacement {
   placementId: string;
   buildId: string;
@@ -220,6 +229,7 @@ export interface NormalizedPlacement {
   mapSpaceId: string | null;
   worldPosition: { x: number; y: number; z: number };
   mapPosition: { x: number; y: number } | null;
+  zone?: NormalizedPlacementZone;
   sourceIds: string[];
   roles: Array<{ role: string; npcId: number | null; scope: RoleScope; sourceIds: string[] }>;
   shape: Record<string, unknown> | null;

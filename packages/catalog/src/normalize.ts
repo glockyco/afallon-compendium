@@ -13,6 +13,7 @@ import { pointer, type Blocker, type Exclusion, type SceneContext } from "./cont
 import { hashRelation } from "./database";
 import { collectSourceGates } from "./availability";
 import { collectPlacementAreas } from "./areas";
+import { assignOverworldZones } from "./overworld-zones";
 import { normalizeProgression } from "./progression";
 import { normalizeMechanicsRules } from "./mechanics";
 import { gatheringNodes, linkGatheringYields } from "./gathering";
@@ -345,13 +346,15 @@ export function collectTypedFacts(admitted: AdmittedCatalog, entities: Normalize
   const mapsByScene = new Map<number, string[]>();
   for (const binding of bindings) { const values = mapsByScene.get(binding.sceneNativeId) ?? []; values.push(binding.mapSpaceId); mapsByScene.set(binding.sceneNativeId, values); }
   for (const [index, scene] of admitted.canonical.value.scenes.entries()) { const path = `/scenes/${index}/gameplay`, provenance = [pointer(admitted.canonical.reference, `/scenes/${index}`)], decoded = decodeSceneGameplay(scene.gameplay, admitted.canonical.reference, path), value = decoded.value, guideIncluded = value.includedInAdventureGuide ?? false, hasDungeonLevels = (value.dungeonLevelMin ?? 0) > 0 || (value.dungeonLevelMax ?? 0) > 0; rows.placeFacts.push({ entityKey: entityKey("scenes", scene.nativeId), placeType: guideIncluded && hasDungeonLevels ? "dungeon" : "zone", guideIncluded, guideDescription: value.adventureGuideDescription ?? scene.description, ...placeLevels(hasDungeonLevels ? value.dungeonLevelMin : value.zoneScalingMinLevel, hasDungeonLevels ? value.dungeonLevelMax : value.zoneScalingMaxLevel), mapSpaceIds: [...new Set(mapsByScene.get(scene.nativeId) ?? [])].sort(), bosses: (value.adventureGuideBosses ?? []).map((boss, bossIndex) => reference("npcs", boss.npcId, `NPC ${boss.npcId}`, `${path}/adventureGuideBosses/${bossIndex}`, provenance)).filter((boss): boss is NormalizedReference => boss !== null), parentSceneKey: null, provenance }); }
+  const majorRegionKeys = new Set(admitted.canonical.value.schemaVersion === "compendium.canonical.v8"
+    ? admitted.canonical.value.regions.filter(region => region.gameplay.regionType.value === 1).map(region => region.sourceKey) : []);
   if (admitted.canonical.value.schemaVersion === "compendium.canonical.v8") for (const [index, region] of admitted.canonical.value.regions.entries()) {
     const key = regionEntityKey(region.sourceKey), path = `/regions/${index}/gameplay`, provenance = [pointer(admitted.canonical.reference, `/regions/${index}`)];
     const { value, issues } = decodeRegionGameplay(region.gameplay, admitted.canonical.reference, path);
     issueRows(key, issues, admitted.canonical.reference);
     const parent = value.parentMajorRegion;
-    if (parent && "sourceKey" in parent && !entityByKey.has(regionEntityKey(parent.sourceKey))) {
-      blockers.push({ kind: "missing-reference", key: `region-parent:${key}`, detail: `Major parent dictionary key ${parent.sourceKey} was not captured.`, provenance: [pointer(admitted.canonical.reference, `${path}/parentMajorRegion`)] });
+    if (parent && "sourceKey" in parent && !majorRegionKeys.has(parent.sourceKey)) {
+      blockers.push({ kind: "missing-reference", key: `region-parent:${key}`, detail: `Parent dictionary key ${parent.sourceKey} does not identify a captured major region.`, provenance: [pointer(admitted.canonical.reference, `${path}/parentMajorRegion`)] });
     }
     rows.placeFacts.push({ entityKey: key, placeType: "region", guideIncluded: value.includedInAdventureGuide, guideDescription: value.adventureGuideDescription ?? region.description, ...placeLevels(value.levelRangeMin, value.levelRangeMax), mapSpaceIds: [], bosses: [], parentSceneKey: null, provenance });
   }
@@ -475,6 +478,7 @@ export function normalizeCatalog(admitted: AdmittedCatalog, planReference: Artif
   attachShapes(contexts, placements.sourceForComponent, placements.placements, blockers);
   const regionKeys = new Set(canonical.value.schemaVersion === "compendium.canonical.v8" ? canonical.value.regions.map(region => region.sourceKey) : []);
   const regions = collectRegions(contexts, plan.buildId, resolver, blockers, regionKeys);
+  assignOverworldZones(placements.placements, contexts, plan.buildId, canonical.value, canonical.reference);
   for (const placement of placements.placements) placement.buildId = plan.buildId;
   for (const source of placements.sources) source.buildId = plan.buildId;
   const entities = canonicalEntities(canonical.value, plan.buildId, canonical.reference);
@@ -735,6 +739,7 @@ export function normalizeCatalog(admitted: AdmittedCatalog, planReference: Artif
   const add = (factKind: string, factKey: string, inputs: ProvenanceReference[]) => derivations.push({ factKind, factKey, rule: `afallon.${factKind}`, version: 1, inputs: [...new Map(inputs.map((row) => [`${row.sha256}:${row.pointer ?? ""}`, row])).values()] });
   for (const entity of entities) add("canonical-entity", entity.entityKey, entity.provenance);
   for (const placement of placements.placements) add("placement", placement.placementId, placement.provenance);
+  for (const placement of placements.placements) if (placement.zone) add("placement-zone", placement.placementId, placement.zone.provenance);
   for (const choice of choices) {
     add("random-choice", choice.choiceId, choice.provenance);
     for (const entry of choice.entries) add("random-choice-entry", `${choice.choiceId}:${entry.entryIndex}`, entry.provenance);

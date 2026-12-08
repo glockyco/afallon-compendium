@@ -564,6 +564,7 @@ export interface CatalogPlacementRow {
   label: string | null;
   // The smallest named region that contains the placement's map position, when one does.
   area: string | null;
+  zone?: { majorKey: string | null; minorKey: string | null };
   roles: Array<{ role: string; npcEntityKey: string | null; scope: string }>;
   families: string[];
   randomChoices: ReadonlyArray<CatalogRandomChoice>;

@@ -153,6 +153,18 @@ export function openNormalizedDatabase(path: string): Database {
         region_id TEXT NOT NULL REFERENCES regions(region_id),
         area_name TEXT NOT NULL
       ) STRICT;
+      CREATE TABLE IF NOT EXISTS placement_zones (
+        placement_id TEXT PRIMARY KEY NOT NULL REFERENCES placements(placement_id),
+        major_key TEXT REFERENCES canonical_entities(entity_key) CHECK(major_key LIKE 'regions:%'),
+        major_region_id TEXT REFERENCES region_template_instances(region_id),
+        minor_key TEXT REFERENCES canonical_entities(entity_key) CHECK(minor_key LIKE 'regions:%'),
+        minor_region_id TEXT REFERENCES region_template_instances(region_id),
+        method TEXT NOT NULL CHECK(method IN ('containment', 'authored-fallback', 'unknown')),
+        provenance_json TEXT NOT NULL,
+        CHECK((method = 'containment') = (major_region_id IS NOT NULL)),
+        CHECK((method = 'unknown') = (major_key IS NULL)),
+        CHECK((minor_key IS NULL) = (minor_region_id IS NULL))
+      ) STRICT;
       CREATE TABLE IF NOT EXISTS placement_sources (
         placement_id TEXT NOT NULL REFERENCES placements(placement_id),
         source_id TEXT NOT NULL REFERENCES source_identities(source_id),
@@ -779,6 +791,10 @@ export function populateNormalizedDatabase(db: Database, input: NormalizedDataba
       if (region.templateEntityKey !== undefined) insertChecked(db, "region_template_instances", ["region_id"], ["region_id", "template_entity_key"], [region.regionId, region.templateEntityKey]);
     }
     for (const row of input.placementAreas) insertChecked(db, "placement_areas", ["placement_id"], ["placement_id", "region_id", "area_name"], [row.placementId, row.regionId, row.areaName]);
+    for (const placement of input.placements) if (placement.zone) {
+      const row = placement.zone;
+      insertChecked(db, "placement_zones", ["placement_id"], ["placement_id", "major_key", "major_region_id", "minor_key", "minor_region_id", "method", "provenance_json"], [placement.placementId, row.majorKey, row.majorRegionId, row.minorKey, row.minorRegionId, row.method, json(row.provenance)]);
+    }
     for (const source of input.sources) {
       if (!db.query("SELECT 1 AS present FROM source_identities WHERE source_id = ?").get(source.sourceId)) throw new Error(`Source ${source.sourceId} references no persisted identity record.`);
     }

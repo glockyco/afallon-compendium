@@ -286,14 +286,14 @@ export function queryCatalogRegionTemplates(db: Database): CatalogQueryResult<Ca
     if (!list) instances.set(row.template_entity_key, list = []);
     list.push({ regionId: row.region_id, sceneNativeId: row.scene_native_id, mapSpaceId: row.map_space_id });
   }
-  const keys = new Set(rows.map((row) => row.source_key));
+  const majors = new Set(rows.filter(row => (parse(row.details_json) as Pick<CatalogRegionTemplate, "gameplay">).gameplay.regionType.value === 1).map(row => row.source_key));
   const records = rows.map((row): CatalogRegionTemplate => {
     const { gameplay, sourceFieldPath } = parse(row.details_json) as Pick<CatalogRegionTemplate, "gameplay" | "sourceFieldPath">;
     const parent = gameplay.parentMajorRegion;
     return {
       entityKey: row.entity_key, kind: "regions", nativeId: row.native_id, sourceKey: row.source_key,
       sourceFieldPath, name: row.name, description: row.description, gameplay,
-      parentMajorRegionEntityKey: parent && "sourceKey" in parent && keys.has(parent.sourceKey) ? regionEntityKey(parent.sourceKey) : null,
+      parentMajorRegionEntityKey: gameplay.regionType.value === 0 && parent && "sourceKey" in parent && majors.has(parent.sourceKey) ? regionEntityKey(parent.sourceKey) : null,
       instances: instances.get(row.entity_key) ?? [], provenance: parse(row.provenance_json) as ProvenanceReference[],
     };
   });
@@ -799,9 +799,19 @@ export function queryRecipeRows(db: Database): CatalogQueryResult<CatalogRecipeR
 
 export function queryContainment(db: Database): CatalogQueryResult<CatalogPlacementRow[]> {
   const roles = new Map<string, CatalogPlacementRow["roles"]>(), families = new Map<string, Set<string>>(), randomChoices = randomChoicesByPlacement(db);
+  const zones = new Map<string, NonNullable<CatalogPlacementRow["zone"]>>();
+  if (db.query("SELECT 1 FROM sqlite_schema WHERE name = 'placement_zones'").get()) {
+    for (const row of db.query<{ placement_id: string; major_key: string | null; minor_key: string | null }, []>("SELECT placement_id, major_key, minor_key FROM placement_zones").all()) {
+      zones.set(row.placement_id, { majorKey: row.major_key, minorKey: row.minor_key });
+    }
+  }
   for (const row of db.query<{ placement_id: string; role: string; npc_entity_key: string | null; scope: string }, []>("SELECT placement_id, role, npc_entity_key, scope FROM placement_roles ORDER BY placement_id, role, scope, COALESCE(npc_entity_key, '')").all()) { const values = roles.get(row.placement_id) ?? []; values.push({ role: row.role, npcEntityKey: row.npc_entity_key, scope: row.scope }); roles.set(row.placement_id, values); }
   for (const row of db.query<{ placement_id: string; families_json: string }, []>("SELECT placement_id, families_json FROM placement_sources ORDER BY placement_id, source_id").all()) { const values = families.get(row.placement_id) ?? new Set<string>(); for (const family of textArray(row.families_json)) values.add(family); families.set(row.placement_id, values); }
   const records = db.query<{ placement_id: string; scene_native_id: number; map_space_id: string | null; label: string | null; area_name: string | null }, []>("SELECT p.placement_id, p.scene_native_id, p.map_space_id, p.label, a.area_name FROM placements p LEFT JOIN placement_areas a ON a.placement_id = p.placement_id ORDER BY p.placement_id").all().map((row) => ({ placementId: row.placement_id, sceneNativeId: row.scene_native_id, sceneKey: `scenes:${row.scene_native_id}`, mapSpaceId: row.map_space_id, label: row.label, area: row.area_name, roles: roles.get(row.placement_id) ?? [], families: [...families.get(row.placement_id) ?? []].sort(), randomChoices: randomChoices.get(row.placement_id) ?? [] }));
+  for (const row of records as CatalogPlacementRow[]) {
+    const zone = zones.get(row.placementId);
+    if (zone !== undefined) row.zone = zone;
+  }
   return { ...identity(db), records };
 }
 
