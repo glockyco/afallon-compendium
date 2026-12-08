@@ -2,7 +2,7 @@ import { CoverageLedgerSchema, ScanCoverageSchema, ScanTargetEnvelopeSchema, dec
 import { compileMapSpaces } from "@afallon/contracts/spatial";
 import { entityKey, regionEntityKey, publicEntityDetails, stableJson, type ArtifactReference, type NormalizedDatabaseInput, type NormalizedEntity, type ItemSource, type NormalizedSceneSpawn, type NormalizedRaceStart, type ProvenanceReference, type CatalogDerivation, type CatalogEndpoint, type NormalizedReference } from "@afallon/contracts/catalog";
 import { collectPlacements, collectRegions, attachShapes } from "./placements";
-import { collectPatrolPaths, collectWorldConditions, conditionRowsFor, conditionSemanticPayload, classifyItemCondition, producerRows } from "./conditions";
+import { collectPatrolPaths, collectWorldConditions, conditionRowsFor, withoutProvenance, classifyItemCondition, producerRows } from "./conditions";
 import { addSourceIndex, relationRows } from "./relations";
 import { randomChoices, signPropertyFacts, sourceDetails, worldRelations } from "./world";
 import { entityDetails } from "./projections";
@@ -546,7 +546,7 @@ export function normalizeCatalog(admitted: AdmittedCatalog, planReference: Artif
     condition.scope = classification.scope;
     if (classification.scope === null && classification.requirementTypes.length > 0) blockers.push({ kind: "unclassified-item-requirement", key: `${condition.ownerKey}:${classification.requirementTypes.join(",")}`, detail: `Item condition contains unclassified or mixed requirement types: ${classification.requirementTypes.join(", ")}.`, provenance: condition.provenance });
   }
-  const meaningfulConditions = conditions.filter((row) => { const payload = conditionSemanticPayload(row.payload); return row.semantics !== "inline-requirements" || payload === null || typeof payload !== "object" || !("groups" in payload) || !Array.isArray(payload.groups) || payload.groups.length > 0; });
+  const meaningfulConditions = conditions.filter((row) => { const payload = withoutProvenance(row.payload); return row.semantics !== "inline-requirements" || payload === null || typeof payload !== "object" || !("groups" in payload) || !Array.isArray(payload.groups) || payload.groups.length > 0; });
   const meaningfulConditionIds = new Set(meaningfulConditions.map((row) => row.conditionId));
   const omittedConditionIds = new Set(conditions.filter((row) => !meaningfulConditionIds.has(row.conditionId)).map((row) => row.conditionId));
   for (const binding of [...relations.merchantBindings, ...relations.lootBindings]) if (binding.conditionId !== null && omittedConditionIds.has(binding.conditionId)) binding.conditionId = null;
@@ -648,7 +648,7 @@ export function normalizeCatalog(admitted: AdmittedCatalog, planReference: Artif
     if (!position) { blockers.push({ kind: "missing-reference", key: `scene-spawn:${scene.nativeId}:${startPositionId}`, detail: `Scene arrival references missing world position ${startPositionId}.`, provenance: [pointer(canonical.reference, `/scenes/${canonical.value.scenes.indexOf(scene)}/gameplay/startPositionId`)] }); continue; }
     sceneSpawns.push({ sceneNativeId: scene.nativeId, startPositionId, position: position.row.position });
   }
-  const uniqueConditions = mergeEvidence(meaningfulConditions, (row) => row.conditionId, (row) => ({ ...row, sourceFieldPath: null, payload: conditionSemanticPayload(row.payload), provenance: [] }));
+  const uniqueConditions = mergeEvidence(meaningfulConditions, (row) => row.conditionId, withoutProvenance);
   const factRows = collectTypedFacts(admitted, entities, bindings, uniqueConditions, blockers, new Map(progression.progressionFacts.map((row) => [row.entityKey, row.name ?? row.entityKey])));
   factRows.raceStarts = raceStarts;
   factRows.adventurerInviteEffects = collectAdventurerInviteEffects(factRows.adventurerWorld, canonical.value, progression.progressionFacts, canonical.reference, blockers);

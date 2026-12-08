@@ -1,6 +1,6 @@
 import { stableJson, type NormalizedCondition, type NormalizedSourceGate } from "@afallon/contracts/catalog";
 import type { WorldSources } from "@afallon/contracts";
-import { conditionSemanticPayload } from "./conditions";
+import { withoutProvenance } from "./conditions";
 import { hashRelation } from "./database";
 import type { Blocker, SceneContext } from "./context";
 
@@ -55,7 +55,7 @@ export function collectSourceGates(contexts: readonly SceneContext[], conditions
   }
   const gates = new Map<string, NormalizedSourceGate>();
   const add = (sourceId: string, viaSourceId: string | null, condition: NormalizedCondition, rule: ToggleRule | { effect: Effect; durationSeconds: null }) => {
-    const gateId = hashRelation("source-gate", [sourceId, rule.effect, rule.durationSeconds, condition.semantics, stableJson(conditionSemanticPayload(condition.payload))]);
+    const gateId = hashRelation("source-gate", [sourceId, rule.effect, rule.durationSeconds, condition.semantics, stableJson(withoutProvenance(condition.payload))]);
     const previous = gates.get(gateId);
     if (!previous) { gates.set(gateId, { gateId, sourceId, viaSourceId, conditionId: condition.conditionId, effect: rule.effect, durationSeconds: rule.durationSeconds, provenance: [...condition.provenance] }); return; }
     if (previous.viaSourceId === null) previous.viaSourceId = viaSourceId;

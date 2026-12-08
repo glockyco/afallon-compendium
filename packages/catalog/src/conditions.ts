@@ -2,10 +2,15 @@ import type { ArtifactReference, NormalizedCondition, NormalizedSpawnCandidate, 
 import { hashRelation } from "./database";
 import { pointer, type SceneContext, type Blocker } from "./context";
 
-export function conditionSemanticPayload(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(conditionSemanticPayload);
+export function withoutProvenance(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutProvenance);
   if (value === null || typeof value !== "object") return value;
-  return Object.fromEntries(Object.entries(value).filter(([key]) => key !== "sourceFieldPath").map(([key, child]) => [key, conditionSemanticPayload(child)]));
+  const record = value as Record<string, unknown>;
+  const payload: Record<string, unknown> = Object.create(null);
+  for (const key of Object.keys(record)) {
+    if (key !== "sourceFieldPath" && key !== "sourceFieldPaths" && key !== "provenance") payload[key] = withoutProvenance(record[key]);
+  }
+  return payload;
 }
 
 const equipmentRequirementTypes = new Set(["Level", "Class", "Race", "Gender", "Species"]);
@@ -28,7 +33,7 @@ export function classifyItemCondition(payload: unknown): { scope: "equipment" | 
 }
 
 export function conditionFrom(ownerType: string, ownerKey: string, payload: unknown, semantics: string, sourceFieldPath: string | null, provenance: ArtifactReference[]): NormalizedCondition {
-  return { conditionId: hashRelation("condition", [ownerType, ownerKey, 0, conditionSemanticPayload(payload)]), ownerType, ownerKey, ordinal: 0, semantics, scope: null, sourceFieldPath, payload, provenance };
+  return { conditionId: hashRelation("condition", [ownerType, ownerKey, 0, withoutProvenance(payload)]), ownerType, ownerKey, ordinal: 0, semantics, scope: null, sourceFieldPath, payload, provenance };
 }
 
 export function conditionRowsFor(ownerType: string, ownerKey: string, raw: object, provenance: ArtifactReference): NormalizedCondition[] {
@@ -38,7 +43,7 @@ export function conditionRowsFor(ownerType: string, ownerKey: string, raw: objec
     if (payload === undefined || payload === null) continue;
     const ordinal = rows.length;
     const sourceFieldPath = payload !== null && typeof payload === "object" && "sourceFieldPath" in payload && typeof payload.sourceFieldPath === "string" ? payload.sourceFieldPath : null;
-    rows.push({ conditionId: hashRelation("condition", [ownerType, ownerKey, ordinal, conditionSemanticPayload(payload)]), ownerType, ownerKey, ordinal, semantics, scope: null, sourceFieldPath, payload, provenance: [pointer(provenance, `/${field}`)] });
+    rows.push({ conditionId: hashRelation("condition", [ownerType, ownerKey, ordinal, withoutProvenance(payload)]), ownerType, ownerKey, ordinal, semantics, scope: null, sourceFieldPath, payload, provenance: [pointer(provenance, `/${field}`)] });
   }
   return rows;
 }

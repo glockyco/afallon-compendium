@@ -1,7 +1,7 @@
 import type { WorldSources } from "@afallon/contracts";
 import { entityKey, type NormalizedCondition, type NormalizedGatheringNode, type NormalizedGatheringNodeSource, type NormalizedReference, type ProvenanceReference } from "@afallon/contracts/catalog";
 import { canonicalJson } from "@afallon/contracts";
-import { conditionFrom, conditionSemanticPayload } from "./conditions";
+import { conditionFrom, withoutProvenance } from "./conditions";
 import { pointer, type Blocker, type SceneContext } from "./context";
 
 type Action = Extract<WorldSources["interactions"][number], { actions: unknown }>["actions"][number];
@@ -95,7 +95,7 @@ export function gatheringNodes(contexts: readonly SceneContext[], labels: Readon
       candidates.push({ content, lootTableId: content.lootTableId, source: { sourceId: identity.sourceId, sourceKind: "placed-object", optionIndex: null, cooldown: interaction.cooldown, spawner: null, provenance: [pointer(context.worldReference, `/interactions/${index}`)] } });
     }
   }
-  const signature = (content: NodeContent) => canonicalJson({ skillId: content.skillId, skillExperience: content.skillExperience, characterExperience: content.characterExperience, lootTableId: content.lootTableId, template: conditionSemanticPayload(content.template) });
+  const signature = (content: NodeContent) => canonicalJson({ skillId: content.skillId, skillExperience: content.skillExperience, characterExperience: content.characterExperience, lootTableId: content.lootTableId, template: withoutProvenance(content.template) });
   const byName = new Map<string, Candidate[]>();
   for (const candidate of candidates) byName.set(candidate.content.name, [...byName.get(candidate.content.name) ?? [], candidate]);
   const out: GatheringNodeRows = { gatheringNodes: [], gatheringNodeSources: [], conditions: [], nodeBySpawnerOutput: new Map() };

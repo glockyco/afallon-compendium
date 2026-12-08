@@ -341,6 +341,31 @@ test("flags a placed object's template grant while retaining its removal actions
   ]);
 });
 
+test("merges placed actions with different observation paths but rejects different requirements", () => {
+  const observe = (index: number, amount1: number, sha256: string) => {
+    const sourceFieldPath = `InteractableObject[${index}].Actions[0].GameActions[0].Requirements[0]`;
+    return {
+      sceneNativeId: 47, worldReference: { ...reference, sha256 },
+      sourceByComponent: new Map([[index, { sourceId: "chest" }]]),
+      world: { interactions: [{
+        family: "interactableObject", interactableName: "Locked chest",
+        source: { componentInstanceId: index, source: { hierarchyPath: "Chest[0]", componentIndex: 0 } },
+        actions: [{ type: { name: "GameActions" }, gameActions: { template: null, inline: { actions: [{
+          ...gameAction(0, "Item", { itemId: 7 }), alterAction: "Remove",
+          requirements: [{ sourceFieldPath, requirements: [{ sourceFieldPath: `${sourceFieldPath}.Requirements[0]`, amount1 }] }],
+        }] } } }],
+      }] },
+    } as unknown as SceneContext;
+  };
+  const actions = (contexts: SceneContext[]) => worldOwnerGameActions(contexts, [], [entity("items", 7, "Key")], new Map(), []);
+  const first = observe(266, 1, "b".repeat(64));
+  const repeat = observe(269, 1, "c".repeat(64));
+  const merged = actions([first, repeat]);
+  expect(merged).toHaveLength(1);
+  expect(merged[0]?.provenance.map((row) => row.sha256)).toEqual(["b".repeat(64), "c".repeat(64)]);
+  expect(() => actions([first, observe(269, 2, "c".repeat(64))])).toThrow("Game-action owner interactableObjects:chest/actions/0/1-inline:0 has conflicting actions.");
+});
+
 test("preserves item and interactable loot owners while publishing placed Item Gain counts", () => {
   const entities = [entity("items", 1, "Supply Sack"), entity("items", 2, "Healing balm"), entity("lootTables", 30, "Sack Rewards")];
   const item = collectTypedFacts(admittedItems([{ nativeId: 1, gameplay: itemGameplay({

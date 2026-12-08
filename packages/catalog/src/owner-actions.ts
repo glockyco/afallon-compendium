@@ -1,6 +1,7 @@
 import type { Canonical, WorldGameAction } from "@afallon/contracts";
 import { Assert } from "typebox/value";
 import { entityKey, regionEntityKey, stableJson, type ArtifactReference, type NormalizedEntity, type NormalizedOwnerGameAction, type NormalizedReference, type ProvenanceReference } from "@afallon/contracts/catalog";
+import { withoutProvenance } from "./conditions";
 import { pointer, type SceneContext, type Blocker } from "./context";
 import { ItemGameActionsSchema } from "./decoders";
 import { GAME_ACTION_TARGETS, itemGameActions } from "./item-actions";
@@ -58,7 +59,7 @@ export function mergeOwnerGameActions(rows: readonly NormalizedOwnerGameAction[]
     const key = `${row.ownerKind}:${row.ownerPath}:${row.actionIndex}`;
     const prior = distinct.get(key);
     if (!prior) { distinct.set(key, row); continue; }
-    if (stableJson({ ...prior, provenance: [] }) !== stableJson({ ...row, provenance: [] })) throw new Error(`Game-action owner ${key} has conflicting actions.`);
+    if (stableJson(withoutProvenance(prior)) !== stableJson(withoutProvenance(row))) throw new Error(`Game-action owner ${key} has conflicting actions.`);
     prior.provenance = [...new Map([...prior.provenance, ...row.provenance].map((ref) => [`${ref.sha256}:${ref.pointer ?? ""}`, ref])).values()];
   }
   return [...distinct.values()];
