@@ -51,7 +51,7 @@ The Party view SHALL show four member places and the number used. Adventurers an
 The member picker SHALL offer every named adventurer on the published world roster, using its build-scoped native NPC identity rather than a roster position, display name or grouped page identity. It SHALL NOT generate per-character names, classes, races or roles or infer roster membership from NPC category alone. Current levels, gear, journeys and availability SHALL NOT be treated as fixed roster facts.
 
 #### Scenario: The accepted roster is offered completely
-- **WHEN** the party picker uses the accepted Afallon 0.16.3 publication
+- **WHEN** the party picker uses the Afallon 0.16.7 publication
 - **THEN** its unfiltered identity set equals the fixed authored roster's 115 NPC identities
 - **AND** nonroster adventurer records are not included just because their category is Adventurer
 
@@ -81,7 +81,7 @@ Each member SHALL show its published starting level separately from an optional 
 #### Scenario: No current level was entered
 - **WHEN** Eldeth has a published starting level but no entered current level
 - **THEN** the member card labels the starting level as such
-- **AND** any level-window comparison using it explicitly says that the published starting level was used, not Eldeth's current level
+- **AND** any recruitment floor check using it explicitly says that it used the published starting level, not Eldeth's current level
 
 #### Scenario: A current level is entered
 - **WHEN** a reader enters a valid current level different from the starting level
@@ -107,23 +107,27 @@ The planner SHALL count the player's chosen role exactly once and every selected
 - **THEN** coverage shows “Tank 2 of 1”, “Healer 1 of 1” and “Damage 2 of 3”
 - **AND** it does not label this a complete Finder role composition
 
-### Requirement: Dungeon checks name each member and the published window
+### Requirement: Dungeon checks name each member and the ordinary recruitment floor
 
-A dungeon check SHALL name the dungeon, each selected member, its level value and source, the published dungeon range and the inclusive adventurer window: two below minimum, never below 1, through four above the higher of minimum and maximum. It SHALL report each member's comparison separately. Missing required values SHALL produce Incomplete; the adventurer rule SHALL NOT be silently applied to the player as a verified player eligibility rule.
+A dungeon check SHALL name the dungeon, member, level and source, published range and ordinary recruitment floor. It SHALL test each member separately against two levels below the dungeon minimum, never below 1, with no upper recruitment cutoff. It SHALL distinguish sync and the delayed Tank or Healer fallback from ordinary recruitment. Missing required inputs SHALL produce Incomplete. The floor SHALL NOT be applied as a verified player queue rule.
 
 #### Scenario: Member at the lower boundary
 - **WHEN** Duskfall Depths has published range 18–20 and a member has entered level 16
-- **THEN** the check names that member, entered level 16, range 18–20 and allowed window 16–24
-- **AND** it reports the member within the window, without asserting whole-party eligibility
+- **THEN** the check names that member, entered level 16, range 18 to 20 and recruitment floor 16
+- **AND** it reports that the member meets the floor without asserting whole-party eligibility
 
-#### Scenario: Member outside the upper boundary
+#### Scenario: Member above the sync maximum and the old helper cap
 - **WHEN** a member has entered level 25 for the same dungeon
-- **THEN** the check names the member and level source and reports it above the 16–24 window
+- **THEN** the member meets the ordinary floor and is not rejected for being above the range
 
-#### Scenario: Minimum and maximum need safe bounds
-- **WHEN** a published dungeon has minimum 1 and maximum 1
-- **THEN** the window starts at 1, not minus 1, and ends at 5
-- **AND** when a supplied maximum is below the minimum, the upper calculation uses the higher value
+#### Scenario: An ordinary check does not evaluate the delayed fallback
+- **WHEN** a member is below the ordinary floor and the party lacks a Tank or Healer
+- **THEN** the ordinary check reports the member below the floor
+- **AND** it distinguishes the separate fallback after 20 seconds without claiming the member will be recruited
+
+#### Scenario: Recruitment floor is at least 1
+- **WHEN** a published dungeon has minimum 1
+- **THEN** the recruitment floor is 1, not minus 1
 
 #### Scenario: Required dungeon or member facts are absent
 - **WHEN** a dungeon lacks a published minimum or a selected member has neither a known current nor starting level
@@ -135,7 +139,7 @@ A dungeon check SHALL name the dungeon, each selected member, its level value an
 Dungeon checks SHALL identify player class/role permission, member presence, joining, reservations and the undergeared-tank check separately. Each SHALL remain Not Verified until its game rule and the required character-specific inputs are verified. Static join delays, authored kits and captured tank settings alone SHALL NOT establish availability or gear eligibility. Passing known checks SHALL NOT become a whole-party “Finder eligible” verdict.
 
 #### Scenario: Only static party facts are available
-- **WHEN** every selected member is within the level window and role counts meet the target but live or verified save inputs are unavailable
+- **WHEN** every selected member meets the ordinary recruitment floor and role counts meet the target but live or verified save inputs are unavailable
 - **THEN** role permission, presence, joining, reservations and the undergeared-tank check remain Not Verified as applicable
 - **AND** the result does not claim the party can queue, invite every member or start the dungeon
 

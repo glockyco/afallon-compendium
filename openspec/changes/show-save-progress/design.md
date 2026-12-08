@@ -1,8 +1,8 @@
 ## Context
 
-See `proposal.md` for motivation and `specs/save-progress/spec.md` for behavior. The accepted baseline is Afallon 0.16.3, Steam build 25653798, catalog `d5b0b4b3e2161010e0de6fff10a2be305063990eb7c139080a9eb844edee0e15`. Reference pages are prerendered; private progress and character context must load after mount.
+See [proposal.md](proposal.md) for the baseline and [the research inventory](../../../local/research-0-16-7/inventory.md) for evidence and gate IDs. Reference pages are prerendered. Private progress and character context load after mount.
 
-The October 11 [save structure report](../../../local/update-0-16-3/research/planner-save-structure-20261011.md) inspected three separate character files spanning levels 1–22 but only one class/race combination. They have no spent talents and no verified active-party entries. Each file contains its own character data; newer profiles include bank and adventurer-world state, and no shared state file was found in that folder. No whole-save game/build marker was established. Declarations describe fields, not population, absence or update semantics.
+The [save structure report](../../../local/update-0-16-3/research/planner-save-structure-20261011.md) documents the three earlier files (inventory A15, recorded evidence). They cover one class/race combination and contain no positive talent-spend or verified active-party case. The observed structural variants and per-character storage support controls, not field-population or whole-save origin claims.
 
 The `character-planner` foundation in `build-character-planner` owns characters, exactly one active character in a nonempty collection, preview adoption, Undo, persistence and build links. This change only owns the save-to-preview boundary. It also consumes routes from `build-compendium-hub`, zones from `publish-overworld-zones`, list controls from `add-list-filters` and tree/node identities from `show-talent-trees`. Gear and party hand-offs additionally depend on `plan-character-gear` / `character-gear` and `plan-party` / `party-planner`.
 
@@ -55,9 +55,9 @@ Alternative: overwrite the active character or identify a browser character by s
 
 ### Import final ranks and item instances only after their own gates
 
-Talents require paid ability and bonus purchases, successive ranks, rank-down/reset, defaults and externally learned abilities, including Heroic Essence. Resolve tree/node identity with `show-talent-trees`; do not treat authored `nodes[].nodeData` as allocation ranks or assume shared ability IDs uniquely identify nodes. Copy verified final ranks with order unknown. Do not sort nodes into a history. Earliest With Base Talent Points becomes available only for an explicitly reader-authored order and is not an actual past build; Heroic Essence purchases have no level.
+Resolve verified final ranks with `show-talent-trees`, retaining unknown order. Neither authored `nodes[].nodeData` nor a shared ability ID uniquely identifies an allocated talent. Never replay a different catalog's indexes without positive target evidence (inventory A03). Earliest With Base Talent Points is for reader-authored order, not actual history. Heroic Essence purchases have no level.
 
-`Points[].amount` may be a balance, not an earned total. Verify spend/refund/modifier semantics before transferring it as an entered total; never infer Essence from level or count shared spending twice.
+The accepted base grant does not establish a saved balance or earned total (inventory A04). Keep point totals independent of rank transfer, and do not count shared spending twice.
 
 Gear requires actual placement/order and legacy unnamed-slot evidence, equipped-to-instance joins, sentinel meanings, random-stat units, gems by socket, enchantment tier and separate Heroic/corruption state. Preserve known items when an instance or modification is unresolved; dependent totals remain Incomplete. Do not equate missing instance data with an unmodified item. Coordinate save verification with `character-gear`'s physical-slot and modifier gates, rather than infer slots from row count.
 
@@ -81,4 +81,4 @@ The [link spike](../../../local/update-0-16-3/research/planner-link-encoding-202
 
 Research proceeds alongside foundation and talents, then party, then gear. Implement verified progress parsing and identity-only preview hand-off first; dependent transfers ship only after their capability and evidence gates pass. No previous save-progress storage or legacy planner-link format needs migration.
 
-Build and compare a catalog candidate against the accepted catalog ID above, then publish and stage its matching publication. Review graph/update parity and browser flows at 1440 px and 390 px. Before joint acceptance, record provenance, checks, risks and rollback in an audit JSON and review the update report. Keep prior accepted catalog/publication artifacts and roll the pair back together on mismatched identity or incorrect claims. Document the research profiles, picker help, privacy/adoption boundary and reproducible operator scan, capture, catalog, publish and accept-update workflow in existing project guidance.
+Compare a candidate against the accepted same-build follow-up identified in the proposal, then stage the matching publication. Review graph/update parity and browser flows at 1440 px and 390 px. Before joint acceptance, record provenance, checks, risks and rollback in an audit JSON and review the update report. Retain the previous accepted pair for rollback.

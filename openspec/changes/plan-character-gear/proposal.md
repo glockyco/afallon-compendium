@@ -24,7 +24,7 @@ None. This capability references `build-character-planner` / `character-planner`
 
 ## Impact
 
-- Evidence baseline: Afallon 0.16.3, Steam build 25653798, accepted catalog `d5b0b4b3e2161010e0de6fff10a2be305063990eb7c139080a9eb844edee0e15`. Published playable offers exclude captured Berserker.
+- Evidence baseline: Afallon 0.16.7, Steam build 27015156, catalog `3cb7d335ffd5d9c5b685353b33d86ddda333552acb5b6e041b31a1a20d3b11d7`. The accepted follow-up `14902c74` adds only three Combat rules. See inventory A01.
 - Research: configured armor placements, gem-fit/edit paths, base-stat provider/growth, derived-stat links, Heroic/corruption eligibility and gear-score instance inputs; reuse resolved weapon, random-maximum, set and aggregation rules.
 - Contracts/catalog/publication: typed gear inputs and small item directory with accepted provenance; preserve partial entries. Any official data update requires its JSON acceptance audit and synchronized development/preview publication.
 - Site: Gear view, instance editor, set/stat disclosures, generalized comparison and action-loaded item-page controls in the established visual system. No recommendations, rankings, simulations, outcome predictions, consumable planning, account sync or direct save parsing.

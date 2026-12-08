@@ -1,10 +1,10 @@
 ## Context
 
-See [proposal.md](proposal.md) for motivation and scope. The evidence baseline is Afallon 0.16.3, Steam build 25653798, accepted catalog `d5b0b4b3e2161010e0de6fff10a2be305063990eb7c139080a9eb844edee0e15`. Playable identity comes from published race/class offers, not all captured classes; Berserker is captured but not offered.
+See [proposal.md](proposal.md) for scope and [the research inventory](../../../local/research-0-16-7/inventory.md) for evidence and gate IDs. Published race/class offers, not all captured classes, define playable identity.
 
 `build-character-planner` / `character-planner` owns named browser characters, exactly one active character selected in the header, previews, serialized/revisioned persistence, all-character export/import and the link contract. This change extends each character's one build through `character-gear`, without modifying that foundation capability directly. Foundation/talents precede `plan-party` / `party-planner`, which precedes gear; `show-save-progress` / `save-progress` research runs alongside and retains its own transfer gate.
 
-The October 11 [gear report](../../../local/update-0-16-3/research/planner-gear-context-20261011.md) settles weapon displacement, zero random maximum, distinct-piece cumulative sets and flat/percent/clamp aggregation. Physical ring/trinket configuration, full gem fit, base-provider/growth, derived links and some instance eligibility/inclusion remain research gates. Catalog schemas already expose fixed/random stats, socket `gem_type`, gem stats, enchantment conditions/tiers and set identities. The current comparison accepts one template in two versions and matches stats by array position; it is not a two-item evaluator. The [site integration report](../../../local/update-0-16-3/research/planner-site-integration-20261011.md) measures a proposed item directory at about 335 KB raw versus about 1.7 MB for search resolution; these are measurements, not final payload limits.
+Reuse the accepted gear facts and rules in inventory A05 to A08, A20 and A21. The earlier [gear report](../../../local/update-0-16-3/research/planner-gear-context-20261011.md) documents the hand-displacement matrix. Gate current hand and restriction parity on inventory B04 (native analysis). The current comparison accepts one template in two versions and matches stats by array position. It is not a two-item evaluator. Inventory A22 records the sizing experiment, not a shipped item directory.
 
 ## Goals / Non-Goals
 
@@ -44,7 +44,9 @@ Generalize the existing comparison presentation and helper to two instances, ali
 
 Represent base, fixed item, random values, Heroic/corruption, socket gems, enchantment tier, set thresholds and selected talent contributions as identifiable source rows. Distinct set member IDs count once; every threshold at or below the count remains active. Display thresholds/next progress where the reader chooses gear.
 
-Apply the verified flat sum, additive percentage accumulation after flats and bound clamp. Audit derived link order and source mapping rather than treat these core rules as unverified. Keep base-provider/growth Incomplete until `GetCustomStats`, initialization and level-up behavior are mapped and runtime cross-checked; absent race arrays and Druid's ordinary/custom lists do not establish a baseline. Track completeness per affected result so unrelated known contributions remain useful. No blocked gear enters verified totals, and missing instance fields never become zero.
+Apply the accepted flat sum, additive percentages after flats and configured clamps. Keep base totals Incomplete. The site sums Druid's ordinary and custom authored rows and displays Health 120 starting and 38 growth (inventory A09, recorded evidence). That does not verify how the player selects stat providers or counts levels. Missing captured race rows are not zero (A10, recorded evidence). Track completeness per result so known contributions remain useful. Blocked gear does not enter verified totals, and missing instance fields never become zero.
+
+The staff-bolt and slower-weapon main-stat overhaul is from 0.16.3. The 0.16.7 notes describe staff sound and Fireball auto-attack tooltip fixes. Neither supplies current numeric scaling (inventory B10, native analysis). Do not use the patch notes to derive gear totals.
 
 **Alternative rejected:** Sum display-label stats into one number or suppress all details until the baseline is known. The first fabricates completeness; the second discards supported information.
 

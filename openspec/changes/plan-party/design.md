@@ -4,11 +4,11 @@
 
 See [proposal.md — Why](proposal.md#why) for motivation and [party-planner](specs/party-planner/spec.md) for the behavior contract. This change depends on `build-character-planner` / `character-planner`; that foundation owns the shared character lifecycle, browser store, active-character context, previews, link format and export/import.
 
-The evidence baseline is Afallon 0.16.3, Steam build 25653798, accepted catalog `d5b0b4b3e2161010e0de6fff10a2be305063990eb7c139080a9eb844edee0e15`. Published race offers identify six playable classes; captured Berserker is not offered. Use the published offers, not a hard-coded class count.
+See [the research inventory](../../../local/research-0-16-7/inventory.md) for current evidence and gate IDs. Use published offers rather than a hard-coded class count. The 115 roster keys match the previous game build, but the ADVENTURER category alone includes non-roster records (inventory A11, catalog evidence).
 
 The approved [Spec Plan](../../../local/mood-board/planner/notes.md#spec-plan) is supported by these research reports:
 
-- [Party data](../../../local/update-0-16-3/research/planner-party-data-20261011.md): 115 named roster identities; roles, starting levels, join delays and Finder rules; precise runtime gaps.
+- [Party data](../../../local/update-0-16-3/research/planner-party-data-20261011.md): earlier roster and companion research. Use inventory A11 to A14 for current roster, Finder, companion and invitation evidence.
 - [Adventurer generation](../../../local/update-0-16-3/research/adventurer-generation-20261011.md): the roster is fixed authored data, while current levels, gear and journeys belong to a character's save.
 - [Site integration](../../../local/update-0-16-3/research/planner-site-integration-20261011.md): reference pages are prerendered; current document resolution pulls a roughly 1.7 MB search index; an experimental compact party projection is 41,554 raw bytes, not an existing shipped schema.
 - [Link encoding](../../../local/update-0-16-3/research/planner-link-encoding-20261011.md): complete links with party measured 516–569 characters at level 30 and 818–866 at level 60. This is fixture evidence, not a universal upper bound.
@@ -52,7 +52,7 @@ Roster role, class, race, preferred tree, starting level and configured join del
 
 ### 3. Publish one bounded party lookup through existing integrity checks
 
-Add a typed, versioned publication resource descriptor to the existing static root/layout data. It carries catalog/build identity, compact roster rows, page/document references for lazy details, verified shared-capacity/role/level-window rules, Finder destination ranges, and any researched role-permission or companion records. Reuse existing reference types, including preferred-tree anchors. Put priority abilities, kit entries and full preferences in lazily loaded detail documents rather than duplicating every NPC page in the compact lookup.
+Add a typed, versioned publication resource descriptor to the existing static root/layout data. It carries catalog/build identity, compact roster rows, document references for lazy details, verified capacity, role targets and the ordinary recruitment floor, Finder destination ranges and verified permission or companion records. Reuse existing reference types, including preferred-tree anchors. Load priority abilities, kit entries and preferences in detail documents.
 
 The existing validated publication loader checks bytes, hash, schema and build/catalog before exposure. Add reference-based loading using descriptors already supplied by the page or lookup, avoiding the full search corpus. Reuse cached verified resources and existing failure/retry handling. The 41,554-byte experiment guides scope, not a fixed byte-budget requirement; measure the actual schema after researched facts are added.
 
@@ -64,7 +64,7 @@ The shared header reads only foundation character context after mount. Loading t
 
 Role coverage includes the player once, compares raw counts with Tank 1, Healer 1 and Damage 3, and exposes deficits and excesses. An unknown companion role is an explicit unknown, not Damage. Preserve a retained planning role even when a later verified matrix identifies a queue restriction; explain the restriction rather than rewrite the build.
 
-For a selected member, choose verified transferred current level where supported or reader-entered current level, otherwise the explicitly labelled published starting level. The check records the value and source beside its inclusive window `max(1, minimum - 2)` through `max(minimum, maximum) + 4`. It is a comparison of the supplied level, not proof of current availability. The adventurer window is not silently a player rule: native evidence distinguishes selected and random player queue checks.
+For each selected member, use verified transferred or reader-entered current level, otherwise the explicitly labelled published starting level. Compare it with the ordinary new-recruit floor `max(1, dungeon minimum - 2)` (inventory A12, recorded evidence). There is no upper recruitment cap in ordinary Finder. The legacy helper's +4 cap does not apply. Syncing high members and gear down to the dungeon maximum is separate, as is the missing Tank or Healer fallback after 20 seconds that can scale lower recruits up to the dungeon minimum. Finder starts from the current party. The ordinary floor does not establish a player's selected or random queue eligibility, tank gear admission or current candidate availability.
 
 Render role permission, presence, joining, reservations and the tank gear check separately with their missing rules or inputs. Even after a predicate is researched, a static plan usually lacks its runtime input and retains Not Verified. No aggregate “Finder eligible” status, survival result or score is derived from passing role/level checks.
 
@@ -86,10 +86,10 @@ The initial useful check is bounded by published role counts and member levels; 
 
 | Gate | Settling evidence | Dependent behavior |
 | --- | --- | --- |
-| Invitation lifetime | Operator invites a research member; read-only observations of summoned `stateMaxDuration`, `stateCurDuration` and matching actor at invitation, past one hour of game play, scene change and reload. Native `RecruitAdventurer` writes infinity to the maximum, not a “remaining time” field. | Effective invitation facts and any correction of NPC/guide/effect surfaces; never a guessed countdown or permanence claim. |
-| Class/role permission | Read loaded Damage-only class configuration; probe the pure role predicate for every published playable class and all three roles; compare Group Finder controls. | Published permission matrix and explanatory warnings, not an inferred policy from one tooltip. |
-| Finder candidates | Probe known party/dungeon transitions for presence, joined status, reservations and manual invitation, separating auto-selection from manual invitation; boundary-test the undergeared-tank calculation and its inputs. Captured share 0.9 and piece count 10 are not a complete published evaluator. | Individually supported predicates and verified rule operands, with unknown current inputs still Not Verified. |
-| Companions | Review all six Companion and four Quest Companion native records; obtain at least one actual actor of each category through its real route; verify identity, linked variant, capacity, role, equipment access and movement/combat UI. | Only verified party companion selection and supported descriptions; no merging with generic pets or assuming all quest companions share the four-place count. |
+| Invitation lifetime | Gate: inventory E01 (operator play). Native evidence in A14 shows infinity written to `stateMaxDuration`, not `stateCurDuration`. | Effective invitation facts and correction of unsupported NPC, guide or effect wording. |
+| Class/role permission | Gate: inventory D07 (read-only runtime observation) and E02 (operator play). | Published permission matrix and explanatory warnings. |
+| Finder candidates and tank gear | Gate: inventory B11 (native analysis), D08 (read-only runtime observation) and E02 (operator play). | Individually supported predicates with unknown current inputs still Not Verified. |
+| Companions | Gate: inventory E03 (operator play), using the ten candidate records in A13 as inputs. | Only verified native companion variants and supported descriptions. |
 
 Runtime probes are read-only; the operator performs invitations, travel, queueing or gameplay transitions normally. Do not call mutating party-generation or invitation functions from a purported probe. Record unresolved cases explicitly. Official data changes follow scan/capture/catalog/publish/accept-update, including a JSON acceptance audit with provenance, verification checks, risks and rollback; any invitation correction must cover every affected published surface, not just planner text.
 
