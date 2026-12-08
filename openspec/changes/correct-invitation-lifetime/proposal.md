@@ -6,7 +6,7 @@ The NPC and effect pages show the authored pet duration as a time limit for rost
 
 ## What Changes
 
-- Say that inviting a roster adventurer adds them to your party with no time limit. Keep the link to the invitation effect.
+- Say that inviting a roster adventurer adds them to your party. Keep the link to the invitation effect.
 - Omit Pet Duration from roster invitation effects. Keep it for other Pet effects and retain the authored catalog values.
 - Move the invitation correction out of `plan-party` so it does not depend on the party planner.
 

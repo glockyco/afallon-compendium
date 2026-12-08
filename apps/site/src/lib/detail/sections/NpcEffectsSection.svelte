@@ -25,7 +25,7 @@
   <Section id="joining" title="When they join">
     <div class="c-stack">
       {#each invitations as row (row.effect.key)}
-        <p>Inviting {name} adds them to your party with no time limit. See the <EntityLink ref={row.effect} {registry} /> effect.</p>
+        <p>Inviting {name} adds them to your party. See the <EntityLink ref={row.effect} {registry} /> effect.</p>
       {/each}
     </div>
   </Section>
