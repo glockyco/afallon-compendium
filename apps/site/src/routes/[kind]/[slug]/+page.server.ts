@@ -1,5 +1,4 @@
 import { error, redirect } from '@sveltejs/kit';
-import { base } from '$app/paths';
 import type { EntryGenerator, PageServerLoad } from './$types';
 import { entityPageEntries } from '$lib/server/page-entries';
 import { serverMapLoader } from '$lib/server/publication';
@@ -43,7 +42,11 @@ export const load: PageServerLoad = async ({ params, url }) => {
   const entry = indexes.entries.find((candidate) => candidate.ref.kind === kind.kind && candidate.ref.slug === params.slug && candidate.document);
   if (!entry?.document) {
     const merge = kind.kind === 'places' ? (await loader.loadRoot()).placeMerges?.find((row) => row.previousRegionSlug === params.slug) : undefined;
-    if (merge) redirect(301, `${base}/places/${merge.canonicalSlug}/${url.search}`);
+    if (merge) {
+      const parent = url.pathname.endsWith('/') ? '../' : './';
+      const destination = new URL(`${parent}${merge.canonicalSlug}/${url.search}`, url);
+      redirect(301, destination.pathname + destination.search);
+    }
     error(404, 'This compendium page is unavailable.');
   }
   const page = await loader.loadDocument(kind.kind, params.slug);
