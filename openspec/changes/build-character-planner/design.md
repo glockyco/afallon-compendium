@@ -1,6 +1,6 @@
 ## Context
 
-See proposal.md for motivation and scope. The baseline is Afallon 0.16.7, Steam build 27015156, accepted catalog `3cb7d335ffd5d9c5b685353b33d86ddda333552acb5b6e041b31a1a20d3b11d7`. The [planner reference](../../../packages/contracts/planner-reference.md) records the playable scope and evidence boundary. Class documents omit per-rank costs and intermediate bonus rank data, so their text is not a talent evaluator input.
+See [proposal.md](proposal.md) for scope and baseline. Class documents omit per-rank costs and intermediate bonus rank data, so their text is not a talent evaluator input. Current evidence is in `local/research-0-16-7/inventory.md` in the main checkout.
 
 The approved plan is `local/mood-board/planner/notes.md`, Spec Plan. Evidence is in `local/update-0-16-3/research/planner-{link-encoding,talent-order,party-data,save-structure,gear-context,site-integration}-20261011.md` and `adventurer-generation-20261011.md`. The 115 roster adventurers are fixed authored identities; current levels, gear and journeys are per-character save state, not static roster facts.
 
@@ -16,7 +16,9 @@ The approved plan is `local/mood-board/planner/notes.md`, Spec Plan. Evidence is
 
 Use the existing contracts, publication graph and loader to publish offered races and classes, valid offers and level bounds, all linked trees and authored node indexes, positions and icons, complete per-rank costs and limits, default learned ranks, point types, raw node predicates and separately identified rank use/effect requirements. Publish a base grant only when verified for the build. Do not parse class-page text or infer intermediate costs from endpoints. Compare directly with the accepted catalog and class documents. Preserve missing facts as named gaps.
 
-The purchase evaluator distinguishes verified, blocked and unverified from preview and committed state. Verify purchase predicates, default learning, spending and point grants on the accepted build before asserting game legality. The authored point schedule does not establish a verified base grant or a full earned balance. Point types never share balances. An authored `maxPoints: 0` is not proof of a zero available balance. Unknown input stays Incomplete or Not Verified. Alternatives rejected: shipping a page-text parser, interpolating costs, or treating unknown modifiers as zero.
+Inventory A04 (catalog and recorded native evidence) establishes the accepted build's narrow rules for mandatory and optional purchase groups, typed next-rank spend, free non-removable default first ranks and the unmodified base Talent Point schedule `min(180, 1 + 3 * (level - 1))`. The schedule is not all earned points and does not grant Heroic Essence. Publication currently emits a null base grant for 27015156, and evaluator and level-view code gate these rules to 25653798. See tasks 5.4 and 5.5.
+
+The evaluator distinguishes verified, blocked and unverified checks and keeps preview and committed state separate. Point types never share balances. An authored `maxPoints: 0` does not prove a zero available balance. Unknown input stays Incomplete or Not Verified. Do not interpolate costs or treat unknown modifiers as zero.
 
 ### Separate collection, workspace and context
 
@@ -55,6 +57,8 @@ Use a distinct versioned export envelope holding every character, active selecti
 Keep static `/planner/` and reference pages under existing prerender/trailing-slash policy. Initial markup is neutral; mount reads local context. The header must not pull evaluator, roster, item-list/directory, talent payload or search-index dependencies. Update labels/results in reserved space without remounts or focus/scroll changes. Reuse existing visual components, tree web/list and EntityLink navigation, preserving the plan when following references.
 
 Reuse the validated publication loader with current layout publication identity and typed context descriptors; do not trust paths/hashes in browser builds. Party and gear changes publish small action-loaded lookups. Reject mixed old/new publication resources with a data-changed/reload path; retain source catalog provenance and unresolved selections. Do not eagerly resolve every saved character on switching. Inspect actual route chunks and ResourceTiming rather than assume dynamic imports are sufficient. Alternative rejected: putting the full search index or all build evaluators in the header, request-time personalization, or a second unchecked fetch/cache.
+
+A different source catalog does not prevent decoding or preserving a build. It does prevent replaying talent choices without positive target evidence. Inventory A03 (catalog and code evidence) finds 88 occupied indexes retargeted since 25653798. The evaluator currently looks up current tree/index before any catalog check and the planner page warns without preventing that lookup. A current index, shared name or identical condition is not proof of the old target.
 
 ## Risks / Trade-offs
 

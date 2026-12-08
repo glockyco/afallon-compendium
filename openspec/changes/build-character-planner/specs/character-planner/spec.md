@@ -744,11 +744,16 @@ A different catalog SHALL remain provenance, not an automatic hard error.
 
 ### Requirement: Current data reconciliation
 
-Current data SHALL resolve stable keys, re-evaluate checks, retain unresolved selections and explain data changes without silently replacing choices or rewriting provenance.
+Current data SHALL re-evaluate checks only for resolved choices, retain unresolved selections and explain data changes without rewriting provenance. A talent choice from a mismatched catalog SHALL NOT resolve by current tree/index alone. Replay SHALL refuse that choice unless independent evidence matches its old target to the current node.
 
 #### Scenario: Current data reconciliation
 - **WHEN** Current data cannot resolve one of a build's stable keys.
-- **THEN** Checks are re-evaluated, the unresolved selection is retained and data changes are explained without silently replacing choices or rewriting provenance.
+- **THEN** The unresolved selection stays unevaluated and its raw value and provenance are retained.
+
+#### Scenario: An occupied index now points to a different talent
+- **WHEN** an older build selects a tree/index that now points to a different talent, even with the same condition
+- **THEN** no current talent, rank benefit or spend is attributed to that choice
+- **AND** the raw choice survives resharing with its source catalog
 
 ### Requirement: Copy Link success confirmation
 
