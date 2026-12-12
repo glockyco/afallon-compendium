@@ -10,7 +10,7 @@ async function runCli(cwd: string, ...args: string[]) {
   return { exitCode, stderr };
 }
 
-test("capture only opens the trace with the flag and keeps it when build verification fails", async () => {
+async function withRejectedCapture(run: (root: string, args: string[]) => Promise<void>): Promise<void> {
   const root = await mkdtemp(join(tmpdir(), "capture-cli-"));
   try {
     const game = join(root, "steamapps/common/Afallon");
@@ -34,23 +34,32 @@ test("capture only opens the trace with the flag and keeps it when build verific
         character: "Research", finalSceneNativeId: 47, finalScenePath: "Assets/World.unity",
       })),
     ]);
-    // Build verification stops both commands before any game connection.
-    const args = ["capture", "--config", "config.json", "--plan", "plan.json", "--candidate"];
+    // Build verification stops the command before any game connection.
+    await run(root, ["capture", "--config", "config.json", "--plan", "plan.json", "--candidate"]);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+}
+
+test("capture does not open a trace without the timing flag", async () => {
+  await withRejectedCapture(async (root, args) => {
     const untimed = await runCli(root, ...args);
-    expect(untimed.exitCode).not.toBe(0);
+    expect(untimed.exitCode).toBe(1);
     expect(untimed.stderr).toContain("Steam manifest does not identify one Afallon build");
     expect((await readdir(root)).sort()).toEqual(["artifacts", "config.json", "plan.json", "steamapps"]);
+  });
+});
 
+test("capture preserves the requested trace when build verification fails", async () => {
+  await withRejectedCapture(async (root, args) => {
     const timed = await runCli(root, ...args, "--timing-trace", "run.jsonl");
-    expect(timed.exitCode).toBe(untimed.exitCode);
+    expect(timed.exitCode).toBe(1);
     expect(timed.stderr).toContain("Steam manifest does not identify one Afallon build");
     const lines = (await Bun.file(join(root, "run.jsonl")).text()).trimEnd().split("\n").map(line => JSON.parse(line));
     expect(lines.map(line => line.event)).toEqual(["build.verify.start", "capture.command.end"]);
     expect(lines[1].details).toEqual({ status: "failed" });
     expect(await readdir(join(root, "artifacts"))).toEqual([]);
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
+  });
 });
 
 test("scan rejects the capture timing flag before reading its inputs", async () => {
