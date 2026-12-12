@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Workspace and OpenSpec checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/determinate-nix-action@d807decd753207f0fad037e6bef17ded35c92b04 # v3.24.5
+      - name: Install locked JavaScript dependencies
+        run: nix develop -c bun install --frozen-lockfile
+      - name: Check packages and dependencies
+        run: nix develop -c bash -euc 'bun run check && bun run check:dependencies'
+      - name: Run JavaScript and Python tests
+        run: nix develop -c bun run test
+      - name: Check the site
+        run: nix develop -c bun run --cwd apps/site check
+      - name: Validate OpenSpec artifacts
+        run: nix build --no-link --print-build-logs .#checks.x86_64-linux.openspec
+      # Site builds and deployment validation need the staged game publication
+      # and accepted comparison baseline, neither of which is tracked. Scans
+      # and captures also need a local game installation running HotRepl.
+
+  renovate-policy:
+    uses: glockyco/renovate-config/.github/workflows/consumer.yml@edc8ab85eaab51b5dce98dcbbcf8851dc10b06e4 # v1.0.1
+
+  ci-success:
+    name: CI Success
+    runs-on: ubuntu-latest
+    if: always()
+    needs: [checks, renovate-policy]
+    steps:
+      - name: Require every job to succeed
+        env:
+          CHECKS_RESULT: ${{ needs.checks.result }}
+          RENOVATE_RESULT: ${{ needs.renovate-policy.result }}
+        run: |
+          test "$CHECKS_RESULT" = success
+          test "$RENOVATE_RESULT" = success

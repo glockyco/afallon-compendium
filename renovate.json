@@ -1,0 +1,28 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["local>glockyco/renovate-config", "helpers:pinGitHubActionDigests"],
+  "packageRules": [
+    {
+      "description": "The Bun version in package.json must match flake.nix and its four download hashes. Update them together by hand until one update can refresh all of them.",
+      "matchManagers": ["bun", "npm"],
+      "matchDepTypes": ["packageManager"],
+      "matchDepNames": ["bun"],
+      "enabled": false
+    },
+    {
+      "description": "TypeScript 7.0 ships no compiler API, which svelte-check needs. Remove this rule when a supported TypeScript release with the compiler API lands (https://github.com/typescript-eslint/typescript-eslint/issues/10940).",
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<7.0.0 || >=7.1.0"
+    },
+    {
+      "description": "Update Deck and its Luma overrides together so the renderer does not mix release families.",
+      "matchPackageNames": ["@deck.gl/**", "@luma.gl/**"],
+      "groupName": "deck.gl and luma.gl"
+    },
+    {
+      "description": "Deck 9.4 corrupts line and hover geometry in Zen Browser on Windows 10 (https://github.com/glockyco/afallon-compendium/commit/74122dff). Keep the proven Deck and Luma 9.3 pair until a newer pair passes that browser check.",
+      "matchPackageNames": ["@deck.gl/**", "@luma.gl/**"],
+      "allowedVersions": "<9.4.0"
+    }
+  ]
+}
