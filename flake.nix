@@ -33,11 +33,14 @@
             };
           };
         in {
-          default = pkgs.mkShellNoCC {
+          default = pkgs.mkShellNoCC ({
             packages = [ bun pkgs.nodejs_24 pkgs.git pkgs.sqlite pkgs.uv pkgs.python313 ];
             AFALLON_DEV_SHELL = "1";
             UV_PYTHON_DOWNLOADS = "never";
-          };
+          } // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+            # The sharp npm binaries load the C++ runtime from the Linux shell.
+            LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath [ pkgs.stdenv.cc.cc.lib ];
+          });
           analysis = pkgs.mkShellNoCC {
             packages = [ pkgs.ghidra pkgs.llvmPackages.llvm ];
           };
