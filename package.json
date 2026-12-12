@@ -21,13 +21,13 @@
     "test:python": "uv run --locked python -m unittest discover -s packages/scan/src -p '*_test.py'"
   },
   "overrides": {
-    "@deck.gl/extensions": "9.3.7",
-    "@deck.gl/mesh-layers": "9.3.7",
-    "@luma.gl/core": "9.3.3",
-    "@luma.gl/engine": "9.3.3",
-    "@luma.gl/gltf": "9.3.3",
-    "@luma.gl/shadertools": "9.3.3",
-    "@luma.gl/webgl": "9.3.3"
+    "@deck.gl/extensions": "9.3.12",
+    "@deck.gl/mesh-layers": "9.3.12",
+    "@luma.gl/core": "9.3.6",
+    "@luma.gl/engine": "9.3.6",
+    "@luma.gl/gltf": "9.3.6",
+    "@luma.gl/shadertools": "9.3.6",
+    "@luma.gl/webgl": "9.3.6"
   },
   "dependencies": {
     "@afallon/artifacts": "workspace:*",
