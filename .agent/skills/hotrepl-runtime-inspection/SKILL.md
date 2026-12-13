@@ -9,7 +9,7 @@ description: Inspect or control Afallon through HotRepl in the CrossOver Steam b
 
 Read the selected configuration under ignored `local/` before launch. Use its `gamePath`, `hotreplUrl`, `character`, and scene restoration fields. Confirm that the installed build is the one in the ignored `artifacts/accepted-build.json`, or the build of the update in progress.
 
-Do not assume a port. Afallon and another instrumented game can use different ports. A connection to the wrong game can return valid HotRepl data.
+Do not assume a port. Afallon and another instrumented game can use different ports, and HotRepl's [connection rules](https://github.com/glockyco/HotRepl#choose-process-specific-settings) explain why a reachable port can belong to the wrong game.
 
 Use repository-owned `scan` or `capture` for durable runtime work. Each operation verifies the local installation and the connected product before it claims ownership (`packages/runtime/src/runtime.ts`). A reachable port alone does not establish game identity.
 
@@ -50,7 +50,7 @@ Visit streamed sources before collecting a scene that requires them. A distant `
 
 ## Run one client at a time
 
-HotRepl accepts one WebSocket client. A new client disconnects the current one, including a client that requests only a handshake. Do not start a second client while `scan`, `capture`, or an owned research probe uses the connection.
+HotRepl accepts one client, and a new one replaces it ([connection rules](https://github.com/glockyco/HotRepl#choose-process-specific-settings)). Do not start a second client while `scan`, `capture`, or an owned research probe uses the connection.
 
 Repository runtime operations take an exclusive SQLite lock at `~/.cache/afallon-compendium/runtime-owner.sqlite`. The native owner also binds cleanup to connection loss. This coordination cannot stop an arbitrary raw HotRepl client from replacing the connection. Evidence: `packages/runtime/src/runtime.ts:31-109,150-159`.
 
