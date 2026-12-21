@@ -267,10 +267,15 @@
   .dungeon { position: relative; isolation: isolate; display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--c-line); border-radius: var(--c-radius); background: var(--c-surface-1); transition: border-color .15s ease; }
   .dungeon:hover { border-color: var(--c-frame-hover); }
   .dungeon:has(.dungeon-link :global(.entity-link:focus-visible)) { outline: 2px solid var(--c-accent); outline-offset: 2px; }
-  .dungeon-art { position: relative; aspect-ratio: 16 / 10; background: var(--c-surface-deep); }
-  .dungeon-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .dungeon-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, var(--c-surface-1) 0%, transparent 32%); }
-  .levels { position: absolute; z-index: 1; top: .6rem; left: .6rem; padding: .22rem .55rem; border: 1px solid color-mix(in srgb, var(--c-accent) 45%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--c-surface-deep) 80%, transparent); color: var(--c-accent-strong); font-size: var(--c-text-label); font-weight: 600; font-variant-numeric: tabular-nums; }
+  /* Wrap the badges into opposite corners when the card is too narrow for one row. */
+  .dungeon-art, .place-art { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: space-between; gap: .35rem; padding: .6rem; background: var(--c-surface-deep); }
+  .dungeon-art { aspect-ratio: 16 / 10; }
+  .place-art { aspect-ratio: 16 / 9; }
+  .dungeon-art img, .place-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .dungeon-art::after, .place-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, var(--c-surface-1) 0%, transparent 32%); }
+  .levels, .fits { z-index: 1; padding: .22rem .55rem; border-radius: 999px; font-size: var(--c-text-label); }
+  .levels { border: 1px solid color-mix(in srgb, var(--c-accent) 45%, transparent); background: color-mix(in srgb, var(--c-surface-deep) 80%, transparent); color: var(--c-accent-strong); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .fits { margin-left: auto; background: var(--c-accent); color: var(--c-surface-deep); font-weight: 700; }
   .dungeon h3 { margin: .6rem .9rem .7rem; font: 600 var(--c-text-lead)/1.25 var(--c-serif); }
   .dungeon-link :global(.entity-link) { color: var(--c-text-strong); }
   .dungeon-link :global(.entity-link::after) { content: ''; position: absolute; inset: 0; z-index: 1; }
@@ -297,14 +302,9 @@
   .place { position: relative; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--c-line); border-radius: var(--c-radius); background: var(--c-surface-1); transition: border-color .15s ease; }
   .place:hover { border-color: var(--c-frame-hover); }
   .place:has(.place-link:focus-visible) { outline: 2px solid var(--c-accent); outline-offset: 2px; }
-  .place-art { position: relative; aspect-ratio: 16 / 9; background: var(--c-surface-deep); }
-  .place-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .place-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, var(--c-surface-1) 0%, transparent 32%); }
-  .no-art { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .3rem; padding: .6rem .6rem 0; aspect-ratio: auto; background: none; }
+  .no-art { justify-content: space-between; padding-bottom: 0; aspect-ratio: auto; background: none; }
   .no-art::after { content: none; }
-  .no-art .levels, .no-art .fits { position: static; }
   .no-fit { margin: 0 0 1rem; color: var(--c-text-dim); text-wrap: pretty; }
-  .fits { position: absolute; z-index: 1; top: .6rem; right: .6rem; padding: .22rem .55rem; border-radius: 999px; background: var(--c-accent); color: var(--c-surface-deep); font-size: var(--c-text-label); font-weight: 700; }
   .place h3 { margin: .6rem .9rem .2rem; font: 600 var(--c-text-lead)/1.25 var(--c-serif); }
   .place-link { color: var(--c-text-strong); text-decoration: none; }
   .place-link:focus-visible { outline: none; }
@@ -366,10 +366,6 @@
     .item-group { flex-direction: column; gap: .55rem; padding: .9rem .6rem .8rem; text-align: center; }
     .item-group img, .item-art { width: 3rem; height: 3rem; }
     .classes, .guides { grid-template-columns: minmax(0, 1fr); gap: .6rem; }
-  }
-
-  @media (max-width: 430px) {
-    .fits { top: auto; bottom: .6rem; }
   }
 
   @media (prefers-reduced-motion: reduce) {
