@@ -6,6 +6,7 @@ export const COMPENDIUMS: readonly Compendium[] = [
   { name: 'Afallon', url: 'https://afallon.compendiums.org/', icon: 'afallon' },
   { name: 'Ancient Kingdoms', url: 'https://ancient-kingdoms.compendiums.org/', icon: 'ancient-kingdoms' },
   { name: 'Erenshor', url: 'https://erenshor.compendiums.org/', icon: 'erenshor' },
+  { name: 'Idle Raiders', url: 'https://idle-raiders.compendiums.org/', icon: 'idle-raiders' },
   { name: 'The Bloodline', url: 'https://the-bloodline.compendiums.org/', icon: 'the-bloodline' },
 ];
 
