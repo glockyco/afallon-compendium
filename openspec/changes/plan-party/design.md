@@ -2,11 +2,11 @@
 
 ## Context
 
-See [proposal.md — Why](proposal.md#why) for motivation and [party-planner](specs/party-planner/spec.md) for the behavior contract. This change depends on `build-character-planner` / `character-planner`; that foundation owns the shared character lifecycle, browser store, active-character context, previews, link format and export/import.
+See [the proposal](proposal.md#why) for motivation. `build-character-planner` / `character-planner` owns the shared character lifecycle, browser store, active-character context, previews, link format and export/import.
 
 See [the research inventory](../../../local/research-0-16-7/inventory.md) for current evidence and gate IDs. Use published offers rather than a hard-coded class count. The 115 roster keys match the previous game build, but the ADVENTURER category alone includes non-roster records (inventory A11, catalog evidence).
 
-The approved [Spec Plan](../../../local/mood-board/planner/notes.md#spec-plan) is supported by these research reports:
+The [approved planner direction](../../../local/mood-board/planner/notes.md#spec-plan) is supported by these research reports:
 
 - [Party data](../../../local/update-0-16-3/research/planner-party-data-20261011.md): earlier roster and companion research. Use inventory A11 to A13 for current roster, Finder and companion evidence.
 - [Adventurer generation](../../../local/update-0-16-3/research/adventurer-generation-20261011.md): the roster is fixed authored data, while current levels, gear and journeys belong to a character's save.
@@ -46,7 +46,11 @@ Links use the foundation's `/planner/#build=v1.<payload>` contract. Party valida
 
 Project the actual world roster rather than all `ADVENTURER` records. Resolve member identities using `npcs:<native ID>` scoped by the build catalog, never roster positions or names. Companion selections retain an actual native variant even if the reference page groups variants. Preserve unresolved members on a catalog change; do not automatically remap them by name.
 
+On a catalog mismatch, mark unresolved members Incomplete and keep their identities and entered levels. Keep the remaining members usable without inferring facts about unresolved members from another catalog.
+
 Roster role, class, race, preferred tree, starting level and configured join delay are authored facts. Entered current levels belong only to the character containing the party. Joined state, current gear, journeys and reservations are neither generated roster fields nor inferred from those static facts. A future verified save transfer must identify the source of current values through the existing `save-progress` handoff, not extend this change into a save parser.
+
+Measure join delays in accumulated play time on that character, not elapsed offline time.
 
 **Alternative rejected:** generating per-character adventurer identities or treating current progression as global would contradict the fixed-roster and character-owned persistence evidence. Category-only filtering would admit the nonroster adventurer records.
 
@@ -66,6 +70,8 @@ Role coverage includes the player once, compares raw counts with Tank 1, Healer 
 
 For each selected member, use verified transferred or reader-entered current level, otherwise the explicitly labelled published starting level. Compare it with the ordinary new-recruit floor `max(1, dungeon minimum - 2)` (inventory A12, recorded evidence). There is no upper recruitment cap in ordinary Finder. The legacy helper's +4 cap does not apply. Syncing high members and gear down to the dungeon maximum is separate, as is the missing Tank or Healer fallback after 20 seconds that can scale lower recruits up to the dungeon minimum. Finder starts from the current party. The ordinary floor does not establish a player's selected or random queue eligibility, tank gear admission or current candidate availability.
 
+Name the dungeon and its published range alongside the ordinary floor, member level and level source.
+
 Render role permission, presence, joining, reservations and the tank gear check separately with their missing rules or inputs. Even after a predicate is researched, a static plan usually lacks its runtime input and retains Not Verified. No aggregate “Finder eligible” status, survival result or score is derived from passing role/level checks.
 
 **Alternative rejected:** one green readiness badge would hide candidate and character-state gaps; using starting levels as current values or an authored kit as equipped gear would give a fabricated check.
@@ -73,6 +79,8 @@ Render role permission, presence, joining, reservations and the tank gear check 
 ### 5. Explicit slot-local editing and contextual handoffs
 
 Member browsing is inside the chosen place; filtering and detail inspection do not modify a build. An explicit pick fills or replaces only that place. Shared identity/capacity checks run for picker and page actions alike. A full party opens an explicit replacement choice instead of dropping an existing member.
+
+If a member is already selected, identify the occupied place without moving the member.
 
 Adventurer “Add to (name)'s Party” carries the current page's native roster member; dungeon “Check (name)'s Party” carries the current place. Capture target character ID/revision at invocation through the foundation safeguards. An active-character switch during lookup cannot redirect a pending edit. A check names its captured character and never writes the build. Without an active character, preserve page context through the foundation's short setup before completing the handoff.
 

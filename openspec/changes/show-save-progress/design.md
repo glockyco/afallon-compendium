@@ -37,15 +37,21 @@ Alternative: match display names or ship another full catalog. Names are not uni
 
 Use the browser File API and a bounded client parser. The observed files reach approximately 102 MiB, so choose and document parser byte/entry bounds from representative fixtures before implementation; provide a useful oversized-file error rather than freezing the tab. Reject invalid JSON without replacing the previous valid snapshot. Track structural compatibility per field; missing version remains unknown, not old. `HunterTalentVersion` is not a demonstrated whole-save marker, and the installed game does not establish a selected file's origin.
 
-Keep the file metadata, parsed contents, character name and progress only in a tab-memory store. No local/session storage, IndexedDB, cookies, logs, analytics or requests contain those facts. Same-tab navigation retains progress; refresh requires reselecting the file. Clear Save removes the snapshot and progress marks, not an explicitly adopted browser character. No sibling character file or shared state file is read, and no worlds are merged.
+Warn when the game version is unknown or the save shape is unrecognized. Explain that progress may not match the published build and show only independently verified fields.
 
-Alternative: persist the snapshot for convenience. Rejected because it blurs privacy and lifetime. Beside the picker, show file/location help, one-file-per-character guidance, the exact sentence “Your save is read in this browser, not uploaded, and not changed.” and the refresh explanation. Provide an authored, non-personal sample with no real names, inventories or personal world history; it passes the same parser and is clearly marked as a sample.
+Keep file metadata, parsed contents, character name and progress only in tab memory. Show the imported name, if present, only in the tab's progress view. No local/session storage, IndexedDB, cookies, logs, analytics or requests contain those facts. Same-tab navigation retains progress. Clear Save removes the snapshot and progress marks, not an explicitly adopted browser character. Read only the chosen file. Never merge worlds or read a sibling character file or shared state file.
+
+Do not persist the snapshot for convenience, because readers could no longer tell how long the site keeps their data. Beside the picker, show the usual Windows path `%USERPROFILE%/AppData/LocalLow/Stargazing interactive/Afallon/<Name>_RPGBCharacter.txt` and explain that each character has its own file. Show the privacy sentence "Your save is read in this browser, not uploaded, and not changed." Explain that refreshing requires selecting the file again. Provide a clearly labeled sample with no real names, inventories or personal world history and pass it through the same parser.
 
 ### Preserve conditional progress views
 
 Use verified quest transitions, not enum names alone; repeatable quests follow their current state. Group open quests by every published zone and retain an unassigned group and the full list. Positive matched kill counts establish only the specific NPC record's kill; absence is not a negative kill claim. Discovery needs verified rules and unique region identity, not entered scenes or missing strings. Recipe learning conflicts remain unknown. Keep the ordinary map, controls, directories and links available without a snapshot.
 
+Link quests and recipes to their published pages, and link confirmed bosses to their pages and map locations where available. Base the undiscovered view on published regions of reachable maps.
+
 Reader-facing title-like labels follow README's Reader text conventions (for example Clear Save); sentences, status explanations and field labels retain natural sentence casing. Show readable uncertainty labels, never IDs or enum words. Unknown inputs are never numeric zero.
+
+Show readable labels and counts for unmatched records. Distinguish Unknown, Unsupported and Unmatched from verified unfinished progress.
 
 ### Hand off a preview, not an automatic character update
 
@@ -58,6 +64,8 @@ Alternative: overwrite the active character or identify a browser character by s
 Resolve verified final ranks with `show-talent-trees`, retaining unknown order. Neither authored `nodes[].nodeData` nor a shared ability ID uniquely identifies an allocated talent. Never replay a different catalog's indexes without positive target evidence (inventory A03). Earliest With Base Talent Points is for reader-authored order, not actual history. Heroic Essence purchases have no level.
 
 The accepted base grant does not establish a saved balance or earned total (inventory A04). Keep point totals independent of rank transfer, and do not count shared spending twice.
+
+Verify spending, refunds and modifiers before treating a saved balance as an entered total.
 
 Gear requires actual placement/order and legacy unnamed-slot evidence, equipped-to-instance joins, sentinel meanings, random-stat units, gems by socket, enchantment tier and separate Heroic/corruption state. Preserve known items when an instance or modification is unresolved; dependent totals remain Incomplete. Do not equate missing instance data with an unmodified item. Coordinate save verification with `character-gear`'s physical-slot and modifier gates, rather than infer slots from row count.
 

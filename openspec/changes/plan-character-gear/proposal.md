@@ -12,16 +12,6 @@ A character's equipment is more than a list of item templates: its placements, r
 - Use the verified Heroic gear-score rule when its instance inputs are complete; otherwise show “Gear Score Not Available.”
 - Add “Equip on (name)” and “Compare With (name)'s (slot)” on prerendered item pages. Load a published item directory only when used, not the full search index.
 
-## Capabilities
-
-### New Capabilities
-
-- `character-gear`: Verified equipment placements, modified item instances, set progress, sourced stats, neutral comparisons and item-page handoffs belonging to a planned character.
-
-### Modified Capabilities
-
-None. This capability references `build-character-planner` / `character-planner` for character lifecycle, preview adoption, persistence and the versioned link contract; it does not redefine that foundation. Save transfer remains owned by `show-save-progress` / `save-progress` and its independent verification gate.
-
 ## Impact
 
 - Evidence baseline: Afallon 0.16.7, Steam build 27015156, catalog `3cb7d335ffd5d9c5b685353b33d86ddda333552acb5b6e041b31a1a20d3b11d7`. The accepted follow-up `14902c74` adds only three Combat rules. See inventory A01.

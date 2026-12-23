@@ -11,16 +11,6 @@ A local character save can connect the compendium's published facts to a reader'
 - Gate talent snapshots, entered point totals, modified gear and party transfer independently on consented save verification and their owning planner capabilities. Imported talent ranks retain unknown purchase order.
 - Publish a compact, build-bound progress identity resource. Missing version evidence is unknown, not proof of an old version.
 
-## Capabilities
-
-### New Capabilities
-
-- `save-progress`: Local, tab-only save import, compatibility and identity matching, progress views and explicit hand-off to a planner preview.
-
-### Modified Capabilities
-
-None. This capability consumes the `character-planner` foundation owned by `build-character-planner`; it does not redefine character storage, previews or link encoding. Gear and party transfer additionally consume `character-gear` from `plan-character-gear` and `party-planner` from `plan-party` when those capabilities and the respective save evidence gates are ready.
-
 ## Impact
 
 - The site adds a save picker and conditional progress views on the hub, map, quest and recipe lists and linked detail pages. Reference pages remain prerendered; private context loads only after mount.

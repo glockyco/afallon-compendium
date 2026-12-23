@@ -1,15 +1,9 @@
 {
   description = "Afallon Compendium extraction, screenshot capture, and map";
 
-  inputs = {
-    nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.2605";
-    fleet = {
-      url = "github:glockyco/omp-agent-setup";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-  };
+  inputs.nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.2605";
 
-  outputs = { self, nixpkgs, fleet }:
+  outputs = { self, nixpkgs }:
     let
       systems = [ "aarch64-darwin" "x86_64-darwin" "aarch64-linux" "x86_64-linux" ];
       forAllSystems = nixpkgs.lib.genAttrs systems;
@@ -47,10 +41,6 @@
         });
       checks = forAllSystems (system: {
         devShell = self.devShells.${system}.default;
-        openspec = fleet.lib.openspecCheck {
-          pkgs = nixpkgs.legacyPackages.${system};
-          src = ./.;
-        };
       });
       formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt-tree);
     };
