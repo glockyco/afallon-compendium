@@ -37,6 +37,8 @@
   import FactList from '../FactList.svelte';
   import FactRow from '../FactRow.svelte';
   export let document: PublicItem;
+  import type { Shop } from '$lib/server/shops';
+  export let shops: Shop[] = [];
   export let registry: PublicKindEntry[];
 
   let showAllRecipes = false;
@@ -127,7 +129,7 @@
           {#if document.description}<p class="description">{document.description}</p>{/if}
         </AnswerCard>
       {:else if hasSources}
-        <AnswerCard title="How to get it"><ItemSourceRoutes {document} {registry} /></AnswerCard>
+        <AnswerCard title="How to get it"><ItemSourceRoutes {shops} {document} {registry} /></AnswerCard>
       {:else if document.description || useEffects.length}
         <AnswerCard title="What it does">
           {#if document.description}<p class="description">{document.description}</p>{/if}

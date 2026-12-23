@@ -375,11 +375,11 @@ body { font-size: 1rem; line-height: 1.5; }
 .reader-tool h1 { font-size: clamp(1.7rem, 5vw, 2.4rem); }
 .reader-tool h2 { font-size: 1.35rem; }
 .reader-tool p { max-width: 68ch; line-height: 1.55; color: var(--c-text-soft); }
-.reader-tool label { display: grid; gap: var(--c-space-caption); color: var(--c-text-soft); }
-.reader-tool :is(input:not([type=checkbox]), select, button, textarea) {
-  min-width: 0; width: 100%; padding: .6rem; color: var(--c-text-strong); background: var(--c-surface-1);
-  border: 1px solid var(--c-line-strong); border-radius: var(--c-radius-sm); min-height: 44px; font: inherit;
+:where(.reader-tool) :focus-visible { outline: 2px solid var(--c-accent); outline-offset: 3px; }
+
+.guide-pair {
+  display: grid;
+  align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--c-space-block);
 }
-.reader-tool button { cursor: pointer; color: var(--c-accent); width: fit-content; }
-.reader-tool button:hover { border-color: var(--c-accent); }
-.reader-tool :focus-visible { outline: 2px solid var(--c-accent); outline-offset: 3px; }

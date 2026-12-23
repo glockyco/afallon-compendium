@@ -108,7 +108,12 @@
         {#if starter}
           <p>{starter.summary}</p>
           <div class="shortcuts">
-            <a class="c-link" href="#getting-started">Beginner's guide</a>
+            {#if starter.slug === 'mining' || starter.slug === 'metallurgy'}
+              <a class="c-link" href={base + '/start/' + (starter.slug === 'mining' ? '#craft' : '#bar')}>Aradia's Camp</a>
+              <a class="c-link" href="#getting-started">Oakenvale guide</a>
+            {:else}
+              <a class="c-link" href="#getting-started">Beginner's guide</a>
+            {/if}
             {#if starter.product}
               <a class="c-link" href="#recipes">All {document.recipes.length} recipes</a>
             {:else}

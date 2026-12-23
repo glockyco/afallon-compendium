@@ -1,3 +1,7 @@
+import { questGuide } from '$lib/server/guide-refs';
+import { stationPage } from '$lib/station-places';
+import { stationAreas } from '$lib/server/station-areas';
+import { directShops } from '$lib/server/shops';
 import { walkthrough, questRoutes } from '$lib/server/walkthrough';
 import { loadTailoring } from '$lib/server/tailoring';
 import { error, redirect } from '@sveltejs/kit';
@@ -51,7 +55,8 @@ export const load: PageServerLoad = async ({ params, url }) => {
     }
     error(404, 'This compendium page is unavailable.');
   }
-  const page = await loader.loadDocument(kind.kind, params.slug);
+  const source = await loader.loadDocument(kind.kind, params.slug);
+  const page = source.kind === 'craftingStations' ? stationPage(source, await stationAreas(loader)) : source;
   const [inlineItem, titleData, levelLoot] = await Promise.all([_loadGuideInlineItem(page, loader), pageTitle(page, registry, indexes, loader), _loadLevelLoot(page, loader)]);
   const heroicItems = page.kind === 'mechanics' && page.document.topic === 'heroic-tier'
     ? await (async () => {
@@ -97,6 +102,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
   const tailoring = page.kind === 'skills' && page.document.ref.slug === 'tailoring'
     ? await loadTailoring(page.document, loader) : undefined;
   const supplement = page.kind === 'skills' && !tailoring ? { starter: await walkthrough(page.document, loader) }
-    : page.kind === 'quests' ? { nearby: await questRoutes(page.document, loader) } : {};
+    : page.kind === 'items' && page.document.soldBy.length ? { shops: await directShops(page.document.soldBy, loader) }
+    : page.kind === 'quests' ? { guideRefs: questGuide(indexes.entries, params.slug), nearby: await questRoutes(page.document, loader) } : {};
   return { kind, page, ...supplement, tailoring, zones, inlineItem, heroicItems, corruptionItems, levelLoot, documentPath: entry.document.path, ...titleData };
 };

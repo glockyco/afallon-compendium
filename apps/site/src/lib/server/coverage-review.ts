@@ -11,7 +11,8 @@ function labels(value:unknown, found:Set<string>) {
 }
 export async function reviewCoverage(reader:ReturnType<typeof serverMapLoader>, coverage:StaticCoverage) {
   const notes:Record<string,string>={};
-  let conditionOnly=0, eventNpcs=0, lists=0, alternatives=0;
+  const conditionsByKey: Record<string,boolean> = {};
+  let eventNpcs=0, lists=0, alternatives=0;
   for (const {gap,pages} of coverage.gaps) {
     if (!['itemWithoutSource','npcWithoutLocation','unresolvedReference','recipeWithoutTeacher'].includes(gap)) continue;
     for(let i=0;i<pages.length;i+=24) {
@@ -22,7 +23,7 @@ export async function reviewCoverage(reader:ReturnType<typeof serverMapLoader>, 
         if(gap==='unresolvedReference'){
           const names=new Set<string>();
           labels(page.document,names);
-          if(names.size && [...names].every(n=>conditions.has(n)))conditionOnly++;
+          if(names.size && [...names].every(n=>conditions.has(n)))conditionsByKey[ref.key!]=true;
           notes[key]=[...names].sort().join(', ');
         } else if (page.kind==='items' && gap==='itemWithoutSource' && page.document.lootTables.length) {
           lists++;
@@ -34,10 +35,11 @@ export async function reviewCoverage(reader:ReturnType<typeof serverMapLoader>, 
         } else if (page.kind==='npcs' && gap==='npcWithoutLocation') {
           const n=page.document;
           const via=[n.summonedBy.length?'summon':'',n.spawnedBy.length?'spawn event':'',n.recruitedByActions.length?'dialogue':''].filter(Boolean);
+          if(n.sells.length) notes[key]=n.sells.length+' offers listed. No confirmed place to shop.';
           if(via.length){eventNpcs++;notes[key]='Check '+via.join(' or ')+' on this page.';}
         }
       }));
     }
   }
-  return {notes, conditionOnly, eventNpcs, lists, alternatives};
+  return {notes, conditionsByKey, conditionOnly:Object.keys(conditionsByKey).length, eventNpcs, lists, alternatives};
 }

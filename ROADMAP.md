@@ -17,28 +17,49 @@ Move an entry to **Verified locally** with a commit and checks. Mark it **Releas
 
 - **Released · Eight profession guides** — `ac74cbcb`. Mining, Herbalism and Fishing use photographed placements and separate area searches. All five starter products were crafted in a fresh test profile. The [game evidence](apps/site/planning-evidence.md) distinguishes supplied materials, observed results and untested travel. The [profession](apps/site/scripts/verify-professions.mjs) and [Tailoring](apps/site/scripts/verify-tailoring.mjs) browser checks cover direct destinations, photo sizes, focus, numeric columns and the 45-bolt plan.
 
-## Now — Verify the journey on foot
+## Verified locally on feature/reader-journeys
 
-**1. First resource.** The purchase, resource interactions and crafting transactions have been checked. The character moved directly to each interaction. Validate the remaining travel and discoverability questions independently.
+Codex · `825eea0d` · [Field notes and test steps](apps/site/planning-evidence.md) · build 27015156. Local production build passed. 788 Bun tests and 2 Python tests passed. The internal audit checked 3,167 pages with no missing destinations, missing fragments or duplicate IDs. Release and production verification are separate.
 
-- [ ] Walk from the Oakenvale square to the shop and then to the photographed vein with a new player. Check approaches and any obstacles. Repeat with a different spawn and the alternative spots link.
-- [ ] Follow the eastern Embercap and Lake Thaldrin directions without coordinates. Check that the landmarks and interaction prompts are enough to identify an active resource. Verify the fishing route with a keyboard and a controller.
-- [ ] Repeat on a physical phone using the site as a companion. Verify the selected marker stays visible and Back preserves reading position.
+- [x] Follow the tutorial skip branch to a first Iron Bar. Two completed camp quests paid for the pickaxe. Six game images show the camp, quest contacts, merchant, vein and furnace. The portal screenshot was retired when the beginner guide was revised. Keep Oakenvale and the level 15–30 farm trip separate from first steps.
+- [x] Lead Getting Started with Darian's four quarry quests and the hand-in at camp. Separate the camp errands, character progression and optional professions. Use shared entity previews throughout the prose. The [onboarding checks](apps/site/scripts/verify-onboarding.mjs) exercise real navigation and previews. The [full playthrough](apps/site/planning-evidence.md#tutorial-evidence) on a fresh Hunter verified all four quests, both fires, the bomb, the weapon selection and 110 gold. Ten quarry and camp views plus the reward panel are shared across the guide and quest pages (`43894d9e`).
+- [x] Walk to Lily and back without the rune. Confirm the turn at the merchant tent, six completed quests, level 5, 180 gold and 13 unspent talent points. Verify recovery after a death near the graveyard. Fly free between camp and Oakenvale in both directions. Walk from the landing across the bridge to the furnace and from the square to General Goods. Record the sleeping merchant and alternative seller (`0a9aa5c1`, `40597f7a`).
+- [x] Verify Next and Previous, cellar selection, a Large Iron Vein source, Heroic item comparison and empty search at 320, 390 and 1440 px in Chromium and Firefox (`3a05a773`). Fix stale table sort announcements and check ascending and descending state with the keyboard (`9cb2439f`).
+- [x] Show prerequisites before objectives, exact shop costs and locations when unambiguous. Add directions for both camp quests and four Thorne quests. The Thorne directions have data checks only.
+- [x] Correct conflicting station labels from region membership and check the camp furnace on the map. Retain old station links. Prefer reliable purchases on item pages and flag unlocated sellers. Class pages show weapon compatibility and links to gear, talent rules and dungeon parties.
+- [x] Review all 23 pages with unresolved names beyond routine conditions. Add the Coverage filter and record the spawner and recipe findings. No inferred map pins or learning events.
+- [x] Check 19 pages at 320, 390, 768 and 1440 px with default and enlarged type. Fix narrow experience controls. Check the guide to map round trip, keyboard table controls and no-script access. Add isolated Chromium checks for photos and level controls to CI.
+- [x] Reduce hidden link markup, add four HTML budgets and a repeatable cold browser comparison. Record the [current map behavior](openspec/changes/rethink-map-selection-interaction/design.md) separately from earlier proposals.
 
-## Next — Make the same route work across the site
+## Ordered queue
 
-| Order | Player problem | Completion check |
+| Priority | Outcome | Completion check |
 | --- | --- | --- |
-| 2 | Map controls and overlays can obscure the selected spot | Reproduce search, Enter, Next, Back and exact-source opening on phone and desktop. Keep the marker visible, the action stable and the requested item and quantity intact. Resolve the [existing interaction proposal](openspec/changes/rethink-map-selection-interaction/) against those tests before choosing a redesign. |
-| 3 | Verify mobile reference tables beyond professions | Use the aligned gathering tables as a baseline. Check drop rates, quantities and requirements at 320 and 390 px, including zoom, sorting, expansion and keyboard focus. |
-| 4 | Acquisition routes end at uncertain records | Verify learning events for Slippers of Speed and Demonic Bulwark Looted, and confirm what Demonic Bulwark Looted produces. Separate unresolved entries from confirmed recipes. Check the two quartermasters with 24 offers each, then other unplaced vendors and the seven loot-list items with no confirmed provider. Record activation conditions and exact source evidence. |
-| 5 | A quest record may still leave a beginner unsure where to go | Pilot A Bite in the Brew from acceptance through turn-in. Confirm each state, referenced item source, destination and recovery route. Reuse the guide and map components. Expand only after a successful walkthrough. |
+| 1 | Finish the first hour | On a physical phone, follow the quarry photos through the two fires, the barrel, the flight and both camp directions. Confirm zoom, focus and return from map links. The free flight is verified. The graveyard walk was lethal at level 5. |
+| 2 | Finish profession field checks | Use the free flight. Walk from the square to a mineable vein and back to the furnace. Try another spawn, the eastern Embercap and Lake Thaldrin. Check directions without coordinates, including fishing with keyboard and controller. |
+| 3 | Verify the brewing chain in play | The tutorial and camp errands cover 80 gold for hops. Earn the remaining 140 for the 240 gold purchase before other spending. Follow all four Thorne quests through turn-in. Confirm spawns, cask prompts, rewards and failure recovery. Then cover combat and dungeon objectives. |
+| 4 | Resolve acquisition gaps | Trace activation events for Rowan and Varric (24 offers each), the Slippers of Speed teaching event and providers for seven loot-list items. Check pending boss and challenge effects before linking them. |
+| 5 | Verify map and mobile accessibility | Repeat the two-browser journeys on a physical phone. Test with a screen reader and enlarged text. Keep inspection separate from intentional recentering. |
+| 6 | Reduce delays on large pages | Profile startup on Gold first. Isolate hydration, script and layout cost. Repeat on slow hardware. Keep static links and keyboard controls. |
+| 7 | Confirm class advice in play | Hunter balances checked at levels 4 and 5. Verify starting equipment, first point spending, party role and first dungeon gates for each class before recommending builds. |
+| 8 | Correct geometry at publication time | Trace the overlapping cabin outline through extraction. Check the 17 places lacking geometry and separate real destinations from triggers. Retire fallback grouping only when the publication and saved URLs agree. |
+
+## Browser measurements
+
+`ea8f1745` adds first sort and first expansion to the cold-page measurements. Local Chromium, 390 by 844 CSS pixels, 4x CPU slowdown, median of three fresh contexts. Times run from click delivery through a changed DOM and a rendering opportunity. Expansion measures the first new rows. The check also waits for every row. These timings describe this Mac under load.
+
+| Page | Longest loading task | Sort | Expand | Rows after expansion |
+| --- | ---: | ---: | ---: | ---: |
+| Gold, Buys | 505 ms | 48 ms | 118 ms | 341 |
+| Coalway Woods, Quests | 341 ms | 45 ms | 82 ms | 101 |
+| Afallon, NPCs | 281 ms | 63 ms | 63 ms | 17 |
+| Pickaxe, control | 256 ms | n/a | n/a | n/a |
 
 ## Engineering and evidence
 
 - **Check meaning as well as availability.** Extend the [journey audit](apps/site/scripts/audit-journeys.ts) and [browser checks](apps/site/scripts/) alongside each change. Test the selected entity, visible section, map framing and history. Run generated-page checks with the accepted publication. Keep deterministic selection and layout logic testable without game assets in CI.
-- **Measure large pages before changing rendering.** Gold generated 2,402,814 bytes of HTML, Afallon 918,171 and Coalway Woods 904,812 in the local build. Compare cold load, long tasks and time to first useful interaction on a throttled phone against a typical page. These are uncompressed sizes, not timings. Preserve search, direct links and keyboard access if deferring content.
-- **Triage by consequence.** [Coverage](https://afallon.compendiums.org/coverage/) is the live inventory. Build 27015156 flagged 91 items without a source, 65 NPCs without placement and 17 places without mapped geometry. Counts overlap. Of 233 pages with unlinked labels, 210 had only condition labels. Review the other 23 first. Keep triggers, summoned NPCs and adventurer-only items distinct from missing player routes.
+- **Measure large pages before changing rendering.** Uncompressed HTML went from 2,402,671 to 1,750,919 bytes on Gold, 904,882 to 694,798 on Coalway Woods and 918,293 to 912,838 on Afallon. Pickaxe went from 57,322 to 57,233. See [measurements](apps/site/scripts/measure-reference.mjs) and [budgets](apps/site/scripts/audit-journeys.ts).
+- **Triage by consequence.** [Coverage](https://afallon.compendiums.org/coverage/) is the live inventory. Build 27015156 flagged 91 items without a source, 65 NPCs without placement and 17 places without mapped geometry. Counts overlap. Of 233 pages with unlinked labels, 210 had only condition labels. The other 23 are categorized in the field notes. Keep triggers, summoned NPCs and adventurer-only items distinct from missing player routes.
 
 ## Deferred or superseded
 

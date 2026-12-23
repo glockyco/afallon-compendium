@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <title>Compendium browser fixtures</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+  </head>
+  <body>
+    <main></main>
+    <script type="module">
+      import { mount } from 'svelte';
+      import Fixture from './Fixture.svelte';
+      mount(Fixture, { target: document.querySelector('main') });
+    </script>
+  </body>
+</html>

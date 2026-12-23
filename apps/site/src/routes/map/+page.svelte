@@ -9,7 +9,7 @@
 
 <SeoHead title="Afallon Interactive Map | Afallon Wiki" description="Find Afallon bosses, dungeons, merchants, quests, resources and item sources on the interactive map. Search locations and travel points." />
 
-<MapExplorer release={data.release} />
+<MapExplorer stationAreas={data.stationAreas} release={data.release} />
 
 <section class="map-context" aria-labelledby="map-heading">
   <h1 id="map-heading">Afallon Interactive Map</h1>

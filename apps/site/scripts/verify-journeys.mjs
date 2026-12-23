@@ -1,7 +1,11 @@
-import { chromium } from 'playwright-core';
+import { chromium, firefox } from 'playwright-core';
 import assert from 'node:assert/strict';
 const [, , origin, executablePath, captures] = process.argv;
-const browser = await chromium.launch({ executablePath, args: ['--enable-unsafe-swiftshader'] });
+const engine = process.env.BROWSER ?? 'chromium';
+assert(['chromium', 'firefox'].includes(engine));
+const browser = engine === 'firefox'
+  ? await firefox.launch({ executablePath })
+  : await chromium.launch({ executablePath, args: ['--enable-unsafe-swiftshader'] });
 const failures = [];
 try {
   for (const width of [390, 1440, 320]) {
@@ -63,6 +67,37 @@ try {
       const zoom = await page.getByLabel('Zoom in', {exact:true}).boundingBox();
       assert(filters.x + filters.width <= zoom.x);
     }
+    await visit('/mechanics/heroic-tier/#heroic-gear');
+    const chosen = page.locator('#heroic-item-chosen');
+    const oldItem = await chosen.innerText();
+    await chosen.click();
+    const picker = page.locator('#heroic-item');
+    await picker.fill('sword');
+    await page.locator('#heroic-item-option-0').waitFor();
+    await picker.press('Enter');
+    assert.notEqual(await chosen.innerText(), oldItem);
+    await page.locator('.comparison[aria-busy="false"] table[aria-label="Heroic Item Stat Changes"]').waitFor();
+    await capture('comparison');
+
+    const cellar = '00590e51584df74fd53898a587f06aca62048a06f75d4a2bebf31f54ba9646ee';
+    await visit('/map/?selected=' + cellar);
+    const selection = page.locator('.selection-panel.open');
+    await page.locator('canvas.ready').waitFor({timeout:60000});
+    await selection.getByText(/Cellar Cave Coalway Woods/).first().waitFor();
+    assert.equal(new URL(page.url()).searchParams.get('selected'), cellar);
+    await capture('cellar');
+
+    await visit('/items/iron-ore/');
+    const source = page.locator('a[href*="item-source=gatheredFrom%3A0"]').first();
+    const expected = new URL(await source.getAttribute('href'), origin);
+    await source.click();
+    await page.locator('canvas.ready').waitFor({timeout:60000});
+    await selection.getByRole('heading', { name: 'Iron Ore', exact: true }).waitFor();
+    await selection.getByText(/Large Iron Vein appears here/).first().waitFor();
+    for (const key of ['item','item-source','categories']) {
+      assert.equal(new URL(page.url()).searchParams.get(key), expected.searchParams.get(key));
+    }
+    await capture('ore');
     if (width === 1440) {
       await visit('/map/');
       const go = page.getByLabel('Go to map');

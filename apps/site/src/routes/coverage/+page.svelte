@@ -48,6 +48,7 @@
     },
   };
 
+  let hideConditions = false;
   $: coverage = data.coverage;
   $: review = data.review;
   $: kinds = new Map(data.registry.map((entry) => [entry.kind, entry]));
@@ -77,9 +78,12 @@
     </Card>
 
     {#each coverage.gaps as gap}
+      {@const pages = gap.gap === 'unresolvedReference' && hideConditions
+        ? gap.pages.filter(page => !review.conditionsByKey[page.key ?? '']) : gap.pages}
       <Card title={GAPS[gap.gap].title} count={gap.pages.length}>
         <p class="text">{GAPS[gap.gap].text}</p>
         {#if gap.gap==='unresolvedReference'}
+          <label><input type="checkbox" bind:checked={hideConditions} /> Hide pages with only condition names ({gap.pages.length - review.conditionOnly} left)</label>
           <p class="text">For {review.conditionOnly} pages, every such name is a condition. Challenge Progress counts stacks in a challenge. "60 or more" includes higher totals, while "15 stacks" asks for exactly 15. Night Active checks the game's night effect. Rare Area checks a temporary effect, so standing in the area alone may be insufficient.</p>
         {:else if gap.gap==='npcWithoutLocation'}
           <p class="text">{review.eventNpcs} have a summon, spawn event or dialogue recorded. Follow the links on their pages before searching for a fixed spawn.</p>
@@ -87,13 +91,16 @@
           <p class="text">{review.lists} appear on loot lists with no confirmed way to roll those lists.</p>
         {:else if gap.gap==='recipeWithoutTeacher'}
           <p class="text">For {review.alternatives} of these recipes you can get the finished item another way. Check the alternatives below before buying materials.</p>
+          {#if data.coverage.buildId==='27015156'}<p class="text">Slippers of Speed has a crafting recipe. We could not confirm how to learn it.</p>{/if}
+        {:else if gap.gap==='recipeWithoutProduct' && data.coverage.buildId==='27015156'}
+          <p class="text">Demonic Bulwark Looted has no ingredients, crafting station or output in this build.</p>
         {:else if gap.gap==='npcWithoutLevel' && data.coverage.buildId==='27015156'}
           <p class="text">All seven merchant records have a base range of 100–100 in this build. Their encounter levels are unconfirmed. You do not need to use 100 as a shopping requirement.</p>
         {/if}
-        {#if gap.pages.length}
-          <ul class="pages">{#each expanded[gap.gap] ? gap.pages : gap.pages.slice(0, INITIAL_ROWS) as page}<li><EntityLink ref={page} registry={data.registry} />{#if review.notes[gap.gap+'/'+page.key]}<small>{review.notes[gap.gap+'/'+page.key]}</small>{/if}</li>{/each}</ul>
-          {#if !expanded[gap.gap] && gap.pages.length > INITIAL_ROWS}
-            <button class="show-more" type="button" on:click={() => expanded = { ...expanded, [gap.gap]: true }}>Show {formatNumber(gap.pages.length - INITIAL_ROWS)} More</button>
+        {#if pages.length}
+          <ul class="pages">{#each expanded[gap.gap] ? pages : pages.slice(0, INITIAL_ROWS) as page}<li><EntityLink ref={page} registry={data.registry} />{#if review.notes[gap.gap+'/'+page.key]}<small>{review.notes[gap.gap+'/'+page.key]}</small>{/if}</li>{/each}</ul>
+          {#if !expanded[gap.gap] && pages.length > INITIAL_ROWS}
+            <button class="show-more" type="button" on:click={() => expanded = { ...expanded, [gap.gap]: true }}>Show {formatNumber(pages.length - INITIAL_ROWS)} More</button>
           {/if}
         {/if}
       </Card>
@@ -102,6 +109,7 @@
 </PageShell>
 
 <style>
+  label { display: block; margin-bottom: .9rem; cursor: pointer; }
   .intro { margin: 0 0 1.4rem; color: var(--c-text-dim); font-size: var(--c-text-body); line-height: 1.55; }
   .published { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: .45rem 1rem; margin: 0; padding: 0; list-style: none; font-size: var(--c-text-body); }
   .text { margin: 0 0 .9rem; color: var(--c-text-dim); font-size: var(--c-text-body); line-height: 1.55; }

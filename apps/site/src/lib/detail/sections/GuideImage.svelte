@@ -70,6 +70,8 @@
   .viewer { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); max-height: 95dvh; }
   .bar { display: flex; padding-left: 1rem; gap: .5rem; justify-content: space-between; align-items: center; }
   button { display: grid; place-items: center; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; min-width: 44px; min-height: 44px; }
+  .bar button { flex: 0 0 44px; height: 44px; }
+  .bar :global(svg) { width: 20px; height: 20px; }
   button:hover { color: var(--c-accent); }
   button:focus-visible { outline: 2px solid var(--c-accent); outline-offset: -3px; }
   .viewport { overflow: auto; overscroll-behavior: contain; }

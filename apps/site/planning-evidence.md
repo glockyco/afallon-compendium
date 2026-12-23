@@ -38,3 +38,84 @@ At the five stations, the test selected the named recipe, confirmed a quantity o
 | Alchemy | Minor Health Potion (64) | 2 Mysticleaf | Potion count rose from 5 to 6 | 32 |
 
 The capture runs completed with clean receipts. A separate attempt to use the Unity screen capture API failed in the interop layer. The published camera captures use the render texture workflow. The character returned to the menu. Quit closed the connection before its receipt arrived. The process exited successfully, the log recorded shutdown, the port closed and no files were open before removal of the temporary bottle.
+
+## Tutorial evidence
+
+A fresh Dwarf Hunter followed the tutorial through the exit to Coalway Swamp on build 27015156. The same character walked to Lily and back. The isolated Unity batch session used scripted movement through the game motor, pathfinding, targeting, action bar abilities, object interactions and quest buttons. No skip portal, position changes by teleport, supplied items, currency grants or quest edits. This checks the route and game state, not keyboard or controller bindings. Coordinates below are X/Z in the active scene.
+
+| Checkpoint | Observation |
+| --- | --- |
+| Web of Danger (27) | Began at level 1 with 0 gold. Darian joined the group at the tent (1062, -631). The counter advanced to 6/6 along the torch path. Turned in to the companion near (1148, -654). Level 2, 40 gold. |
+| Scorched Silk (32) | "Orbweaver nest" near (1185, -663), then "Set fire". Returned to Darian on the trail. Level 3, 70 gold. |
+| Wrath of the Matriarch (33) | The passage near (1212, -643) still blocked movement. Used "Spider webs" and "Set fire", then walked through. Killed the Matriarch near (1251, -638), counter 1/1. Darian waited back toward the arch (1234, -636). Still 70 gold. |
+| Explosive Escape (28) | Objective already green before picking up "Bomb" (1242, -680). Explosive barrel added. Used "Ignite bomb" at the rockfall (1266, -617), waited for the blast and walked through. Arrived near (1212, -462) on the surface. Followed the path west to Lysander (1139, -468), selected the sword and completed the quest. All four quests complete, level 4, 110 gold, 10 unspent talent points. |
+| Whispers of the Meadow Song (9) | Walked south from Aradia, passed just south of the Toadstalker Merchant (1218, -671), swung east near (1292, -797), then south to Lily (1266, -967). Fought a Small Fen Oozeling at the cabin. Turned in for 20 gold. |
+| Return to the Arcane Weaver (31) | Accepted at the cabin and retraced the route around the merchant's tent. Combat in the shallows cleared by the fire. Aradia (1147, -464) accepted the quest. Six quests complete, level 5, 180 gold, 13 unspent talent points. Dark Whispers in the Swamp offered. |
+
+The ten landscape views in `src/lib/detail/sections/quarry` use temporary cameras in this playthrough, 1600 by 900. The weapon selection is a 525 by 750 crop of the live quest panel. The deployment audit checks giver, order, turn-ins, gold and number of weapon choices. Only the sword was selected.
+
+## Getting to Oakenvale and back
+
+Same level 5 Hunter with 180 gold. The southwest shortcut ran into a cliff near (1073, -874). From the mercenary camp, the paved road bends southeast along a wall. Continuing past the graves drew aggro. The character died near (1129, -980) and the Respawn button returned the character to (1123, -458) just south of the Skywarden. No gold lost. Do not recommend this walk as a safe path.
+
+1. Talked to the Skywarden beside the drake at (1120, -445). Only Aradia's Camp appeared in the character's discovered list. Oakenvale was already selectable. Both stops have knownInitially in the publication. Selected Oakenvale, checked Free and 43 sec in the route panel, then chose "Take flight".
+2. Landed at (528, -1034) west of the Oakenvale Skywarden. Walked south across the guarded bridge, through the gate and down into the square, reaching the furnace beside the green awning (566, -1165). The bridge and camp Skywarden photos are from this trip.
+3. Walked north uphill to the General Goods steps. Entered from the east near (570, -1140). At night the merchant was in bed (559, -1135). The active sleeping NPC reported isReadyToInteract false at 1.3 m twice. No shop opened. The purchase at the daytime placement was verified separately above. No opening time was established.
+4. Walked back through the gate to the Skywarden at (533, -1035). Selected Aradia's Camp, confirmed Free and 43 sec, took flight and landed at (1115, -445) with 180 gold. The production audit checks the two direct routes, initial availability, fare and placements.
+
+No physical controller or phone was used. The game returned to the main menu and exited with status 0. The log recorded shutdown. The listener closed and no files were open before removal of this temporary installation.
+
+## From the cave to the first Iron Bar
+
+Separate fresh character, same game build (27015156). The game ran in an isolated CrossOver profile in batch mode with D3D11. The route used the game motor, pathfinding and scripted interactions with the game's own controls. It required steering around rocks and enemies. There were no injected quest completions, materials, levels, purchases or gold. The skip portal and a rune were the only deliberate shortcuts. The seven field images use temporary camera views of the running game. They illustrate landmarks, not a player's default camera angle. The game returned to the menu, shut down and released the test files and listener. The temporary profile was removed.
+
+| Action | Observed result |
+| --- | --- |
+| Confirm "Skip intro quests?" at the blue portal near Darian | Level 1, 0 gold, outside by Aradia's Camp at approximately (1135, -460) in surface X/Z coordinates. A direct attempt to walk to Oakenvale without managing combat ended in death near (1073, -874). Respawn near camp. |
+| Accept Whispers of the Meadow Song from Aradia near the tents | Quest 9 active. Walk southeast, then south around rocks to Lily's cauldron near (1266, -967). Complete the quest there. Level 2, 20 gold. |
+| Accept Return to the Arcane Weaver from Lily and use rune 261 | Arrived near (1135, -460). Turn in quest 31 to Aradia. Both quests completed, level 3, 70 gold. Dark Whispers in the Swamp offered. |
+| Talk to Grimforge by the covered wagon | Choose "Let me see the weapons and armor." then "General goods". Buy Pickaxe 118 for 50. Bag contains pickaxe and 20 gold remain. |
+| Mine two active Small Iron Veins at (1080.48, -449.79) and (1061.06, -482.62) | After gathering and Take All, ore count rose from 0 to 2 to 4. Also collected 2 Rough Stone. Another spawn or yield can require a further search. |
+| Walk back to the furnace at (1155.07, -485.07) | Station 3, "iron bar", recipe 9, quantity 1, Create. After crafting, 1 Iron Bar (93), 1 Iron Ore (119) and the pickaxe remained. |
+
+This verifies the skip branch with assisted travel. Controller play, physical phone use, the Oakenvale to farm route, the lake and Thorne's four hand-ins still need independent checks. Thorne's current instructions use the publication's objective, merchant, location and prerequisite records. At the listed prices the hops cost 10 × 8 and the pods cost 3 × 80. The two camp errands alone pay 70 gold. With the tutorial, 180 gold covers the hops and pickaxe but falls short of both ingredient purchases.
+
+### What players can do after the hand-in
+
+The guide branches at the 70 gold reward. The fresh run confirmed the offer of Dark Whispers in the Swamp. The next objective, talent point totals and the alternative reward from Cleansing the Swamp come from the publication. The latter lists two fixed Iron Bars for killing 10 Living Sludge and returning to Thistlefoot. This gives players a way to make a Chest Key without spending 50 gold on a pickaxe.
+
+The crafting branch combines the observed camp smelt with the published recipe quantities and the earlier separate Smithing check. One Chest Key requires two Iron Bars, or six ore when starting from scratch. The fresh camp run ended with one bar. Neither a complete key craft at this specific anvil nor the combat alternative was played through in that run. Recheck both before claiming an end-to-end playtest.
+
+### Station and source checks
+
+The loaded surface put the center of Aradia's Camp near (1159, -469) and Lily's Cabin near (1271, -971). Two similar published 2D outlines overlapped at camp. Choosing the smaller one mislabeled the furnace. Use the child region's explicit membership when it gives one answer, retain the original label on ambiguity and keep old station links usable. This corrects the station display without redrawing the underlying outlines. The journey audit checks the placement IDs and rewards on rebuild.
+
+The loaded overworld's 1,251 active and inactive NPC spawner candidates included Aradia (80). They did not confirm Quartermaster Rowan (508) or Varric (509). Rowan Fletchwood is a different record. The sellers may have other activation paths. Do not assign locations based on the offered items. Recipe 33, Demonic Bulwark Looted, has station -1, no components and no outputs. Recipe 53, Slippers of Speed, has station 5, four materials and output 511. Neither was default learned. No teaching event was established.
+
+The 23 pages left after excluding pure condition references break down as follows. Keep the labels visible until identities or intentional exclusions are established.
+
+| Pages | References to inspect |
+| --- | --- |
+| 7 | Mount variants, including Pox Stalion and Skeletal Dinosaur |
+| 4 | Two challenge stones and two area loads |
+| 3 | Drunk on three drinks |
+| 3 | Talent Points, Fall Resistance and Heroic Essence |
+| 2 | Lysander and Mara summon actions |
+| 4 | Stun, Target Dummy, Quest Renown and Boss Barrier Apear |
+
+### Reproducing reader checks
+
+From the site directory run `bun run check`, `bun test src` and `node scripts/verify-fixtures.mjs /path/to/chromium`. The latter mounts the same guide viewer and level controls used on production pages without the publication. CI installs the matching Playwright Chromium shell.
+
+With the accepted production stage, run `bun run build:production` and `bun run assert:deployment`. Serve that output locally. Pass the origin and Chromium executable to each of `scripts/verify-onboarding.mjs`, `scripts/verify-reference.mjs`, `scripts/verify-journeys.mjs`, `scripts/verify-map-interactions.mjs`, `scripts/verify-professions.mjs` and `scripts/verify-tailoring.mjs` using Node. The optional third argument is an existing screenshot directory.
+
+For performance comparisons, run `node scripts/measure-reference.mjs /path/to/chromium http://127.0.0.1:4198 http://127.0.0.1:4197` with baseline and candidate previews. It alternates three cold contexts per page at 390 px and 4x CPU slowdown. Report median long tasks separately from uncompressed HTML. Browser scheduling varies. Only the size budgets are enforced at build time.
+
+| Page | Previous HTML bytes | Candidate HTML bytes | Previous longest task (ms) | Candidate longest task (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Gold | 2,402,671 | 1,750,919 | 587 | 490 |
+| Coalway Woods | 904,882 | 694,798 | 358 | 327 |
+| Pickaxe | 57,322 | 57,233 | 237 | 239 |
+| Afallon | 918,293 | 912,838 | 266 | 271 |
+
+The largest difference was on pages with long, initially closed lists. Gold still spent nearly half a second in a single task. The small differences on Pickaxe and Afallon are inconclusive. The static disclosure retains text links even with JavaScript disabled. Enhanced lists still render interactive links.

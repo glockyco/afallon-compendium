@@ -1,3 +1,14 @@
+## Status after the map release
+
+This proposal started before the current production interaction. The context and alternatives below describe the earlier design. Treat them as historical exploration. The shipped behavior in `440f46f7` and `1b433385` takes precedence for regression checks.
+
+- Keep every enabled marker at its chosen size. Draw priority decides overlap. A reader can zoom to separate nearby markers.
+- Inspecting a visible pin, opening and closing details or restoring history preserves the camera and canvas bounds. Explicit "Focus on map" moves the camera and keeps zoom. Arriving from a guide is a separate action with an exact destination.
+- Keep the map controls consistent and return keyboard focus to the search field when opening filters. Leave saved stops and "Go to" out of the panel.
+- [Browser checks](../../../apps/site/scripts/verify-map-interactions.mjs) cover overlap, touch hit areas, keyboard zoom, filters, sheet changes, history and focus. [Reader checks](../../../apps/site/scripts/verify-reference.mjs) cover guide arrival and returning to the guide.
+
+No approval of an old mockup is implied. Remaining review includes repeated Next steps, small interiors, exact loot-source arrivals, search recovery and Firefox. Preserve the existing interaction while evaluating these individually.
+
 ## Context
 
 See proposal.md for the motivation. The current implementation comes from `public-map-selection-panel`: a reserved right-hand column on desktop from 1100 px, a peek/half/full sheet on phones, framed cards for the answer, Other spots and At this spot, and a pinned page action. Its kind-specific answers (drops per kill, exact item-source chance per open, spawner odds at a skill level, flight routes, travel destinations), item-source scoping, entity tooltips, wraparound stepping and zoom -1 arrivals are sound and are reused unchanged by every model below. What is in question is where and how they are presented.

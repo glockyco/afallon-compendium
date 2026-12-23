@@ -96,6 +96,11 @@
   </article>
 </PageShell>
 <style>
+  label { display: grid; gap: var(--c-space-caption); color: var(--c-text-soft); }
+  input, select {
+    min-width: 0; width: 100%; padding: .6rem; color: var(--c-text-strong); background: var(--c-surface-1);
+    border: 1px solid var(--c-line-strong); border-radius: var(--c-radius-sm); min-height: 44px; font: inherit;
+  }
   .inputs, .supply { display: grid; grid-template-columns: minmax(0, 1fr) 7rem; gap: var(--c-space-block); align-items: center; }
   .supply { grid-template-columns: minmax(0, 1fr) auto; padding-block: var(--c-space-block); border-top: 1px solid var(--c-line); }
   input:invalid { border-color: var(--c-danger); }
