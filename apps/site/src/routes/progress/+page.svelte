@@ -97,7 +97,6 @@
           <p>Unknown or missing save format. This reader cannot verify progress for this file.</p>
         {:else}
           <p>{data.groups.races.find((r) => r.id === String(save.race))?.name ?? 'Unknown race'} · {data.groups.classes.find((r) => r.id === String(save.profession))?.name ?? 'Unknown class'} · {save.level && data.cap && save.level <= data.cap ? 'Level ' + save.level : 'Level unknown'}</p>
-          <a class="c-link" data-sveltekit-preload-data="off" href={base+'/planner/'}>Plan a character with this race, class and level</a>
           <p>Matched against Afallon {data.release.version}. The save format does not confirm the game version. Missing records are unknown.</p>
         {/if}
       </section>

@@ -134,14 +134,10 @@ The crafting projection is scoped to the planner route. Only a verified product 
 
 The progress check exercises the sample, malformed replacement, clearing, reload, browser storage and network activity. To replay the controlled cases, append a screenshot directory followed by paths to disposable saves in the final state described in [the observation log](openspec/changes/show-save-progress/observations-27015156.md). Keep saves outside the repository. Run this against the production output because development mode loads worker code on demand.
 
-## Character planning and evidence updates
+## Profession guide checks
 
-Open the Character Planner from Getting Started or a class page. The three views share one browser-local character collection. A link contains a build and omits the character name. Opening a link creates a separate preview. Saving a copy creates a new character. A progress file can supply race, class and level for setup. It cannot supply an ordered talent purchase history. Character backups contain names and should stay private.
-
-Run the additional browser suite with the same arguments as the guide checks.
+Review the [runtime evidence](apps/site/planning-evidence.md) before updating the guides. Run the additional browser suite with the same arguments as the Tailoring checks.
 
 ```sh
-node apps/site/scripts/verify-planners.mjs http://127.0.0.1:4173 /path/to/chromium
+node apps/site/scripts/verify-professions.mjs http://127.0.0.1:4173 /path/to/chromium
 ```
-
-The planner uses the character store, export and link format from the character planner work, with a projection derived from the accepted publication. The archived 0.16.7 catalog database was unavailable. The current projection uses the published class anchors, equipment, races and recruitment facts. It also checks a separate, build-bound rank cost table. See [the runtime evidence and limits](apps/site/planning-evidence.md) before updating the catalog or guides.
