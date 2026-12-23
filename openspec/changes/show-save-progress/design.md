@@ -49,7 +49,7 @@ Use verified quest transitions, not enum names alone; repeatable quests follow t
 
 Link quests and recipes to their published pages, and link confirmed bosses to their pages and map locations where available. Base the undiscovered view on published regions of reachable maps.
 
-Reader-facing title-like labels follow README's Reader text conventions (for example Clear Save); sentences, status explanations and field labels retain natural sentence casing. Show readable uncertainty labels, never IDs or enum words. Unknown inputs are never numeric zero.
+Reader-facing title-like labels follow the page text rules in CONTRIBUTING.md (for example Clear Save); sentences, status explanations and field labels retain natural sentence casing. Show readable uncertainty labels, never IDs or enum words. Unknown inputs are never numeric zero.
 
 Show readable labels and counts for unmatched records. Distinguish Unknown, Unsupported and Unmatched from verified unfinished progress.
 
