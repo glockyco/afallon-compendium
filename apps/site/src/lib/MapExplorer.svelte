@@ -1,6 +1,5 @@
 <script lang="ts">
   import { afterNavigate, pushState, replaceState } from '$app/navigation';
-  import { dev } from '$app/environment';
   import { base } from '$app/paths';
   import './compendium.css';
   import './MapExplorer.css';
@@ -9,13 +8,15 @@
   import { clientMapLoader } from './client-publication';
   import { MapController, type MapSnapshot } from './map-controller';
   import { emptySearchIndexes, getCategoryCounts, rankResults, selectionHighlightIds, summarizePlacements } from './map-search';
-  import { DEFAULT_MAP_STATE, itemSourcePlacementIds, nodePlacePlacementIds, readMapUrl, repairMapUrl, writeMapUrl } from './map-state';
+  import { DEFAULT_MAP_STATE, itemSourcePlacementIds, nodePlacePlacementIds, writeMapUrl } from './map-state';
   import type { MapState } from './map-state';
-  import MapDevelopmentDetails from './map/MapDevelopmentDetails.svelte';
+  import MapSelectionPanel from './map/MapSelectionPanel.svelte';
   import MapCanvasShell from './map/MapCanvasShell.svelte';
   import MapSearchResults from './map/MapSearchResults.svelte';
-  import type { ResultSummary } from './map-search-types';
+  import { restoredLink, boundsView, inboundCameraView, deriveMapResults } from './map/map-decisions';
+  import { selectionContext, spotPlace, spotTitle } from './map/selection-context';
   import MapSidebar from './map/MapSidebar.svelte';
+  import type { ResultSummary } from './map-search-types';
   import type { LayerOption } from './map/MapLayerControls.svelte';
 
   import {
@@ -29,15 +30,17 @@
   } from './map/marker-registry';
   import { MAX_VIEW_ZOOM, MIN_VIEW_ZOOM } from './map/interaction';
   import { canonicalLayerIds, NO_IMAGERY_LAYER_ID } from './map/layer-policy';
-  import { entityResults, framePlacements, linkedPlacements, visibleResults } from './map/map-navigation';
+  import { arrivalView } from './map/map-navigation';
   import { coincidentPlacements } from './map/render-data';
-  import { clearWorldOffsetOverrides, downloadWorldOffsets, effectiveMapDelta, loadWorldOffsetOverrides, saveWorldOffsetOverrides, placementInViewport, NO_WORLD_OVERRIDES, type WorldOffsetOverrides } from './map/world-layout';
+  import { clearWorldOffsetOverrides, downloadWorldOffsets, effectiveMapDelta, effectivePlacementPosition, loadWorldOffsetOverrides, saveWorldOffsetOverrides, NO_WORLD_OVERRIDES, type WorldOffsetOverrides } from './map/world-layout';
   import type { PublicPlacement, PublicRelease, PublicationData, StaticDocument } from '@afallon/contracts/public';
 
   /** The release of the selected publication. The map sidebar names it with its patch notes. */
   export let release: PublicRelease | undefined = undefined;
 
   const RESULT_LIMIT = 200;
+  let resultLimit = RESULT_LIMIT;
+  let previousResultState: MapState = DEFAULT_MAP_STATE;
   const WEBGL_STARTUP_FAILURE = /webgl map unavailable|failed to create webgl context|webgl creation failed|webgl is not supported|exhausted gl driver options/i;
 
   let canvas: HTMLCanvasElement;
@@ -57,17 +60,18 @@
   let mapUnavailable = false;
   let rendererError = '';
   let hoveredId: string | null = null;
-  let viewportBounds: [number, number, number, number] | null = null;
   let view: MapViewState = { target: [0, 0, 0], zoom: -1 };
   let adapterReady = false;
   let detailOrigin: HTMLElement | null = null;
+  let pendingFocusObserver: MutationObserver | null = null;
   let authoring = false;
   let panelCollapsed = false;
   let resultsCollapsed = false;
   let worldOffsetOverrides: WorldOffsetOverrides = {};
-  let fittedPlaceKey: string | null = null;
   let inboundLink: MapState | null = null;
   let fittedInboundLink = false;
+  let initialMarkerAdjusted: string | null = null;
+  let pendingSearchSelection: string | null = null;
   const initialIndexes = emptySearchIndexes();
   const initialDocuments: ReadonlyMap<string, StaticDocument> = new Map();
   const idleRequest = { status: 'idle' } as const;
@@ -103,8 +107,15 @@
   $: showConnections = state.showConnections;
   $: showMovement = state.showMovement;
   $: markerSize = state.markerSize;
+  $: if (state.query !== previousResultState.query || state.categories !== previousResultState.categories
+    || state.itemKey !== previousResultState.itemKey || state.itemSource !== previousResultState.itemSource
+    || state.entityKey !== previousResultState.entityKey || state.nodePlace !== previousResultState.nodePlace
+    || state.placeKey !== previousResultState.placeKey) {
+    previousResultState = state;
+    resultLimit = RESULT_LIMIT;
+  }
 
-  $: layerOptions = (publication?.tileLayers ?? []).map((layer): LayerOption => ({ id: layer.id, label: mapLabel(publication, layer.mapSpaceId), kind: layer.kind })).sort((left, right) => left.label.localeCompare(right.label));
+  $: layerOptions = (publication?.tileLayers ?? []).map((layer): LayerOption => ({ id: layer.id, label: mapSpaceLabels[layer.mapSpaceId] ?? layer.mapSpaceId, kind: layer.kind })).sort((left, right) => left.label.localeCompare(right.label));
   $: tileLayerOptions = layerOptions.filter((option) => option.kind === 'captured');
   $: gameMapOptions = layerOptions.filter((option) => option.kind === 'game-map');
   $: visibleTileLayerIds = layerIds.includes('captured') ? tileLayerOptions.map((option) => option.id) : tileLayerOptions.filter((option) => layerIds.includes(option.id)).map((option) => option.id);
@@ -121,18 +132,17 @@
   $: selectedNode = selectedEntityKey && entriesByKey.get(selectedEntityKey)?.ref.kind === 'gatheringNodes';
   $: nodePlacementIds = new Set((selectedNode ? searchIndexes.placementsByEntryKey.get(selectedEntityKey!) ?? [] : []).map((placement) => placement.placementId));
   $: nodePlaceIds = nodePlace && (selectedPage?.kind === 'gatheringNodes' || selectedPage?.kind === 'craftingStations') ? nodePlacePlacementIds(selectedPage.document, nodePlace) : null;
-  $: corpusEntries = searchIndexes.searchEntries;
-  $: placementSearchText = searchIndexes.placementSearchText;
-  $: searchNeedle = query.trim().toLocaleLowerCase();
-  $: matchingEntries = searchNeedle ? corpusEntries.filter((entry) => entry.text.includes(searchNeedle)).map((entry) => entry.entry) : [];
-  $: queryPlacementIds = new Set(matchingEntries.flatMap((entry) => searchIndexes.placementsByEntryKey.get(entry.ref.key)?.map((placement) => placement.placementId) ?? []));
   $: variantPlacementIds = selectedPlace?.space?.placementIds ? new Set(selectedPlace.space.placementIds) : null;
-  // Placements that pass every filter except the category selection keep category counts stable.
-  $: candidatePlacements = entityResults(allMapPlacements.filter((placement) => (!variantPlacementIds || variantPlacementIds.has(placement.placementId)) && (!itemKey || (searchState.status === 'loaded' && !entriesByKey.has(itemKey)) || itemPlacementIds.has(placement.placementId)) && (!itemSource || sourcePlacementIds?.has(placement.placementId)) && (!selectedNode || nodePlacementIds.has(placement.placementId)) && (!nodePlace || nodePlaceIds?.has(placement.placementId)) && (!searchNeedle || placementSearchText.get(placement.placementId)?.includes(searchNeedle) || queryPlacementIds.has(placement.placementId))), selectedEntityKey, searchIndexes);
-  $: matchingPlacements = searchNeedle || selectedEntityKey ? candidatePlacements : candidatePlacements.filter((placement) => categories.length === 0 || categories.some((category) => placement.categories.includes(category)));
-  $: categoryCounts = getCategoryCounts(candidatePlacements);
+  $: searchNeedle = query.trim().toLocaleLowerCase();
+  $: derivedResults = deriveMapResults({
+    placements: allMapPlacements, indexes: searchIndexes, categories, entityKey: selectedEntityKey,
+    itemKey, itemPlacementIds, itemSource, sourcePlacementIds, nodeSelected: Boolean(selectedNode),
+    nodePlacementIds, nodePlace, nodePlaceIds, variantPlacementIds, searchLoaded: searchState.status === 'loaded',
+    searchNeedle,
+  });
+  $: matchingPlacements = derivedResults.matching;
+  $: categoryCounts = derivedResults.categoryCounts;
   $: publishedCounts = getCategoryCounts(allMapPlacements);
-  // Every category the publication carries stays listed, selected or not.
   $: isDefaultCategories = categories.length === DEFAULT_MARKER_IDS.length && DEFAULT_MARKER_IDS.every((id) => categories.includes(id));
   $: markerSections = MARKER_SECTION_ORDER.map((section) => ({
     id: section,
@@ -141,22 +151,23 @@
     markers: MARKER_IDS.filter((category) => !publication || publishedCounts[category] > 0 || categories.includes(category)).map((category) => markerFor(category)).filter((marker) => marker.section === section),
   })).filter((section) => section.markers.length > 0);
   $: effectiveOffsets = authoring ? worldOffsetOverrides : NO_WORLD_OVERRIDES;
-  $: viewportPlacements = publication ? matchingPlacements.filter((placement) => placementInViewport(publication!, placement, effectiveOffsets, viewportBounds)) : [];
   $: selectedPlacement = searchIndexes.placementsById.get(selectedId ?? '') ?? null;
   $: hoveredPlacement = searchIndexes.placementsById.get(hoveredId ?? '') ?? null;
-  // The map preview names the hovered placement, and falls back to the selection.
-  $: previewPlacement = hoveredPlacement ?? selectedPlacement;
+  // Selection has persistent context in the panel; the preview follows only unselected hover.
+  $: previewPlacement = hoveredPlacement && hoveredPlacement.placementId !== selectedId ? hoveredPlacement : null;
   $: previewGroup = previewPlacement && publication ? coincidentPlacements(adapterPlacements, previewPlacement, publication, effectiveOffsets) : [];
   $: previewMarkerId = previewPlacement ? resolveMarker(previewPlacement) : null;
   $: previewMarker = previewMarkerId ? markerFor(previewMarkerId) : null;
-  $: selectedDocumentKey = itemKey ?? selectedEntityKey ?? placeKey ?? selectedPlacement?.entityKeys.find((key) => documents.has(key)) ?? selectedPlacement?.itemKeys.find((key) => documents.has(key)) ?? null;
+  $: selectedDocumentKey = itemKey ?? selectedEntityKey ?? placeKey ?? selectedPlacement?.entityKeys.find((key) => documents.has(key)) ?? null;
   $: selectedPage = selectedDocumentKey ? documents.get(selectedDocumentKey) ?? null : null;
+  $: selectedEntityPage = selectedPlacement?.entityKeys.map((key) => documents.get(key)).find((document) => document && document.kind !== 'items') ?? null;
   $: sourcePlacementIds = itemSource && selectedPage?.kind === 'items' ? itemSourcePlacementIds(selectedPage.document, itemSource) : null;
   $: selectedPlace = selectedPage?.kind === 'places' ? selectedPage.document : null;
   $: selectedRegionIds = selectedPlace?.space?.regionIds ?? [];
-  $: resultPlacements = visibleResults(matchingPlacements, viewportPlacements, { search: Boolean(searchNeedle), entityKey: selectedEntityKey, mapUnavailable, hasViewport: Boolean(viewportBounds) });
+  $: resultPlacements = derivedResults.results;
   $: rankedResults = rankResults(searchNeedle, resultPlacements);
-  $: displayedResults = rankedResults.slice(0, RESULT_LIMIT);
+  $: selectedContext = selectionContext(selectedPlacement, publication, searchIndexes, effectiveOffsets, itemKey ? null : selectedPage);
+  $: displayedResults = rankedResults.slice(0, resultLimit);
   $: highlightedPlacementIds = itemSource ? [...(sourcePlacementIds ?? [])] : nodePlace ? [...(nodePlaceIds ?? [])] : selectionHighlightIds(selectedPlacement, selectedEntityKey, itemKey, searchIndexes);
   $: matchingPlacementIds = new Set(matchingPlacements.map((placement) => placement.placementId));
   $: extraSelection = selectedPlacement && !staleSelection && !matchingPlacementIds.has(selectedPlacement.placementId) ? selectedPlacement : null;
@@ -167,6 +178,35 @@
   $: hoveredPlacementIds = hoveredId ? [hoveredId] : [];
   $: resultsPending = !publication || Boolean((selectedEntityKey || searchNeedle) && searchState.status !== 'loaded') || Boolean(itemSource && selectedPage?.kind !== 'items') || Boolean(selectedNode && selectedPage?.kind !== 'gatheringNodes');
   $: resultsError = searchState.status === 'error' ? searchState.message : '';
+  $: if ((mapReady || mapUnavailable) && searchState.status === 'loaded' && selectedEntityKey && !selectedId
+    && !itemKey && !placeKey && !searchNeedle && resultPlacements.length) {
+    const first = resultPlacements[0]!;
+    const explicitView = inboundLink?.entityKey === selectedEntityKey && Boolean(inboundLink.view);
+    fittedInboundLink = true;
+    controller?.dispatch({ type: 'replace', state: { ...state, selectedPlacementId: first.placementId } }, 'replace');
+    if (!explicitView) {
+      frameSelected(first);
+      void tick().then(() => keepSelectionVisible(first));
+    }
+  }
+  $: if ((mapReady || mapUnavailable) && selectedPage?.kind === 'items' && itemKey && !selectedId
+    && !searchNeedle && (!itemSource || sourcePlacementIds) && resultPlacements.length) {
+    const first = resultPlacements[0]!;
+    const explicitView = inboundLink?.itemKey === itemKey && Boolean(inboundLink.view);
+    fittedInboundLink = true;
+    controller?.dispatch({ type: 'replace', state: { ...state, selectedPlacementId: first.placementId } }, 'replace');
+    if (!explicitView) {
+      frameSelected(first);
+      void tick().then(() => keepSelectionVisible(first));
+    }
+  }
+  $: if (pendingSearchSelection && searchNeedle === pendingSearchSelection && searchState.status === 'loaded'
+    && mapState.status === 'loaded' && (mapReady || mapUnavailable)) {
+    pendingSearchSelection = null;
+    const first = rankedResults[0];
+    if (first) selectPlacement(first.placementId, searchInput, true, false, true);
+  }
+  $: if (pendingSearchSelection && searchState.status === 'error') pendingSearchSelection = null;
 
   function handleMapError(message: string): void {
     if (WEBGL_STARTUP_FAILURE.test(message)) {
@@ -178,9 +218,9 @@
   }
 
   function readAndRepairMapUrl(url: URL) {
-    const repaired = repairMapUrl(new URL(url));
-    if (repaired.search !== url.search) replaceState(repaired, {});
-    return readMapUrl(repaired.search);
+    const link = restoredLink(url);
+    if (link.repaired) replaceState(link.url, {});
+    return link.state;
   }
 
   afterNavigate(({ to }) => {
@@ -215,7 +255,7 @@
         togglePanel();
         return;
       }
-      if (event.key === 'Escape' && !event.defaultPrevented && detailsPanel?.isConnected) {
+      if (event.key === 'Escape' && !event.defaultPrevented && (selectedPlacement || selectedEntityKey || itemKey || placeKey || staleSelection)) {
         event.preventDefault();
         void closeDetails();
       }
@@ -233,16 +273,17 @@
       },
       onRestoreView(next) {
         if (!next && !publication) return;
-        const restored = next ? { target: [...next.target] as [number, number, number], zoom: next.zoom } : centerView(publication!.world);
+        const restored = next ? { target: [...next.target] as [number, number, number], zoom: next.zoom } : centerView(publication!);
         view = restored;
         adapter?.setView(restored);
       },
     });
-    const initialUrl = repairMapUrl(new URL(window.location.href));
-    if (initialUrl.search !== window.location.search) window.history.replaceState(window.history.state, '', initialUrl);
-    inboundLink = readMapUrl(initialUrl.search);
+    const initialLink = restoredLink(new URL(window.location.href));
+    if (initialLink.repaired) window.history.replaceState(window.history.state, '', initialLink.url);
+    inboundLink = initialLink.state;
     controller.start(inboundLink);
     return () => {
+      pendingFocusObserver?.disconnect();
       disposed = true;
       window.removeEventListener('popstate', onPopState);
       window.removeEventListener('keydown', onKeydown);
@@ -255,21 +296,28 @@
   $: if (adapterReady && adapter && publication) {
     adapter.update({ data: publication, mapSpaceId: publication.world.mapSpaceId, layerIds: layerIds.filter((id) => id !== NO_IMAGERY_LAYER_ID), categories: searchNeedle ? [] : categories, placements: adapterPlacements, selectedId, highlightedPlacementIds, hoveredPlacementIds, worldOffsets: effectiveOffsets, authoring, showConnections, showMovement, showZones, markerSize, selectedRegionIds });
   }
-  $: if (!placeKey) fittedPlaceKey = null;
-  $: if (adapterReady && mapReady && selectedPlace?.space && placeKey && state.view === null && fittedPlaceKey !== placeKey) {
-    fittedPlaceKey = placeKey;
-    if (variantPlacementIds && variantPlacementIds.size) fitPlacementIds(variantPlacementIds, selectedPlace.space.mapSpaceId);
-    else fitMapSpace(selectedPlace.space.mapSpaceId);
-  }
   $: if (adapterReady && mapReady && publication && inboundLink && !inboundLink.view && !fittedInboundLink
     && state.selectedPlacementId === inboundLink.selectedPlacementId && state.entityKey === inboundLink.entityKey
-    && (!inboundLink.entityKey || searchState.status === 'loaded')) {
-    const spots = linkedPlacements(inboundLink, searchIndexes);
-    if (spots.length) {
+    && state.itemKey === inboundLink.itemKey && state.placeKey === inboundLink.placeKey
+    && (!inboundLink.entityKey && !inboundLink.itemKey || searchState.status === 'loaded')
+    && (!inboundLink.itemSource || sourcePlacementIds) && (!inboundLink.nodePlace || nodePlaceIds)
+    && (!inboundLink.placeKey || selectedPlace)) {
+    const framed = inboundCameraView(inboundLink, searchIndexes, publication, effectiveOffsets, canvas.clientWidth || 640, canvas.clientHeight || 480, {
+      sourceIds: sourcePlacementIds, placeIds: variantPlacementIds, nodeIds: nodePlaceIds,
+    });
+    if (framed) {
       fittedInboundLink = true;
-      const framed = framePlacements(publication, spots, effectiveOffsets, canvas.clientWidth || 640, canvas.clientHeight || 480);
-      if (framed) setMapView({ target: [...framed.target] as [number, number, number], zoom: framed.zoom });
+      setMapView({ target: [...framed.target] as [number, number, number], zoom: framed.zoom });
+    } else if (inboundLink.placeKey && selectedPlace?.space) {
+      fittedInboundLink = true;
+      fitMapSpace(selectedPlace.space.mapSpaceId);
     }
+  }
+
+  $: if (mapReady && selectedPlacement && selectedId === inboundLink?.selectedPlacementId
+    && (fittedInboundLink || inboundLink.view) && initialMarkerAdjusted !== selectedPlacement.placementId) {
+    initialMarkerAdjusted = selectedPlacement.placementId;
+    void tick().then(() => keepSelectionVisible(selectedPlacement!));
   }
 
   function acceptSnapshot(next: MapSnapshot): void {
@@ -289,12 +337,12 @@
       await tick();
       if (disposed || !publication) return;
       const requestedView = controller?.snapshot.state.view;
-      view = requestedView ? { target: [...requestedView.target] as [number, number, number], zoom: requestedView.zoom } : centerView(publication.world);
+      view = requestedView ? { target: [...requestedView.target] as [number, number, number], zoom: requestedView.zoom } : centerView(publication);
       const module = await (rendererModule ??= import('./map-renderer'));
       if (disposed) return;
       renderer = new module.MapRendererController(handleMapError);
       adapter = await renderer.replace(canvas, view, {
-        onViewChange(nextView, bounds) { hoveredId = null; view = nextView; viewportBounds = bounds; controller?.scheduleView(nextView); controller?.ensureImagery(bounds); },
+        onViewChange(nextView, bounds) { hoveredId = null; view = nextView; controller?.scheduleView(nextView); controller?.ensureImagery(bounds); },
         onSelect(placementId) { selectPlacement(placementId, canvas); },
         onHover(placementId) { hoveredId = placementId; },
         onWorldOffsetChange(changedMapSpaceId, offset) { worldOffsetOverrides = { ...worldOffsetOverrides, [changedMapSpaceId]: offset }; saveWorldOffsetOverrides(worldOffsetOverrides); },
@@ -307,33 +355,31 @@
     }
   }
 
-  function centerView(map: PublicationData['world']): MapViewState {
-    return centerBounds(map.bounds);
+  function centerView(data: PublicationData): MapViewState {
+    const surface = data.maps.find((map) => map.mapSpaceId === 'world-surface');
+    if (!surface || authoring) return centerBounds(data.world.bounds);
+    return spaceView(data, surface);
+  }
+
+  function spaceView(data: PublicationData, map: PublicationData['maps'][number]): MapViewState {
+    const delta = effectiveMapDelta(data, map.mapSpaceId, effectiveOffsets);
+    return centerBounds({
+      min: { x: map.bounds.min.x + delta.worldX, y: map.bounds.min.y + delta.worldY },
+      max: { x: map.bounds.max.x + delta.worldX, y: map.bounds.max.y + delta.worldY },
+    });
   }
 
   function centerBounds(bounds: PublicationData['world']['bounds']): MapViewState {
-    const x = (bounds.min.x + bounds.max.x) / 2;
-    const y = (bounds.min.y + bounds.max.y) / 2;
-    const scale = Math.min((canvas?.clientWidth || 640) / Math.max(bounds.max.x - bounds.min.x, 1), (canvas?.clientHeight || 480) / Math.max(bounds.max.y - bounds.min.y, 1));
-    return { target: [x, y, 0], zoom: Math.log2(scale * 0.9) };
+    return boundsView(bounds, canvas?.clientWidth || 640, canvas?.clientHeight || 480);
   }
 
-  function fitPlacementIds(ids: ReadonlySet<string>, mapSpaceId: string): void {
-    if (!publication || !adapter || !mapReady) return;
-    const spots = publication.placements.filter((placement) => placement.mapSpaceId === mapSpaceId && ids.has(placement.placementId));
-    const framed = framePlacements(publication, spots, effectiveOffsets, canvas.clientWidth || 640, canvas.clientHeight || 480);
-    if (framed) setMapView({ target: [...framed.target] as [number, number, number], zoom: framed.zoom });
-  }
 
   function fitMapSpace(mapSpaceId: string): void {
     if (!publication || !adapter || !mapReady) return;
     const map = publication.maps.find((candidate) => candidate.mapSpaceId === mapSpaceId);
     if (!map) return;
-    const delta = effectiveMapDelta(publication, mapSpaceId, effectiveOffsets);
-    setMapView(centerBounds({
-      min: { x: map.bounds.min.x + delta.worldX, y: map.bounds.min.y + delta.worldY },
-      max: { x: map.bounds.max.x + delta.worldX, y: map.bounds.max.y + delta.worldY },
-    }));
+    const framed = spaceView(publication, map);
+    setMapView({ ...framed, zoom: Math.min(framed.zoom, -1) });
   }
 
 
@@ -349,6 +395,10 @@
     return searchIndexes.placementSummaries.get(placement.placementId) ?? summarizePlacements([placement], 'interactiveObject');
   }
 
+  function displaySpotName(placement: PublicPlacement): string {
+    return spotTitle(placement, searchIndexes);
+  }
+
   function setMapView(next: MapViewState): void {
     view = next;
     adapter?.setView(next);
@@ -357,25 +407,80 @@
 
   function fitMap(): void {
     if (!publication || !adapter || !mapReady) return;
-    setMapView(centerView(publication.world));
+    setMapView(centerView(publication));
   }
 
-  function selectPlacement(placementId: string, origin: HTMLElement | HTMLCanvasElement | null = null): void {
+  function frameSelected(placement: PublicPlacement): void {
+    if (!publication || !adapter || !mapReady) return;
+    const framed = arrivalView(publication, [placement], effectiveOffsets, canvas.clientWidth || 640, canvas.clientHeight || 480);
+    if (framed) setMapView({ target: [...framed.target] as [number, number, number], zoom: framed.zoom });
+  }
+
+  function frameTravelDestination(mapSpaceId: string, position: readonly [number, number]): void {
+    if (!publication || !adapter || !mapReady) return;
+    const delta = effectiveMapDelta(publication, mapSpaceId, effectiveOffsets);
+    setMapView({ target: [position[0] + delta.worldX, position[1] + delta.worldY, 0], zoom: -1 });
+  }
+
+  function selectPlacement(placementId: string, origin: HTMLElement | HTMLCanvasElement | null = null, keyboard = false, step = false, frame = false): void {
     const placement = searchIndexes.placementsById.get(placementId);
     if (!placement) return;
-    detailOrigin = origin;
+    if (origin === canvas && selectedId === placementId) {
+      void closeDetails();
+      return;
+    }
+    if (!origin || !detailsPanel?.contains(origin)) detailOrigin = origin;
+    pendingFocusObserver?.disconnect();
+    pendingFocusObserver = null;
+    hoveredId = null;
+    pendingSearchSelection = null;
     controller?.dispatch({ type: 'select-placement', placementId }, 'push');
-    void focusDetails();
+    if (keyboard && !step) void focusDetails(placementId);
+    if (frame || (origin && resultList?.contains(origin))) frameSelected(placement);
+    void tick().then(() => keepSelectionVisible(placement, step));
   }
 
-  async function focusDetails(): Promise<void> {
+  function keepSelectionVisible(placement: PublicPlacement, step = false): void {
+    if (!publication || !adapter || !mapReady || !canvas || !detailsPanel) return;
+    const canvasRect = canvas.getBoundingClientRect();
+    const panelRect = detailsPanel.getBoundingClientRect();
+    const width = canvasRect.width;
+    const height = canvasRect.height;
+    if (!width || !height) return;
+    const scale = 2 ** view.zoom;
+    const [x, y] = effectivePlacementPosition(publication, placement, effectiveOffsets);
+    const panelOverlapsCanvas = panelRect.left < canvasRect.right && panelRect.right > canvasRect.left;
+    const visibleBottom = panelOverlapsCanvas ? Math.min(canvasRect.bottom, panelRect.top) : canvasRect.bottom;
+    const visibleHeight = Math.max(0, visibleBottom - canvasRect.top);
+    const screenX = canvasRect.left + width / 2 + (x - view.target[0]) * scale;
+    const screenY = canvasRect.top + height / 2 - (y - view.target[1]) * scale;
+    const hidden = screenX < canvasRect.left + 28 || screenX > canvasRect.right - 28
+      || screenY < canvasRect.top + 28 || screenY > visibleBottom - 28;
+    if (!step && !hidden) return;
+    const narrowStrip = panelOverlapsCanvas && visibleHeight <= 120;
+    const desiredY = panelOverlapsCanvas && visibleHeight > 40 ? visibleHeight / 2 : height / 2;
+    const desiredX = narrowStrip ? Math.min(width * .3, width - 90) : width / 2;
+    setMapView({ target: [x + (width / 2 - desiredX) / scale, y - (height / 2 - desiredY) / scale, view.target[2]], zoom: view.zoom });
+  }
+
+  async function focusDetails(placementId: string): Promise<void> {
     await tick();
-    detailsPanel?.querySelector<HTMLElement>('h2')?.focus();
+    const panel = detailsPanel;
+    if (!panel) return;
+    const attempt = (): boolean => {
+      if (controller?.snapshot.state.selectedPlacementId !== placementId) return true;
+      const heading = panel.querySelector<HTMLElement>('.selection-heading h2');
+      if (!heading) return false;
+      heading.focus({ preventScroll: true });
+      pendingFocusObserver?.disconnect();
+      pendingFocusObserver = null;
+      return true;
+    };
+    if (attempt()) return;
+    pendingFocusObserver = new MutationObserver(() => { attempt(); });
+    pendingFocusObserver.observe(panel, { childList: true, subtree: true });
   }
 
-  function mapLabel(data: PublicationData | null, mapSpaceId: string): string {
-    return data?.maps.find((map) => map.mapSpaceId === mapSpaceId)?.label ?? mapSpaceId;
-  }
 
   // 'captured' stands for every tile layer, so unchecking one map expands it to the explicit rest.
   function setLayers(next: string[]): void {
@@ -479,22 +584,21 @@
     controller?.dispatch({ type: 'select-categories', categories: next }, 'push');
   }
 
-  async function submitSearch(): Promise<void> {
+  function submitSearch(): void {
+    pendingSearchSelection = query.trim().toLocaleLowerCase() || null;
     controller?.dispatch({ type: 'search', field: 'query', query }, 'push');
-    if (resultsCollapsed) {
-      setResultsCollapsed(false);
-      await tick();
-    }
-    const first = resultList?.querySelector<HTMLButtonElement>('button[data-result]');
-    first?.focus();
+    if (resultsCollapsed) setResultsCollapsed(false);
   }
 
   async function closeDetails(): Promise<void> {
     const origin = detailOrigin;
     detailOrigin = null;
+    pendingFocusObserver?.disconnect();
+    pendingFocusObserver = null;
     controller?.dispatch({ type: 'close-details' }, 'push');
     await tick();
-    (origin?.isConnected ? origin : searchInput)?.focus();
+    const focusTarget = origin?.isConnected ? origin : resultList?.querySelector<HTMLElement>('.results-actions button') ?? (searchInput?.isConnected ? searchInput : null);
+    focusTarget?.focus({ preventScroll: true });
   }
 
 </script>
@@ -504,15 +608,15 @@
   {#if !mounted}
     <main class="initial-loading" role="status"><div class="loading-indicator"><div class="spinner" aria-hidden="true"></div><span>Loading map…</span></div></main>
   {:else if loadError && !publication}
-    <main class="state-card error" role="alert"><h1>Map unavailable</h1><p>{loadError}</p><p class="muted">The publication request failed. There is no fallback dataset.</p><button type="button" on:click={() => controller?.retry('map')}>Retry map data</button></main>
+    <main class="state-card error" role="alert"><h1>Map unavailable</h1><p>{loadError}</p><p class="muted">Check your connection and try again.</p><button type="button" on:click={() => controller?.retry('map')}>Retry map data</button></main>
   {:else}
-    <main class="workspace" class:with-details={dev} class:has-details={dev && Boolean(selectedPlacement || selectedEntityKey || itemKey || placeKey || staleSelection)} class:sidebar-collapsed={panelCollapsed}>
+    <main class="workspace" class:sidebar-collapsed={panelCollapsed}>
       <MapSidebar
-        collapsed={panelCollapsed} logoBase={base} {release} bind:searchInput {query} sections={markerSections} {categories} {categoryCounts} countsPending={resultsPending}
+        collapsed={panelCollapsed} logoBase={base} {release} bind:searchInput {query} searchLoading={searchState.status === 'loading'} sections={markerSections} {categories} {categoryCounts} countsPending={resultsPending}
         placementCount={publication ? allMapPlacements.length : null} {isDefaultCategories} {layerOptions} {tileLayerOptions} {gameMapOptions}
         {visibleTileLayerIds} {visibleGameMapIds} {capturedChecked} {capturedPartial} {gameMapsChecked} {gameMapsPartial}
         {showConnections} {showMovement} {showZones} {markerSize} {authoring} {worldOffsetOverrides} onToggle={togglePanel}
-        onQuery={(next) => controller?.setQuery('query', next)} onSubmitSearch={submitSearch}
+        onQuery={(next) => { controller?.ensureSearch(); controller?.setQuery('query', next); }} onSearchFocus={() => controller?.ensureSearch()} onSubmitSearch={submitSearch}
         onResetCategories={() => controller?.dispatch({ type: 'select-categories', categories: DEFAULT_MARKER_IDS }, 'push')}
         onShowAllCategories={() => controller?.dispatch({ type: 'select-categories', categories: [] }, 'push')} onToggleCategory={toggleCategory}
         onToggleAllCategories={toggleAllCategories} onToggleCaptured={toggleCaptured} onToggleMapLayer={toggleMapLayer}
@@ -521,36 +625,37 @@
         onResetMarkerSize={() => setMarkerSize(DEFAULT_MAP_STATE.markerSize)} onToggleAuthoring={toggleAuthoring}
         onExportWorldOffsets={exportWorldOffsets} onDiscardWorldOffsets={discardWorldOffsets}
       />
-      {#if !panelCollapsed}<button class="panel-backdrop" type="button" aria-label="Close map controls" on:click={togglePanel}></button>{/if}
+      {#if !panelCollapsed}<button class="panel-backdrop" type="button" aria-label="Close Map Controls" on:click={togglePanel}></button>{/if}
 
-      <section class:results-collapsed={resultsCollapsed} class="map-column" aria-label="Interactive map">
+      <section class:results-collapsed={resultsCollapsed} class="map-column" aria-label="Interactive Map">
         <MapCanvasShell bind:canvas {mapReady} {mapUnavailable} dataFailed={mapState.status === 'error'} {previewPlacement} {previewMarker} {previewGroup} previewSelected={Boolean(previewPlacement && selectedId === previewPlacement.placementId)}
-          countsPending={resultsPending} matchingCount={matchingPlacements.length} viewportCount={viewportPlacements.length} showsExtraSelection={Boolean(extraSelection)} onSelectPlacement={selectPlacement}
+          displayName={displaySpotName} displayPlace={spotPlace}
+          countsPending={resultsPending} resultCount={rankedResults.length} onSelectPlacement={selectPlacement}
           onZoomIn={() => setMapView({ ...view, zoom: Math.min(MAX_VIEW_ZOOM, view.zoom + 0.5) })}
-          onZoomOut={() => setMapView({ ...view, zoom: Math.max(MIN_VIEW_ZOOM, view.zoom - 0.5) })} onFit={fitMap}
+          onZoomOut={() => setMapView({ ...view, zoom: Math.max(MIN_VIEW_ZOOM, view.zoom - 0.5) })} onFit={fitMap} spaces={publication?.maps ?? []} onSpace={fitMapSpace}
         />
         <!-- A renderer error, such as one tile that fails to decode, leaves the rest of the map usable, so a reader can
              dismiss it. A map-data error, such as failed geometry, leaves the results usable and can be retried. -->
         {#if loadError && publication && !mapUnavailable}<div class="inline-error" role="alert">{loadError}{#if loadError === rendererError} <button type="button" on:click={() => (rendererError = '')}>Dismiss</button>{:else} <button type="button" on:click={() => controller?.retry('map')}>Retry map data</button>{/if}</div>{/if}
         <!-- Without a production details panel a stale or failed selection would be silent, and the
              map spec requires a stale link to explain itself rather than select something else. -->
-        {#if !dev && staleSelection}<p class="inline-error" role="alert">{staleSelection} <button type="button" on:click={closeDetails}>Clear selection</button></p>{/if}
-        {#if !dev && detailError}<p class="inline-error" role="alert">{detailError} <button type="button" on:click={() => controller?.retry('detail')}>Retry selection</button></p>{/if}
+        {#if staleSelection}<p class="inline-error" role="alert">{staleSelection} <button type="button" on:click={closeDetails}>Clear selection</button></p>{/if}
+        {#if detailError}<p class="inline-error" role="alert">{detailError} <button type="button" on:click={() => controller?.retry('detail')}>Retry selection</button></p>{/if}
         <MapSearchResults bind:resultList collapsed={resultsCollapsed} {displayedResults} totalResults={rankedResults.length}
-          pending={resultsPending} error={resultsError} searchPending={searchState.status === 'loading'} onRetry={() => controller?.retry('search')}
-          resultLimit={RESULT_LIMIT} placementCount={resultPlacements.length} searching={Boolean(searchNeedle)}
-          hasViewport={Boolean(viewportBounds) && !searchNeedle && !selectedEntityKey} {mapUnavailable}
+          pending={resultsPending} error={resultsError} onRetry={() => controller?.retry('search')}
+          resultLimit={resultLimit} placementCount={resultPlacements.length} searching={Boolean(searchNeedle)}
+          displayName={displaySpotName} displayPlace={spotPlace}
           selectedPlacementId={selectedId} summaryFor={resultSummary} onToggle={toggleResults}
-          onSelectPlacement={selectPlacement} onHover={setResultHover} onClearHover={clearResultHover}
+          onSelectPlacement={selectPlacement} onHover={setResultHover} onClearHover={clearResultHover} onShowMore={() => (resultLimit += RESULT_LIMIT)}
         />
       </section>
 
-      <!-- Selection details stay development-only for now. A production reader follows a marker to
-           its compendium page instead, so the map keeps its full width. -->
-      {#if dev}
-        <MapDevelopmentDetails bind:detailsPanel page={selectedPage} {selectedPlacement} {registry} {mapSpaceLabels}
-          loading={detailLoading} error={detailError} {staleSelection} onClose={closeDetails} onRetry={() => controller?.retry('detail')} />
-      {/if}
+      <MapSelectionPanel bind:detailsPanel context={selectedContext} page={itemKey ? selectedEntityPage : selectedPage} itemPage={itemKey ? selectedPage : null} {itemKey} {itemSource}
+        data={publication} indexes={searchIndexes} {documents} sourceCount={resultPlacements.length} countsPending={resultsPending} {registry} {mapSpaceLabels}
+        hasSelection={Boolean(selectedPlacement || selectedEntityKey || itemKey || placeKey || staleSelection)}
+        loading={detailLoading} error={detailError} {staleSelection} onClose={closeDetails}
+        onRetry={() => controller?.retry('detail')} onSelectPlacement={selectPlacement} onFrameDestination={frameTravelDestination}
+        onSheetChange={() => { if (selectedPlacement) keepSelectionVisible(selectedPlacement); }} />
     </main>
   {/if}
 </div>

@@ -50,7 +50,7 @@
       checked={allSelected}
       aria-checked={partiallySelected ? 'mixed' : allSelected}
       on:change={() => onToggleAll(categories.map((marker) => marker.id))}
-      aria-label={`Toggle all ${title}`}
+      aria-label={`Toggle All ${title}`}
     />
     <button class="section-trigger" type="button" aria-expanded={expanded} on:click={toggleExpanded}>
       <span class="section-title">{title}</span>

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import type { PublicPlacement, PublicationData } from '@afallon/contracts/public';
 import { emptySearchIndexes } from '../map-search';
-import { entityResults, framePlacements, linkedPlacements, visibleResults } from './map-navigation';
+import { arrivalView, entityResults, framePlacements, linkedPlacements } from './map-navigation';
 
 const map = {
   world: { offsets: [{ mapSpaceId: 'surface', worldX: 0, worldY: 0 }, { mapSpaceId: 'dungeon', worldX: 1000, worldY: 0 }] },
@@ -59,12 +59,28 @@ test('entity spot framing includes translated distant spots in landscape and por
   expect(moved.target[0]).toBeGreaterThan(framePlacements(map, spots, {}, 1100, 650)!.target[0]);
 });
 
+test('automatic arrivals limit close-up zoom without changing manual placement fits', () => {
+  const lone = [bandits[2]!];
+  const manual = framePlacements(map, lone, {}, 1600, 1000)!;
+  const arrival = arrivalView(map, lone, {}, 1600, 1000)!;
+  expect(manual.zoom).toBe(4);
+  expect(arrival).toEqual({ target: manual.target, zoom: -1 });
+  expect(arrivalView(map, [], {}, 1600, 1000)).toBeNull();
+});
+
+test('distant arrival sources retain the wider fitted zoom and translated center', () => {
+  const distant = [spot('first', 0, 0), spot('second', 2000, 0)];
+  const fitted = framePlacements(map, distant, {}, 390, 500)!;
+  const arrival = arrivalView(map, distant, {}, 390, 500)!;
+  expect(fitted.zoom).toBeLessThan(-1);
+  expect(arrival).toEqual(fitted);
+  expect(contains(arrival, distant, 390, 500)).toBe(true);
+});
+
 test('entity results include every linked enemy despite default category and viewport filters', () => {
   const visibleByDefault = [unrelated];
   const all = [...visibleByDefault, ...bandits];
   const entity = entityResults(all, 'npcs:27', indexes);
   expect(entity.map((placement) => placement.placementId)).toEqual(['bandit-a', 'bandit-b', 'bandit-c']);
-  expect(visibleResults(entity, [bandits[0]!], { search: false, entityKey: 'npcs:27', mapUnavailable: false, hasViewport: true })).toEqual(entity);
-  expect(visibleResults(all, visibleByDefault, { search: false, entityKey: null, mapUnavailable: false, hasViewport: true })).toEqual(visibleByDefault);
   expect(entityResults(all, 'npcs:missing', indexes)).toEqual([]);
 });

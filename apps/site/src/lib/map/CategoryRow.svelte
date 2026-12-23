@@ -14,7 +14,7 @@
   <input type="checkbox" checked={checked} on:change={onToggle} aria-label={`Show ${marker.pluralLabel}`} />
   <span class="category-symbol" style:background={markerColorCss(marker)} aria-hidden="true">{@html markerGlyphSvg(marker)}</span>
   <span class="category-label">{marker.pluralLabel}</span>
-  <span class="category-count" aria-label={pending ? 'Placement count is pending' : `${count} placements`}>{pending ? '…' : count}</span>
+  <span class="category-count" aria-label={pending ? 'Spot count is still loading.' : `${count} map spots`}>{pending ? '…' : count}</span>
 </label>
 
 <style>
