@@ -252,7 +252,7 @@
   .site-footer ul a:hover { color: var(--c-accent-strong); text-decoration: underline; }
   /* The label sits at the middle of the cards rather than on the baseline of their names. */
   .site-footer .others-band { align-items: center; }
-  .site-footer .others { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+  .site-footer .others { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
   .site-footer .others a { gap: .6rem; width: 100%; min-height: 2.75rem; padding: 0 .75rem; border: 1px solid var(--c-line); border-radius: var(--c-radius-sm); background: var(--c-surface-1); color: var(--c-text); font-weight: 600; white-space: nowrap; }
   .site-footer .others a:hover { border-color: var(--c-accent-line); color: var(--c-accent); text-decoration: none; }
   .site-footer .others img { width: 1.75rem; height: 1.75rem; flex: none; object-fit: contain; }
