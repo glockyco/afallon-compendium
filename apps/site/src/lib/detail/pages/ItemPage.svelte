@@ -121,7 +121,12 @@
     <svelte:fragment slot="head"><TitleBlock name={document.ref.name} rarity={tone} imageUrl={document.art.icon || document.ref.icon ? `${base}/data/${(document.art.icon ?? document.ref.icon)!.url}` : undefined} {typeLine} mapHref={onMap ? itemOnMap(document.ref.key) : undefined} {registry} /></svelte:fragment>
 
     <svelte:fragment slot="answer">
-      {#if hasSources}
+      {#if !hasSources && unboundLootTables.length}
+        <AnswerCard title="Where it appears">
+          <p>Listed in <a class="c-link" href="#loot-tables">{unboundLootTables.join(', ')}</a>. We have no confirmed source that awards this loot.</p>
+          {#if document.description}<p class="description">{document.description}</p>{/if}
+        </AnswerCard>
+      {:else if hasSources}
         <AnswerCard title="How to get it"><ItemSourceRoutes {document} {registry} /></AnswerCard>
       {:else if document.description || useEffects.length}
         <AnswerCard title="What it does">

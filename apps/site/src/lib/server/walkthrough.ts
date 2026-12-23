@@ -6,6 +6,7 @@ type Reader = Pick<MapDataLoader, 'loadMap' | 'loadDocument'>;
 interface Place { mapSpaceId: string; label: string }
 interface Step { title: string; text: string; links: { ref: Ref; note?: string; map?: boolean }[] }
 export interface Walkthrough {
+  slug: string;
   steps: Step[];
   destination: Ref;
   target: string;
@@ -14,6 +15,13 @@ export interface Walkthrough {
   product?: string;
   landmark?: { label: string; key: string };
 }
+const directions: Record<string, string> = {
+  smithing: 'Look under the green awning beside the furnace. Use the dark iron anvil on a wooden stump.',
+  metallurgy: 'Look for a tall clay furnace beside the green awning. Use the arched opening at the base.',
+  cooking: 'Find the open fire beside the statue in the town square. Look for a metal spit over the flames.',
+  alchemy: 'Look outside the cabin for a black cauldron with white runes around the rim and bright green liquid inside.',
+};
+const queries: Record<string, string> = { smithing: 'chest key', metallurgy: 'iron bar', cooking: 'spider', alchemy: 'minor health' };
 const recipes: Record<string, [string,string]> = {
   smithing: ['chest-key','Oakenvale'], metallurgy: ['iron-bar','Oakenvale'],
   alchemy: ['minor-health-potion',"Lily's Cabin"], cooking: ['spider-pie','Oakenvale'],
@@ -44,8 +52,8 @@ export async function walkthrough(skill: PublicSkill, reader: Reader): Promise<W
         rank?.requiredLevel !== 1 || station?.key !== site.ref.key) throw Error('Recheck the first recipe for ' + slug);
     steps.push({ title: 'Gather the ingredients', text: 'For one craft, bring the following. Select an ingredient to see where to get it.',
       links: recipe.materials.map(({ count, counterpart }) => ({ ref: counterpart, note: count + ' needed' })) },
-      { title: 'Find the station in ' + town, text: 'Use the marked station. You already know this level 1 recipe.', links: [{ ref: site.ref }] },
-      { title: 'Make ' + page.document.ref.name, text: 'Select the recipe and choose Create. One craft makes ' + recipe.product.count + ' and gives ' + rank.baseExperience + ' base XP before modifiers.',
+      { title: 'Find the station in ' + town, text: directions[slug]!, links: [{ ref: site.ref }] },
+      { title: 'Make ' + page.document.ref.name, text: 'You know this recipe at level 1. Search for “' + queries[slug] + '”, select ' + (slug==='smithing'?'Simple Chest Key':recipe.recipe.name) + ' and choose Create. Each craft gives ' + rank.baseExperience + ' base XP before modifiers.',
         links: [{ ref: page.document.ref }] });
   } else {
     const node = skill.gatheringNodes.find((row) => row.node.key === site.ref.key);
@@ -109,7 +117,7 @@ export async function walkthrough(skill: PublicSkill, reader: Reader): Promise<W
     landmark = { label: inn.label, key: inn.placementId };
   }
   const overview = stationView(world, [centre.id, landmark?.key]);
-  return { steps, destination: site.ref, target: site.ref.key, place: { label: town, mapSpaceId: place.mapSpaceId }, overview, product: craft?.[0], landmark };
+  return { slug, steps, destination: site.ref, target: site.ref.key, place: { label: town, mapSpaceId: place.mapSpaceId }, overview, product: craft?.[0], landmark };
 }
 
 export async function questRoutes(quest: PublicQuest, reader: Reader) {

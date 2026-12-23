@@ -49,6 +49,7 @@
     <div slot="head"><TitleBlock name={document.ref.name} imageUrl={document.art.icon ? `${base}/data/${document.art.icon.url}` : undefined} {registry} /></div>
     <div slot="answer"><AnswerCard title="Playstyle">
       {#if document.description}<p class="description">{document.description}</p>{/if}
+      <p><a class="c-link" href={base+'/planner/?class='+document.ref.slug}>Plan a {document.ref.name} build</a></p>
       {#if facts.autoAttack}<p>Auto attack: <EntityLink ref={facts.autoAttack} {registry} /></p>{/if}
       {#if document.trees.length}
         <nav class="mobile-trees" aria-label="Talent trees"><strong>Talent trees</strong>

@@ -20,6 +20,8 @@
 
   $: facts = document.facts;
   $: sources = itemSourceLines(document);
+  $: uncertain = document.crafting && !document.crafting.learnedByDefault && !document.crafting.taughtBy.length;
+  $: routes = uncertain ? [...sources.filter(s=>s.id!=='crafting'),...sources.filter(s=>s.id==='crafting')] : sources;
   $: craft = document.crafting;
   $: materials = craft?.materials.map((row) => ({ item: row.counterpart, quantity: row.count })) ?? [];
   $: firstRank = craft?.ranks[0];
@@ -39,16 +41,16 @@
 
 {#if sources.length}
   <ul class="routes">
-    {#each sources as entry}
+    {#each routes as entry}
       {@const rate = entry.drop && dropRateText(entry.drop)}
-      <li class="route" class:primary={entry === sources[0]} id={entry.id === 'crafting' || (entry.id === 'dropped-by' && singleDropInAnswer) || (entry.id === 'from-quests' && onlyQuest) ? entry.id : undefined}>
+      <li class="route" class:primary={entry === routes[0]} id={entry.id === 'crafting' || (entry.id === 'dropped-by' && singleDropInAnswer) || (entry.id === 'from-quests' && onlyQuest) ? entry.id : undefined}>
         {#if entry.id !== 'crafting' || sources.length > 1}<div class="route-head"><strong class="route-label">{entry.label}</strong>{#if entry.spotCount}<span class="route-count">{formatNumber(entry.spotCount)} map spots</span>{/if}</div>{/if}
         {#if entry.id === 'crafting' && craft}
-          <p class="craft-title">{#if craft.skill && firstRank}Craft it with <EntityLink ref={craft.skill} {registry} /> level {formatNumber(firstRank.requiredLevel)}{:else if craft.skill}Craft it with <EntityLink ref={craft.skill} {registry} />{:else}Craft it from the materials below{/if}{#if craft.station}{' at a '}{'name' in craft.station ? craft.station.name : craft.station.label} station{/if}.</p>
+          <p class="craft-title">{#if craft.skill && firstRank}{#if uncertain}If you know this recipe, craft it with{:else}Craft it with{/if}{' '}<EntityLink ref={craft.skill} {registry} /> level {formatNumber(firstRank.requiredLevel)}{:else if craft.skill}{#if uncertain}If you know this recipe, craft it with{:else}Craft it with{/if}{' '}<EntityLink ref={craft.skill} {registry} />{:else}Craft it from the materials below{/if}{#if craft.station}{' at a '}{'name' in craft.station ? craft.station.name : craft.station.label} station{/if}.</p>
           {#if craft.recipe.name !== document.ref.name}<p class="recipe-name">Recipe: {craft.recipe.name}</p>{/if}
           {#if materials.length}<div class="materials"><span>Materials</span><MaterialsList {materials} {registry} /></div>{/if}
           {#if craft.product && craft.product.count > 1}<p>Makes {formatNumber(craft.product.count)} per craft.</p>{/if}
-          {#if craft.taughtBy.length}<p>Learn the recipe from {#each craft.taughtBy as teacher, index}{index > 0 ? ', ' : ''}<EntityLink ref={teacher} {registry} />{/each}.</p>{:else if craft.learnedByDefault}<p>The recipe is known by default.</p>{:else}<p>This recipe needs to be learned. Its source is unknown.</p>{/if}
+          {#if craft.taughtBy.length}<p>Learn the recipe from {#each craft.taughtBy as teacher, index}{index > 0 ? ', ' : ''}<EntityLink ref={teacher} {registry} />{/each}.</p>{:else if craft.learnedByDefault}<p>The recipe is known by default.</p>{:else}<p>No teaching item is confirmed. Check your recipe list before gathering materials.</p>{/if}
           <a class="c-link" href={base + '/plan/?item=' + document.ref.slug}>Plan quantities and materials</a>
           {#if firstRank?.bands.length}
             <p>Base experience: {formatNumber(firstRank.baseExperience)} per craft before skill modifiers.</p>

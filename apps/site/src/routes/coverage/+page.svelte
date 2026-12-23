@@ -35,8 +35,8 @@
       text: 'These places have no map here yet, so their NPCs and objects cannot appear as map markers.',
     },
     unresolvedReference: {
-      title: 'Pages with an Unknown Reference',
-      text: 'Some names on these pages cannot be linked to another page yet.',
+      title: 'Names Without a Separate Page',
+      text: 'An effect or condition can be known even when it has no separate page. The names under each entry show what it refers to.',
     },
     recipeWithoutTeacher: {
       title: 'Recipes Without a Known Teaching Item',
@@ -49,6 +49,7 @@
   };
 
   $: coverage = data.coverage;
+  $: review = data.review;
   $: kinds = new Map(data.registry.map((entry) => [entry.kind, entry]));
   $: crumbs = [{ label: 'Compendium', href: `${base}/` }, { label: 'Coverage' }];
   // Each entry is one short count, in alphabetical order of what it counts, so the grid reads as one list.
@@ -78,8 +79,19 @@
     {#each coverage.gaps as gap}
       <Card title={GAPS[gap.gap].title} count={gap.pages.length}>
         <p class="text">{GAPS[gap.gap].text}</p>
+        {#if gap.gap==='unresolvedReference'}
+          <p class="text">For {review.conditionOnly} pages, every such name is a condition. Challenge Progress counts stacks in a challenge. “60 or more” includes higher totals, while “15 stacks” asks for exactly 15. Night Active checks the game’s night effect. Rare Area checks a temporary effect, so standing in the area alone may be insufficient.</p>
+        {:else if gap.gap==='npcWithoutLocation'}
+          <p class="text">{review.eventNpcs} have a summon, spawn event or dialogue recorded. Follow the links on their pages before searching for a fixed spawn.</p>
+        {:else if gap.gap==='itemWithoutSource'}
+          <p class="text">{review.lists} appear on loot lists with no confirmed way to roll those lists.</p>
+        {:else if gap.gap==='recipeWithoutTeacher'}
+          <p class="text">For {review.alternatives} of these recipes you can get the finished item another way. Check the alternatives below before buying materials.</p>
+        {:else if gap.gap==='npcWithoutLevel' && data.coverage.buildId==='27015156'}
+          <p class="text">All seven merchant records have a base range of 100–100 in this build. Their encounter levels are unconfirmed. You do not need to use 100 as a shopping requirement.</p>
+        {/if}
         {#if gap.pages.length}
-          <ul class="pages">{#each expanded[gap.gap] ? gap.pages : gap.pages.slice(0, INITIAL_ROWS) as page}<li><EntityLink ref={page} registry={data.registry} /></li>{/each}</ul>
+          <ul class="pages">{#each expanded[gap.gap] ? gap.pages : gap.pages.slice(0, INITIAL_ROWS) as page}<li><EntityLink ref={page} registry={data.registry} />{#if review.notes[gap.gap+'/'+page.key]}<small>{review.notes[gap.gap+'/'+page.key]}</small>{/if}</li>{/each}</ul>
           {#if !expanded[gap.gap] && gap.pages.length > INITIAL_ROWS}
             <button class="show-more" type="button" on:click={() => expanded = { ...expanded, [gap.gap]: true }}>Show {formatNumber(gap.pages.length - INITIAL_ROWS)} More</button>
           {/if}
@@ -94,6 +106,7 @@
   .published { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: .45rem 1rem; margin: 0; padding: 0; list-style: none; font-size: var(--c-text-body); }
   .text { margin: 0 0 .9rem; color: var(--c-text-dim); font-size: var(--c-text-body); line-height: 1.55; }
   .pages { columns: 16rem; column-gap: 1.5rem; margin: 0; padding: 0; list-style: none; font-size: var(--c-text-body); }
+  small { display:block; font-size:var(--c-text-small); color:var(--c-text-soft); margin:.15rem 0 .45rem; }
   .pages li { break-inside: avoid; padding: .15rem 0; min-height: 1.5rem; }
   .published a { display: inline-flex; align-items: center; min-height: 1.5rem; }
   .show-more { display: block; margin-top: .8rem; padding: .5rem .75rem; border: 1px solid var(--c-line); border-radius: var(--c-radius-sm); background: var(--c-surface-2); color: var(--c-accent); cursor: pointer; font: inherit; font-size: var(--c-text-small); }

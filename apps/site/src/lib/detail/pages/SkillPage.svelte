@@ -161,7 +161,7 @@
               <div class="c-stack"><h3>{band.label} <span>{formatNumber(band.rows.length)}</span></h3>
                 <RelationTable columns={recipePlan.columns} rows={band.rows} label={`Recipes: ${band.label}`} rowAnchors={(row) => [row.anchor]}>
                   <svelte:fragment slot="cell" let:row let:column>
-                    {#if column === 'recipe'}{#if row.product}<EntityLink ref={row.product} {registry} />{:else}{row.recipe.name}{/if}{#if stationShared && !row.station}<small class="exception">Station not listed</small>{/if}
+                    {#if column === 'recipe'}{#if row.product}<EntityLink ref={row.product} {registry} />{:else}{row.recipe.name}<small class="exception">No confirmed product</small>{/if}{#if stationShared && !row.station}<small class="exception">Station not listed</small>{/if}
                     {:else if column === 'level' && row.requiredLevel !== undefined}{formatNumber(row.requiredLevel)}
                     {:else if column === 'station' && row.station}<EntityLink ref={row.station} {registry} />{/if}
                   </svelte:fragment>

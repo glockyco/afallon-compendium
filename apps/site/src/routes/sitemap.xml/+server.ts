@@ -20,7 +20,7 @@ export const GET: RequestHandler = async () => {
       if (page.kind === 'effects' && page.document.type === 'Teleport') teleportSlugs.add(effects[start + index]!.slug);
     }
   }
-  const paths = ['/', '/start/', '/progress/', '/plan/', '/map/', '/coverage/', '/about/', ...lists.map(({ kind }) => `/${kind}/`),
+  const paths = ['/', '/start/', '/progress/', '/planner/', '/plan/', '/map/', '/coverage/', '/about/', ...lists.map(({ kind }) => `/${kind}/`),
     ...updates.map(({ buildId }) => `/updates/${encodeURIComponent(buildId)}/`),
     ...entities.filter(({ kind, slug }) => kind !== 'effects' || !teleportSlugs.has(slug)).map(({ kind, slug }) => `/${kind}/${slug}/`)];
   const urls = paths.map((path) => `  <url><loc>${escapeXml(`${ORIGIN}${base}${path}`)}</loc></url>`).join('\n');
