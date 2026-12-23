@@ -10,17 +10,39 @@ function lookup(entries: PublicSearchEntry[]) {
   };
 }
 
+const quarry = ['web-of-danger', 'scorched-silk', 'wrath-of-the-matriarch', 'explosive-escape'] as const;
+
+function quarryStep(ref: ReturnType<typeof lookup>, slug: typeof quarry[number]) {
+  const common = { quest: ref('quests', slug), darian: ref('npcs', 'darian') };
+  switch (slug) {
+    case 'web-of-danger':
+      return {
+        ...common, slug, title: 'Help Darian clear a path',
+        hatchling: ref('npcs', 'orbweaver-hatchling'),
+      } as const;
+    case 'scorched-silk':
+      return { ...common, slug, title: 'Burn the nest' } as const;
+    case 'wrath-of-the-matriarch':
+      return {
+        ...common, slug, title: 'Burn through the web and defeat the Matriarch',
+        matriarch: ref('npcs', 'orbweaver-matriarch'),
+      } as const;
+    case 'explosive-escape':
+      return {
+        ...common, slug, title: 'Blast a way out and find Lysander',
+        barrel: ref('items', 'explosive-barrel'),
+        lysander: ref('npcs', 'lysander-blazeborn'),
+        camp: ref('places', 'aradias-camp'),
+      } as const;
+  }
+}
+
+export type QuarryStepData = ReturnType<typeof quarryStep>;
+
 export function startGuide(entries: PublicSearchEntry[]) {
   const ref = lookup(entries);
   return {
-    darian: ref('npcs', 'darian'),
-    webOfDanger: ref('quests', 'web-of-danger'),
-    orbweaverHatchling: ref('npcs', 'orbweaver-hatchling'),
-    scorchedSilk: ref('quests', 'scorched-silk'),
-    wrathOfTheMatriarch: ref('quests', 'wrath-of-the-matriarch'),
-    orbweaverMatriarch: ref('npcs', 'orbweaver-matriarch'),
-    explosiveEscape: ref('quests', 'explosive-escape'),
-    lysanderBlazeborn: ref('npcs', 'lysander-blazeborn'),
+    quarry: quarry.map(slug => quarryStep(ref, slug)),
     aradiasCamp: ref('places', 'aradias-camp'),
     aradiaStormweaver: ref('npcs', 'aradia-stormweaver'),
     whispersOfTheMeadowSong: ref('quests', 'whispers-of-the-meadow-song'),
@@ -59,18 +81,16 @@ export function startGuide(entries: PublicSearchEntry[]) {
 
 export function questGuide(entries: PublicSearchEntry[], slug: string) {
   const ref = lookup(entries);
+  const tutorial = quarry.find(id => id === slug);
+  if (tutorial) return { quarry: quarryStep(ref, tutorial) };
   switch (slug) {
-    case 'explosive-escape':
-      return {
-        slug,
-        lysanderBlazeborn: ref('npcs', 'lysander-blazeborn'),
-        aradiasCamp: ref('places', 'aradias-camp'),
-      } as const;
     case 'whispers-of-the-meadow-song':
       return {
         slug,
+        merchant: ref('npcs', 'toadstalker-merchant'),
         aradiasCamp: ref('places', 'aradias-camp'),
         aradiaStormweaver: ref('npcs', 'aradia-stormweaver'),
+        oozeling: ref('npcs', 'small-fen-oozeling'),
         lilysCabin: ref('places', 'lilys-cabin'),
         lilyMeadowsong: ref('npcs', 'lily-meadowsong'),
         returnToTheArcaneWeaver: ref('quests', 'return-to-the-arcane-weaver'),
@@ -78,6 +98,7 @@ export function questGuide(entries: PublicSearchEntry[], slug: string) {
     case 'return-to-the-arcane-weaver':
       return {
         slug,
+        merchant: ref('npcs', 'toadstalker-merchant'),
         lilyMeadowsong: ref('npcs', 'lily-meadowsong'),
         teleportationRuneAradiasCamp: ref('items', 'teleportation-rune-aradias-camp'),
         aradiaStormweaver: ref('npcs', 'aradia-stormweaver'),

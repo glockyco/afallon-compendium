@@ -1,6 +1,7 @@
 <script lang="ts">
   import { base } from '$app/paths';
   import Section from '../Section.svelte';
+  import QuarryStep from './QuarryStep.svelte';
   import GuideImage from './GuideImage.svelte';
   import aradia from './field/aradia.webp';
   import lily from './field/lily.webp';
@@ -15,9 +16,11 @@
   export let registry: PublicKindEntry[];
 </script>
 
-{#if refs?.slug === 'explosive-escape'}
-  <Section id="directions" title="Outside the quarry">
-    <p>Look for <EntityLink ref={refs.lysanderBlazeborn} {registry} prose hideFallbackIcon label="Lysander Blazeborn" /> at <EntityLink ref={refs.aradiasCamp} {registry} prose hideFallbackIcon /> to turn in the quest. Then <a class="c-link" href={base + '/start/#quest'}>find Aradia by the fire</a>.</p>
+{#if refs?.quarry}
+  <Section id="directions" title={refs.quarry.title}>
+    <div class="c-stack">
+      <QuarryStep step={refs.quarry} {registry} detail />
+    </div>
   </Section>
 {:else if refs?.slug === 'whispers-of-the-meadow-song'}
   <Section id="directions" title="From the camp to Lily's Cabin">
@@ -29,7 +32,8 @@
     </div>
     <div class="c-stack">
       <h3>Head south through Coalway Swamp</h3>
-      <p>Bear southeast from the camp, then turn south toward <EntityLink ref={refs.lilysCabin} {registry} prose hideFallbackIcon label="the cabin" />. Leave room to go around the rocks. Look for an orange fire and green smoke rising from a cauldron outside a stone cottage.</p>
+      <p>Head south from camp, then southeast to the <EntityLink ref={refs.merchant} {registry} prose hideFallbackIcon /> by a little tent. Pass the tent on the south side, then head south toward <EntityLink ref={refs.lilysCabin} {registry} prose hideFallbackIcon label="the cabin" />. Look for an orange fire and green smoke rising from a cauldron outside a stone cottage. A <EntityLink ref={refs.oozeling} {registry} prose hideFallbackIcon /> can follow you right up to Lily.</p>
+      <a class="c-link" href={spotOnMap(camp.merchant)}>Show the tent on the map</a>
       <a class="c-link" href={spotOnMap(camp.lily)}>Show Lily's position on the map</a>
       <GuideImage src={lily} title="Lily Meadowsong" alt="Lily stands beside a smoking cauldron outside the cottage, with a large tree creature to her left." width={1600} height={900} />
       <p>Speak to <EntityLink ref={refs.lilyMeadowsong} {registry} prose hideFallbackIcon label="Lily" />. When the objective reads "Ready to Turn In", choose the quest and select "Complete Quest". Before leaving, accept <EntityLink ref={refs.returnToTheArcaneWeaver} {registry} prose hideFallbackIcon /> from her.</p>
@@ -37,7 +41,12 @@
   </Section>
 {:else if refs?.slug === 'return-to-the-arcane-weaver'}
   <Section id="directions" title="Get back to Aradia">
-    <p>Accept this quest from <EntityLink ref={refs.lilyMeadowsong} {registry} prose hideFallbackIcon label="Lily" /> before leaving the cabin. Check your bag for <EntityLink ref={refs.teleportationRuneAradiasCamp} {registry} prose hideFallbackIcon />. Use it to return to camp. If you don't have the rune, head north through the swamp and bear west toward the tents.</p>
+    <p>Accept this quest from <EntityLink ref={refs.lilyMeadowsong} {registry} prose hideFallbackIcon label="Lily" /> before leaving the cabin. Check your bag for <EntityLink ref={refs.teleportationRuneAradiasCamp} {registry} prose hideFallbackIcon />. Use it to return to camp, or save it and walk back.</p>
+    <p>On foot, head north from the cabin. Bear northwest toward the <EntityLink ref={refs.merchant} {registry} prose hideFallbackIcon />. Walk around the south side of the little tent, then head northwest through the swamp to the campfire. Enemies can chase you into the shallows.</p>
+    <div class="c-stack">
+      <a class="c-link" href={spotOnMap(camp.merchant)}>Show the tent on the map</a>
+      <a class="c-link" href={spotOnMap(camp.aradia)}>Show Aradia on the map</a>
+    </div>
     <p>Speak to <EntityLink ref={refs.aradiaStormweaver} {registry} prose hideFallbackIcon label="Aradia" /> by the fire and choose "Return to the Arcane Weaver". Select "Complete Quest". Talk to her again to start <EntityLink ref={refs.darkWhispersInTheSwamp} {registry} prose hideFallbackIcon />, or <a class="c-link" href={base + '/start/#next'}>see what else you can do at camp</a>.</p>
     <GuideImage src={aradia} title="Aradia Stormweaver" alt="Aradia stands between the campfire and a red tent." width={1600} height={900} />
   </Section>

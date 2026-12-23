@@ -4,7 +4,14 @@ import assert from 'node:assert/strict';
 const [, , origin, executablePath, captures] = process.argv;
 const browser = await chromium.launch({ executablePath, args: ['--enable-unsafe-swiftshader'] });
 const errors = [];
+const quarryImages = {
+  'quests/web-of-danger': 2,
+  'quests/scorched-silk': 2,
+  'quests/wrath-of-the-matriarch': 2,
+  'quests/explosive-escape': 5,
+};
 const paths = [
+  ...Object.keys(quarryImages),
   'coverage', 'classes/shieldmaster', 'quests/return-to-the-arcane-weaver', 'start', 'quests/whispers-of-the-meadow-song', 'quests/a-frosty-brew', 'quests/a-bite-in-the-brew',
   'quests/a-taste-from-afar', 'quests/the-final-pour', 'items/pickaxe', 'items/novice-plate-chest',
   'npcs/quartermaster-rowan', 'npcs/quartermaster-varric', 'items/gold', 'places/coalway-woods',
@@ -26,12 +33,14 @@ try {
         assert(await checkbox.isChecked());
       }
       if (path === 'classes/shieldmaster') assert.match(body, /Browse compatible gear/);
-      const images = { start: 4, 'quests/whispers-of-the-meadow-song': 2, 'quests/return-to-the-arcane-weaver': 1 };
+      const images = { ...quarryImages, start: 14, 'quests/whispers-of-the-meadow-song': 2, 'quests/return-to-the-arcane-weaver': 1 };
       if (images[path]) {
         assert.equal(await main.locator('.preview img').count(), images[path]);
         for (const image of await main.locator('.preview img').all()) {
           await image.scrollIntoViewIfNeeded();
           await image.evaluate(el => el.decode());
+          assert(await image.evaluate(el => el.naturalWidth === Number(el.getAttribute('width'))
+            && el.naturalHeight === Number(el.getAttribute('height')) && el.clientWidth > 0));
         }
       }
       if (path === 'start') {

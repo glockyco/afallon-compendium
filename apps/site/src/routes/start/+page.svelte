@@ -3,6 +3,7 @@
   import PageShell from '$lib/PageShell.svelte';
   import SeoHead from '$lib/SeoHead.svelte';
   import type { PageData } from './$types';
+  import QuarryStep from '$lib/detail/sections/QuarryStep.svelte';
   import GuideImage from '$lib/detail/sections/GuideImage.svelte';
   import { camp as spots } from '$lib/camp';
   import { spotOnMap } from '$lib/map-links';
@@ -35,35 +36,24 @@
         <p>Still choosing a character? <a class="c-link" href={base + '/classes/'}>Compare classes</a> to see their starting gear, weapons and abilities.</p>
       </div>
       <ol class="c-steps c-groups" role="list">
-        <li class="c-stack">
-          <h3>Help Darian clear a path</h3>
-          <p>Talk to <EntityLink ref={refs.darian} {registry} prose hideFallbackIcon /> and accept <EntityLink ref={refs.webOfDanger} {registry} prose hideFallbackIcon />. Kill 6 <EntityLink ref={refs.orbweaverHatchling} {registry} prose hideFallbackIcon label="Orbweaver Hatchlings" /> and return to him. Aim for the hatchlings, the smaller spiders in the quarry.</p>
-          <a class="c-link" href={base + '/mechanics/combat/'}>How combat works</a>
-        </li>
-        <li class="c-stack">
-          <h3>Burn the nest</h3>
-          <p>Accept <EntityLink ref={refs.scorchedSilk} {registry} prose hideFallbackIcon /> from Darian. Find the Orbweaver nest in the quarry and choose "Set Fire". Return to Darian once the nest burns.</p>
-        </li>
-        <li class="c-stack">
-          <h3>Defeat the Matriarch</h3>
-          <p>Pick up <EntityLink ref={refs.wrathOfTheMatriarch} {registry} prose hideFallbackIcon />. Kill the <EntityLink ref={refs.orbweaverMatriarch} {registry} prose hideFallbackIcon /> and turn the quest in to Darian before looking for the exit.</p>
-        </li>
-        <li class="c-stack">
-          <h3>Clear the entrance and find Lysander</h3>
-          <p>For <EntityLink ref={refs.explosiveEscape} {registry} prose hideFallbackIcon />, find the explosive barrel in the tunnels and use it to clear the entrance. Outside, turn the quest in to <EntityLink ref={refs.lysanderBlazeborn} {registry} prose hideFallbackIcon label="Lysander Blazeborn" /> at Aradia's Camp.</p>
-        </li>
+        {#each refs.quarry as step}
+          <li class="c-stack" id={step.slug}>
+            <h3>{step.title}</h3>
+            <QuarryStep {step} {registry} />
+          </li>
+        {/each}
       </ol>
     </section>
     <section class="c-groups">
       <div class="c-stack">
         <h2>Earn 70 Gold at Camp</h2>
-        <p>Aradia needs a message delivered to Lily. You can earn 20 gold on the trip out and 50 more on your return.</p>
+        <p>Aradia needs a message delivered to Lily. You can earn 20 gold on the trip out and 50 more on your return. With the quarry rewards, that adds up to 180 gold.</p>
       </div>
       <ol class="c-steps c-groups" role="list">
         <li class="c-stack" id="quest">
           <h3>Meet Aradia at the campfire</h3>
           <p>Look for the fire between the tents at <EntityLink ref={refs.aradiasCamp} {registry} prose hideFallbackIcon />. Speak to <EntityLink ref={refs.aradiaStormweaver} {registry} prose hideFallbackIcon /> and accept <EntityLink ref={refs.whispersOfTheMeadowSong} {registry} prose hideFallbackIcon />.</p>
-          <p>Head southeast, then south through <EntityLink ref={refs.coalwaySwamp} {registry} prose hideFallbackIcon />. Watch for enemies on the way. You'll find <EntityLink ref={refs.lilyMeadowsong} {registry} prose hideFallbackIcon /> beside a smoking cauldron outside <EntityLink ref={refs.lilysCabin} {registry} prose hideFallbackIcon label="her cabin" />.</p>
+          <p>Head south from camp, then southeast through <EntityLink ref={refs.coalwaySwamp} {registry} prose hideFallbackIcon />. Watch for enemies all the way to the cabin. You'll find <EntityLink ref={refs.lilyMeadowsong} {registry} prose hideFallbackIcon /> beside a smoking cauldron outside <EntityLink ref={refs.lilysCabin} {registry} prose hideFallbackIcon label="her cabin" />.</p>
           <div class="links">
             <a class="c-link" href={spotOnMap(spots.aradia)}>Show Aradia on the map</a>
             <a class="c-link" href={spotOnMap(spots.lily)}>Show Lily on the map</a>
@@ -74,7 +64,7 @@
         <li class="c-stack" id="return">
           <h3>Return to camp for your reward</h3>
           <p>Turn in the quest with Lily for 20 gold. Before leaving, accept <EntityLink ref={refs.returnToTheArcaneWeaver} {registry} prose hideFallbackIcon />.</p>
-          <p>Use the <EntityLink ref={refs.teleportationRuneAradiasCamp} {registry} prose hideFallbackIcon label="camp rune" /> in your bag to return. If you don't have one, <a class="c-link" href={base + '/quests/return-to-the-arcane-weaver/#directions'}>follow the walking directions</a>. Speak to <EntityLink ref={refs.aradiaStormweaver} {registry} prose hideFallbackIcon label="Aradia" /> again for 50 gold.</p>
+          <p>Use the <EntityLink ref={refs.teleportationRuneAradiasCamp} {registry} prose hideFallbackIcon label="camp rune" /> in your bag to return. To save the rune, <a class="c-link" href={base + '/quests/return-to-the-arcane-weaver/#directions'}>follow the walking directions</a>. Speak to <EntityLink ref={refs.aradiaStormweaver} {registry} prose hideFallbackIcon label="Aradia" /> again for 50 gold.</p>
         </li>
       </ol>
     </section>
@@ -86,7 +76,7 @@
       </div>
       <div class="c-stack">
         <h3>Spend your talent points</h3>
-        <p>Open <a class="c-link" href={base + '/classes/'}>your class</a> to compare the talent trees. You start with 1 <a class="c-link" href={base + '/mechanics/character-progression/#talent-points'}>talent point</a> and normally gain 3 per level. At level 3, that's 7 points before spending or bonuses.</p>
+        <p>Open <a class="c-link" href={base + '/classes/'}>your class</a> to compare the talent trees. You start with 1 <a class="c-link" href={base + '/mechanics/character-progression/#talent-points'}>talent point</a> and normally gain 3 per level. At level 5, that's 13 points before spending or bonuses.</p>
       </div>
       <div class="c-stack">
         <h3>Get a key for a locked chest</h3>

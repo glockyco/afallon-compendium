@@ -40,7 +40,7 @@ for (const [q, target] of Object.entries({
   assert.equal('link' in hit ? hit.link.href : '/' + hit.entry.ref.kind + '/' + hit.entry.ref.slug + '/', target, q);
 }
 assert(html('/quests/a-bite-in-the-brew/').includes('Gather in Oakenvale'), 'Recheck the Oakenvale quest route');
-for (const [slug, id] of [['aradia-stormweaver', camp.aradia], ['grimforge-ironshaper', camp.smith], ['lily-meadowsong', camp.lily]] as const) {
+for (const [slug, id] of [['toadstalker-merchant', camp.merchant], ['lysander-blazeborn', camp.lysander], ['aradia-stormweaver', camp.aradia], ['grimforge-ironshaper', camp.smith], ['lily-meadowsong', camp.lily]] as const) {
   const npc = await loader.loadDocument('npcs', slug);
   assert(npc.kind === 'npcs' && npc.document.locations.some(group =>
     group.placements.some(spot => spot.placementId === id)), 'Review camp directions for ' + slug);
@@ -52,6 +52,10 @@ for (const [index, slug] of tutorial.entries()) {
   const quest = page.document;
   assert.equal(quest.facts.chain?.order, index + 1, slug);
   assert(quest.starts.some(start => start.kind === 'npc' && start.npc.slug === 'darian'), slug);
+  assert(html('/quests/' + slug + '/').includes('id="directions"'), slug);
+  const gold = quest.rewards.filter(r => ['gold', 'gold-coin'].includes(r.counterpart.slug) && !r.choice);
+  assert.equal(gold.reduce((sum, reward) => sum + reward.count, 0), [40, 30, 0, 40][index], slug);
+  if (slug === 'explosive-escape') assert.equal(quest.rewardChoices.length, 3);
   const target = index === tutorial.length - 1 ? 'lysander-blazeborn' : 'darian';
   assert(quest.turnIns.some(end => end.npc.slug === target), slug);
 }
@@ -81,7 +85,7 @@ const alternative = await loader.loadDocument('quests', 'cleansing-the-swamp');
 assert(alternative.kind === 'quests' && alternative.document.rewards.some(reward =>
   !reward.choice && reward.counterpart.slug === 'iron-bar' && reward.count === 2));
 for (const id of Object.values(camp)) {
-  const path = id === camp.lily ? '/quests/whispers-of-the-meadow-song/' : '/start/';
+  const path = id === camp.lily || id === camp.merchant ? '/quests/whispers-of-the-meadow-song/' : '/start/';
   assert(html(path).includes('selected=' + id), 'Missing exact destination on ' + path);
 }
 // Uncompressed HTML, with room for content growth but not a return to the

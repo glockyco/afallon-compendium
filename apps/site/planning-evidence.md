@@ -41,7 +41,18 @@ The capture runs completed with clean receipts. A separate attempt to use the Un
 
 ## Tutorial evidence
 
-The four quests in the Web of Danger chain are ordered by the published chain and prerequisites. Darian gives all four, takes the first three hand-ins and directs the player to Lysander Blazeborn at camp for Explosive Escape. The quest descriptions and objectives support the instructions. The deployment audit checks order, giver and hand-in. An uninterrupted tutorial playthrough is still due. The following test used a different branch to check the camp itself. The test shortcut and its photo have been removed from the beginner guide.
+A fresh Dwarf Hunter followed the tutorial through the exit to Coalway Swamp on build 27015156. The same character walked to Lily and back. The isolated Unity batch session used scripted movement through the game motor, pathfinding, targeting, action bar abilities, object interactions and quest buttons. No skip portal, position changes by teleport, supplied items, currency grants or quest edits. This checks the route and game state, not keyboard or controller bindings. Coordinates below are X/Z in the active scene.
+
+| Checkpoint | Observation |
+| --- | --- |
+| Web of Danger (27) | Began at level 1 with 0 gold. Darian joined the group at the tent (1062, -631). The counter advanced to 6/6 along the torch path. Turned in to the companion near (1148, -654). Level 2, 40 gold. |
+| Scorched Silk (32) | "Orbweaver nest" near (1185, -663), then "Set fire". Returned to Darian on the trail. Level 3, 70 gold. |
+| Wrath of the Matriarch (33) | The passage near (1212, -643) still blocked movement. Used "Spider webs" and "Set fire", then walked through. Killed the Matriarch near (1251, -638), counter 1/1. Darian waited back toward the arch (1234, -636). Still 70 gold. |
+| Explosive Escape (28) | Objective already green before picking up "Bomb" (1242, -680). Explosive barrel added. Used "Ignite bomb" at the rockfall (1266, -617), waited for the blast and walked through. Arrived near (1212, -462) on the surface. Followed the path west to Lysander (1139, -468), selected the sword and completed the quest. All four quests complete, level 4, 110 gold, 10 unspent talent points. |
+| Whispers of the Meadow Song (9) | Walked south from Aradia, passed just south of the Toadstalker Merchant (1218, -671), swung east near (1292, -797), then south to Lily (1266, -967). Fought a Small Fen Oozeling at the cabin. Turned in for 20 gold. |
+| Return to the Arcane Weaver (31) | Accepted at the cabin and retraced the route around the merchant's tent. Combat in the shallows cleared by the fire. Aradia (1147, -464) accepted the quest. Six quests complete, level 5, 180 gold, 13 unspent talent points. Dark Whispers in the Swamp offered. |
+
+The ten landscape views in `src/lib/detail/sections/quarry` use temporary cameras in this playthrough, 1600 by 900. The weapon selection is a 525 by 750 crop of the live quest panel. The deployment audit checks giver, order, turn-ins, gold and number of weapon choices. Only the sword was selected.
 
 ## From the cave to the first Iron Bar
 
@@ -56,7 +67,7 @@ Separate fresh character, same game build (27015156). The game ran in an isolate
 | Mine two active Small Iron Veins at (1080.48, -449.79) and (1061.06, -482.62) | After gathering and Take All, ore count rose from 0 to 2 to 4. Also collected 2 Rough Stone. Another spawn or yield can require a further search. |
 | Walk back to the furnace at (1155.07, -485.07) | Station 3, "iron bar", recipe 9, quantity 1, Create. After crafting, 1 Iron Bar (93), 1 Iron Ore (119) and the pickaxe remained. |
 
-This verifies the skip branch with assisted travel. The full tutorial, walking the return leg without a rune, controller play, physical phone use, the Oakenvale to farm route, the lake and Thorne's four hand-ins still need independent checks. Thorne's current instructions use the publication's objective, merchant, location and prerequisite records. At the listed prices the hops cost 10 × 8 and the pods cost 3 × 80. The camp's 70 gold is insufficient even before buying a pickaxe.
+This verifies the skip branch with assisted travel. Controller play, physical phone use, the Oakenvale to farm route, the lake and Thorne's four hand-ins still need independent checks. Thorne's current instructions use the publication's objective, merchant, location and prerequisite records. At the listed prices the hops cost 10 × 8 and the pods cost 3 × 80. The two camp errands alone pay 70 gold. With the tutorial, 180 gold covers the hops and pickaxe but falls short of both ingredient purchases.
 
 ### What players can do after the hand-in
 

@@ -18,6 +18,24 @@ try {
     assert.doesNotMatch(await page.locator('article').innerText(), /skip|portal/i);
     assert.deepEqual(await cave.locator('a[href^="/quests/"]').evaluateAll(links => links.map(a => a.pathname)),
       ['web-of-danger','scorched-silk','wrath-of-the-matriarch','explosive-escape'].map(slug => '/quests/' + slug + '/'));
+    const photos = cave.locator('.preview');
+    assert.equal(await photos.count(), 10);
+    for (let i = 0; i < 10; i += 2) {
+      const first = await photos.nth(i).boundingBox();
+      const second = await photos.nth(i + 1).boundingBox();
+      assert(Math.abs(first.height - second.height) < 1 && first.height > 0);
+      assert(Math.abs(first.width - second.width) < 1);
+      if (width === 1440) assert.equal(first.y, second.y);
+      if (width <= 390) assert(second.y >= first.y + first.height);
+    }
+    const web = cave.getByRole('link', {name: 'Enlarge The web across the arch'});
+    if (touch) await web.tap();
+    else await web.press('Enter');
+    const viewer = cave.getByRole('dialog', {name: 'The web across the arch'});
+    await viewer.waitFor();
+    await viewer.locator('img').evaluate(image => image.decode());
+    await viewer.getByRole('button', {name: 'Close image'}).click();
+    assert(await web.evaluate(el => document.activeElement === el));
     for (const fontSize of ['125%', '100%']) {
       const isolated = await page.evaluate(size => {
         document.documentElement.style.fontSize = size;
