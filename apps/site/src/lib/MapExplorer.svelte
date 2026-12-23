@@ -149,12 +149,12 @@
   $: matchingPlacements = derivedResults.matching;
   $: categoryCounts = derivedResults.categoryCounts;
   $: publishedCounts = getCategoryCounts(allMapPlacements);
-  $: isDefaultCategories = categories.length === DEFAULT_MARKER_IDS.length && DEFAULT_MARKER_IDS.every((id) => categories.includes(id));
+  $: availableCategories = MARKER_IDS.filter((category) => !publication || publishedCounts[category] > 0);
+  $: isDefaultCategories = availableCategories.every((id) => categories.includes(id) === DEFAULT_MARKER_IDS.includes(id));
   $: markerSections = MARKER_SECTION_ORDER.map((section) => ({
     id: section,
     label: MARKER_SECTION_LABELS[section],
-    // Before map data arrives every category is listed with a pending count, so the list keeps its rows when the data loads.
-    markers: MARKER_IDS.filter((category) => !publication || publishedCounts[category] > 0 || categories.includes(category)).map((category) => markerFor(category)).filter((marker) => marker.section === section),
+    markers: availableCategories.map(markerFor).filter((marker) => marker.section === section),
   })).filter((section) => section.markers.length > 0);
   $: effectiveOffsets = authoring ? worldOffsetOverrides : NO_WORLD_OVERRIDES;
   $: selectedPlacement = searchIndexes.placementsById.get(selectedId ?? '') ?? null;
@@ -614,7 +614,7 @@
 
   function submitSearch(): void {
     pendingSearchSelection = query.trim().toLocaleLowerCase() || null;
-    controller?.dispatch({ type: 'search', field: 'query', query }, 'push');
+    controller?.dispatch({ type: 'submit-search', query }, 'push');
     resultsCollapsed = false;
     if (!panelCollapsed && window.matchMedia('(max-width: 1000px)').matches) panelCollapsed = true;
   }

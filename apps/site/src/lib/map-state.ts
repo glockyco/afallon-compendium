@@ -35,6 +35,7 @@ export type MapAction =
   | { type: "exit-item-context" }
   | { type: "close-details" }
   | { type: "search"; field: MapQueryField; query: string }
+  | { type: "submit-search"; query: string }
   | { type: "select-categories"; categories: readonly string[] }
   | { type: "set-overlay"; field: "showZones" | "showConnections" | "showMovement"; visible: boolean }
   | { type: "set-marker-size"; markerSize: number }
@@ -88,7 +89,9 @@ export function transitionMapState(state: MapState, action: MapAction): MapState
       next = { ...state, itemKey: null, itemSource: null, itemSourceQuery: "" };
       break;
     case "close-details":
-      next = { ...state, selectedPlacementId: null, entityKey: null, nodePlace: null, itemKey: null, itemSource: null, placeKey: null, itemSourceQuery: "", detailQuery: "" };
+    case "submit-search":
+      next = { ...state, query: action.type === "submit-search" ? action.query : state.query,
+        selectedPlacementId: null, entityKey: null, nodePlace: null, itemKey: null, itemSource: null, placeKey: null, itemSourceQuery: "", detailQuery: "" };
       break;
     case "search": {
       const active = action.field === "query" || (action.field === "itemSourceQuery"

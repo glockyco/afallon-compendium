@@ -1,6 +1,6 @@
 <script lang="ts">
   import { dev } from '$app/environment';
-  import { MARKER_IDS, MARKER_SIZE_RANGE, type MarkerDefinition, type MarkerId } from './marker-registry';
+  import { MARKER_SIZE_RANGE, type MarkerDefinition, type MarkerId } from './marker-registry';
   import CategoryRow from './CategoryRow.svelte';
   import MapSidebarSection from './MapSidebarSection.svelte';
   import MapLayerControls, { type LayerOption } from './MapLayerControls.svelte';
@@ -55,6 +55,8 @@
   export let onToggleAuthoring: () => void;
   export let onExportWorldOffsets: () => void;
   export let onDiscardWorldOffsets: () => void;
+
+  $: hasHiddenCategory = sections.some((section) => section.markers.some((marker) => !categories.includes(marker.id)));
 </script>
 
 <aside class:collapsed class="control-panel" aria-label="Map Controls">
@@ -67,7 +69,7 @@
   {:else}
     <div class="panel-body">
       <div class="control-section search-section"><div class="search-field"><span class="search-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg></span><input id="map-search" bind:this={searchInput} value={query} on:focus={onSearchFocus} on:input={(event) => onQuery(event.currentTarget.value)} on:keydown={(event) => { if (event.key === 'Enter') { event.preventDefault(); onSubmitSearch(); } if (event.key === 'Escape' && query) { event.preventDefault(); onQuery(''); } }} placeholder="Search map spots…" aria-label="Search places, creatures, and items" autocomplete="off" />{#if searchLoading}<span class="search-spinner" role="status" aria-label="Loading search…"></span>{/if}<kbd class="search-key" aria-hidden="true">⌘K</kbd></div></div>
-      <div class="categories-block"><div class="section-heading"><h2>Categories</h2><span class="heading-actions">{#if !isDefaultCategories}<button type="button" class="text-button" on:click={onResetCategories}>Reset</button>{/if}{#if categories.length < MARKER_IDS.length}<button type="button" class="text-button" on:click={onShowAllCategories}>Show All</button>{/if}</span></div>{#each sections as section (section.id)}<MapSidebarSection title={section.label} categories={section.markers} activeCategories={categories} counts={categoryCounts} {countsPending} onToggleCategory={onToggleCategory} onToggleAll={onToggleAllCategories} />{/each}</div>
+      <div class="categories-block"><div class="section-heading"><h2>Categories</h2><span class="heading-actions">{#if !isDefaultCategories}<button type="button" class="text-button" on:click={onResetCategories}>Reset</button>{/if}{#if hasHiddenCategory}<button type="button" class="text-button" on:click={onShowAllCategories}>Show All</button>{/if}</span></div>{#each sections as section (section.id)}<MapSidebarSection title={section.label} categories={section.markers} activeCategories={categories} counts={categoryCounts} {countsPending} onToggleCategory={onToggleCategory} onToggleAll={onToggleAllCategories} />{/each}</div>
       <MapLayerControls {layerOptions} {tileLayerOptions} {gameMapOptions} {visibleTileLayerIds} {visibleGameMapIds} {capturedChecked} {capturedPartial} {gameMapsChecked} {gameMapsPartial} toggleCaptured={onToggleCaptured} toggleMapLayer={onToggleMapLayer} toggleGameMaps={onToggleGameMaps} toggleGameMap={onToggleGameMap} />
       <div class="control-section world-tools"><h2>Map Options</h2>
         <div class="marker-size-option">
