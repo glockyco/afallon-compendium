@@ -1,5 +1,6 @@
 <script lang="ts">
   import { afterNavigate, pushState, replaceState } from '$app/navigation';
+  import { dev } from '$app/environment';
   import { base } from '$app/paths';
   import './compendium.css';
   import './MapExplorer.css';
@@ -31,7 +32,6 @@
   import { MAX_VIEW_ZOOM, MIN_VIEW_ZOOM } from './map/interaction';
   import { canonicalLayerIds, NO_IMAGERY_LAYER_ID } from './map/layer-policy';
   import { arrivalView } from './map/map-navigation';
-  import { coincidentPlacements } from './map/render-data';
   import { clearWorldOffsetOverrides, downloadWorldOffsets, effectiveMapDelta, effectivePlacementPosition, loadWorldOffsetOverrides, saveWorldOffsetOverrides, NO_WORLD_OVERRIDES, type WorldOffsetOverrides } from './map/world-layout';
   import type { PublicPlacement, PublicRelease, PublicationData, StaticDocument } from '@afallon/contracts/public';
 
@@ -54,7 +54,7 @@
   let adapter: MapAdapter | null = null;
   let renderer: MapRendererController | null = null;
   let mapReady = false;
-  // The workspace renders on mount rather than in the prerendered page, because the stored panel state decides its layout.
+  // The workspace renders on mount rather than in the prerendered page, because the viewport width decides its layout.
   let mounted = false;
   let rendererModule: Promise<typeof import('./map-renderer')> | null = null;
   let mapUnavailable = false;
@@ -155,7 +155,6 @@
   $: hoveredPlacement = searchIndexes.placementsById.get(hoveredId ?? '') ?? null;
   // Selection has persistent context in the panel; the preview follows only unselected hover.
   $: previewPlacement = hoveredPlacement && hoveredPlacement.placementId !== selectedId ? hoveredPlacement : null;
-  $: previewGroup = previewPlacement && publication ? coincidentPlacements(adapterPlacements, previewPlacement, publication, effectiveOffsets) : [];
   $: previewMarkerId = previewPlacement ? resolveMarker(previewPlacement) : null;
   $: previewMarker = previewMarkerId ? markerFor(previewMarkerId) : null;
   $: selectedDocumentKey = itemKey ?? selectedEntityKey ?? placeKey ?? selectedPlacement?.entityKeys.find((key) => documents.has(key)) ?? null;
@@ -228,16 +227,10 @@
   });
 
   onMount(() => {
-    worldOffsetOverrides = loadWorldOffsetOverrides();
-    try {
-      const storedPanelState = localStorage.getItem('afallon-map-sidebar');
-      panelCollapsed = storedPanelState ? storedPanelState === 'collapsed' : window.matchMedia('(max-width: 680px)').matches;
-      const savedResults = localStorage.getItem('afallon-map-results');
-      resultsCollapsed = savedResults ? savedResults === 'collapsed' : !new URL(location.href).search;
-
-    } catch {
-      // Expanded panels are a safe default when browser storage is unavailable.
-    }
+    if (dev) worldOffsetOverrides = loadWorldOffsetOverrides();
+    panelCollapsed = window.matchMedia('(max-width: 1000px)').matches;
+    const params = new URL(location.href).searchParams;
+    resultsCollapsed = params.has('selected') || !params.toString();
     mounted = true;
     rendererModule = import('./map-renderer');
     // startRenderer awaits the same import and reports its failure. This handler only keeps the early download from
@@ -319,7 +312,7 @@
   $: if (mapReady && selectedPlacement && selectedId === inboundLink?.selectedPlacementId
     && (fittedInboundLink || inboundLink.view) && initialMarkerAdjusted !== selectedPlacement.placementId) {
     initialMarkerAdjusted = selectedPlacement.placementId;
-    void tick().then(() => keepSelectionVisible(selectedPlacement!));
+    void tick().then(() => { if (selectedPlacement) keepSelectionVisible(selectedPlacement); });
   }
 
   function acceptSnapshot(next: MapSnapshot): void {
@@ -444,23 +437,28 @@
 
   function keepSelectionVisible(placement: PublicPlacement, step = false): void {
     if (!publication || !adapter || !mapReady || !canvas || !detailsPanel) return;
-    const canvasRect = canvas.getBoundingClientRect();
+    // The grid has already resized when Svelte flushes. Deck updates the
+    // canvas in ResizeObserver, one frame later. Measuring the old canvas
+    // here mistakes a desktop side panel for a full-width bottom sheet.
+    const canvasRect = (canvas.closest('.map-frame') ?? canvas).getBoundingClientRect();
     const panelRect = detailsPanel.getBoundingClientRect();
     const width = canvasRect.width;
     const height = canvasRect.height;
     if (!width || !height) return;
     const scale = 2 ** view.zoom;
-    const [x, y] = effectivePlacementPosition(publication, placement, effectiveOffsets);
+    const [x, y] = adapter.markerPosition(placement.placementId)
+      ?? effectivePlacementPosition(publication, placement, effectiveOffsets);
     const panelOverlapsCanvas = panelRect.left < canvasRect.right && panelRect.right > canvasRect.left;
     const visibleBottom = panelOverlapsCanvas ? Math.min(canvasRect.bottom, panelRect.top) : canvasRect.bottom;
     const visibleHeight = Math.max(0, visibleBottom - canvasRect.top);
     const screenX = canvasRect.left + width / 2 + (x - view.target[0]) * scale;
     const screenY = canvasRect.top + height / 2 - (y - view.target[1]) * scale;
     const hidden = screenX < canvasRect.left + 28 || screenX > canvasRect.right - 28
-      || screenY < canvasRect.top + 28 || screenY > visibleBottom - 28;
+      || screenY < canvasRect.top + 76 || screenY > visibleBottom - 28;
     if (!step && !hidden) return;
     const narrowStrip = panelOverlapsCanvas && visibleHeight <= 120;
-    const desiredY = panelOverlapsCanvas && visibleHeight > 40 ? visibleHeight / 2 : height / 2;
+    const desiredY = panelOverlapsCanvas && visibleHeight > 40
+      ? Math.min(visibleHeight - 28, (visibleHeight + 48) / 2) : height / 2;
     const desiredX = narrowStrip ? Math.min(width * .3, width - 90) : width / 2;
     setMapView({ target: [x + (width / 2 - desiredX) / scale, y - (height / 2 - desiredY) / scale, view.target[2]], zoom: view.zoom });
   }
@@ -544,20 +542,10 @@
 
   function togglePanel(): void {
     panelCollapsed = !panelCollapsed;
-    try {
-      localStorage.setItem('afallon-map-sidebar', panelCollapsed ? 'collapsed' : 'expanded');
-    } catch {
-      // The panel remains usable when browser storage is unavailable.
-    }
   }
 
   function setResultsCollapsed(collapsed: boolean): void {
     resultsCollapsed = collapsed;
-    try {
-      localStorage.setItem('afallon-map-results', collapsed ? 'collapsed' : 'expanded');
-    } catch {
-      // The results panel remains usable when browser storage is unavailable.
-    }
   }
 
   function toggleResults(): void {
@@ -590,7 +578,7 @@
     pendingSearchSelection = query.trim().toLocaleLowerCase() || null;
     controller?.dispatch({ type: 'search', field: 'query', query }, 'push');
     resultsCollapsed = false;
-    if (!panelCollapsed && window.matchMedia('(max-width: 680px)').matches) panelCollapsed = true;
+    if (!panelCollapsed && window.matchMedia('(max-width: 1000px)').matches) panelCollapsed = true;
   }
 
   async function closeDetails(): Promise<void> {
@@ -616,12 +604,12 @@
     <main class="workspace" class:sidebar-collapsed={panelCollapsed}>
       <MapSidebar
         collapsed={panelCollapsed} logoBase={base} {release} bind:searchInput {query} searchLoading={searchState.status === 'loading'} sections={markerSections} {categories} {categoryCounts} countsPending={resultsPending}
-        placementCount={publication ? allMapPlacements.length : null} {isDefaultCategories} {layerOptions} {tileLayerOptions} {gameMapOptions}
+        {isDefaultCategories} {layerOptions} {tileLayerOptions} {gameMapOptions}
         {visibleTileLayerIds} {visibleGameMapIds} {capturedChecked} {capturedPartial} {gameMapsChecked} {gameMapsPartial}
         {showConnections} {showMovement} {showZones} {markerSize} {authoring} {worldOffsetOverrides} onToggle={togglePanel}
         onQuery={(next) => { controller?.ensureSearch(); controller?.setQuery('query', next); }} onSearchFocus={() => controller?.ensureSearch()} onSubmitSearch={submitSearch}
         onResetCategories={() => controller?.dispatch({ type: 'select-categories', categories: DEFAULT_MARKER_IDS }, 'push')}
-        onShowAllCategories={() => controller?.dispatch({ type: 'select-categories', categories: [] }, 'push')} onToggleCategory={toggleCategory}
+        onShowAllCategories={() => controller?.dispatch({ type: 'select-categories', categories: MARKER_IDS }, 'push')} onToggleCategory={toggleCategory}
         onToggleAllCategories={toggleAllCategories} onToggleCaptured={toggleCaptured} onToggleMapLayer={toggleMapLayer}
         onToggleGameMaps={toggleGameMaps} onToggleGameMap={toggleGameMap} onToggleConnections={toggleConnections}
         onToggleMovement={toggleMovement} onToggleZones={toggleZones} onMarkerSizeChange={setMarkerSize}
@@ -631,11 +619,10 @@
       {#if !panelCollapsed}<button class="panel-backdrop" type="button" aria-label="Close Map Controls" on:click={togglePanel}></button>{/if}
 
       <section class:results-collapsed={resultsCollapsed} class="map-column" aria-label="Interactive Map">
-        <MapCanvasShell bind:canvas {mapReady} {mapUnavailable} dataFailed={mapState.status === 'error'} {previewPlacement} {previewMarker} {previewGroup} previewSelected={Boolean(previewPlacement && selectedId === previewPlacement.placementId)}
+        <MapCanvasShell bind:canvas {mapReady} {mapUnavailable} dataFailed={mapState.status === 'error'} {previewPlacement} {previewMarker}
           displayName={displaySpotName} displayPlace={spotPlace}
-          countsPending={resultsPending} resultCount={rankedResults.length} onSelectPlacement={selectPlacement}
           onZoomIn={() => setMapView({ ...view, zoom: Math.min(MAX_VIEW_ZOOM, view.zoom + 0.5) })}
-          onZoomOut={() => setMapView({ ...view, zoom: Math.max(MIN_VIEW_ZOOM, view.zoom - 0.5) })} onFit={fitMap} spaces={publication?.maps ?? []} onSpace={fitMapSpace}
+          onZoomOut={() => setMapView({ ...view, zoom: Math.max(MIN_VIEW_ZOOM, view.zoom - 0.5) })} onFit={fitMap}
         />
         <!-- A renderer error, such as one tile that fails to decode, leaves the rest of the map usable, so a reader can
              dismiss it. A map-data error, such as failed geometry, leaves the results usable and can be retried. -->

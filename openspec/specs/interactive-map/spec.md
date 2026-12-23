@@ -244,8 +244,8 @@ Marker categories SHALL use the terms the game shows its players. The source of 
 
 #### Scenario: A low-zoom view contains many resources
 - **WHEN** two or more markers have precisely the same world position at any zoom
-- **THEN** one marker shows a count of the coincident spots
-- **AND** each member can be selected by pointer or keyboard without grouping nearby spots
+- **THEN** each placement retains its own icon and selection target
+- **AND** zooming out never replaces icons with counts
 
 #### Scenario: Categories use the game's own vocabulary
 - **WHEN** An enemy entity's marker category is named.
@@ -307,21 +307,17 @@ Overlapping categories SHALL NOT create duplicate physical markers.
 - **WHEN** One placement belongs to two enabled categories.
 - **THEN** The overlapping categories do not create duplicate physical markers.
 
-### Requirement: Exact-position marker grouping
+### Requirement: Individual placement markers
 
-Only markers at the exact same world position SHALL form one counted marker group. Nearby markers at different positions SHALL remain independently visible.
+Each matching placement SHALL draw one icon at every zoom. The renderer MAY separate overlapping icons while showing their connection to the recorded coordinates. Display offsets SHALL leave the underlying location, routes and links unchanged.
 
-#### Scenario: Exact-position marker grouping
-- **WHEN** Two markers have the exact same world position and a third marker is nearby at a different position.
-- **THEN** Only the coincident markers form one counted marker group, and the nearby marker remains independently visible.
+#### Scenario: Two placements share a location
+- **WHEN** two placements occupy one point and a third is nearby
+- **THEN** all three icons have independent picking targets and the results list supports keyboard selection
 
-### Requirement: Grouped marker accessibility
-
-Every group member SHALL be reachable by pointer and keyboard.
-
-#### Scenario: Grouped marker accessibility
-- **WHEN** A reader navigates a marker group using a pointer and then a keyboard.
-- **THEN** Every member is reachable with either input method.
+#### Scenario: All and no categories
+- **WHEN** a reader chooses Show All and then clears every category
+- **THEN** the checked categories reflect each state and the two share links restore different filters
 
 ### Requirement: One registry owns marker presentation
 

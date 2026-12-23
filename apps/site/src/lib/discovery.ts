@@ -16,7 +16,6 @@ export function destinations(registry: PublicKindEntry[], sections: Destination[
     { title: 'Getting Started', detail: "Beginner's guide", href: '/start/', aliases: ['new player','beginner','first steps'] },
     { title: 'Mounts', detail: 'Browse items', href: '/items/?itemType=MOUNT', aliases: ['mount'] },
     { title: 'Interactive Map', detail: 'Explore Afallon', href: '/map/' },
-    { title: 'Character Progress', detail: 'Local save reader', href: '/progress/', aliases: ['save file','import save','quest progress'] },
     { title: 'Crafting Planner', detail: 'Materials and costs', href: '/plan/' },
     ...['Tailoring','Fishing','Alchemy','Smithing','Cooking','Metallurgy','Mining','Herbalism'].map((name) => ({
       title: name + ' Guide', detail: 'Getting started', href: '/skills/' + name.toLowerCase() + '/#getting-started',

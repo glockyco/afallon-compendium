@@ -65,3 +65,8 @@ test('filtering keeps stable all-map results while category counts ignore catego
   expect(results({ itemKey: 'items:shield', itemPlacementIds: new Set(['bandit-b', 'chest']), categories: ['boss'] }).results.map((placement) => placement.placementId)).toEqual(['bandit-b', 'chest']);
   expect(results({ variantPlacementIds: new Set(['bandit-a', 'chest']) }).results.map((placement) => placement.placementId)).toEqual(['chest']);
 });
+
+test('clearing the final category leaves the counts available without showing every marker', () => {
+  expect(results({ categories: [] }).matching).toEqual([]);
+  expect(results({ categories: [] }).categoryCounts).toEqual(results().categoryCounts);
+});

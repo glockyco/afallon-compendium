@@ -31,9 +31,9 @@ Character, skill, corruption, and gear-score adjustments, and creature levels in
 - **WHEN** the reader adjusts the number of living followers between zero and ten
 - **THEN** the stepper remains available without an additional slider, with a label and stepper aligned in size and position with neighbouring calculator settings
 
-#### Scenario: Remembered character and skill values
-- **WHEN** a reader chooses a character or skill level and visits another page or reloads
-- **THEN** both the stepper and dependent results show the remembered level, limited to each page's available bounds without changing the stored value
+#### Scenario: Character and skill comparisons reset
+- **WHEN** a reader adjusts a level and visits another page or reloads
+- **THEN** the stepper and dependent calculations start from the destination's own defaults
 
 #### Scenario: Numeric comparison controls share one interaction
 - **WHEN** The reader adjusts gear score.
@@ -96,7 +96,7 @@ On a Places level axis, the reader SHALL be able to drag the level marker to a w
 
 #### Scenario: Dragging the marker
 - **WHEN** a reader drags the level marker across the Places axis to the position of level 30
-- **THEN** the marker snaps to level 30, the matching place ranges highlight, and the remembered character level updates
+- **THEN** the marker snaps to level 30, the matching place ranges highlight, and the selected character level updates
 
 #### Scenario: Marker keyboard and edges
 - **WHEN** a reader focuses the marker and presses Page Up or End near the axis edge

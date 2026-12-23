@@ -1,8 +1,8 @@
 import { COORDINATE_SYSTEM, type Layer } from "@deck.gl/core";
-import { IconLayer, ScatterplotLayer, TextLayer } from "@deck.gl/layers";
+import { IconLayer, ScatterplotLayer, LineLayer } from "@deck.gl/layers";
 import type { IconSheetResult } from "../icon-sheet";
 import { MARKER_ICON_SIZE, MARKER_LAYER_ID, markerFor, markerSizeScale, type MarkerId } from "../marker-registry";
-import type { MarkerRecord } from "../render-data";
+import type { MarkerRecord, MarkerLeader } from "../render-data";
 
 export function markerColor(markerId: MarkerId, selected: boolean, hovered: boolean, enabled = true): [number, number, number, number] {
   if (selected) return [255, 196, 0, 255];
@@ -18,21 +18,16 @@ export function createPlacementIconLayer(
   markerSize: number,
   selectedId: string | null = null,
   hoveredId: string | null = null,
-  onSelect?: (placementId: string) => void,
-  onHover?: (placementId: string | null) => void,
 ): IconLayer<MarkerRecord> {
   const scale = markerSizeScale(markerSize);
-  const pickedId = (object: MarkerRecord | null | undefined): string | null => object?.placementId ?? null;
   return new IconLayer<MarkerRecord>({
     id: MARKER_LAYER_ID, data: markers, iconAtlas: iconSheet.canvas as unknown as string, iconMapping: iconSheet.mapping,
     coordinateSystem: COORDINATE_SYSTEM.CARTESIAN, pickable: true, billboard: false,
     getPosition: marker => marker.position, getIcon: marker => marker.markerId,
     getSize: MARKER_ICON_SIZE * scale,
-    getColor: marker => markerColor(marker.markerId, marker.members.includes(selectedId || ""), marker.members.includes(hoveredId || ""), marker.enabled),
+    getColor: marker => markerColor(marker.markerId, marker.placementId === selectedId, marker.placementId === hoveredId, marker.enabled),
     sizeUnits: "pixels", sizeMinPixels: 14 * scale, sizeMaxPixels: 44 * scale,
     updateTriggers: { getColor: [selectedId, hoveredId], getSize: [markerSize] },
-    onClick: onSelect ? info => { const placementId = pickedId(info.object); if (placementId) onSelect(placementId); } : undefined,
-    onHover: onHover ? info => onHover(pickedId(info.object)) : undefined,
   });
 }
 
@@ -93,46 +88,11 @@ export function createHighlightLayers(
   ];
 }
 
-export function createStackCountLayer(stacks: readonly MarkerRecord[], markerSize: number): TextLayer<MarkerRecord> | null {
-  if (stacks.length === 0) return null;
-  const stackOffset = 9 * markerSizeScale(markerSize);
-  return new TextLayer<MarkerRecord>({
-    id: "map-placement-stack-counts",
-    data: stacks,
-    coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
-    pickable: false,
-    getPosition: (marker) => marker.position,
-    getPixelOffset: [stackOffset, -stackOffset],
-    getText: (marker) => String(marker.members.length),
-    getSize: 12,
-    sizeUnits: "pixels",
-    getColor: [255, 255, 255, 255],
-    characterSet: "auto",
-    // An outline needs a signed-distance-field font; without this the renderer warns
-    // and draws the count with no outline, which is illegible over pale terrain.
-    fontSettings: { sdf: true },
-    outlineColor: [20, 20, 20, 255],
-    outlineWidth: 2,
-    fontFamily: "sans-serif",
+export function createLeaderLayer(data: readonly MarkerLeader[]) {
+  if (!data.length) return null;
+  return new LineLayer<MarkerLeader>({
+    id: 'marker-leaders', data, coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+    pickable: false, getSourcePosition: line => line.from, getTargetPosition: line => line.to,
+    getColor: [39, 27, 16, 200], getWidth: 1.5, widthUnits: 'pixels',
   });
-}
-
-type Cluster = { position: [number, number, number]; count: number };
-
-export function clusterLayers(clusters: Cluster[], expand: (position: Cluster['position']) => void): Layer[] {
-  if (!clusters.length) return [];
-  return [
-    new ScatterplotLayer<Cluster>({
-      id: 'spot-groups', data: clusters, coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
-      pickable: true, stroked: true, radiusUnits: 'pixels', lineWidthUnits: 'pixels',
-      getPosition: d => d.position, getRadius: d => d.count >= 100 ? 19 : 16, getLineWidth: 2,
-      getFillColor: [39, 31, 24, 246], getLineColor: [244, 211, 135, 255],
-      onClick: ({ object }) => { if (object) expand(object.position); return true; },
-    }),
-    new TextLayer<Cluster>({
-      id: 'spot-counts', data: clusters, coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
-      pickable: false, getPosition: d => d.position, getText: d => String(d.count),
-      getSize: 13, fontWeight: 700, getColor: [255, 242, 210, 255],
-    }),
-  ];
 }

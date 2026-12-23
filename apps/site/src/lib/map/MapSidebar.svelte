@@ -1,6 +1,6 @@
 <script lang="ts">
   import { dev } from '$app/environment';
-  import { MARKER_SIZE_RANGE, type MarkerDefinition, type MarkerId } from './marker-registry';
+  import { MARKER_IDS, MARKER_SIZE_RANGE, type MarkerDefinition, type MarkerId } from './marker-registry';
   import CategoryRow from './CategoryRow.svelte';
   import MapSidebarSection from './MapSidebarSection.svelte';
   import MapLayerControls, { type LayerOption } from './MapLayerControls.svelte';
@@ -19,8 +19,6 @@
   export let categories: MarkerId[];
   export let categoryCounts: Record<MarkerId, number>;
   export let countsPending = false;
-  /** Null while map data loads. */
-  export let placementCount: number | null;
   export let isDefaultCategories: boolean;
   export let layerOptions: LayerOption[];
   export let tileLayerOptions: LayerOption[];
@@ -69,7 +67,7 @@
   {:else}
     <div class="panel-body">
       <div class="control-section search-section"><div class="search-field"><span class="search-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg></span><input id="map-search" bind:this={searchInput} value={query} on:focus={onSearchFocus} on:input={(event) => onQuery(event.currentTarget.value)} on:keydown={(event) => { if (event.key === 'Enter') { event.preventDefault(); onSubmitSearch(); } if (event.key === 'Escape' && query) { event.preventDefault(); onQuery(''); } }} placeholder="Search map spots…" aria-label="Search places, creatures, and items" autocomplete="off" />{#if searchLoading}<span class="search-spinner" role="status" aria-label="Loading search…"></span>{/if}<kbd class="search-key" aria-hidden="true">⌘K</kbd></div></div>
-      <div class="categories-block"><div class="section-heading"><h2>Categories</h2><span class="heading-actions">{#if !isDefaultCategories}<button type="button" class="text-button" on:click={onResetCategories}>Reset</button>{/if}{#if categories.length > 0}<button type="button" class="text-button" on:click={onShowAllCategories}>Show All</button>{/if}</span><span class="count">{placementCount}</span></div>{#each sections as section (section.id)}<MapSidebarSection title={section.label} categories={section.markers} activeCategories={categories} counts={categoryCounts} {countsPending} storageKey={`afallon-map-section-${section.id}`} onToggleCategory={onToggleCategory} onToggleAll={onToggleAllCategories} />{/each}</div>
+      <div class="categories-block"><div class="section-heading"><h2>Categories</h2><span class="heading-actions">{#if !isDefaultCategories}<button type="button" class="text-button" on:click={onResetCategories}>Reset</button>{/if}{#if categories.length < MARKER_IDS.length}<button type="button" class="text-button" on:click={onShowAllCategories}>Show All</button>{/if}</span></div>{#each sections as section (section.id)}<MapSidebarSection title={section.label} categories={section.markers} activeCategories={categories} counts={categoryCounts} {countsPending} onToggleCategory={onToggleCategory} onToggleAll={onToggleAllCategories} />{/each}</div>
       <MapLayerControls {layerOptions} {tileLayerOptions} {gameMapOptions} {visibleTileLayerIds} {visibleGameMapIds} {capturedChecked} {capturedPartial} {gameMapsChecked} {gameMapsPartial} toggleCaptured={onToggleCaptured} toggleMapLayer={onToggleMapLayer} toggleGameMaps={onToggleGameMaps} toggleGameMap={onToggleGameMap} />
       <div class="control-section world-tools"><h2>Map Options</h2>
         <div class="marker-size-option">
@@ -78,7 +76,7 @@
           <button type="button" class="text-button" disabled={markerSize === MARKER_SIZE_RANGE.default} on:click={onResetMarkerSize}>Reset Marker Size</button>
         </div>
         <label class="tool-option"><input type="checkbox" checked={showConnections} on:change={onToggleConnections} /><span>Travel connections</span></label><label class="tool-option"><input type="checkbox" checked={showMovement} on:change={onToggleMovement} /><span>NPC movement</span></label><label class="tool-option"><input type="checkbox" checked={showZones} on:change={onToggleZones} /><span>Zone areas and names</span></label>{#if dev}<label class="tool-option"><input type="checkbox" checked={authoring} on:change={onToggleAuthoring} /><span>Authoring mode</span></label>{#if authoring}<button type="button" class="quiet-button" on:click={onExportWorldOffsets}>Export World Offsets</button>{#if Object.keys(worldOffsetOverrides).length > 0}<button type="button" class="quiet-button" on:click={onDiscardWorldOffsets}>Discard {Object.keys(worldOffsetOverrides).length} Dragged Offsets</button>{/if}<p class="hint">Drag a map anywhere inside its rectangle to review its placement. Dragged offsets show only while authoring and stay in this browser until exported or discarded.</p>{/if}{/if}</div>
-      <div class="map-links"><a class="c-link" href={logoBase + '/start/#stops'}>My Stops</a><a class="c-link" href="https://ko-fi.com/wowmuch">Support on Ko-fi</a></div>
+      <div class="map-links"><a class="c-link" href="https://ko-fi.com/wowmuch">Support on Ko-fi</a></div>
       {#if release}<p class="release-note muted">Afallon {release.version} · Patched {formatCalendarDate(release.patchNotes.date)} · Data from {formatCalendarDate(release.dataDate)} · <a href={release.patchNotes.url} rel="external">Patch Notes</a></p>{/if}
     </div>
   {/if}

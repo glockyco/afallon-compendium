@@ -12,10 +12,10 @@ See the [project roadmap](ROADMAP.md) for priorities, release checks and deferre
 
 ## Use the compendium
 
-- Open Getting Started for the Oakenvale checklist, profession guides and saved map stops. The checklist and stop order stay in browser storage. Clearing site data removes them.
-- Open Character Progress from Getting Started to try a sample or inspect a character file. The reader matches quests, kill counts, recipes and discoveries in the current tab. Clear Save or reload to forget the selection.
-- Use the Crafting Planner to work back from a finished batch. Shared links include the recipe and quantity. Owned stock stays in the open planner.
-- Explore the overworld and interiors to find creatures, merchants, quest givers, resources, containers, and entrances.
+- Open Getting Started for the Oakenvale walkthrough and profession guides.
+- Use the Crafting Planner to calculate materials and costs for a batch. Shared links include the recipe and quantity.
+- Explore the overworld and interiors to find creatures, merchants, quest givers, resources, containers, and entrances. Each enabled placement has its own marker. Zoom in to separate crowded pins or use the results list. Short lines connect displaced icons to their map coordinates.
+- Level and gear comparisons reset when you leave a page. Map links carry filters and coordinates. The site does not read character saves or keep a player profile.
 - Search reference pages for items, NPCs, quests, places, classes, skills, and abilities. Follow their links to drops, shops, requirements, and locations.
 - Read the mechanics pages for progression, crafting, gathering, corruption, loot, and World Quests.
 - Check the site's release information and Coverage page before relying on data that may be incomplete.
@@ -124,7 +124,6 @@ For browser checks, serve the production output using `cd apps/site && bun scrip
 
 ```sh
 node apps/site/scripts/verify-journeys.mjs http://127.0.0.1:4173 /path/to/chromium
-node apps/site/scripts/verify-progress.mjs http://127.0.0.1:4173 /path/to/chromium
 node apps/site/scripts/verify-tailoring.mjs http://127.0.0.1:4173 /path/to/chromium
 ```
 
@@ -133,8 +132,6 @@ Search loads the mechanics headings on demand from the prerendered discovery ind
 Starter routes in `apps/site/src/lib/server/walkthrough.ts` select examples by slug and project the requirements, prices and placement IDs from the staged documents. Confirm each chosen stop on the drawn map and in the world before replacing a route. A possible resource spawn does not guarantee a particular item. Unresolved ingredients, changing vendor prerequisites or a missing landmark require review before release.
 
 The crafting projection is scoped to the planner route. Only a verified product with materials and a positive yield expands into crafting steps. Review the output and recipe teachers after updates. The planner quotes individual vendor alternatives and base experience. It does not infer a cheapest route or guarantee a skill gain.
-
-The progress check exercises the sample, malformed replacement, clearing, reload, browser storage and network activity. To replay the controlled cases, append a screenshot directory followed by paths to disposable saves in the final state described in [the observation log](openspec/changes/show-save-progress/observations-27015156.md). Keep saves outside the repository. Run this against the production output because development mode loads worker code on demand.
 
 ## Profession guide checks
 

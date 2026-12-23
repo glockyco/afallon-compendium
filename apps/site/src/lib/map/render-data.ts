@@ -13,7 +13,6 @@ export type MarkerRecord = {
   label: string;
   categories: PublicPlacement["categories"];
   markerId: MarkerId;
-  members: string[];
   enabled: boolean;
   isTravel: boolean;
 };
@@ -45,8 +44,8 @@ export function orderFocusedMarkers(markers: readonly MarkerRecord[], selectedId
   const ordinary: MarkerRecord[] = [], hovered: MarkerRecord[] = [], selected: MarkerRecord[] = [];
   const hoveredSet = new Set(hoveredIds);
   for (const marker of markers) {
-    if (selectedId && marker.members.includes(selectedId)) selected.push(marker);
-    else if (marker.members.some((id) => hoveredSet.has(id))) hovered.push(marker);
+    if (selectedId && marker.placementId === selectedId) selected.push(marker);
+    else if (hoveredSet.has(marker.placementId)) hovered.push(marker);
     else ordinary.push(marker);
   }
   return [...ordinary, ...hovered, ...selected];
@@ -89,7 +88,6 @@ export function buildMarkers(placements: readonly PublicPlacement[], data: Publi
       label: placement.label,
       categories: [...categories],
       markerId,
-      members: [placement.placementId],
       enabled: placement.travelEnabled ?? true,
       isTravel: placement.travelEnabled !== undefined,
     });
@@ -224,97 +222,53 @@ export function buildMovementGeometry(placements: readonly PublicPlacement[], da
   return { paths, radii };
 }
 
-// Group exact positions so each overlapping placement remains selectable.
-export function groupCoincidentMarkers(markers: readonly MarkerRecord[]): readonly MarkerRecord[] {
-  if (markers.length < 2) return markers;
-  const groups = new Map<string, MarkerRecord[]>();
-  for (const marker of markers) {
-    const key = worldPointKey(marker.position[0], marker.position[1]);
-    const group = groups.get(key);
-    if (group) group.push(marker);
-    else groups.set(key, [marker]);
-  }
-  const result: MarkerRecord[] = [];
-  for (const group of groups.values()) {
-    const ordered = [...group].sort(compareMarkerDrawOrder);
-    if (ordered.length === 1) {
-      const only = ordered[0];
-      if (only) result.push(only);
-      continue;
-    }
-    const members = ordered.flatMap((marker) => marker.members);
-    const categories = new Set<PublicPlacement["categories"][number]>();
-    for (const marker of ordered) marker.categories.forEach((category) => categories.add(category));
-    const markerId = ordered.at(-1)!.markerId;
-    result.push({
-      placementId: members[0]!,
-      mapSpaceId: group[0]!.mapSpaceId,
-      position: group[0]!.position,
-      label: ordered.map((marker) => marker.label).join(" / "),
-      categories: [...categories],
-      markerId,
-      members,
-      enabled: group.every((marker) => marker.enabled),
-      isTravel: group.some((marker) => marker.isTravel),
-    });
-  }
-  return result;
-}
+export type MarkerLeader = { from: MarkerRecord['position']; to: MarkerRecord['position'] };
 
-/** Bucket by world coordinates so panning keeps the same groups. Recheck neighboring
- * buckets after each merge because the center can move across a bucket boundary. */
-export function clusterSpots(markers: readonly MarkerRecord[], zoom: number, pixels: number, focused: ReadonlySet<string>) {
-  if (zoom >= 1) return { singles: markers, clusters: [] };
-  const singles: MarkerRecord[] = [];
-  const clusters: { position: [number, number, number]; count: number }[] = [];
-  type Group = { first: MarkerRecord; x: number; y: number; size: number; count: number };
-  const buckets = new Map<string, Set<Group>>();
-  const distance = Math.max(42, pixels * 0.8) / 2 ** zoom;
-  for (const marker of markers) {
-    if (marker.members.some((id) => focused.has(id))) {
-      singles.push(marker);
-      continue;
+// Work in icon diameters. Anchor the first pin, then look for the closest
+// free space around it. The grid is world-relative so panning never moves pins.
+// Only the drawing and picking layers see these offsets, never links or routes.
+export function spreadMarkers(source: readonly MarkerRecord[], zoom: number, pixels: number) {
+  const diameter = pixels / 2 ** zoom;
+  const leaders: MarkerLeader[] = [];
+  const cells = new Map<string, Point[]>();
+  function clearance(x: number, y: number) {
+    let distance = 1;
+    for (let i = Math.floor(x) - 1; i <= Math.floor(x) + 1; i++) {
+      for (let j = Math.floor(y) - 1; j <= Math.floor(y) + 1; j++) {
+        const points = cells.get(worldPointKey(i, j));
+        if (!points) continue;
+        for (const [px, py] of points) distance = Math.min(distance, (px - x) ** 2 + (py - y) ** 2);
+      }
     }
-    const group: Group = { first: marker, x: marker.position[0], y: marker.position[1], size: 1, count: marker.members.length };
-    const key = (x: number, y: number) => marker.mapSpaceId + '/' + x + '/' + y;
-    while (true) {
-      const col = Math.floor(group.x / distance);
-      const row = Math.floor(group.y / distance);
-      let nearest: { bucket: Set<Group>; other: Group } | undefined;
-      let best = distance ** 2;
-      for (let x = col - 1; x <= col + 1; x++) {
-        for (let y = row - 1; y <= row + 1; y++) {
-          const bucket = buckets.get(key(x, y));
-          if (!bucket) continue;
-          for (const other of bucket) {
-            const squared = (other.x - group.x) ** 2 + (other.y - group.y) ** 2;
-            if (squared < best) {
-              best = squared;
-              nearest = { bucket, other };
-            }
-          }
+    return distance;
+  }
+  const markers = source.map(marker => {
+    if (!diameter) return marker;
+    const x = marker.position[0] / diameter;
+    const y = marker.position[1] / diameter;
+    let best = clearance(x, y);
+    let at: Point = [x, y];
+    // Bound displacement in dense towns. If all slots are occupied, favor
+    // partial overlap over implying that an NPC is in a different town.
+    for (let ring = 1; (ring <= 2 || best < 0.01) && best < 0.9; ring++) {
+      for (let i = 0; i < ring * 6 && best < 0.9; i++) {
+        const angle = i * Math.PI / (3 * ring);
+        const candidate: Point = [x + ring * Math.cos(angle), y + ring * Math.sin(angle)];
+        const score = clearance(...candidate);
+        if (score > best) {
+          best = score;
+          at = candidate;
         }
       }
-      if (!nearest) {
-        const cell = key(col, row);
-        const bucket = buckets.get(cell) ?? new Set<Group>();
-        bucket.add(group);
-        buckets.set(cell, bucket);
-        break;
-      }
-      const { bucket, other } = nearest;
-      bucket.delete(other);
-      group.size += other.size;
-      group.count += other.count;
-      group.x += (other.x - group.x) * other.size / group.size;
-      group.y += (other.y - group.y) * other.size / group.size;
     }
-  }
-  for (const bucket of buckets.values()) {
-    for (const group of bucket) {
-      if (group.size === 1) singles.push(group.first);
-      else clusters.push({ position: [group.x, group.y, 0], count: group.count });
-    }
-  }
-  return { singles, clusters };
+    const key = worldPointKey(Math.floor(at[0]), Math.floor(at[1]));
+    const points = cells.get(key) ?? [];
+    points.push(at);
+    cells.set(key, points);
+    if (at[0] === x && at[1] === y) return marker;
+    const position: MarkerRecord['position'] = [at[0] * diameter, at[1] * diameter, 0];
+    leaders.push({ from: marker.position, to: position });
+    return { ...marker, position };
+  });
+  return { markers, leaders, byId: new Map(markers.map(marker => [marker.placementId, marker])) };
 }

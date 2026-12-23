@@ -416,26 +416,6 @@ export function deriveSelectionFacts({ selected, page, itemPage = null, itemSour
   if (kind === 'creature' && selected.movement.some((movement) => movement.kind === 'roaming' && !movement.usePois && movement.distance > 0)) {
     result.summary = 'Roams within this circle.';
   }
-  if (!result.summary && result.placeName) {
-    if (kind === 'creature') result.summary = selected.movement.some((movement) => movement.kind === 'roaming')
-      ? `Roams ${result.placeName}.` : `Found in ${result.placeName}.`;
-    else if (kind === 'merchant') result.summary = `Goods for sale in ${result.placeName}.`;
-  }
-  if (!result.summary) {
-    const where = result.placeName ?? result.mapName;
-    if (kind === 'boss') result.summary = `A boss in ${where}.`;
-    else if (kind === 'questGiver') result.summary = `Quests start or finish here in ${where}.`;
-    else if (kind === 'banker') result.summary = `Banker in ${where}.`;
-    else if (kind === 'flightMaster') result.summary = `Flights leave from ${where}.`;
-    else if (kind === 'craftingStation') result.summary = `A crafting station in ${where}.`;
-    else if (kind === 'place') result.summary = `Marked on the ${result.mapName} map.`;
-    else if (kind === 'travelPoint') result.summary = `Travel point in ${where}.`;
-    else if (kind === 'altar') result.summary = `An altar in ${where}.`;
-    else if (kind === 'challengeStone') result.summary = `A challenge stone in ${where}.`;
-    else if (kind === 'heroicConsole') result.summary = `A Heroic console in ${where}.`;
-    else if (kind === 'property') result.summary = `A property sign in ${where}.`;
-    else if (kind === 'container') result.summary = `A ${selected.label.toLowerCase()} in ${where}.`;
-  }
-  if (!result.answerRows.length && kind !== 'travelPoint' && kind !== 'gatheringNode') add('Location', result.placeName ?? result.mapName);
+  if (!result.summary && kind === 'flightMaster') result.summary = `Flights leave from ${result.placeName ?? result.mapName}.`;
   return result;
 }

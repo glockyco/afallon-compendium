@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { PUBLIC_MARKER_CATEGORY_VALUES } from "@afallon/contracts/public"
 import type { PublicPlacement, PublicationData } from "@afallon/contracts/public"
-import { buildMarkers, coincidentPlacements, groupCoincidentMarkers, orderFocusedMarkers } from "./render-data";
+import { buildMarkers, coincidentPlacements, spreadMarkers, orderFocusedMarkers } from "./render-data";
 import { createPlacementIconLayer } from "./layers/markers";
 import { iconSheetMapping } from "./icon-sheet";
 import { DEFAULT_MARKER_IDS, MARKER_IDS, MARKER_LAYER_ID, MARKER_SIZE_RANGE, markerFor, markerRegistry, resolveMarker } from "./marker-registry";
@@ -36,7 +36,7 @@ test("named stations are object markers and outrank generic and merchant roles",
   }
 });
 
-test("station stacks draw alchemy, tailoring, smithing, furnace, then cooking", () => {
+test("stations retain their draw order and individual markers", () => {
   const stationOrder = ["cookingStation", "furnace", "smithingStation", "tailoringStation", "alchemyStation"] as const;
   expect(stationOrder.map((id) => markerFor(id).precedence)).toEqual([650, 651, 652, 653, 654]);
   expect(stationOrder.map((id) => markerFor(id).renderOrder)).toEqual([650, 651, 652, 653, 654]);
@@ -56,22 +56,32 @@ test("station stacks draw alchemy, tailoring, smithing, furnace, then cooking", 
 
   expect(buildMarkers(placements).map((marker) => marker.markerId)).toEqual([...stationOrder]);
   const overlapping = buildMarkers([placements[0]!, placements[2]!, { ...placements[4]!, position: [0, 0] }]);
-  expect(groupCoincidentMarkers(overlapping).map((marker) => marker.markerId)).toEqual(["alchemyStation", "smithingStation"]);
-  expect(groupCoincidentMarkers(buildMarkers(placements.map((placement) => ({ ...placement, position: [0, 0] }))))[0]?.markerId).toBe("alchemyStation");
+  expect(spreadMarkers(overlapping, 0, 20).markers).toHaveLength(3);
 });
 
-test("selected and hovered icons draw over other icons while exact stacks keep every identity", () => {
+test("selected and hovered icons draw over other icons while shared locations keep every identity", () => {
   const placements = [
     { placementId: "console", mapSpaceId: "surface", position: [0, 0], categories: ["heroicConsole"], label: "Heroic Console" },
     { placementId: "station", mapSpaceId: "surface", position: [3, 0], categories: ["tailoringStation"], label: "Tailoring Station" },
     { placementId: "chest-a", mapSpaceId: "surface", position: [8, 0], categories: ["container"], label: "Chest" },
     { placementId: "chest-b", mapSpaceId: "surface", position: [8, 0], categories: ["container"], label: "Chest" },
   ] as PublicPlacement[];
-  const markers = groupCoincidentMarkers(buildMarkers(placements));
+  const base = buildMarkers(placements);
+  for (const zoom of [-4, -1, 0, 3]) {
+    const { markers, leaders } = spreadMarkers(base, zoom, 20);
+    expect(markers.map(m => m.placementId)).toEqual(base.map(m => m.placementId));
+    expect(new Set(markers.map(m => m.position.join())).size).toBe(4);
+    expect(leaders.length).toBeGreaterThan(0);
+    expect(base.find(m => m.placementId === "chest-b")?.position).toEqual([8, 0, 0]);
+  }
+  const samePoint = Array.from({ length: 32 }, (_, i) => ({ ...base[0]!, placementId: String(i) }));
+  const dense = spreadMarkers(samePoint, -2, 14);
+  expect(new Set(dense.markers.map(m => m.position.join())).size).toBe(32);
+  expect(dense.byId.size).toBe(32);
+  const { markers } = spreadMarkers(base, 0, 20);
   const front = orderFocusedMarkers(markers, "console", ["chest-b"]);
-  expect(front.at(-1)?.members).toEqual(["console"]);
-  expect(front.at(-2)?.members).toContain("chest-b");
-  expect(markers.find((marker) => marker.members.length === 2)?.members).toEqual(["chest-a", "chest-b"]);
+  expect(front.at(-1)?.placementId).toBe("console");
+  expect(front.at(-2)?.placementId).toBe("chest-b");
   const data = { buildId: "build", world: { offsets: [{ mapSpaceId: "surface", worldX: 0, worldY: 0, source: "native", status: "placed" }] } } as PublicationData;
   expect(coincidentPlacements(placements, placements[2]!, data, {}).map((placement) => placement.placementId)).toEqual(["chest-a", "chest-b"]);
   expect(coincidentPlacements(placements, placements[0]!, data, {})).toEqual([]);

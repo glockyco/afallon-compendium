@@ -301,11 +301,11 @@ The Crafting section SHALL present computed full/half/no-experience breakpoints.
 
 ### Requirement: Crafting initializes the skill level control
 
-The Crafting section SHALL show a level control for the recipe's skill that starts at the reader's remembered level.
+The Crafting section SHALL show a level control for the recipe's skill that starts at the recipe's default.
 
 #### Scenario: Crafting initializes the skill level control
-- **WHEN** A reader with a remembered Tailoring level of 160 opens a Tailoring recipe's product page.
-- **THEN** The Crafting level control is for Tailoring and starts at 160.
+- **WHEN** a reader opens a Tailoring product after setting a level on a different page
+- **THEN** the level control uses the product page's own default
 
 ### Requirement: Crafting explains experience at the selected level
 

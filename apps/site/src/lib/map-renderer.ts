@@ -3,15 +3,15 @@ import type { PublicPlacement, PublicTile, PublicTileLayer, PublicationData } fr
 import { createIconSheet } from "./map/icon-sheet";
 import { createConnectionLayers, type TravelConnection } from "./map/layers/connections";
 import { createImageryLayer, orderImageryLayers, type LoadedTile, type TileRequest } from "./map/layers/imagery";
-import { clusterLayers, createHighlightLayers, createPlacementIconLayer, createStackCountLayer } from "./map/layers/markers";
+import { createLeaderLayer, createHighlightLayers, createPlacementIconLayer } from "./map/layers/markers";
 import { createAreaLayer } from "./map/layers/areas";
 import { createWorldLayers } from "./map/layers/world";
 import { createMovementLayers, type MovementGeometry } from "./map/layers/movement";
 import { createRegionLayers, type RegionRecord } from "./map/layers/regions";
-import { MAP_EVENT_RECOGNIZER_OPTIONS, MAX_VIEW_ZOOM, MIN_VIEW_ZOOM } from "./map/interaction";
-import type { MarkerId } from "./map/marker-registry";
+import { isMapTap, MAP_EVENT_RECOGNIZER_OPTIONS, MAX_VIEW_ZOOM, MIN_VIEW_ZOOM } from "./map/interaction";
+import { MARKER_ICON_SIZE, markerSizeScale, type MarkerId } from "./map/marker-registry";
 import { WorldDragController, type WorldOffsetOverrides, effectiveMapDelta } from "./map/world-layout";
-import { clusterSpots, buildMarkers, buildAreas, buildRegions, buildMovementGeometry, groupCoincidentMarkers, orderFocusedMarkers, type MarkerRecord, type AreaRecord, type Point, type WorldMapBounds } from "./map/render-data";
+import { spreadMarkers, buildMarkers, buildAreas, buildRegions, buildMovementGeometry, orderFocusedMarkers, type MarkerRecord, type AreaRecord, type Point, type WorldMapBounds } from "./map/render-data";
 
 export type MapViewState = {
   target: [number, number, number];
@@ -84,9 +84,8 @@ function sameValues<T>(left: readonly T[], right: readonly T[]): boolean {
 }
 
 function pickedPlacementId(info: PickingInfo): string | null {
-  const object = info.object as {placementId?: unknown; members?: unknown} | null | undefined;
+  const object = info.object as {placementId?: unknown} | null | undefined;
   if (!object || typeof object.placementId !== "string") return null;
-  if (Array.isArray(object.members) && typeof object.members[0] === "string") return object.members[0];
   return object.placementId;
 }
 
@@ -116,6 +115,7 @@ function matchingTileLayers(data: PublicationData, layerIds: readonly string[]):
 }
 
 export type MapAdapter = {
+  markerPosition: (placementId: string) => MarkerRecord['position'] | undefined;
   update: (next: MapAdapterUpdate) => void;
   setView: (next: MapViewState) => void;
   destroy: () => void;
@@ -138,11 +138,9 @@ export async function createMapAdapter(
   let worldLabels: { label: string; position: Point }[] = [];
   let baseMarkers: MarkerRecord[] = [];
   let markerByPlacement = new Map<string, MarkerRecord>();
-  let stacks: readonly MarkerRecord[] = [];
   let baseAreas: AreaRecord[] = [];
   let baseMovement: MovementGeometry = { paths: [], radii: [] };
   let baseRegions: RegionRecord[] = [];
-  let renderMarkers: readonly MarkerRecord[] = [];
   let imageryLayers: Layer[] = [];
   let imagerySource: PublicationData['tileLayers'] | null = null;
   let imageryKey = "";
@@ -228,7 +226,9 @@ export async function createMapAdapter(
     const x = world?.[0], y = world?.[1];
     return typeof x === "number" && typeof y === "number" && Number.isFinite(x) && Number.isFinite(y) ? [x, y] : null;
   };
+  let pressStart: number | null = null;
   const onPointerDown = (event: PointerEvent): void => {
+    pressStart = event.isPrimary && event.button === 0 ? event.timeStamp : null;
     if (!current?.authoring || event.button !== 0) return;
     const rect = canvas.getBoundingClientRect();
     const info = deck.pickObject({ x: event.clientX - rect.left, y: event.clientY - rect.top, radius: 1, layerIds: ["world-map-bounds"] });
@@ -260,11 +260,13 @@ export async function createMapAdapter(
   window.addEventListener("pointermove", onPointerMove);
   window.addEventListener("pointerup", onPointerUp);
 
+  let layout = spreadMarkers([], 0, 0);
+  let lastSize = 0;
   let previousZoom: number | undefined;
   const refreshLayers = (next: MapAdapterUpdate): void => {
     const tileLayersForView = matchingTileLayers(next.data, next.layerIds);
     const previous = previousUpdate;
-    const zoom = Math.min(1, Math.floor(activeView.zoom * 2) / 2);
+    const zoom = Math.round(activeView.zoom * 4) / 4;
     const zoomChanged = zoom !== previousZoom;
     previousZoom = zoom;
     const offsetChanged = !previous || previous.worldOffsets !== next.worldOffsets || previous.data.world !== next.data.world;
@@ -283,8 +285,6 @@ export async function createMapAdapter(
       baseMarkers = buildMarkers(next.placements, next.data, next.worldOffsets, activeCategories, focusedIds);
       baseAreas = buildAreas(next.placements, next.data, next.worldOffsets, activeCategories, focusedIds);
       baseMovement = buildMovementGeometry(next.placements, next.data, next.worldOffsets);
-      renderMarkers = groupCoincidentMarkers(baseMarkers);
-      stacks = renderMarkers.filter((marker) => marker.members.length > 1);
       markerByPlacement = new Map(baseMarkers.map((marker) => [marker.placementId, marker]));
       allConnections = [];
       for (const placement of next.placements) {
@@ -311,15 +311,8 @@ export async function createMapAdapter(
     const selectedRegionIds = new Set(next.selectedRegionIds);
     const visibleRegions = next.showZones ? baseRegions : baseRegions.filter((region) => selectedRegionIds.has(region.id));
     const regionLayers = visibleRegions.length ? createRegionLayers(visibleRegions) : [];
-    const expandMarkerMembers = (placementIds: readonly string[]): Set<string> => {
-      const expanded = new Set(placementIds);
-      for (const marker of renderMarkers) {
-        if (marker.members.some((id) => expanded.has(id))) marker.members.forEach((id) => expanded.add(id));
-      }
-      return expanded;
-    };
-    const selectedMovementIds = expandMarkerMembers(next.selectedId ? [next.selectedId] : []);
-    const emphasizedMovementIds = expandMarkerMembers([...next.hoveredPlacementIds, ...next.highlightedPlacementIds]);
+    const selectedMovementIds = new Set(next.selectedId ? [next.selectedId] : []);
+    const emphasizedMovementIds = new Set([...next.hoveredPlacementIds, ...next.highlightedPlacementIds]);
     const focusedMovementIds = new Set([...selectedMovementIds, ...emphasizedMovementIds]);
     const visibleMovement = next.showMovement
       ? baseMovement
@@ -328,39 +321,32 @@ export async function createMapAdapter(
           radii: baseMovement.radii.filter((movement) => focusedMovementIds.has(movement.placementId)),
         };
     const movementLayers = createMovementLayers("world-movement", visibleMovement, selectedMovementIds, emphasizedMovementIds);
-    const areaLayer = createAreaLayer(baseAreas, markerByPlacement, next.selectedId, next.hoveredPlacementIds, callbacks.onSelect);
+    const areaLayer = createAreaLayer(baseAreas, markerByPlacement, next.selectedId, next.hoveredPlacementIds);
     const hoveredConnectionIds = new Set(next.hoveredPlacementIds);
     // The disabled option still permits lines for the selected or hovered marker.
     const focusedConnections = next.showConnections || next.authoring ? allConnections : allConnections.filter((connection) => connection.placementId === next.selectedId || hoveredConnectionIds.has(connection.placementId));
     const connectionLayers = createConnectionLayers(focusedConnections, next.selectedId, hoveredConnectionIds);
-    // A marker at an exact shared position cycles through its members on successive clicks.
-    const selectStacked = (placementId: string) => {
-      const stack = stacks.find((marker) => marker.members.includes(placementId));
-      if (!stack) return callbacks.onSelect(placementId);
-      const selectedIndex = stack.members.indexOf(next.selectedId ?? "");
-      callbacks.onSelect(stack.members[(selectedIndex + 1) % stack.members.length]!);
-    };
-    const focus = new Set(next.highlightedPlacementIds);
-    if (next.selectedId) focus.add(next.selectedId);
-    const { singles, clusters } = clusterSpots(renderMarkers, next.authoring ? 1 : zoom, 54 * next.markerSize / 100, focus);
-    const groups = clusterLayers(clusters, (target) => setDeckView({ target, zoom: activeView.zoom + 1.5 }));
-    const markerLayer = createPlacementIconLayer(orderFocusedMarkers(singles, next.selectedId, next.hoveredPlacementIds), iconSheet, next.markerSize, next.selectedId, null, selectStacked);
-    const stackCounts = createStackCountLayer(singles.filter((m) => m.members.length > 1), next.markerSize);
-    const groupedMarkersFor = (placementIds: readonly string[]): readonly MarkerRecord[] => {
-      const ids = new Set(placementIds);
-      return groupCoincidentMarkers(baseMarkers.filter(marker => ids.has(marker.placementId)));
-    };
-    const selectedGroup = groupedMarkersFor(next.highlightedPlacementIds.filter(id => id !== next.selectedId));
-    const primarySelection = next.selectedId ? groupedMarkersFor([next.selectedId]) : [];
-    const hoverSelection = groupedMarkersFor(next.hoveredPlacementIds);
-    const hoverHighlightLayers = createHighlightLayers("hover-highlight", hoverSelection, [250, 204, 21, 255], [250, 204, 21, 40], 2, next.markerSize);
-    const groupHighlightLayers = createHighlightLayers("selection-group-highlight", selectedGroup, [255, 255, 255, 255], [255, 255, 255, 40], 2, next.markerSize, true);
-    const primaryHighlightLayers = createHighlightLayers("primary-selection-highlight", primarySelection, [250, 204, 21, 255], [250, 204, 21, 80], 6, next.markerSize);
+    // Keep individual glyphs visible even with every category enabled.
+    const density = Math.max(1, (baseMarkers.length / 300) ** 0.25);
+    const scale = Math.min(1, 2 ** (zoom / 2) / density);
+    const size = next.markerSize * (next.authoring ? 1 : Math.max(0.24, scale));
+    if (placementChanged || zoomChanged || size !== lastSize || previous?.authoring !== next.authoring) {
+      layout = spreadMarkers(baseMarkers, zoom, next.authoring ? 0 : MARKER_ICON_SIZE * markerSizeScale(size));
+      lastSize = size;
+    }
+    const markerLayer = createPlacementIconLayer(orderFocusedMarkers(layout.markers, next.selectedId, next.hoveredPlacementIds), iconSheet, size, next.selectedId);
+    const markersFor = (ids: readonly string[]) => ids.flatMap(id => layout.byId.get(id) ?? []);
+    const selectedGroup = markersFor(next.highlightedPlacementIds.filter(id => id !== next.selectedId));
+    const primarySelection = next.selectedId ? markersFor([next.selectedId]) : [];
+    const hoverSelection = markersFor(next.hoveredPlacementIds);
+    const hoverHighlightLayers = createHighlightLayers("hover-highlight", hoverSelection, [250, 204, 21, 255], [250, 204, 21, 40], 2, size);
+    const groupHighlightLayers = createHighlightLayers("selection-group-highlight", selectedGroup, [255, 255, 255, 255], [255, 255, 255, 40], 2, size, true);
+    const primaryHighlightLayers = createHighlightLayers("primary-selection-highlight", primarySelection, [250, 204, 21, 255], [250, 204, 21, 80], 6, size);
     // Drivers without parallel shader linking cannot benefit from extra compile passes.
     // Where available, split shader families across hidden frames and expose only the final composition.
     const terrainLayers = [backgroundLayer, ...imageLayers];
     const shapeLayers = [boundsLayer, mapLabelLayer, ...regionLayers, ...connectionLayers, ...movementLayers, ...(baseAreas.length ? [areaLayer] : [])];
-    layers = [...terrainLayers, ...shapeLayers, ...groups, markerLayer, stackCounts, ...groupHighlightLayers, ...primaryHighlightLayers, ...hoverHighlightLayers].filter((layer): layer is Layer => layer !== null);
+    layers = [...terrainLayers, ...shapeLayers, createLeaderLayer(layout.leaders), markerLayer, ...groupHighlightLayers, ...primaryHighlightLayers, ...hoverHighlightLayers].filter((layer): layer is Layer => layer !== null);
     if (!readyReported) startupPasses = parallelShaderCompilation ? [terrainLayers, [...terrainLayers, ...shapeLayers], layers] : [layers];
 
     // Hiding every layer is a reader choice; only a layer that cannot be drawn is a failure.
@@ -390,9 +376,16 @@ export async function createMapAdapter(
     canvas,
     views: createMapView(),
     viewState: {...activeView, minZoom: MIN_VIEW_ZOOM, maxZoom: MAX_VIEW_ZOOM},
+    // A synchronous GPU read on pointerdown can outlast the tap gesture
+    // on software WebGL. Let Deck resolve the pick after pointerup.
+    pickAsync: "async",
     eventRecognizerOptions: MAP_EVENT_RECOGNIZER_OPTIONS,
     layers: [],
     onHover: info => callbacks.onHover(pickedPlacementId(info)),
+    onClick: (info, event) => {
+      const id = pickedPlacementId(info);
+      if (id && isMapTap(pressStart, event.srcEvent.timeStamp)) callbacks.onSelect(id);
+    },
     onViewStateChange: params => {
       if (destroyed) return;
       const nextView = normalizeView(params.viewState, activeView);
@@ -427,7 +420,7 @@ export async function createMapAdapter(
   let notifiedBounds: Bounds | null = null;
   const notifyView = (): void => {
     if (!current) return;
-    if (readyReported && previousZoom !== Math.min(1, Math.floor(activeView.zoom * 2) / 2)) {
+    if (readyReported && previousZoom !== Math.round(activeView.zoom * 4) / 4) {
       refreshLayers(current);
       deck.setProps({ layers });
     }
@@ -480,7 +473,11 @@ export async function createMapAdapter(
       else viewsBySpace.set(nextViewSpaceKey, activeView);
     }
     refreshLayers(next);
-    deck.setProps({layers: readyReported ? layers : startupPasses[startupStage] ?? layers});
+    deck.setProps({
+      // Only the development bounds editor needs synchronous drag picking.
+      pickAsync: next.authoring ? "sync" : "async",
+      layers: readyReported ? layers : startupPasses[startupStage] ?? layers,
+    });
     notifyView();
   };
 
@@ -505,7 +502,7 @@ export async function createMapAdapter(
     current = null;
   };
 
-  return {update, setView, destroy};
+  return { update, setView, destroy, markerPosition: id => layout.byId.get(id)?.position };
 }
 
 export type MapRendererFactory = (

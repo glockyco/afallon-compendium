@@ -123,3 +123,13 @@ test("node-place addresses keep areas on one map separate and select only that n
   expect(readMapUrl(`?node-place=${encodeURIComponent(nodePlaceKey(woods))}`).nodePlace).toBeNull();
   expect(transitionMapState(state, { type: "select-entity", entityKey: "npcs:1" }).nodePlace).toBeNull();
 });
+
+test("all categories and an empty filter have distinct share links", () => {
+  const all = readMapUrl("?categories=all");
+  const none = readMapUrl("?categories=none");
+  expect(all.categories.length).toBeGreaterThan(DEFAULT_MAP_STATE.categories.length);
+  expect(none.categories).toEqual([]);
+  for (const state of [all, none]) {
+    expect(readMapUrl(writeMapUrl(new URL("https://map.test/"), state).search)).toEqual(state);
+  }
+});

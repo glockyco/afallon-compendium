@@ -1,5 +1,4 @@
 import type { PageServerLoad } from './$types';
-import { loadCharacterLevelCap } from '$lib/server/character-level-cap';
 import { serverMapLoader } from '$lib/server/publication';
 import { placeDestination } from '$lib/place-destinations';
 import { GUIDE_TOPICS } from '$lib/site-navigation';
@@ -81,16 +80,12 @@ export const load: PageServerLoad = async ({ parent }) => {
     return page.kind === 'mechanics' ? [{ ref: page.document.ref, description: page.document.description }] : [];
   }))).flat() : [];
 
-  // The reader can enter the character cap even when no destination reaches it.
-  const characterLevelCap = await loadCharacterLevelCap(loader, registry) ?? Math.max(1, ...ranged.map(({ max }) => max));
-
   return {
     itemGroups,
     guides,
     world,
     dungeons,
     placeTiles,
-    characterLevelCap,
     classes: classRows.map((row) => ({ ref: row.ref, talentTrees: count(row.values.talentTrees), abilities: count(row.values.abilities) })),
     // A crafting skill has recipes.
     craftingSkills: skillRows.flatMap((row) => { const recipes = count(row.values.recipes); return recipes ? [{ ref: row.ref, recipes }] : []; }),

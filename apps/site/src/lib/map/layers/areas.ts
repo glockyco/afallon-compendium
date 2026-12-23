@@ -1,9 +1,9 @@
-import { COORDINATE_SYSTEM, type PickingInfo } from "@deck.gl/core";
+import { COORDINATE_SYSTEM } from "@deck.gl/core";
 import { PolygonLayer } from "@deck.gl/layers";
 import type { AreaRecord, MarkerRecord } from "../render-data";
 import { markerColor } from "./markers";
 
-export function createAreaLayer(areas: AreaRecord[], markerByPlacement: ReadonlyMap<string, MarkerRecord>, selectedId: string | null, hoveredPlacementIds: readonly string[], onSelect: (id: string) => void): PolygonLayer<AreaRecord> {
+export function createAreaLayer(areas: AreaRecord[], markerByPlacement: ReadonlyMap<string, MarkerRecord>, selectedId: string | null, hoveredPlacementIds: readonly string[]): PolygonLayer<AreaRecord> {
   const hoveredIds = new Set(hoveredPlacementIds);
   return new PolygonLayer<AreaRecord>({
     id: "map-placement-areas",
@@ -24,9 +24,5 @@ export function createAreaLayer(areas: AreaRecord[], markerByPlacement: Readonly
     getLineWidth: area => area.placementId === selectedId ? 4 : hoveredIds.has(area.placementId) ? 3 : 1,
     lineWidthUnits: "pixels",
     updateTriggers: {getFillColor: [selectedId, hoveredPlacementIds], getLineColor: [selectedId], getLineWidth: [selectedId, hoveredPlacementIds]},
-    onClick: (info: PickingInfo) => {
-      const id = (info.object as AreaRecord | undefined)?.placementId;
-      if (id) onSelect(id);
-    },
   });
 }

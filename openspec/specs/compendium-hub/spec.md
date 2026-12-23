@@ -86,9 +86,9 @@ The route `/` SHALL NOT show an arbitrary sample of individual recipes.
 - **WHEN** A reader views the home crafting and gathering content.
 - **THEN** It contains no arbitrary sample of individual recipes.
 
-### Requirement: Level entry uses published place facts
+### Requirement: Place ranges follow published facts
 
-The hub SHALL show ranges only for displayed destinations with a recorded range. The remembered level SHALL mark matches in both the places and dungeon sections without recommending one as best. The hub SHALL check both sections for matches and for the highest recorded level.
+The hub SHALL show recorded ranges and use a consistent order regardless of level calculations elsewhere on the site.
 
 #### Scenario: Place has a published level range
 - **WHEN** a displayed destination has a published range
@@ -97,26 +97,6 @@ The hub SHALL show ranges only for displayed destinations with a recorded range.
 #### Scenario: Place has no level range
 - **WHEN** a place has no published range
 - **THEN** its page remains reachable through Places and the hub invents no range
-
-#### Scenario: Reader enters a character level
-- **WHEN** a reader enters a level on the hub
-- **THEN** the matching tiles in each section come first and carry a mark
-
-#### Scenario: Reader enters a level that no place covers
-- **WHEN** a reader steps the level beyond the highest displayed range
-- **THEN** the control accepts it up to the character cap and reports the uncovered level
-
-#### Scenario: Level entry uses published place facts
-- **WHEN** a published place has no recorded level range
-- **THEN** the hub shows no level range for it
-
-#### Scenario: Only a dungeon covers the reader's level
-- **WHEN** the remembered level is covered by a displayed dungeon and no other displayed destination
-- **THEN** the dungeon is marked and no uncovered-level explanation appears
-
-#### Scenario: No displayed destination covers the level
-- **WHEN** the reader enters a level not covered by either section
-- **THEN** no tile is marked and the hub reports the highest level across both sections
 
 ### Requirement: Ranged places appear as informative tiles
 
@@ -149,54 +129,6 @@ The first eight place tiles SHALL show, with a Show N more control for the rest.
 #### Scenario: Place tiles reveal the remainder on demand
 - **WHEN** There are twelve place tiles.
 - **THEN** The first eight tiles show, with a Show 4 more control for the remaining tiles.
-
-### Requirement: Character level entry shares calculator state
-
-A reader MAY enter or step to a character level with the compact shared control. The chosen level SHALL be saved with the level that the mechanics calculators use.
-
-#### Scenario: Character level entry shares calculator state
-- **WHEN** A reader steps to a character level with the compact shared control.
-- **THEN** The chosen level is saved with the level used by the mechanics calculators.
-
-### Requirement: Level filtering preserves focus
-
-The tiles SHALL follow each keystroke in the character level control without moving focus.
-
-#### Scenario: Level filtering preserves focus
-- **WHEN** A reader types a keystroke in the character level control.
-- **THEN** The tiles update for that keystroke without moving focus.
-
-### Requirement: Matching place ranges receive priority and marks
-
-The places whose recorded range contains the chosen character level SHALL come first and carry a mark.
-
-#### Scenario: Matching place ranges receive priority and marks
-- **WHEN** The chosen character level is contained in some places' recorded ranges.
-- **THEN** Those places come first and carry a mark.
-
-### Requirement: Clearing level entry forgets the level
-
-An empty character level field SHALL forget the level.
-
-#### Scenario: Clearing level entry forgets the level
-- **WHEN** A reader clears the character level field.
-- **THEN** The chosen level is forgotten.
-
-### Requirement: Level control reaches the character cap
-
-The character level control SHALL reach the character level cap.
-
-#### Scenario: Level control reaches the character cap
-- **WHEN** A reader enters the character level cap in the level control.
-- **THEN** The control accepts the character level cap.
-
-### Requirement: Uncovered levels report published reach
-
-When no place or dungeon covers the chosen level, the hub SHALL say so and name the highest level that places reach.
-
-#### Scenario: Uncovered levels report published reach
-- **WHEN** A reader chooses a level covered by no place or dungeon, and places reach level 31.
-- **THEN** The hub says that no place or dungeon covers the chosen level and that places reach level 31.
 
 ### Requirement: Unranged places remain reachable
 

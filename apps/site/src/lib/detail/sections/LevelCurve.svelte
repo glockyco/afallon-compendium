@@ -10,7 +10,7 @@
   export let subject = 'Character';
   /** In the detail-page aside, fit the chart without making the page scroll sideways. */
   export let compact = false;
-  /** Character Progression owns one remembered control outside its two chart views. */
+  /** Character Progression owns one shared control outside its two chart views. */
   export let chartOnly = false;
   // Full and compact chart views need distinct SVG label ids on the progression page.
   $: uid = `curve-${subject.toLowerCase().replace(/[^a-z0-9]+/g, '-')}${compact ? '-compact' : ''}`;

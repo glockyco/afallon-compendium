@@ -1,3 +1,4 @@
+import { isMapTap } from './map/interaction';
 import { expect, test } from "bun:test";
 import { MapRendererController, type AdapterCallbacks, type MapAdapter, type MapRendererFactory } from "./map-renderer";
 
@@ -6,7 +7,7 @@ const view = { target: [0, 0, 0] as [number, number, number], zoom: 1 };
 const callbacks = {} as AdapterCallbacks;
 
 function adapter(onDestroy: () => void): MapAdapter {
-  return { update() {}, setView() {}, destroy: onDestroy };
+  return { markerPosition: () => undefined, update() {}, setView() {}, destroy: onDestroy };
 }
 
 test("destroys replaced, stale, and final deck renderers", async () => {
@@ -43,4 +44,12 @@ test("an obsolete renderer failure cannot replace a working renderer with the fa
   expect(controller.adapter).toBe(active);
   expect(errors).toEqual([]);
   controller.destroy();
+});
+
+test('map taps use input timestamps and ignore holds or stale releases', () => {
+  expect(isMapTap(100, 100)).toBe(true);
+  expect(isMapTap(100, 349)).toBe(true);
+  expect(isMapTap(100, 350)).toBe(false);
+  expect(isMapTap(100, 99)).toBe(false);
+  expect(isMapTap(null, 120)).toBe(false);
 });

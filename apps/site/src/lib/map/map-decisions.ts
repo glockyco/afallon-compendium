@@ -54,6 +54,6 @@ export function deriveMapResults(options: MapResultsOptions) {
     && (!searchNeedle || Number.isFinite(match(indexes.placementSearchText.get(placement.placementId) ?? '', false)) || queryPlacementIds.has(placement.placementId))
   ), entityKey, indexes);
   const matching = searchNeedle || entityKey || (itemKey && indexes.entriesByKey.has(itemKey)) ? candidates
-    : candidates.filter((placement) => categories.length === 0 || categories.some((category) => placement.categories.includes(category)));
+    : candidates.filter((placement) => categories.some((category) => placement.categories.includes(category)));
   return { matching, results: matching, categoryCounts: getCategoryCounts(candidates) };
 }

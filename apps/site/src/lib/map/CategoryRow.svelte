@@ -23,7 +23,7 @@
     grid-template-columns: 16px 20px minmax(0, 1fr) auto;
     align-items: center;
     gap: .45rem;
-    min-height: 30px;
+    min-height: 36px;
     margin: .12rem 0;
     color: var(--c-text);
     font-size: var(--c-text-small);
@@ -31,6 +31,8 @@
     text-transform: none;
     cursor: pointer;
   }
+  .category-row:hover { background: var(--c-surface-2); }
+  @media (pointer: coarse) { .category-row { min-height: 44px; } }
   .category-row input {
     width: 14px;
     height: 14px;
@@ -52,9 +54,7 @@
     filter: drop-shadow(0 0 1px var(--c-shadow-strong));
   }
   .category-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.3;
   }
   .category-count {
     color: var(--c-text-mute);

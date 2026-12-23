@@ -67,17 +67,17 @@ The Places overview SHALL link each place with a published map space to its map.
 - **WHEN** The Places overview displays a place with a published map space.
 - **THEN** The place links to its map.
 
-### Requirement: Remembered character level control
+### Requirement: Selected character level control
 
-A visible Your Level control SHALL read and update the remembered character level.
+A visible level control SHALL update the current chart.
 
-#### Scenario: Remembered character level control
-- **WHEN** A reader opens Places with a remembered character level of 12 and changes Your Level to 15.
-- **THEN** The visible Your Level control reads 12 initially and updates the remembered character level to 15.
+#### Scenario: Changing the displayed level
+- **WHEN** a reader opens Places and selects level 15
+- **THEN** the visible control shows 15 until the reader leaves the page
 
 ### Requirement: Matching ranges without filtering
 
-The Your Level control SHALL mark ranges containing the remembered character level without filtering or removing other entries.
+The Your Level control SHALL mark ranges containing the selected character level without filtering or removing other entries.
 
 #### Scenario: Matching ranges without filtering
 - **WHEN** A reader chooses level 20 and some displayed ranges contain that level while others do not.

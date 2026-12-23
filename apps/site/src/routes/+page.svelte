@@ -4,7 +4,6 @@
   import type { ArtRef, EntityRef } from '@afallon/contracts/public';
   import CompendiumSearch from '$lib/CompendiumSearch.svelte';
   import EntityLink from '$lib/EntityLink.svelte';
-  import LevelControl from '$lib/detail/LevelControl.svelte';
   import { formatCalendarDate, formatNumber, rarityTone } from '$lib/format';
   import { iconNodeToSvg } from '$lib/icon-svg';
   import { kindGlyphSvg } from '$lib/kind-icon';
@@ -15,7 +14,6 @@
   import SeoHead from '$lib/SeoHead.svelte';
   import { STEAM_URL, STEAM_GUIDE_URL } from '$lib/seo';
   import { shownRowCount } from '$lib/detail/relation-table';
-  import { CHARACTER_LEVEL, readerLevels } from '$lib/reader-levels';
   import type { PageData } from './$types';
   export let data: PageData;
 
@@ -38,21 +36,12 @@
   $: browse = data.registry.filter((entry) => entry.list && entry.kind !== 'mechanics').map((entry) => ({ label: entry.plural, href: `${base}/${entry.route}/`, count: counts.get(entry.kind) ?? 0, glyph: kindGlyphSvg(entry.icon) }));
   // A tile without art shows the glyph of its kind in the same box, so the tiles stay aligned.
   $: kindGlyph = (kind: string) => kindGlyphSvg(data.registry.find((entry) => entry.kind === kind)?.icon) ?? '';
-  // The places follow their level ranges. With the reader's character level, which the mechanics calculators share, the
-  // places whose range holds it come first and carry a mark. The sort is stable, so each group keeps the range order.
   let showAllPlaces = false;
-  $: yourLevel = $readerLevels[CHARACTER_LEVEL];
-  $: fits = (place: { min: number; max: number }) => yourLevel !== undefined && place.min <= yourLevel && yourLevel <= place.max;
-  // A place with creatures or quests comes before one that records neither, within the same group.
-  $: orderedPlaces = [...data.placeTiles].sort((left, right) => Number(!fits(left)) - Number(!fits(right))
-    || Number(!(left.creatures || left.quests)) - Number(!(right.creatures || right.quests)));
-  $: orderedDungeons = yourLevel === undefined ? data.dungeons : [...data.dungeons].sort((left, right) => Number(!fits(left)) - Number(!fits(right)));
+  // A place with creatures or quests comes before one that records neither, keeping the original level order within each group.
+  $: orderedPlaces = [...data.placeTiles].sort((left, right) => Number(!(left.creatures || left.quests)) - Number(!(right.creatures || right.quests)));
   $: shownPlaces = orderedPlaces.slice(0, shownRowCount(orderedPlaces.length, showAllPlaces));
-  // Dungeons are places too, so a level that only a dungeon covers still has a place.
   $: allRanges = [...data.placeTiles, ...data.dungeons];
   $: placeNames = distinctPlaceListNames(allRanges.map(({ ref, min, max }) => ({ name: ref.name, range: `${min}–${max}` })));
-  $: highestPlaceLevel = Math.max(1, ...allRanges.map((place) => place.max));
-  $: noPlaceFits = yourLevel !== undefined && allRanges.length > 0 && !allRanges.some(fits);
 
 </script>
 
@@ -107,12 +96,11 @@
     <section class="section" aria-labelledby="hub-dungeons">
       <div class="section-head"><h2 id="hub-dungeons">Dungeons</h2></div>
       <ul class="dungeons">
-        {#each orderedDungeons as dungeon (dungeon.ref.key)}
+        {#each data.dungeons as dungeon (dungeon.ref.key)}
           <li class="dungeon">
             <div class="dungeon-art" class:no-art={!dungeon.artwork}>
               {#if dungeon.artwork}<img src={artUrl(dungeon.artwork)} width={dungeon.artwork.width} height={dungeon.artwork.height} alt="" loading="lazy" decoding="async" />{:else}<span class="kind-glyph glyph" aria-hidden="true">{@html kindGlyph('places')}</span>{/if}
               <span class="levels">Levels {dungeon.min}–{dungeon.max}</span>
-              {#if fits(dungeon)}<span class="fits">Your Level</span>{/if}
             </div>
             <h3 class="dungeon-link"><EntityLink ref={{ ...dungeon.ref, name: placeNames.get(dungeon.ref.name) ?? dungeon.ref.name }} registry={data.registry} tooltip={false} plain /></h3>
             {#if dungeon.bosses.length}
@@ -133,18 +121,15 @@
       <div class="section-head">
         <h2 id="hub-places">Places by Level</h2>
         <div class="section-links">
-          <LevelControl id="hub-your-level" label="Your level" min={1} max={data.characterLevelCap} level={yourLevel} readerId={CHARACTER_LEVEL} optional compact slider={false} />
           {#if listHref('places')}<a class="section-link" href={listHref('places')}>By Level</a><a class="section-link" href={`${listHref('places')}?view=table`}>All {countText(counts.get('places') ?? 0, 'Place', 'Places')}</a>{/if}
         </div>
       </div>
-      {#if noPlaceFits}<p class="no-fit">No place covers level {yourLevel}. Places go up to level {highestPlaceLevel}.</p>{/if}
       <ul class="places">
         {#each shownPlaces as place (place.ref.key)}
           <li class="place">
             <div class="place-art" class:no-art={!place.artwork}>
               {#if place.artwork}<img src={artUrl(place.artwork)} width={place.artwork.width} height={place.artwork.height} alt="" loading="lazy" decoding="async" />{:else}<span class="kind-glyph glyph" aria-hidden="true">{@html kindGlyph('places')}</span>{/if}
               <span class="levels">Levels {place.min}–{place.max}</span>
-              {#if fits(place)}<span class="fits">Your Level</span>{/if}
             </div>
             <h3><a class="place-link" href={pageHref(place.ref)}>{placeNames.get(place.ref.name) ?? place.ref.name}</a></h3>
             {#if place.creatures || place.quests}<p class="place-meta">{#if place.creatures}<span>{countText(place.creatures, 'creature', 'creatures')}</span>{/if}{#if place.quests}<span>{countText(place.quests, 'quest', 'quests')}</span>{/if}</p>{/if}
@@ -274,9 +259,8 @@
   .place-art { aspect-ratio: 16 / 9; }
   .dungeon-art img, .place-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .dungeon-art::after, .place-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, var(--c-surface-1) 0%, transparent 32%); }
-  .levels, .fits { z-index: 1; padding: .22rem .55rem; border-radius: 999px; font-size: var(--c-text-label); }
+  .levels { z-index: 1; padding: .22rem .55rem; border-radius: 999px; font-size: var(--c-text-label); }
   .levels { border: 1px solid color-mix(in srgb, var(--c-accent) 45%, transparent); background: color-mix(in srgb, var(--c-surface-deep) 80%, transparent); color: var(--c-accent-strong); font-weight: 600; font-variant-numeric: tabular-nums; }
-  .fits { margin-left: auto; background: var(--c-accent); color: var(--c-surface-deep); font-weight: 700; }
   .dungeon h3 { margin: .6rem .9rem .7rem; font: 600 var(--c-text-lead)/1.25 var(--c-serif); }
   .dungeon-link :global(.entity-link) { color: var(--c-text-strong); }
   .dungeon-link :global(.entity-link::after) { content: ''; position: absolute; inset: 0; z-index: 1; }
@@ -305,7 +289,6 @@
   .place:has(.place-link:focus-visible) { outline: 2px solid var(--c-accent); outline-offset: 2px; }
   .no-art { justify-content: space-between; padding-bottom: 0; aspect-ratio: auto; background: none; }
   .no-art::after { content: none; }
-  .no-fit { margin: 0 0 1rem; color: var(--c-text-dim); text-wrap: pretty; }
   .place h3 { margin: .6rem .9rem .2rem; font: 600 var(--c-text-lead)/1.25 var(--c-serif); }
   .place-link { color: var(--c-text-strong); text-decoration: none; }
   .place-link:focus-visible { outline: none; }
@@ -314,7 +297,6 @@
   .place-meta span { white-space: nowrap; }
   .place h3:last-child { margin-bottom: .9rem; }
   .show-more { margin-top: 1rem; }
-  .section-links :global(.level-control) { color: var(--c-text-dim); }
 
   .classes { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 1rem; }
 

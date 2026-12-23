@@ -10,7 +10,7 @@ export interface Supply {
 }
 export type Catalog = Record<string, Supply>;
 
-export function plan(catalog: Catalog, product: string, quantity: number, stock: Record<string, number>) {
+export function plan(catalog: Catalog, product: string, quantity: number) {
   const order: string[] = [];
   const active = new Set<string>();
   const visited = new Set<string>();
@@ -30,15 +30,13 @@ export function plan(catalog: Catalog, product: string, quantity: number, stock:
   const rows = order.reverse().map((key) => {
     const item = catalog[key]!;
     const total = needed.get(key) ?? 0;
-    const owned = key === product ? 0 : stock[key] ?? 0;
-    const missing = Math.max(0, total - owned);
     const recipe = item.formula;
-    const batches = recipe ? Math.ceil(missing / recipe.output) : 0;
-    if (![total, owned, batches].every((n) => Number.isSafeInteger(n) && n >= 0)) throw Error('Check quantities. Use whole numbers within the supported range.');
+    const batches = recipe ? Math.ceil(total / recipe.output) : 0;
+    if (![total, batches].every((n) => Number.isSafeInteger(n) && n >= 0)) throw Error('Check quantities. Use whole numbers within the supported range.');
     for (const ingredient of recipe?.ingredients ?? []) {
       needed.set(ingredient.key, (needed.get(ingredient.key) ?? 0) + batches * ingredient.count);
     }
-    return { key, item, total, missing, batches, spare: recipe ? batches * recipe.output - missing : 0 };
+    return { key, item, total, batches, spare: recipe ? batches * recipe.output - total : 0 };
   });
   return rows.reverse();
 }

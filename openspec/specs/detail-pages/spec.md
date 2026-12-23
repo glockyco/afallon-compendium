@@ -849,11 +849,11 @@ Negative health and unplaced default combat values SHALL NOT appear as facts.
 
 ### Requirement: Experience per kill card
 
-When the published kill experience has its level difference and the character level cap, an Experience per kill card in the side column SHALL show the experience per kill with a control for the reader's remembered character level, a creature-level control when the creature's level varies, and a link to the kill calculator, without a duplicate static side fact.
+When the published kill experience has its level difference and the character level cap, an Experience per kill card in the side column SHALL show the experience per kill with a control for the reader's selected character level, a creature-level control when the creature's level varies, and a link to the kill calculator, without a duplicate static side fact.
 
 #### Scenario: Experience per kill card
 - **WHEN** Published kill experience has its level difference and character level cap for a variable-level creature.
-- **THEN** The side card shows experience, remembered character-level and creature-level controls, and a kill calculator link, without a duplicate static side fact.
+- **THEN** The side card shows experience, selected character-level and creature-level controls, and a kill calculator link, without a duplicate static side fact.
 
 ### Requirement: Shared creature level initialization
 
@@ -2093,45 +2093,13 @@ A place where new characters of at least one playable race start SHALL say so in
 - **WHEN** only Orc characters start in a place
 - **THEN** that place's card says that new Orc characters start there
 
-### Requirement: Pages compute values at the reader's levels
+### Requirement: Level calculations belong to the current page
 
-The site SHALL remember the character level and the skill levels that a reader sets on any page, across pages and visits, in the browser.
+A page SHALL display the level control beside the calculated value and use the stated default on entry. Controls for the same level on that page SHALL agree. A narrower control SHALL clamp its display without overwriting the shared page value.
 
-#### Scenario: Level carries to another page
-- **WHEN** a reader sets their Fishing level to 75 on Golden Swirl and opens Teeming Fishing Hole
-- **THEN** its Fishing level control starts at 75 and its chance uses level 75
-
-#### Scenario: First visit
-- **WHEN** a reader who has set no Fishing level opens a fishing node
-- **THEN** its control starts at level 1 and shows that level
-
-#### Scenario: Pages compute values at the reader's levels
-- **WHEN** A reader sets character level 30 and Fishing level 50, then returns to the site in the same browser on a later visit.
-- **THEN** The site remembers character level 30 and Fishing level 50 across pages.
-
-### Requirement: Level-based values start at remembered levels or stated defaults
-
-A page that computes a value from a reader's character or skill level SHALL start at the remembered level, or at a stated default before the reader sets one.
-
-#### Scenario: Level-based values start at remembered levels or stated defaults
-- **WHEN** A reader with no remembered character level opens a page that computes a value from character level and states a default of 1.
-- **THEN** The page starts its computation at the stated default level of 1.
-
-### Requirement: Computed values keep level controls visible alongside
-
-A page that computes a value from a reader's character or skill level SHALL show the control that changes that level next to the value, so that no remembered level changes a value out of sight.
-
-#### Scenario: Computed values keep level controls visible alongside
-- **WHEN** A page computes a value using a remembered Fishing level of 50.
-- **THEN** The Fishing level control is shown next to the computed value, making the remembered level visible.
-
-### Requirement: Out-of-range levels clamp without changing memory
-
-A level outside a control's range SHALL show at the nearest end without changing the remembered level.
-
-#### Scenario: Out-of-range levels clamp without changing memory
-- **WHEN** The remembered level is 75 and a page's level control ranges from 1 to 50.
-- **THEN** The control shows 50 and the remembered level remains 75.
+#### Scenario: A reader compares Fishing levels
+- **WHEN** a reader changes Fishing to 75 and opens a different page
+- **THEN** the new page uses its own starting level and no browser profile is read or written
 
 ### Requirement: Level controls use the shared accessible stepper and slider
 

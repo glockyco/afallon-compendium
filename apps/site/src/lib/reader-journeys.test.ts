@@ -2,7 +2,6 @@ import { expect, test } from 'bun:test';
 import type { PublicSearchEntry } from '@afallon/contracts/public';
 import { destinations, search, searchIndex } from './discovery';
 import { plan, type Catalog } from './craft-plan';
-import { clusterSpots, type MarkerRecord } from './map/render-data';
 
 const item = (name: string, slug: string): PublicSearchEntry => ({
   ref: { name, kind: 'items', key: slug, slug }, sourceKinds: [], hasPlacements: false,
@@ -33,31 +32,13 @@ function supply(key: string, ingredients: Record<string, number>, output = 1) {
       ingredients: Object.entries(ingredients).map(([key,count]) => ({key,count})) } : undefined };
 }
 
-test('combined demand consumes stock once, rounds up batches and uses dependency order', () => {
+test('combined demand rounds up batches and uses dependency order', () => {
   const graph: Catalog = { a: supply('a',{b:1,c:1}), b:supply('b',{d:3}), c:supply('c',{d:2}), d:supply('d',{e:3},2), e:supply('e',{}) };
-  const rows = plan(graph,'a',3,{b:1,d:1,e:2});
-  expect(rows[0]).toMatchObject({key:'e',missing:16});
-  expect(rows[1]).toMatchObject({key:'d',total:12,missing:11,batches:6,spare:1});
+  const rows = plan(graph,'a',3);
+  expect(rows[0]).toMatchObject({key:'e',total:24});
+  expect(rows[1]).toMatchObject({key:'d',total:15,batches:8,spare:1});
   expect(rows.at(-1)?.key).toBe('a');
-  expect(plan(graph,'a',1,{b:2,c:1})[0]?.missing).toBe(0);
-  expect(() => plan(graph,'a',1,{e:-1})).toThrow();
-  expect(() => plan(graph,'a',1.2,{})).toThrow();
-  expect(() => plan(graph,'x',1,{})).toThrow();
-  expect(() => plan({...graph,e:supply('e',{a:1})},'a',1,{})).toThrow();
-});
-
-test('zoom separates clusters without hiding selected or coincident spots or crossing interiors', () => {
-  const spot = (id: string, x: number, space = 'surface'): MarkerRecord => ({
-    placementId: id, members: [id], label: id, mapSpaceId: space, position: [x, 0, 0],
-    markerId: 'herb', categories: ['herb'], enabled: true, isTravel: false,
-  });
-  const boundary = [spot('left',41), spot('right',43), spot('nearby',83)];
-  const merged = clusterSpots(boundary, 0, 50, new Set());
-  expect(merged.clusters).toHaveLength(1);
-  expect(merged.clusters[0]?.count).toBe(3);
-  expect(merged.clusters[0]?.position[0]).toBeCloseTo(167 / 3);
-  const points = [spot('a',1),spot('b',2),spot('c',1,'cave')];
-  expect(clusterSpots(points,-2,50,new Set()).clusters).toEqual([{ position:[1.5,0,0],count:2 }]);
-  expect(clusterSpots(points,-2,50,new Set(['b'])).singles).toHaveLength(3);
-  expect(clusterSpots(points,1,50,new Set()).singles).toEqual(points);
+  expect(() => plan(graph,'a',1.2)).toThrow();
+  expect(() => plan(graph,'x',1)).toThrow();
+  expect(() => plan({...graph,e:supply('e',{a:1})},'a',1)).toThrow();
 });

@@ -1,4 +1,4 @@
-import { DEFAULT_MARKER_IDS, MARKER_SIZE_RANGE } from "./map/marker-registry";
+import { DEFAULT_MARKER_IDS, MARKER_IDS, MARKER_SIZE_RANGE } from "./map/marker-registry";
 
 export interface MapView {
   readonly target: readonly [number, number, number];
@@ -175,7 +175,7 @@ export function readMapUrl(search: string): MapState {
     ? requestedMarkerSize : MARKER_SIZE_RANGE.default;
   const view = x !== null && y !== null && z === 0 && zoom !== null && zoom >= -12 && zoom <= 12 ? { target: [x, y, z] as [number, number, number], zoom } : null;
   const requestedCategories = params.getAll("categories").flatMap((value) => value.split(",")).map((value) => value.trim()).filter(Boolean);
-  const categories = requestedCategories.length === 0 ? DEFAULT_MARKER_IDS : requestedCategories.includes("all") ? [] : requestedCategories;
+  const categories = requestedCategories.length === 0 ? DEFAULT_MARKER_IDS : requestedCategories.includes("all") ? MARKER_IDS : requestedCategories.includes("none") ? [] : requestedCategories;
   return freezeState({
     layerIds: params.getAll("layers").flatMap((value) => value.split(",")),
     selectedPlacementId: params.get("selected"),
@@ -206,7 +206,8 @@ export function writeMapUrl(url: URL, state: MapState): URL {
     ["item", state.itemKey], ["item-source", state.itemKey ? state.itemSource : null], ["entity", state.entityKey], ["node-place", state.entityKey ? state.nodePlace : null], ["place", state.placeKey],
   ];
   for (const [key, value] of entries) if (value !== null) params.set(key, value);
-  if (state.categories.length === 0) params.set("categories", "all");
+  if (state.categories.length === 0) params.set("categories", "none");
+  else if (sameSet(state.categories, MARKER_IDS)) params.set("categories", "all");
   else if (!sameSet(state.categories, DEFAULT_MARKER_IDS)) params.set("categories", state.categories.join(","));
   if (state.view) {
     params.set("x", String(state.view.target[0])); params.set("y", String(state.view.target[1])); params.set("z", String(state.view.target[2])); params.set("zoom", String(state.view.zoom));

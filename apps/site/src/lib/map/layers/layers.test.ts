@@ -3,7 +3,7 @@ import type { PublicationData, PublicRegion } from "@afallon/contracts/public";
 import { buildRegions, type MarkerRecord } from "../render-data";
 import { createConnectionLayers, type TravelConnection } from "./connections";
 import { orderImageryLayers } from "./imagery";
-import { createHighlightLayers, createPlacementIconLayer, createStackCountLayer, markerColor } from "./markers";
+import { createHighlightLayers, createPlacementIconLayer, markerColor } from "./markers";
 import { markerRegistry, type MarkerId } from "../marker-registry";
 import { createMovementLayers, type MovementGeometry } from "./movement";
 import { createRegionLayers, polygonCentroid, type RegionRecord } from "./regions";
@@ -68,7 +68,7 @@ test("imagery ordering keeps game maps below captures", () => {
   expect(orderImageryLayers([layer("capture", "captured"), layer("game", "game-map")]).map(value => value.tileLayer.id)).toEqual(["game", "capture"]);
 });
 
-test("marker size scales icons, highlights, and stack offsets at the rebased endpoints", () => {
+test("marker size scales icons and highlights at the rebased endpoints", () => {
   const marker: MarkerRecord = {
     placementId: "travel",
     mapSpaceId: "map",
@@ -76,7 +76,6 @@ test("marker size scales icons, highlights, and stack offsets at the rebased end
     label: "Travel",
     categories: ["travelPoint"],
     markerId: "travelPoint",
-    members: ["travel", "travel-2"],
     enabled: true,
     isTravel: true,
   };
@@ -100,20 +99,15 @@ test("marker size scales icons, highlights, and stack offsets at the rebased end
     createHighlightLayers("highlight", [marker], [255, 255, 255, 255], [255, 255, 255, 40], 2, markerSize)[0]!,
     "getRadius",
   ), marker);
-  const stackOffset = (markerSize: number) => property<[number, number]>(createStackCountLayer([marker], markerSize)!, "getPixelOffset");
   for (const [percent, scale] of [[50, 0.7], [100, 1.4], [200, 2.8]] as const) {
     expect(radius(percent)).toBeCloseTo(13 * scale);
-    const [x, y] = stackOffset(percent);
-    expect(x).toBeCloseTo(9 * scale);
-    expect(y).toBeCloseTo(-9 * scale);
   }
-  expect(property<number>(createStackCountLayer([marker], 200)!, "getSize")).toBe(12);
 });
 
 test("every marker category draws at the same size and with the same highlight", () => {
   const iconSheet = { canvas: {} as HTMLCanvasElement, mapping: {} };
   const record = (markerId: MarkerId): MarkerRecord => ({ placementId: markerId, mapSpaceId: "map", position: [0, 0, 0], label: markerId,
-    categories: [markerId], markerId, members: [markerId], enabled: true, isTravel: false });
+    categories: [markerId], markerId, enabled: true, isTravel: false });
   const records = (Object.keys(markerRegistry) as MarkerId[]).map(record);
   const icons = createPlacementIconLayer(records, iconSheet, 100);
   const highlight = createHighlightLayers("highlight", records, [255, 255, 255, 255], [255, 255, 255, 40], 2, 100)[0]!;

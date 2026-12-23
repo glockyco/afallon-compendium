@@ -69,8 +69,9 @@ test('a matching chest shows available items; absent documents do not imply empt
   expect(known.summary).toBe('A chest in Abandoned Quarry.');
   expect(known.stepperPlacementIds).toEqual(chestIds);
   const unavailable = deriveSelectionFacts(input);
-  expect(unavailable.answerRows).toEqual([{ label: 'Location', value: 'Abandoned Quarry' }]);
-  expect(unavailable.summary).toBe('A chest in Abandoned Quarry.');
+  expect(unavailable.answerRows).toEqual([]);
+  expect(unavailable.mapName).toBe('Abandoned Quarry');
+  expect(unavailable.summary).toBeNull();
 });
 
 test('a container without listed items does not repeat its map as its contents', () => {
@@ -471,5 +472,5 @@ test('a place exposes its level and linked boss, while a station shows only its 
     expect.objectContaining({ label: 'Skill', value: 'Alchemy' }),
     expect.objectContaining({ label: 'Can Make', value: 'Minor Health Potion · Skill 1' }),
   ]));
-  expect(deriveSelectionFacts({ ...input, selected: placement('unrelated-station', ['alchemyStation'], { entityKeys: ['craftingStations:0'] }), page: stationPage }).answerRows).toEqual([{ label: 'Location', value: 'Abandoned Quarry' }]);
+  expect(deriveSelectionFacts({ ...input, selected: placement('unrelated-station', ['alchemyStation'], { entityKeys: ['craftingStations:0'] }), page: stationPage })).toMatchObject({ answerRows: [], mapName: 'Abandoned Quarry' });
 });

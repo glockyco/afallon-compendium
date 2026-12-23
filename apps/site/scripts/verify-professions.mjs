@@ -74,7 +74,7 @@ try {
     console.log('Checked layout and images for', skill);
     await exact.click();
     await page.locator('canvas.ready').waitFor({ timeout: 60000 });
-    await page.getByRole('button', { name: 'Save Stop' }).waitFor();
+    await page.locator('.selection-panel.open h2').waitFor();
     await page.getByText(panel, { exact: true }).filter({ visible: true }).first().waitFor();
     await page.goBack();
     await guide.waitFor();

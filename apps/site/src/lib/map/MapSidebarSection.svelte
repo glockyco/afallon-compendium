@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import CategoryRow from './CategoryRow.svelte';
   import type { MarkerDefinition, MarkerId } from './marker-registry';
 
@@ -10,7 +9,6 @@
   export let countsPending = false;
   export let onToggleCategory: (id: MarkerId) => void;
   export let onToggleAll: (ids: readonly MarkerId[]) => void;
-  export let storageKey = '';
 
   let expanded = true;
   let toggleInput: HTMLInputElement;
@@ -20,25 +18,6 @@
   $: partiallySelected = selectedCount > 0 && !allSelected;
   $: if (toggleInput) toggleInput.indeterminate = partiallySelected;
 
-  onMount(() => {
-    if (!storageKey) return;
-    try {
-      const stored = localStorage.getItem(storageKey);
-      if (stored === 'open' || stored === 'closed') expanded = stored === 'open';
-    } catch {
-      // A blocked storage API should not prevent the sidebar from opening.
-    }
-  });
-
-  function toggleExpanded(): void {
-    expanded = !expanded;
-    if (!storageKey) return;
-    try {
-      localStorage.setItem(storageKey, expanded ? 'open' : 'closed');
-    } catch {
-      // The section remains usable when browser storage is unavailable.
-    }
-  }
 </script>
 
 <section class:collapsed={!expanded} class="sidebar-section">
@@ -52,7 +31,7 @@
       on:change={() => onToggleAll(categories.map((marker) => marker.id))}
       aria-label={`Toggle All ${title}`}
     />
-    <button class="section-trigger" type="button" aria-expanded={expanded} on:click={toggleExpanded}>
+    <button class="section-trigger" type="button" aria-expanded={expanded} on:click={() => expanded = !expanded}>
       <span class="section-title">{title}</span>
       <span class="section-count">{selectedCount}/{categories.length}</span>
       <svg class:expanded class="chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m3.5 6 4.5 4.5L12.5 6" /></svg>
@@ -69,8 +48,8 @@
 
 <style>
   .sidebar-section {
-    margin: 0 0 .65rem;
-    border: 1px solid var(--c-line);
+    margin: 0 0 1rem;
+    border-top: 1px solid var(--c-line);
     background: var(--c-surface-1);
   }
   .section-header {
@@ -80,7 +59,7 @@
     gap: .4rem;
     min-height: 40px;
     padding: .25rem .45rem .25rem .5rem;
-    background: var(--c-surface-2);
+    background: transparent;
   }
   .toggle-all {
     width: 14px;
@@ -98,7 +77,7 @@
     border: 0;
     background: transparent;
     color: var(--c-text);
-    font-size: var(--c-text-label);
+    font-size: var(--c-text-small);
     font-weight: 700;
     text-align: left;
   }
@@ -123,7 +102,7 @@
   }
   .chevron.expanded { transform: rotate(180deg); }
   .section-body {
-    padding: .35rem .55rem .45rem;
+    padding: 0 .5rem;
   }
   .sidebar-section.collapsed .section-header {
     border-bottom: 0;

@@ -21,17 +21,10 @@ try {
     }
     await visit('/start/');
     await capture('start');
-    const check = page.getByRole('checkbox').first();
-    await check.check();
-    await page.reload({waitUntil:'networkidle'});
-    assert(await check.isChecked());
+    assert.equal(await page.locator('article input').count(), 0);
     await visit('/plan/?item=linen-warding-hem&quantity=3');
     await capture('plan');
-    const owned = page.getByLabel('Owned Bolt of Linen');
-    await owned.fill('-1');
-    await page.getByText('Use a whole number of 0 or more.').waitFor();
-    await owned.fill('2');
-    assert.match(await page.locator('main').innerText(), /Make 4/);
+    assert.match(await page.locator('main').innerText(), /Make 6/);
     await visit('/quests/a-bite-in-the-brew/');
     const nearby = page.getByText('Gather in Oakenvale');
     await nearby.scrollIntoViewIfNeeded();
@@ -54,41 +47,66 @@ try {
     await page.waitForURL('**/mechanics/travel/#finding-flights');
     await page.locator('#finding-flights').waitFor();
     await visit(map);
-    await page.getByRole('button', { name: 'Save Stop' }).waitFor();
+    await page.locator('.selection-panel.open h2').waitFor({timeout:60000});
+    await page.locator('canvas.ready').waitFor({timeout:60000});
     await capture('map');
+    assert.equal(await page.getByText('Save Stop', {exact:true}).count(), 0);
+    assert.equal(await page.getByText('My Stops', {exact:true}).count(), 0);
+    const spot = page.locator('.selection-navigation span');
+    const before = await spot.innerText();
+    await page.getByLabel('Next spot', {exact:true}).click();
+    assert.notEqual(await spot.innerText(), before);
+    await page.getByLabel('Previous spot', {exact:true}).click();
+    assert.equal(await spot.innerText(), before);
     if (width <= 680) {
       const filters = await page.locator('.panel-toggle').boundingBox();
       const zoom = await page.getByLabel('Zoom in', {exact:true}).boundingBox();
       assert(filters.x + filters.width <= zoom.x);
     }
-    const save = page.getByRole('button', { name: 'Save Stop' });
-    await save.click();
-    await page.getByText('My stops (1)').click();
-    await page.getByRole('button', { name: 'Remove', exact: true }).waitFor();
-    await page.locator('#stops a').first().click();
-    await page.getByRole('button', { name: 'Remove Stop' }).click();
-    await save.waitFor();
     if (width === 1440) {
       await visit('/map/');
       const go = page.getByLabel('Go to map');
-      await page.locator('canvas.ready').waitFor();
-      assert.equal(await go.locator('option').count(), 22);
+      await page.locator('canvas.ready').waitFor({timeout:60000});
+      assert.equal(await go.count(), 0);
       await page.waitForLoadState('networkidle');
       // A decoded tile may still be waiting for the GPU after the last network event.
       const canvas = page.locator('canvas.ready');
-      let previous = await canvas.screenshot();
-      let stable = 0;
-      for (let frame = 0; frame < 20 && stable < 3; frame++) {
-        await page.waitForTimeout(300);
-        const current = await canvas.screenshot();
-        stable = previous.equals(current) ? stable + 1 : 0;
-        previous = current;
+      async function waitForMap() {
+        let previous = await canvas.screenshot();
+        let stable = 0;
+        for (let frame = 0; frame < 20 && stable < 3; frame++) {
+          await page.waitForTimeout(300);
+          const current = await canvas.screenshot();
+          stable = previous.equals(current) ? stable + 1 : 0;
+          previous = current;
+        }
+        assert.equal(stable, 3, 'Map did not finish drawing');
       }
-      assert.equal(stable, 3, 'Overworld did not finish drawing');
+      await waitForMap();
       await capture('overworld');
-      await go.selectOption({index:1});
-      await page.waitForURL(/zoom=|view=|x=/);
+      await page.getByLabel("Zoom in", {exact:true}).click();
       await page.getByText('Fit map', {exact:true}).click();
+      await page.getByText('Show All', {exact:true}).click();
+      await page.waitForURL(/categories=all/);
+      assert.equal(await page.locator('.category-row input:not(:checked)').count(), 0);
+      const bosses = page.getByLabel('Show Bosses', {exact:true});
+      await bosses.uncheck();
+      assert.equal(await page.locator('.category-row input:not(:checked)').count(), 1);
+      await page.getByText('Reset', {exact:true}).first().click();
+      await page.locator('#map-search').fill('Lady Eveline Greyward');
+      await page.locator('#map-search').press('Enter');
+      await page.locator('.selection-heading h2').filter({ hasText: 'Lady Eveline Greyward' }).waitFor();
+      // A single search match is centered. When the details column resizes
+      // the canvas, reopening the pin must keep the same map point centered.
+      const panel = page.locator('.selection-panel.open');
+      for (const state of ['hidden', 'visible', 'hidden', 'visible']) {
+        await waitForMap();
+        await canvas.click();
+        await panel.waitFor({state});
+      }
+      await page.keyboard.press('Escape');
+      await page.locator('.selection-panel.open').waitFor({state:'hidden'});
+      assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)), []);
     }
     console.log('Passed at',width);
     await page.close();

@@ -28,10 +28,8 @@
 <section class:collapsed class="results" aria-labelledby="results-heading" bind:this={resultList}>
   <div class="results-header">
     <div>
-      <h2 id="results-heading">Results</h2>
+      <h2 id="results-heading">Results <span aria-live="polite">{pending ? '…' : formatNumber(placementCount)}</span></h2>
       {#if error}<p role="alert">{error} <button type="button" on:click={onRetry}>Retry Search</button></p>{/if}
-      {#if pending}<p role="status">Finding spots…</p>
-      {:else}<p>{formatNumber(placementCount)} {placementCount === 1 ? 'spot' : 'spots'}</p>{/if}
       {#if !pending && totalResults > resultLimit}<p class="result-limit">Showing {formatNumber(displayedResults.length)} of {formatNumber(totalResults)} spots</p>{/if}
     </div>
     <div class="results-actions"><button type="button" class="quiet-button" aria-expanded={!collapsed} aria-controls="results-content" on:click={onToggle}>{collapsed ? 'Show Results' : 'Hide Results'}</button></div>

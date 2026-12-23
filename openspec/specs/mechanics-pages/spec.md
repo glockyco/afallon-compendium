@@ -1224,7 +1224,7 @@ The Heroic Tier rules SHALL use status-effect references for each named affix, t
 - **THEN** Beacon of Chaos, Engorged, Fel Raiser, and Imperious appear with their respective effect icons and names
 - **AND** the Engorged toxin and Imperiously Empowered are linked where their roles are explained
 
-### Requirement: Character Progression answers for one remembered level
+### Requirement: Character Progression answers for one selected level
 
 The Character Progression page SHALL lead its curve section with the published experience from the selected character level to the next, and a conditional range of whole kills of a linked published creature at a published place and spawn level, based on the verified kill calculation without followers, Heroic empowerment, or Experience Bonus.
 
@@ -1238,10 +1238,9 @@ The Character Progression page SHALL lead its curve section with the published e
 - **THEN** earned and remaining percentages use cumulative published experience and sum to 100 percent before display rounding
 - **AND** the share for levels 50 through 60 is calculated from the same published rows, rather than being a fixed label
 
-#### Scenario: Remembered level
-- **WHEN** a reader saved a character level on another page and opens Character Progression
-- **THEN** the visible control, opening answer, kill calculator, and level-up talent point example all use that saved level
-- **AND** changing it updates all those results and the saved value
+#### Scenario: One level for the current page
+- **WHEN** a reader changes the character level
+- **THEN** the visible control, opening answer, kill calculator and talent point example use the same level until the reader leaves the page
 
 #### Scenario: One visible curve with inspectable breakpoints
 - **WHEN** a reader opens Character Progression at 1440, 1100, or 390 px
@@ -1263,7 +1262,7 @@ The Character Progression page SHALL lead its curve section with the published e
 - **THEN** the page shows completion instead of a next-level kill count, keeps a readable numerical journey share and selected curve marker state, and offers the full chart and breakpoints without horizontal page overflow
 - **AND** the calculator's immediate answer precedes optional settings and detailed calculation stages in reading order
 
-#### Scenario: Character Progression answers for one remembered level
+#### Scenario: Character Progression answers for one selected level
 - **WHEN** A reader selects a character level below the cap.
 - **THEN** The curve section leads with published experience to the next level and a conditional whole-kill range for a linked published creature at a published place and spawn level, calculated without followers, Heroic empowerment, or Experience Bonus.
 
@@ -1299,13 +1298,13 @@ The Character Progression curve's axis and level tick labels SHALL remain legibl
 - **WHEN** A reader views the curve at small text size on wide and phone viewports.
 - **THEN** The axis and level tick labels remain legible at both widths.
 
-### Requirement: Remembered level curve point
+### Requirement: Selected level curve point
 
-The Character Progression curve's selected point SHALL follow the remembered level.
+The Character Progression curve's selected point SHALL follow the selected level.
 
-#### Scenario: Remembered level curve point
-- **WHEN** The remembered character level changes.
-- **THEN** The selected point on the curve follows that remembered level.
+#### Scenario: Selected level curve point
+- **WHEN** The selected character level changes.
+- **THEN** The selected point on the curve follows that selected level.
 
 ### Requirement: Experience journey strip placement
 
@@ -1347,13 +1346,13 @@ The Character Progression page SHALL offer exactly one character-level control s
 - **WHEN** A reader changes the page's character-level control.
 - **THEN** The single control supplies the selected level for the curve answer, kill calculator, and level-up talent point example.
 
-### Requirement: Shared browser-local reader level
+### Requirement: Level selection survives changes to the comparison
 
-The character-level control's saved value SHALL use the same browser-local reader level used by the site's other character examples, with a visible fallback when no level has been saved and no silent change to a previously selected level when the creature changes.
+The character-level control SHALL keep its value within the calculator.
 
-#### Scenario: Shared browser-local reader level
-- **WHEN** A reader opens the page without a saved level, selects a level, and then changes the creature.
-- **THEN** A visible fallback is initially shown, the selection uses the site's shared browser-local reader level, and changing the creature does not silently change the selected level.
+#### Scenario: Switching creatures
+- **WHEN** a reader selects a level and then changes the creature
+- **THEN** the selected level stays the same
 
 ### Requirement: Ordinary opening creature preference
 
@@ -1420,13 +1419,13 @@ The Heroic Tier page SHALL let readers choose a published creature at a place wh
 - **WHEN** A reader chooses a published creature at a place where Heroic Tier can be active.
 - **THEN** The page compares the creature's Normal and conditional Empowered outcomes side by side.
 
-### Requirement: Remembered bounded equipped gear score
+### Requirement: Bounded equipped gear score
 
-The Heroic Tier page SHALL remember an entered equipped gear score in browser storage and constrain it from zero through the verified cap.
+The Heroic Tier page SHALL constrain the equipped gear score from zero through the verified cap for the current page.
 
-#### Scenario: Remembered bounded equipped gear score
-- **WHEN** A reader enters an equipped gear score above the verified cap and returns to the page.
-- **THEN** The score is constrained to the verified cap and remembered in browser storage.
+#### Scenario: A reader enters a score above the cap
+- **WHEN** a reader exceeds the cap and reloads the page
+- **THEN** the score clamps to the cap before reload and starts at zero afterward
 
 ### Requirement: Verified creature strength factors
 
