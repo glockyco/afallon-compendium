@@ -37,6 +37,33 @@ try {
       if (path === 'start') {
         assert.match(body, /Aradia's Camp/);
         assert.equal(await main.locator('a[href="/quests/a-bite-in-the-brew/"]').count(), 0);
+        for (const [id, route] of [
+          ['quest', 'npcs/aradia-stormweaver'], ['quest', 'quests/whispers-of-the-meadow-song'],
+          ['quest', 'npcs/lily-meadowsong'], ['next', 'quests/dark-whispers-in-the-swamp'],
+          ['next', 'quests/cleansing-the-swamp'], ['craft', 'items/pickaxe'], ['bar', 'items/iron-bar'],
+        ]) {
+          const link = main.locator('#' + id + ' p a[href="/' + route + '/"]');
+          assert(await link.isVisible(), 'Missing inline link to ' + route);
+          assert((await link.evaluate(el => getComputedStyle(el).textDecorationLine)).includes('underline'));
+        }
+        const preview = main.locator('#craft .preview');
+        if (width < 1000) await preview.tap();
+        else await preview.press('Enter');
+        const dialog = page.getByRole('dialog');
+        const close = dialog.getByRole('button', {name:'Close image'});
+        const bounds = await close.boundingBox();
+        const frame = await dialog.boundingBox();
+        assert(bounds && frame && bounds.width === 44 && bounds.height === 44);
+        assert(Math.abs(frame.x + frame.width - bounds.x - bounds.width) < 3);
+        assert(await dialog.locator('.viewport').evaluate(el => el.scrollWidth <= el.clientWidth));
+        if (captures) await page.screenshot({path: captures + '/viewer-' + width + '.png'});
+        await dialog.getByRole('button', { name: 'Zoom in' }).click();
+        await dialog.getByRole('button', { name: 'Fit image' }).waitFor();
+        if (width < 1000) await close.tap();
+        else await page.keyboard.press('Escape');
+        await dialog.waitFor({state:'hidden'});
+        assert(await preview.evaluate(el => document.activeElement === el));
+        if (captures) await main.locator('#quest').screenshot({path: captures + '/camp-' + width + '.png'});
         await page.evaluate(() => window.scrollTo(0,0));
       }
       if (path === 'quests/a-frosty-brew') assert.match(body, /Edda.*80.*10 at.*8/s);

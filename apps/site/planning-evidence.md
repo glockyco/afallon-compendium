@@ -54,6 +54,12 @@ Separate fresh character, same game build (27015156). The game ran in an isolate
 
 This verifies the skip branch with assisted travel. The full tutorial, walking the return leg without a rune, controller play, physical phone use, the Oakenvale to farm route, the lake and Thorne's four hand-ins still need independent checks. Thorne's current instructions use the publication's objective, merchant, location and prerequisite records. At the listed prices the hops cost 10 × 8 and the pods cost 3 × 80. The camp's 70 gold is insufficient even before buying a pickaxe.
 
+### What players can do after the hand-in
+
+The guide branches at the 70 gold reward. The fresh run confirmed the offer of Dark Whispers in the Swamp. The next objective, talent point totals and the alternative reward from Cleansing the Swamp come from the publication. The latter lists two fixed Iron Bars for killing 10 Living Sludge and returning to Thistlefoot. This gives players a way to make a Chest Key without spending 50 gold on a pickaxe.
+
+The crafting branch combines the observed camp smelt with the published recipe quantities and the earlier separate Smithing check. One Chest Key requires two Iron Bars, or six ore when starting from scratch. The fresh camp run ended with one bar. Neither a complete key craft at this specific anvil nor the combat alternative was played through in that run. Recheck both before claiming an end-to-end playtest.
+
 ### Station and source checks
 
 The loaded surface put the center of Aradia's Camp near (1159, -469) and Lily's Cabin near (1271, -971). Two similar published 2D outlines overlapped at camp. Choosing the smaller one mislabeled the furnace. Use the child region's explicit membership when it gives one answer, retain the original label on ambiguity and keep old station links usable. This corrects the station display without redrawing the underlying outlines. The journey audit checks the placement IDs and rewards on rebuild.

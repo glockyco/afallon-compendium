@@ -40,7 +40,7 @@ for (const [q, target] of Object.entries({
   assert.equal('link' in hit ? hit.link.href : '/' + hit.entry.ref.kind + '/' + hit.entry.ref.slug + '/', target, q);
 }
 assert(html('/quests/a-bite-in-the-brew/').includes('Gather in Oakenvale'), 'Recheck the Oakenvale quest route');
-for (const [slug, id] of [['grimforge-ironshaper', camp.smith], ['lily-meadowsong', camp.lily]] as const) {
+for (const [slug, id] of [['aradia-stormweaver', camp.aradia], ['grimforge-ironshaper', camp.smith], ['lily-meadowsong', camp.lily]] as const) {
   const npc = await loader.loadDocument('npcs', slug);
   assert(npc.kind === 'npcs' && npc.document.locations.some(group =>
     group.placements.some(spot => spot.placementId === id)), 'Review camp directions for ' + slug);
@@ -55,9 +55,21 @@ const veins = await loader.loadDocument('gatheringNodes', 'small-iron-vein');
 assert(veins.kind === 'gatheringNodes');
 const spots = veins.document.places.flatMap(group => group.placementIds);
 for (const id of [camp.vein, camp.second]) assert(spots.includes(id), 'Review camp vein ' + id);
-const furnace = await loader.loadDocument('craftingStations', 'furnace');
-assert(furnace.kind === 'craftingStations' && furnace.document.places.some(group => group.placementIds.includes(camp.furnace)));
-assert.equal((await stationAreas(loader))[camp.furnace], "Aradia's Camp");
+for (const [slug, id] of [['furnace', camp.furnace], ['smithing', camp.anvil]] as const) {
+  const station = await loader.loadDocument('craftingStations', slug);
+  assert(station.kind === 'craftingStations' && station.document.places.some(group => group.placementIds.includes(id)));
+  assert.equal((await stationAreas(loader))[id], "Aradia's Camp");
+}
+for (const [slug, ingredient, count] of [['chest-key', 'iron-bar', 2], ['iron-bar', 'iron-ore', 3]] as const) {
+  const item = await loader.loadDocument('items', slug);
+  assert(item.kind === 'items' && item.document.crafting?.learnedByDefault);
+  const recipe = item.document.crafting;
+  assert.equal(recipe.product.count, 1);
+  assert.deepEqual(recipe.materials.map(row => [row.counterpart.slug, row.count]), [[ingredient, count]]);
+}
+const alternative = await loader.loadDocument('quests', 'cleansing-the-swamp');
+assert(alternative.kind === 'quests' && alternative.document.rewards.some(reward =>
+  !reward.choice && reward.counterpart.slug === 'iron-bar' && reward.count === 2));
 for (const id of Object.values(camp)) {
   const path = id === camp.lily ? '/quests/whispers-of-the-meadow-song/' : '/start/';
   assert(html(path).includes('selected=' + id), 'Missing exact destination on ' + path);
