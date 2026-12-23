@@ -22,7 +22,9 @@ Move an entry to **Verified locally** with a commit and checks. Mark it **Releas
 Codex · `825eea0d` · [Field notes and test steps](apps/site/planning-evidence.md) · build 27015156. Local production build passed. 788 Bun tests and 2 Python tests passed. The internal audit checked 3,167 pages with no missing destinations, missing fragments or duplicate IDs. Release and production verification are separate.
 
 - [x] Follow the tutorial skip branch to a first Iron Bar. Two completed camp quests paid for the pickaxe. Six game images show the camp, quest contacts, merchant, vein and furnace. The portal screenshot was retired when the beginner guide was revised. Keep Oakenvale and the level 15–30 farm trip separate from first steps.
-- [x] Lead Getting Started with Darian's four quarry quests and the hand-in at camp. Separate the camp errands, character progression and optional professions. Use shared entity previews throughout the prose. The [onboarding checks](apps/site/scripts/verify-onboarding.mjs) exercise real navigation and previews. Tutorial objectives are verified against the game data only.
+- [x] Lead Getting Started with Darian's four quarry quests and the hand-in at camp. Separate the camp errands, character progression and optional professions. Use shared entity previews throughout the prose. The [onboarding checks](apps/site/scripts/verify-onboarding.mjs) exercise real navigation and previews. The [full playthrough](apps/site/planning-evidence.md#tutorial-evidence) on a fresh Hunter verified all four quests, both fires, the bomb, the weapon selection and 110 gold. Ten quarry and camp views plus the reward panel are shared across the guide and quest pages (`43894d9e`).
+- [x] Walk to Lily and back without the rune. Confirm the turn at the merchant tent, six completed quests, level 5, 180 gold and 13 unspent talent points. Verify recovery after a death near the graveyard. Fly free between camp and Oakenvale in both directions. Walk from the landing across the bridge to the furnace and from the square to General Goods. Record the sleeping merchant and alternative seller (`0a9aa5c1`, `40597f7a`).
+- [x] Verify Next and Previous, cellar selection, a Large Iron Vein source, Heroic item comparison and empty search at 320, 390 and 1440 px in Chromium and Firefox (`3a05a773`). Fix stale table sort announcements and check ascending and descending state with the keyboard (`9cb2439f`).
 - [x] Show prerequisites before objectives, exact shop costs and locations when unambiguous. Add directions for both camp quests and four Thorne quests. The Thorne directions have data checks only.
 - [x] Correct conflicting station labels from region membership and check the camp furnace on the map. Retain old station links. Prefer reliable purchases on item pages and flag unlocated sellers. Class pages show weapon compatibility and links to gear, talent rules and dungeon parties.
 - [x] Review all 23 pages with unresolved names beyond routine conditions. Add the Coverage filter and record the spawner and recipe findings. No inferred map pins or learning events.
@@ -33,14 +35,25 @@ Codex · `825eea0d` · [Field notes and test steps](apps/site/planning-evidence.
 
 | Priority | Outcome | Completion check |
 | --- | --- | --- |
-| 1 | Finish the first hour | Follow the full tutorial without skipping. Check the return without the rune and find a safe, repeatable way to Oakenvale. Record danger, level and recovery landmarks. Test with the guide on a physical phone. |
-| 2 | Finish profession field checks | Walk from the square to General Goods, a mineable vein and the furnace. Try another spawn, the eastern Embercap and Lake Thaldrin. Check directions without coordinates, including fishing with keyboard and controller. |
-| 3 | Verify the brewing chain in play | Earn the 80 and 240 gold needed for the two purchases. Follow all four Thorne quests through turn-in. Confirm spawns, cask prompts, rewards and failure recovery. Then cover combat and dungeon objectives. |
+| 1 | Finish the first hour | On a physical phone, follow the quarry photos through the two fires, the barrel, the flight and both camp directions. Confirm zoom, focus and return from map links. The free flight is verified. The graveyard walk was lethal at level 5. |
+| 2 | Finish profession field checks | Use the free flight. Walk from the square to a mineable vein and back to the furnace. Try another spawn, the eastern Embercap and Lake Thaldrin. Check directions without coordinates, including fishing with keyboard and controller. |
+| 3 | Verify the brewing chain in play | The tutorial and camp errands cover 80 gold for hops. Earn the remaining 140 for the 240 gold purchase before other spending. Follow all four Thorne quests through turn-in. Confirm spawns, cask prompts, rewards and failure recovery. Then cover combat and dungeon objectives. |
 | 4 | Resolve acquisition gaps | Trace activation events for Rowan and Varric (24 offers each), the Slippers of Speed teaching event and providers for seven loot-list items. Check pending boss and challenge effects before linking them. |
-| 5 | Verify map and mobile accessibility | Check Next, small interiors, exact loot sources, comparisons and no-result search in Chromium and Firefox. Verify on a phone. Keep inspection separate from intentional recentering. |
-| 6 | Reduce delays on large pages | Measure first successful sort and expansion on slow hardware. Profile hydration and the largest remaining tables before further rendering changes. Keep static links and keyboard controls. |
-| 7 | Confirm class advice in play | Verify starting equipment, first spendable point, party role and first dungeon gates for each class before recommending builds. |
+| 5 | Verify map and mobile accessibility | Repeat the two-browser journeys on a physical phone. Test with a screen reader and enlarged text. Keep inspection separate from intentional recentering. |
+| 6 | Reduce delays on large pages | Profile startup on Gold first. Isolate hydration, script and layout cost. Repeat on slow hardware. Keep static links and keyboard controls. |
+| 7 | Confirm class advice in play | Hunter balances checked at levels 4 and 5. Verify starting equipment, first point spending, party role and first dungeon gates for each class before recommending builds. |
 | 8 | Correct geometry at publication time | Trace the overlapping cabin outline through extraction. Check the 17 places lacking geometry and separate real destinations from triggers. Retire fallback grouping only when the publication and saved URLs agree. |
+
+## Browser measurements
+
+`ea8f1745` adds first sort and first expansion to the cold-page measurements. Local Chromium, 390 by 844 CSS pixels, 4x CPU slowdown, median of three fresh contexts. Times run from click delivery through a changed DOM and a rendering opportunity. Expansion measures the first new rows. The check also waits for every row. These timings describe this Mac under load.
+
+| Page | Longest loading task | Sort | Expand | Rows after expansion |
+| --- | ---: | ---: | ---: | ---: |
+| Gold, Buys | 505 ms | 48 ms | 118 ms | 341 |
+| Coalway Woods, Quests | 341 ms | 45 ms | 82 ms | 101 |
+| Afallon, NPCs | 281 ms | 63 ms | 63 ms | 17 |
+| Pickaxe, control | 256 ms | n/a | n/a | n/a |
 
 ## Engineering and evidence
 
