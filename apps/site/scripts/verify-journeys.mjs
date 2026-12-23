@@ -146,6 +146,8 @@ try {
       await page.getByText('Show All', {exact:true}).click();
       await page.waitForURL(/categories=all/);
       assert.equal(await page.locator('.category-row input:not(:checked)').count(), 0);
+      assert.equal(await page.getByLabel('Show Crafting Stations', { exact: true }).count(), 0);
+      assert.equal(await page.getByLabel('Show Furnaces', { exact: true }).count(), 1);
       const bosses = page.getByLabel('Show Bosses', {exact:true});
       await bosses.uncheck();
       assert.equal(await page.locator('.category-row input:not(:checked)').count(), 1);
@@ -161,6 +163,11 @@ try {
         await canvas.click();
         await panel.waitFor({state});
       }
+      await page.locator('#map-search').fill('zzzzno-match');
+      await page.locator('#map-search').press('Enter');
+      await page.getByText('No spots found.', { exact: false }).waitFor();
+      await panel.waitFor({ state: 'hidden' });
+      assert.equal(new URL(page.url()).searchParams.has('selected'), false);
       await page.keyboard.press('Escape');
       await page.locator('.selection-panel.open').waitFor({state:'hidden'});
       assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)), []);
