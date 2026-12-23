@@ -57,6 +57,7 @@ export function startGuide(entries: PublicSearchEntry[]) {
     livingSludge: ref('npcs', 'living-sludge'),
     thistlefoot: ref('npcs', 'thistlefoot'),
     cleansingTheSwamp: ref('quests', 'cleansing-the-swamp'),
+    skywarden: ref('npcs', 'skywarden'),
     oakenvale: ref('places', 'oakenvale'),
     linenCloth: ref('items', 'linen-cloth'),
     boltOfLinen: ref('items', 'bolt-of-linen'),

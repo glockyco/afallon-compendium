@@ -376,3 +376,10 @@ body { font-size: 1rem; line-height: 1.5; }
 .reader-tool h2 { font-size: 1.35rem; }
 .reader-tool p { max-width: 68ch; line-height: 1.55; color: var(--c-text-soft); }
 :where(.reader-tool) :focus-visible { outline: 2px solid var(--c-accent); outline-offset: 3px; }
+
+.guide-pair {
+  display: grid;
+  align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--c-space-block);
+}

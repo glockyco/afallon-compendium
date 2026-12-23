@@ -10,6 +10,8 @@
   import smith from '$lib/detail/sections/field/grimforge.webp';
   import vein from '$lib/detail/sections/field/campvein.webp';
   import furnace from '$lib/detail/sections/field/furnace.webp';
+  import skywarden from './images/skywarden.webp';
+  import bridge from './images/bridge.webp';
   import camp from './images/camp.webp';
   import EntityLink from '$lib/EntityLink.svelte';
   export let data: PageData;
@@ -97,8 +99,21 @@
     <section class="c-groups">
       <h2>Further afield</h2>
       <div class="c-stack" id="town">
-        <h3>Once you reach Oakenvale</h3>
-        <p>Find the statue beside the cooking fire in <EntityLink ref={refs.oakenvale} {registry} prose hideFallbackIcon />. To <a class="c-link" href={base + '/skills/metallurgy/#getting-started'}>smelt an Iron Bar</a>, head northwest from the statue to the furnace beside a green awning. If you have 2 <EntityLink ref={refs.linenCloth} {registry} prose hideFallbackIcon />, try making a <EntityLink ref={refs.boltOfLinen} {registry} prose hideFallbackIcon /> at the <a class="c-link" href={base + '/skills/tailoring/#getting-started'}>tailoring station</a>.</p>
+        <h3>Fly to Oakenvale for free</h3>
+        <p>Head northwest from the campfire to the <EntityLink ref={refs.skywarden} {registry} prose hideFallbackIcon /> beside the green drake. Choose <EntityLink ref={refs.oakenvale} {registry} prose hideFallbackIcon />, then "Take flight". The trip takes about 43 seconds. You can fly there before you've visited town.</p>
+        <div class="guide-pair">
+          <GuideImage src={skywarden} title="The Skywarden at Aradia's Camp" alt="The flight master stands beside a green drake among the trees." width={1600} height={900} />
+          <GuideImage src={bridge} title="Oakenvale's north gate" alt="A guard and a lantern mark the stone bridge to the town gate." width={1600} height={900} />
+        </div>
+        <p>From the landing, cross the stone bridge and follow the road south through the gate. Look for the statue beside the cooking fire. To fly back, return to the Skywarden across the bridge and choose "Aradia's Camp".</p>
+        <div class="links">
+          <a class="c-link" href={spotOnMap(spots.departure)}>Show the camp Skywarden</a>
+          <a class="c-link" href={spotOnMap(spots.arrival)}>Show the Oakenvale Skywarden</a>
+        </div>
+      </div>
+      <div class="c-stack">
+        <h3>Craft in the town square</h3>
+        <p>To <a class="c-link" href={base + '/skills/metallurgy/#getting-started'}>smelt an Iron Bar</a>, head northwest from the statue to the furnace beside a green awning. If you have 2 <EntityLink ref={refs.linenCloth} {registry} prose hideFallbackIcon />, try making a <EntityLink ref={refs.boltOfLinen} {registry} prose hideFallbackIcon /> at the <a class="c-link" href={base + '/skills/tailoring/#getting-started'}>tailoring station</a>.</p>
       </div>
       <div class="c-stack" id="brew">
         <h3>Thorne's brewing quests</h3>

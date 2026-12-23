@@ -1,5 +1,7 @@
 // Reviewed world placements. The deployment audit checks each against its source.
 export const camp = {
+  departure: '9a0ee0e55952006a5fc0a9df9092dc7c94a02fb7a252d8eee14bc6897ac61f8f',
+  arrival: '0cc02e8ccc3f82adbadc36433362e2b4b1b26af2dafd8ef7c291b19f0706e27a',
   lysander: 'd2aac2c1b4e33d3bf15b05a809d61fb60142391ffcd89c824b2d41635ad2cb35',
   aradia: 'fcff42dc4423e9f9dc7a22feabf6c37f65efd0f854f511a6d4d7ae06d73d9d35',
   merchant: '6110e1aa665749ec5b9d4231570246dfe2adf4243ccc9314eebf979d9006f92d',

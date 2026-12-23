@@ -45,6 +45,18 @@ for (const [slug, id] of [['toadstalker-merchant', camp.merchant], ['lysander-bl
   assert(npc.kind === 'npcs' && npc.document.locations.some(group =>
     group.placements.some(spot => spot.placementId === id)), 'Review camp directions for ' + slug);
 }
+const skywarden = await loader.loadDocument('npcs', 'skywarden');
+assert(skywarden.kind === 'npcs');
+for (const [from, to, pin] of [
+  ['aradias-camp', 'oakenvale', camp.departure],
+  ['oakenvale', 'aradias-camp', camp.arrival],
+] as const) {
+  const flight = skywarden.document.flights?.find(row => row.stop.id === from);
+  assert(flight?.stop.knownInitially && flight.destinations.some(route =>
+    route.destination.id === to && route.direct && route.fare === 0 && !route.currency), 'Check flight from ' + from);
+  assert(skywarden.document.locations.some(group => group.placements.some(spot =>
+    spot.placementId === pin)), 'Check Skywarden pin for ' + from);
+}
 const tutorial = ['web-of-danger', 'scorched-silk', 'wrath-of-the-matriarch', 'explosive-escape'];
 for (const [index, slug] of tutorial.entries()) {
   const page = await loader.loadDocument('quests', slug);

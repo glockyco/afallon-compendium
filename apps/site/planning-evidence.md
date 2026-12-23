@@ -54,6 +54,17 @@ A fresh Dwarf Hunter followed the tutorial through the exit to Coalway Swamp on 
 
 The ten landscape views in `src/lib/detail/sections/quarry` use temporary cameras in this playthrough, 1600 by 900. The weapon selection is a 525 by 750 crop of the live quest panel. The deployment audit checks giver, order, turn-ins, gold and number of weapon choices. Only the sword was selected.
 
+## Getting to Oakenvale and back
+
+Same level 5 Hunter with 180 gold. The southwest shortcut ran into a cliff near (1073, -874). From the mercenary camp, the paved road bends southeast along a wall. Continuing past the graves drew aggro. The character died near (1129, -980) and the Respawn button returned the character to (1123, -458) just south of the Skywarden. No gold lost. Do not recommend this walk as a safe path.
+
+1. Talked to the Skywarden beside the drake at (1120, -445). Only Aradia's Camp appeared in the character's discovered list. Oakenvale was already selectable. Both stops have knownInitially in the publication. Selected Oakenvale, checked Free and 43 sec in the route panel, then chose "Take flight".
+2. Landed at (528, -1034) west of the Oakenvale Skywarden. Walked south across the guarded bridge, through the gate and down into the square, reaching the furnace beside the green awning (566, -1165). The bridge and camp Skywarden photos are from this trip.
+3. Walked north uphill to the General Goods steps. Entered from the east near (570, -1140). At night the merchant was in bed (559, -1135). The active sleeping NPC reported isReadyToInteract false at 1.3 m twice. No shop opened. The purchase at the daytime placement was verified separately above. No opening time was established.
+4. Walked back through the gate to the Skywarden at (533, -1035). Selected Aradia's Camp, confirmed Free and 43 sec, took flight and landed at (1115, -445) with 180 gold. The production audit checks the two direct routes, initial availability, fare and placements.
+
+No physical controller or phone was used. The game returned to the main menu and exited with status 0. The log recorded shutdown. The listener closed and no files were open before removal of this temporary installation.
+
 ## From the cave to the first Iron Bar
 
 Separate fresh character, same game build (27015156). The game ran in an isolated CrossOver profile in batch mode with D3D11. The route used the game motor, pathfinding and scripted interactions with the game's own controls. It required steering around rocks and enemies. There were no injected quest completions, materials, levels, purchases or gold. The skip portal and a rune were the only deliberate shortcuts. The seven field images use temporary camera views of the running game. They illustrate landmarks, not a player's default camera angle. The game returned to the menu, shut down and released the test files and listener. The temporary profile was removed.

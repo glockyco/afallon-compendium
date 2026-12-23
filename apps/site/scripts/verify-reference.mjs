@@ -33,7 +33,7 @@ try {
         assert(await checkbox.isChecked());
       }
       if (path === 'classes/shieldmaster') assert.match(body, /Browse compatible gear/);
-      const images = { ...quarryImages, start: 14, 'quests/whispers-of-the-meadow-song': 2, 'quests/return-to-the-arcane-weaver': 1 };
+      const images = { ...quarryImages, start: 16, 'quests/whispers-of-the-meadow-song': 2, 'quests/return-to-the-arcane-weaver': 1 };
       if (images[path]) {
         assert.equal(await main.locator('.preview img').count(), images[path]);
         for (const image of await main.locator('.preview img').all()) {
