@@ -4,9 +4,9 @@
   import EntityLink from '../EntityLink.svelte';
   import { clientMapLoader } from '../client-publication';
   import { formatNumber, nameOf, npcLevelText } from '../format';
-  import { readerGearScore, setReaderGearScore } from '../reader-gear-score';
+  import { readerGearScore } from '../reader-gear-score';
   import { CHARACTER_LEVEL } from '../reader-levels';
-  import { empoweredStrength } from './heroic-strength';
+  import { empoweredStrength, heroicGearScoreLimit } from './heroic-strength';
   import { calculateKillAward, creatureLevels, nearestCreatureLevel } from './kill-calculator';
   import { projectNpcStat } from './npc-stats';
   import LevelControl from './LevelControl.svelte';
@@ -108,7 +108,7 @@
           {#each spawnLevels as level}<option value={level}>{formatNumber(level)}</option>{/each}
         </select>
       </label>{/if}
-      <div class="score"><LevelControl id="heroic-gear-score" label="Equipped gear score" min={0} max={1250} level={score} onSelect={(value) => { if (value !== undefined) setReaderGearScore(value); }} /></div>
+      <div class="score"><LevelControl id="heroic-gear-score" label="Equipped gear score" min={0} max={heroicGearScoreLimit(settings)} level={score} onSelect={(value) => { if (value !== undefined) readerGearScore.set(value); }} /></div>
     </div>
     <p class="source"><EntityLink ref={chosen.entry.creature} {registry} /> in <EntityLink ref={chosen.place} {registry} /> at level&nbsp;{formatNumber(creatureLevel)}.</p>
     <div class="comparison-card" aria-live="polite" aria-atomic="true">
