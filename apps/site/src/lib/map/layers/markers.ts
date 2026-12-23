@@ -1,8 +1,8 @@
 import { COORDINATE_SYSTEM, type Layer } from "@deck.gl/core";
-import { IconLayer, ScatterplotLayer, LineLayer } from "@deck.gl/layers";
+import { IconLayer, ScatterplotLayer } from "@deck.gl/layers";
 import type { IconSheetResult } from "../icon-sheet";
 import { MARKER_ICON_SIZE, MARKER_LAYER_ID, markerFor, markerSizeScale, type MarkerId } from "../marker-registry";
-import type { MarkerRecord, MarkerLeader } from "../render-data";
+import type { MarkerRecord } from "../render-data";
 
 export function markerColor(markerId: MarkerId, selected: boolean, hovered: boolean, enabled = true): [number, number, number, number] {
   if (selected) return [255, 196, 0, 255];
@@ -86,13 +86,4 @@ export function createHighlightLayers(
       lineWidthUnits: "pixels",
     }),
   ];
-}
-
-export function createLeaderLayer(data: readonly MarkerLeader[]) {
-  if (!data.length) return null;
-  return new LineLayer<MarkerLeader>({
-    id: 'marker-leaders', data, coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
-    pickable: false, getSourcePosition: line => line.from, getTargetPosition: line => line.to,
-    getColor: [39, 27, 16, 200], getWidth: 1.5, widthUnits: 'pixels',
-  });
 }

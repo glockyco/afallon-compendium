@@ -10,7 +10,7 @@ Move an entry to **Verified locally** with a commit and checks. Mark it **Releas
 
 ## Release queue
 
-- **Verified locally · Map and personalization cleanup** on `feature/reader-journeys`. Keep one selectable icon per filtered placement, separate overlapping pins and check the same spot on phone, tablet and desktop. Remove saved stops, checklists, save import, inventory deductions, remembered levels and personalized home page ordering. Retain the recipe calculator, page-local comparisons and shareable map links. Leave existing browser data untouched. The production build passed 234 site tests and a 3,167-page link audit. Browser checks covered 320, 390, 768 and 1440 px, keyboard search, spot navigation, touch selection and repeated clicks after resizing the map.
+- **Verified locally · Map and personalization cleanup** on `feature/reader-journeys`. Keep one fixed-size icon at each filtered placement. Allow overlap in priority order. Check the center and exposed edge of the Oakenvale Smithing and Furnace icons before and after zooming. Keep the mobile camera still during inspection, including landscape, drawer resizing and history navigation. Remove saved stops, checklists, save import, inventory deductions, remembered levels and personalized home page ordering. Retain the recipe calculator, page-local comparisons and shareable map links. Leave existing browser data untouched. The production build passed 234 site tests and a 3,167-page link audit. Browser checks covered 320, 390, 768 and 1440 px, keyboard search, spot navigation, touch selection and repeated clicks after resizing the map.
 
 ## Release history
 

@@ -244,7 +244,7 @@ Marker categories SHALL use the terms the game shows its players. The source of 
 
 #### Scenario: A low-zoom view contains many resources
 - **WHEN** two or more markers have precisely the same world position at any zoom
-- **THEN** each placement retains its own icon and selection target
+- **THEN** each placement retains its own icon and can be selected in Results
 - **AND** zooming out never replaces icons with counts
 
 #### Scenario: Categories use the game's own vocabulary
@@ -309,11 +309,23 @@ Overlapping categories SHALL NOT create duplicate physical markers.
 
 ### Requirement: Individual placement markers
 
-Each matching placement SHALL draw one icon at every zoom. The renderer MAY separate overlapping icons while showing their connection to the recorded coordinates. Display offsets SHALL leave the underlying location, routes and links unchanged.
+Each matching placement SHALL draw one icon at its recorded position at every zoom. The renderer SHALL preserve the chosen screen size and allow overlap in registry priority order. Density and zoom SHALL NOT shrink, spread or group markers.
 
 #### Scenario: Two placements share a location
 - **WHEN** two placements occupy one point and a third is nearby
-- **THEN** all three icons have independent picking targets and the results list supports keyboard selection
+- **THEN** a press on a painted icon selects the foreground icon at that pixel
+- **AND** a press on empty space selects the nearest center within 22 CSS pixels, breaking ties in paint order
+- **AND** keyboard users can select each placement in Results, including a fully covered one
+
+#### Scenario: Inspecting a marker on a phone or tablet
+- **WHEN** a reader taps a marker, resizes or closes the details panel, or revisits that selection through browser history
+- **THEN** the map canvas, camera center and zoom stay fixed
+- **AND** the reader can use "Focus on map" to center the marker in the visible area at the current zoom
+- **AND** Filters matches the size and styling of Fit map and remains accessible if WebGL fails
+
+#### Scenario: Using zoom shortcuts
+- **WHEN** the canvas has focus
+- **THEN** plus and minus each change zoom by one toolbar step and browser zoom shortcuts leave the map zoom unchanged
 
 #### Scenario: All and no categories
 - **WHEN** a reader chooses Show All and then clears every category
@@ -784,7 +796,7 @@ Changing selections after arrival SHALL NOT reposition the live camera.
 
 ### Requirement: Map selection and hover remain legible
 
-Selected and hovered markers SHALL draw above ordinary marker icons. A hover preview SHALL clear when a camera change leaves no marker under the pointer. Movement paths and roaming ranges SHALL NOT capture marker selection. Map status SHALL describe matching spots and spots in view in plain player-facing language.
+Selected markers and markers previewed from Results SHALL draw above ordinary icons. Hovering on the canvas SHALL highlight the marker without changing picking order. A hover preview SHALL clear when a camera change leaves no marker under the pointer. Movement paths and roaming ranges SHALL NOT capture marker selection. Map status SHALL describe matching spots and spots in view in plain player-facing language.
 
 #### Scenario: A selected marker neighbors another marker
 - **WHEN** a linked placement is selected next to a different marker

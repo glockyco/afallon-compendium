@@ -7,7 +7,7 @@ const view = { target: [0, 0, 0] as [number, number, number], zoom: 1 };
 const callbacks = {} as AdapterCallbacks;
 
 function adapter(onDestroy: () => void): MapAdapter {
-  return { markerPosition: () => undefined, update() {}, setView() {}, destroy: onDestroy };
+  return { update() {}, setView() {}, destroy: onDestroy };
 }
 
 test("destroys replaced, stale, and final deck renderers", async () => {

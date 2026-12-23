@@ -14,7 +14,7 @@ See the [project roadmap](ROADMAP.md) for priorities, release checks and deferre
 
 - Open Getting Started for the Oakenvale walkthrough and profession guides.
 - Use the Crafting Planner to calculate materials and costs for a batch. Shared links include the recipe and quantity.
-- Explore the overworld and interiors to find creatures, merchants, quest givers, resources, containers, and entrances. Each enabled placement has its own marker. Zoom in to separate crowded pins or use the results list. Short lines connect displaced icons to their map coordinates.
+- Explore the overworld and interiors to find creatures, merchants, quest givers, resources, containers, and entrances. Each enabled placement has its own marker. Zoom in to separate crowded pins or use the results list. Markers stay at their recorded coordinates and keep the size you choose. On mobile, tap a marker to inspect it. Use "Focus on map" to bring it into view above or beside the panel.
 - Level and gear comparisons reset when you leave a page. Map links carry filters and coordinates. The site does not read character saves or keep a player profile.
 - Search reference pages for items, NPCs, quests, places, classes, skills, and abilities. Follow their links to drops, shops, requirements, and locations.
 - Read the mechanics pages for progression, crafting, gathering, corruption, loot, and World Quests.
@@ -124,6 +124,7 @@ For browser checks, serve the production output using `cd apps/site && bun scrip
 
 ```sh
 node apps/site/scripts/verify-journeys.mjs http://127.0.0.1:4173 /path/to/chromium
+node apps/site/scripts/verify-map-interactions.mjs http://127.0.0.1:4173 /path/to/chromium
 node apps/site/scripts/verify-tailoring.mjs http://127.0.0.1:4173 /path/to/chromium
 ```
 

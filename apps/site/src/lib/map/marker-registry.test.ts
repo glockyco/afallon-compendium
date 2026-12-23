@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { PUBLIC_MARKER_CATEGORY_VALUES } from "@afallon/contracts/public"
 import type { PublicPlacement, PublicationData } from "@afallon/contracts/public"
-import { buildMarkers, coincidentPlacements, spreadMarkers, orderFocusedMarkers } from "./render-data";
+import { buildMarkers, coincidentPlacements, markerAtPress, orderFocusedMarkers } from "./render-data";
 import { createPlacementIconLayer } from "./layers/markers";
 import { iconSheetMapping } from "./icon-sheet";
 import { DEFAULT_MARKER_IDS, MARKER_IDS, MARKER_LAYER_ID, MARKER_SIZE_RANGE, markerFor, markerRegistry, resolveMarker } from "./marker-registry";
@@ -56,7 +56,7 @@ test("stations retain their draw order and individual markers", () => {
 
   expect(buildMarkers(placements).map((marker) => marker.markerId)).toEqual([...stationOrder]);
   const overlapping = buildMarkers([placements[0]!, placements[2]!, { ...placements[4]!, position: [0, 0] }]);
-  expect(spreadMarkers(overlapping, 0, 20).markers).toHaveLength(3);
+  expect(overlapping).toHaveLength(3);
 });
 
 test("selected and hovered icons draw over other icons while shared locations keep every identity", () => {
@@ -66,19 +66,15 @@ test("selected and hovered icons draw over other icons while shared locations ke
     { placementId: "chest-a", mapSpaceId: "surface", position: [8, 0], categories: ["container"], label: "Chest" },
     { placementId: "chest-b", mapSpaceId: "surface", position: [8, 0], categories: ["container"], label: "Chest" },
   ] as PublicPlacement[];
-  const base = buildMarkers(placements);
+  const markers = buildMarkers(placements);
+  expect(markers.filter(m => m.position[0] === 8)).toHaveLength(2);
+  expect(markerAtPress("station", markers, [0, 0], 0)).toBe("station");
+  expect(markerAtPress(null, markers, [8, 0], 0)).toBe("chest-b");
+  expect(markerAtPress(null, markers, [3, 0], 0)).toBe("station");
   for (const zoom of [-4, -1, 0, 3]) {
-    const { markers, leaders } = spreadMarkers(base, zoom, 20);
-    expect(markers.map(m => m.placementId)).toEqual(base.map(m => m.placementId));
-    expect(new Set(markers.map(m => m.position.join())).size).toBe(4);
-    expect(leaders.length).toBeGreaterThan(0);
-    expect(base.find(m => m.placementId === "chest-b")?.position).toEqual([8, 0, 0]);
+    expect(markerAtPress(null, markers, [8 + 22 / 2 ** zoom, 0], zoom)).toBe("chest-b");
+    expect(markerAtPress(null, markers, [8 + 23 / 2 ** zoom, 0], zoom)).toBeNull();
   }
-  const samePoint = Array.from({ length: 32 }, (_, i) => ({ ...base[0]!, placementId: String(i) }));
-  const dense = spreadMarkers(samePoint, -2, 14);
-  expect(new Set(dense.markers.map(m => m.position.join())).size).toBe(32);
-  expect(dense.byId.size).toBe(32);
-  const { markers } = spreadMarkers(base, 0, 20);
   const front = orderFocusedMarkers(markers, "console", ["chest-b"]);
   expect(front.at(-1)?.placementId).toBe("console");
   expect(front.at(-2)?.placementId).toBe("chest-b");

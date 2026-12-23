@@ -60,7 +60,7 @@
 <aside class:collapsed class="control-panel" aria-label="Map Controls">
   <div class="panel-header">
     {#if !collapsed}<a class="home-link" href="{logoBase}/" aria-label="Afallon Compendium Home"><img src="{logoBase}/logo.webp" alt="" /><span class="brand-copy"><strong>Afallon</strong><span>Compendium</span></span></a>{/if}
-    <button class="panel-toggle" type="button" on:click={onToggle} aria-label={collapsed ? 'Expand Map Controls' : 'Collapse Map Controls'} title="⌘/Ctrl+B" aria-expanded={!collapsed}>{#if collapsed}<span class="desktop-toggle">»</span><span class="mobile-toggle">Filters</span>{:else}«{/if}</button>
+    <button class="panel-toggle" type="button" on:click={onToggle} aria-label={collapsed ? 'Expand Map Controls' : 'Collapse Map Controls'} title="⌘/Ctrl+B" aria-expanded={!collapsed}>{#if collapsed}»{:else}«{/if}</button>
   </div>
   {#if collapsed}
     <nav class="panel-rail" aria-label="Quick Category Toggles">{#each sections as section}<div class="rail-group" aria-label={section.label}>{#each section.markers as marker (marker.id)}<CategoryRow marker={marker} checked={categories.includes(marker.id)} count={categoryCounts[marker.id] ?? 0} pending={countsPending} compact onToggle={() => onToggleCategory(marker.id)} />{/each}</div>{/each}</nav>

@@ -222,53 +222,20 @@ export function buildMovementGeometry(placements: readonly PublicPlacement[], da
   return { paths, radii };
 }
 
-export type MarkerLeader = { from: MarkerRecord['position']; to: MarkerRecord['position'] };
-
-// Work in icon diameters. Anchor the first pin, then look for the closest
-// free space around it. The grid is world-relative so panning never moves pins.
-// Only the drawing and picking layers see these offsets, never links or routes.
-export function spreadMarkers(source: readonly MarkerRecord[], zoom: number, pixels: number) {
-  const diameter = pixels / 2 ** zoom;
-  const leaders: MarkerLeader[] = [];
-  const cells = new Map<string, Point[]>();
-  function clearance(x: number, y: number) {
-    let distance = 1;
-    for (let i = Math.floor(x) - 1; i <= Math.floor(x) + 1; i++) {
-      for (let j = Math.floor(y) - 1; j <= Math.floor(y) + 1; j++) {
-        const points = cells.get(worldPointKey(i, j));
-        if (!points) continue;
-        for (const [px, py] of points) distance = Math.min(distance, (px - x) ** 2 + (py - y) ** 2);
-      }
+// Deck's exact pixel wins. Only blank pixels use the extra tap margin.
+// Input is in paint order, so a tie favors the last (foreground) pin.
+export function markerAtPress(
+  picked: string | null, markers: readonly MarkerRecord[], point: readonly number[] | undefined, zoom: number,
+): string | null {
+  if (picked || !point || point.length < 2) return picked;
+  let nearest: string | null = null;
+  let limit = (22 / 2 ** zoom) ** 2;
+  for (const { placementId, position } of markers) {
+    const distance = (position[0] - point[0]!) ** 2 + (position[1] - point[1]!) ** 2;
+    if (distance <= limit) {
+      nearest = placementId;
+      limit = distance;
     }
-    return distance;
   }
-  const markers = source.map(marker => {
-    if (!diameter) return marker;
-    const x = marker.position[0] / diameter;
-    const y = marker.position[1] / diameter;
-    let best = clearance(x, y);
-    let at: Point = [x, y];
-    // Bound displacement in dense towns. If all slots are occupied, favor
-    // partial overlap over implying that an NPC is in a different town.
-    for (let ring = 1; (ring <= 2 || best < 0.01) && best < 0.9; ring++) {
-      for (let i = 0; i < ring * 6 && best < 0.9; i++) {
-        const angle = i * Math.PI / (3 * ring);
-        const candidate: Point = [x + ring * Math.cos(angle), y + ring * Math.sin(angle)];
-        const score = clearance(...candidate);
-        if (score > best) {
-          best = score;
-          at = candidate;
-        }
-      }
-    }
-    const key = worldPointKey(Math.floor(at[0]), Math.floor(at[1]));
-    const points = cells.get(key) ?? [];
-    points.push(at);
-    cells.set(key, points);
-    if (at[0] === x && at[1] === y) return marker;
-    const position: MarkerRecord['position'] = [at[0] * diameter, at[1] * diameter, 0];
-    leaders.push({ from: marker.position, to: position });
-    return { ...marker, position };
-  });
-  return { markers, leaders, byId: new Map(markers.map(marker => [marker.placementId, marker])) };
+  return nearest;
 }

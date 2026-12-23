@@ -3,15 +3,15 @@ import type { PublicPlacement, PublicTile, PublicTileLayer, PublicationData } fr
 import { createIconSheet } from "./map/icon-sheet";
 import { createConnectionLayers, type TravelConnection } from "./map/layers/connections";
 import { createImageryLayer, orderImageryLayers, type LoadedTile, type TileRequest } from "./map/layers/imagery";
-import { createLeaderLayer, createHighlightLayers, createPlacementIconLayer } from "./map/layers/markers";
+import { createHighlightLayers, createPlacementIconLayer } from "./map/layers/markers";
 import { createAreaLayer } from "./map/layers/areas";
 import { createWorldLayers } from "./map/layers/world";
 import { createMovementLayers, type MovementGeometry } from "./map/layers/movement";
 import { createRegionLayers, type RegionRecord } from "./map/layers/regions";
 import { isMapTap, MAP_EVENT_RECOGNIZER_OPTIONS, MAX_VIEW_ZOOM, MIN_VIEW_ZOOM } from "./map/interaction";
-import { MARKER_ICON_SIZE, markerSizeScale, type MarkerId } from "./map/marker-registry";
+import { type MarkerId } from "./map/marker-registry";
 import { WorldDragController, type WorldOffsetOverrides, effectiveMapDelta } from "./map/world-layout";
-import { spreadMarkers, buildMarkers, buildAreas, buildRegions, buildMovementGeometry, orderFocusedMarkers, type MarkerRecord, type AreaRecord, type Point, type WorldMapBounds } from "./map/render-data";
+import { markerAtPress, buildMarkers, buildAreas, buildRegions, buildMovementGeometry, orderFocusedMarkers, type MarkerRecord, type AreaRecord, type Point, type WorldMapBounds } from "./map/render-data";
 
 export type MapViewState = {
   target: [number, number, number];
@@ -28,6 +28,7 @@ export type MapAdapterUpdate = {
   selectedId: string | null;
   highlightedPlacementIds: readonly string[];
   hoveredPlacementIds: readonly string[];
+  resultHoverId?: string | null;
   worldOffsets: WorldOffsetOverrides;
   authoring: boolean;
   showConnections: boolean;
@@ -115,7 +116,6 @@ function matchingTileLayers(data: PublicationData, layerIds: readonly string[]):
 }
 
 export type MapAdapter = {
-  markerPosition: (placementId: string) => MarkerRecord['position'] | undefined;
   update: (next: MapAdapterUpdate) => void;
   setView: (next: MapViewState) => void;
   destroy: () => void;
@@ -260,24 +260,19 @@ export async function createMapAdapter(
   window.addEventListener("pointermove", onPointerMove);
   window.addEventListener("pointerup", onPointerUp);
 
-  let layout = spreadMarkers([], 0, 0);
-  let lastSize = 0;
-  let previousZoom: number | undefined;
+  let paintedMarkers: readonly MarkerRecord[] = [];
   const refreshLayers = (next: MapAdapterUpdate): void => {
     const tileLayersForView = matchingTileLayers(next.data, next.layerIds);
     const previous = previousUpdate;
-    const zoom = Math.round(activeView.zoom * 4) / 4;
-    const zoomChanged = zoom !== previousZoom;
-    previousZoom = zoom;
     const offsetChanged = !previous || previous.worldOffsets !== next.worldOffsets || previous.data.world !== next.data.world;
     const focusChanged = !previous || previous.selectedId !== next.selectedId || !sameValues(previous.highlightedPlacementIds, next.highlightedPlacementIds);
     const placementChanged = !previous || previous.placements !== next.placements || !sameValues(previous.categories, next.categories) || focusChanged || offsetChanged;
     const regionsChanged = !previous || previous.data.regions !== next.data.regions || offsetChanged;
     const boundsChanged = !previous || previous.data.maps !== next.data.maps || offsetChanged;
     const imageryChanged = !previous || previous.data.tileLayers !== next.data.tileLayers || !sameValues(previous.layerIds, next.layerIds) || offsetChanged;
-    const styleChanged = !previous || previous.selectedId !== next.selectedId || !sameValues(previous.highlightedPlacementIds, next.highlightedPlacementIds) || !sameValues(previous.hoveredPlacementIds, next.hoveredPlacementIds) || previous.markerSize !== next.markerSize || previous.authoring !== next.authoring || previous.showConnections !== next.showConnections || previous.showMovement !== next.showMovement || previous.showZones !== next.showZones || !sameValues(previous.selectedRegionIds, next.selectedRegionIds);
+    const styleChanged = !previous || previous.resultHoverId !== next.resultHoverId || previous.selectedId !== next.selectedId || !sameValues(previous.highlightedPlacementIds, next.highlightedPlacementIds) || !sameValues(previous.hoveredPlacementIds, next.hoveredPlacementIds) || previous.markerSize !== next.markerSize || previous.authoring !== next.authoring || previous.showConnections !== next.showConnections || previous.showMovement !== next.showMovement || previous.showZones !== next.showZones || !sameValues(previous.selectedRegionIds, next.selectedRegionIds);
     previousUpdate = next;
-    if (!zoomChanged && !placementChanged && !regionsChanged && !boundsChanged && !imageryChanged && !styleChanged) return;
+    if (!placementChanged && !regionsChanged && !boundsChanged && !imageryChanged && !styleChanged) return;
     if (placementChanged) {
       const activeCategories = next.categories.length > 0 ? new Set(next.categories) : null;
       const focusedIds = new Set(next.highlightedPlacementIds);
@@ -326,16 +321,11 @@ export async function createMapAdapter(
     // The disabled option still permits lines for the selected or hovered marker.
     const focusedConnections = next.showConnections || next.authoring ? allConnections : allConnections.filter((connection) => connection.placementId === next.selectedId || hoveredConnectionIds.has(connection.placementId));
     const connectionLayers = createConnectionLayers(focusedConnections, next.selectedId, hoveredConnectionIds);
-    // Keep individual glyphs visible even with every category enabled.
-    const density = Math.max(1, (baseMarkers.length / 300) ** 0.25);
-    const scale = Math.min(1, 2 ** (zoom / 2) / density);
-    const size = next.markerSize * (next.authoring ? 1 : Math.max(0.24, scale));
-    if (placementChanged || zoomChanged || size !== lastSize || previous?.authoring !== next.authoring) {
-      layout = spreadMarkers(baseMarkers, zoom, next.authoring ? 0 : MARKER_ICON_SIZE * markerSizeScale(size));
-      lastSize = size;
-    }
-    const markerLayer = createPlacementIconLayer(orderFocusedMarkers(layout.markers, next.selectedId, next.hoveredPlacementIds), iconSheet, size, next.selectedId);
-    const markersFor = (ids: readonly string[]) => ids.flatMap(id => layout.byId.get(id) ?? []);
+    const size = next.markerSize;
+    // Raising a partially exposed icon under the pointer would change the next hit.
+    paintedMarkers = orderFocusedMarkers(baseMarkers, next.selectedId, next.resultHoverId ? [next.resultHoverId] : []);
+    const markerLayer = createPlacementIconLayer(paintedMarkers, iconSheet, size, next.selectedId);
+    const markersFor = (ids: readonly string[]) => ids.flatMap(id => markerByPlacement.get(id) ?? []);
     const selectedGroup = markersFor(next.highlightedPlacementIds.filter(id => id !== next.selectedId));
     const primarySelection = next.selectedId ? markersFor([next.selectedId]) : [];
     const hoverSelection = markersFor(next.hoveredPlacementIds);
@@ -346,7 +336,7 @@ export async function createMapAdapter(
     // Where available, split shader families across hidden frames and expose only the final composition.
     const terrainLayers = [backgroundLayer, ...imageLayers];
     const shapeLayers = [boundsLayer, mapLabelLayer, ...regionLayers, ...connectionLayers, ...movementLayers, ...(baseAreas.length ? [areaLayer] : [])];
-    layers = [...terrainLayers, ...shapeLayers, createLeaderLayer(layout.leaders), markerLayer, ...groupHighlightLayers, ...primaryHighlightLayers, ...hoverHighlightLayers].filter((layer): layer is Layer => layer !== null);
+    layers = [...terrainLayers, ...shapeLayers, markerLayer, ...groupHighlightLayers, ...primaryHighlightLayers, ...hoverHighlightLayers].filter((layer): layer is Layer => layer !== null);
     if (!readyReported) startupPasses = parallelShaderCompilation ? [terrainLayers, [...terrainLayers, ...shapeLayers], layers] : [layers];
 
     // Hiding every layer is a reader choice; only a layer that cannot be drawn is a failure.
@@ -383,8 +373,9 @@ export async function createMapAdapter(
     layers: [],
     onHover: info => callbacks.onHover(pickedPlacementId(info)),
     onClick: (info, event) => {
-      const id = pickedPlacementId(info);
-      if (id && isMapTap(pressStart, event.srcEvent.timeStamp)) callbacks.onSelect(id);
+      if (!isMapTap(pressStart, event.srcEvent.timeStamp)) return;
+      const id = markerAtPress(pickedPlacementId(info), paintedMarkers, info.coordinate, activeView.zoom);
+      if (id) callbacks.onSelect(id);
     },
     onViewStateChange: params => {
       if (destroyed) return;
@@ -420,10 +411,6 @@ export async function createMapAdapter(
   let notifiedBounds: Bounds | null = null;
   const notifyView = (): void => {
     if (!current) return;
-    if (readyReported && previousZoom !== Math.round(activeView.zoom * 4) / 4) {
-      refreshLayers(current);
-      deck.setProps({ layers });
-    }
     const bounds = viewportBounds(activeView, canvas);
     if (notifiedBounds && bounds.every((value, index) => value === notifiedBounds![index])) return;
     notifiedBounds = bounds;
@@ -502,7 +489,7 @@ export async function createMapAdapter(
     current = null;
   };
 
-  return { update, setView, destroy, markerPosition: id => layout.byId.get(id)?.position };
+  return { update, setView, destroy };
 }
 
 export type MapRendererFactory = (

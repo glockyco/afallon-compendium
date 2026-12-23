@@ -36,7 +36,7 @@
   export let onClose: () => void;
   export let onSelectPlacement: (placementId: string, origin: HTMLElement, keyboard?: boolean, step?: boolean, frame?: boolean) => void;
   export let onFrameDestination: (mapSpaceId: string, position: readonly [number, number]) => void;
-  export let onSheetChange: () => void;
+  export let onFocusMarker: () => void;
 
   type SheetState = 'peek' | 'half' | 'full';
   let sheet: SheetState = 'half';
@@ -121,7 +121,6 @@
   function changeSheet(nextState: SheetState): void {
     sheet = nextState;
     content?.scrollTo({ top: 0 });
-    requestAnimationFrame(onSheetChange);
   }
 </script>
 
@@ -141,7 +140,7 @@
   </div>
 {/snippet}
 
-<aside class="details-panel selection-panel" class:open={hasSelection} class:item-only={Boolean(itemKey && !context)} data-sheet={sheet} bind:this={detailsPanel} aria-label={itemKey && !context ? 'Item Sources' : 'Selected Map Spot'} on:touchstart={onTouchStart} on:touchend={onTouchEnd} on:transitionend={(event) => { if (event.target === detailsPanel && event.propertyName === 'height') onSheetChange(); }}>
+<aside class="details-panel selection-panel" class:open={hasSelection} class:item-only={Boolean(itemKey && !context)} data-sheet={sheet} bind:this={detailsPanel} aria-label={itemKey && !context ? 'Item Sources' : 'Selected Map Spot'} on:touchstart={onTouchStart} on:touchend={onTouchEnd}>
   {#if hasSelection}
     <div class="sheet-grip">
       <button type="button" class="sheet-handle" aria-label={sheet === 'full' ? 'Show Half Sheet' : 'Expand Sheet'} on:click={() => changeSheet(sheet === 'full' ? 'half' : sheet === 'half' ? 'full' : 'half')}><span aria-hidden="true"></span></button>
@@ -149,6 +148,11 @@
     <div class="selection-summary">
       <div class="details-header">
         <div><span class="eyebrow">{facts?.kindLabel ?? (itemKey ? 'Item Sources' : 'Selected Spot')}</span></div>
+        {#if selected}
+          <button type="button" class="focus-marker" on:click={onFocusMarker} aria-label="Focus on map" title="Focus on map">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg>
+          </button>
+        {/if}
         <button type="button" class="close-button" aria-label="Close Selection" on:click={onClose}>×</button>
       </div>
     </div>

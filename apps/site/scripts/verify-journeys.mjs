@@ -59,7 +59,7 @@ try {
     await page.getByLabel('Previous spot', {exact:true}).click();
     assert.equal(await spot.innerText(), before);
     if (width <= 680) {
-      const filters = await page.locator('.panel-toggle').boundingBox();
+      const filters = await page.locator('.map-filters').boundingBox();
       const zoom = await page.getByLabel('Zoom in', {exact:true}).boundingBox();
       assert(filters.x + filters.width <= zoom.x);
     }

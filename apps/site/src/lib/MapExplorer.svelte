@@ -59,7 +59,9 @@
   let rendererModule: Promise<typeof import('./map-renderer')> | null = null;
   let mapUnavailable = false;
   let rendererError = '';
-  let hoveredId: string | null = null;
+  let canvasHoverId: string | null = null;
+  let resultHoverId: string | null = null;
+  $: hoveredId = resultHoverId ?? canvasHoverId;
   let view: MapViewState = { target: [0, 0, 0], zoom: -1 };
   let adapterReady = false;
   let detailOrigin: HTMLElement | null = null;
@@ -241,11 +243,18 @@
       if ((event.metaKey || event.ctrlKey) && event.key.toLocaleLowerCase() === 'k') {
         event.preventDefault();
         if (panelCollapsed) togglePanel();
-        searchInput?.focus();
-        searchInput?.select();
+        void tick().then(() => {
+          searchInput?.focus({ preventScroll: true });
+          searchInput?.select();
+        });
         return;
       }
       if ((event.metaKey || event.ctrlKey) && event.key.toLocaleLowerCase() === 'b') {
+        event.preventDefault();
+        togglePanel();
+        return;
+      }
+      if (event.key === 'Escape' && !event.defaultPrevented && !panelCollapsed && window.matchMedia('(max-width: 1000px)').matches) {
         event.preventDefault();
         togglePanel();
         return;
@@ -255,6 +264,15 @@
         void closeDetails();
       }
     };
+    // Handle canvas zoom before Deck can apply a second (or modified) step.
+    const onCanvasZoom = (event: KeyboardEvent) => {
+      if (event.target !== canvas || !['+', '=', '-'].includes(event.key)) return;
+      event.stopPropagation();
+      if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) return;
+      event.preventDefault();
+      zoomBy(event.key === '-' ? -0.5 : 0.5);
+    };
+    window.addEventListener('keydown', onCanvasZoom, true);
     window.addEventListener('popstate', onPopState);
     window.addEventListener('keydown', onKeydown);
     const loader = clientMapLoader();
@@ -282,6 +300,7 @@
       disposed = true;
       window.removeEventListener('popstate', onPopState);
       window.removeEventListener('keydown', onKeydown);
+      window.removeEventListener('keydown', onCanvasZoom, true);
       controller?.dispose();
       renderer?.destroy();
       adapter = null;
@@ -289,7 +308,7 @@
   });
 
   $: if (adapterReady && adapter && publication) {
-    adapter.update({ data: publication, mapSpaceId: publication.world.mapSpaceId, layerIds: layerIds.filter((id) => id !== NO_IMAGERY_LAYER_ID), categories: searchNeedle ? [] : categories, placements: adapterPlacements, selectedId, highlightedPlacementIds, hoveredPlacementIds, worldOffsets: effectiveOffsets, authoring, showConnections, showMovement, showZones, markerSize, selectedRegionIds });
+    adapter.update({ data: publication, mapSpaceId: publication.world.mapSpaceId, layerIds: layerIds.filter((id) => id !== NO_IMAGERY_LAYER_ID), categories: searchNeedle ? [] : categories, placements: adapterPlacements, selectedId, highlightedPlacementIds, hoveredPlacementIds, resultHoverId, worldOffsets: effectiveOffsets, authoring, showConnections, showMovement, showZones, markerSize, selectedRegionIds });
   }
   $: if (adapterReady && mapReady && publication && inboundLink && !inboundLink.view && !fittedInboundLink
     && state.selectedPlacementId === inboundLink.selectedPlacementId && state.entityKey === inboundLink.entityKey
@@ -310,7 +329,7 @@
   }
 
   $: if (mapReady && selectedPlacement && selectedId === inboundLink?.selectedPlacementId
-    && (fittedInboundLink || inboundLink.view) && initialMarkerAdjusted !== selectedPlacement.placementId) {
+    && fittedInboundLink && !inboundLink.view && initialMarkerAdjusted !== selectedPlacement.placementId) {
     initialMarkerAdjusted = selectedPlacement.placementId;
     void tick().then(() => { if (selectedPlacement) keepSelectionVisible(selectedPlacement); });
   }
@@ -337,9 +356,9 @@
       if (disposed) return;
       renderer = new module.MapRendererController(handleMapError);
       adapter = await renderer.replace(canvas, view, {
-        onViewChange(nextView, bounds) { hoveredId = null; view = nextView; controller?.scheduleView(nextView); controller?.ensureImagery(bounds); },
+        onViewChange(nextView, bounds) { canvasHoverId = null; view = nextView; controller?.scheduleView(nextView); controller?.ensureImagery(bounds); },
         onSelect(placementId) { selectPlacement(placementId, canvas); },
-        onHover(placementId) { hoveredId = placementId; },
+        onHover(placementId) { canvasHoverId = placementId; },
         onWorldOffsetChange(changedMapSpaceId, offset) { worldOffsetOverrides = { ...worldOffsetOverrides, [changedMapSpaceId]: offset }; saveWorldOffsetOverrides(worldOffsetOverrides); },
         onReady() { mapReady = true; },
         onError(message) { handleMapError(message); },
@@ -379,11 +398,12 @@
 
 
   function setResultHover(placement: PublicPlacement): void {
-    hoveredId = placement.placementId;
+    resultHoverId = placement.placementId;
   }
 
   function clearResultHover(): void {
-    hoveredId = null;
+    resultHoverId = null;
+    canvasHoverId = null;
   }
 
   function resultSummary(placement: PublicPlacement): ResultSummary {
@@ -398,6 +418,10 @@
     view = next;
     adapter?.setView(next);
     controller?.dispatch({ type: 'set-view', view: next }, 'replace');
+  }
+
+  function zoomBy(delta: number): void {
+    if (mapReady) setMapView({ ...view, zoom: Math.min(MAX_VIEW_ZOOM, Math.max(MIN_VIEW_ZOOM, view.zoom + delta)) });
   }
 
   function fitMap(): void {
@@ -427,12 +451,14 @@
     if (!origin || !detailsPanel?.contains(origin)) detailOrigin = origin;
     pendingFocusObserver?.disconnect();
     pendingFocusObserver = null;
-    hoveredId = null;
+    resultHoverId = null;
+    canvasHoverId = null;
     pendingSearchSelection = null;
     controller?.dispatch({ type: 'select-placement', placementId }, 'push');
     if (keyboard && !step) void focusDetails(placementId);
     if (frame || (origin && resultList?.contains(origin))) frameSelected(placement);
-    void tick().then(() => keepSelectionVisible(placement, step));
+    // A direct press inspects the current view. Only navigation moves it.
+    if (origin !== canvas) void tick().then(() => keepSelectionVisible(placement, step));
   }
 
   function keepSelectionVisible(placement: PublicPlacement, step = false): void {
@@ -446,20 +472,21 @@
     const height = canvasRect.height;
     if (!width || !height) return;
     const scale = 2 ** view.zoom;
-    const [x, y] = adapter.markerPosition(placement.placementId)
-      ?? effectivePlacementPosition(publication, placement, effectiveOffsets);
+    const [x, y] = effectivePlacementPosition(publication, placement, effectiveOffsets);
     const panelOverlapsCanvas = panelRect.left < canvasRect.right && panelRect.right > canvasRect.left;
-    const visibleBottom = panelOverlapsCanvas ? Math.min(canvasRect.bottom, panelRect.top) : canvasRect.bottom;
+    const sidePanel = panelOverlapsCanvas && panelRect.left > canvasRect.left;
+    const visibleRight = sidePanel ? panelRect.left : canvasRect.right;
+    const visibleBottom = panelOverlapsCanvas && !sidePanel ? Math.min(canvasRect.bottom, panelRect.top) : canvasRect.bottom;
     const visibleHeight = Math.max(0, visibleBottom - canvasRect.top);
     const screenX = canvasRect.left + width / 2 + (x - view.target[0]) * scale;
     const screenY = canvasRect.top + height / 2 - (y - view.target[1]) * scale;
-    const hidden = screenX < canvasRect.left + 28 || screenX > canvasRect.right - 28
+    const hidden = screenX < canvasRect.left + 28 || screenX > visibleRight - 28
       || screenY < canvasRect.top + 76 || screenY > visibleBottom - 28;
     if (!step && !hidden) return;
     const narrowStrip = panelOverlapsCanvas && visibleHeight <= 120;
     const desiredY = panelOverlapsCanvas && visibleHeight > 40
       ? Math.min(visibleHeight - 28, (visibleHeight + 48) / 2) : height / 2;
-    const desiredX = narrowStrip ? Math.min(width * .3, width - 90) : width / 2;
+    const desiredX = narrowStrip ? Math.min(width * .3, width - 90) : (visibleRight - canvasRect.left) / 2;
     setMapView({ target: [x + (width / 2 - desiredX) / scale, y - (height / 2 - desiredY) / scale, view.target[2]], zoom: view.zoom });
   }
 
@@ -542,6 +569,12 @@
 
   function togglePanel(): void {
     panelCollapsed = !panelCollapsed;
+    if (window.matchMedia('(max-width: 1000px)').matches) {
+      void tick().then(() => {
+        const button = document.querySelector<HTMLElement>(panelCollapsed ? '.map-filters' : '.panel-toggle');
+        button?.focus({ preventScroll: true });
+      });
+    }
   }
 
   function setResultsCollapsed(collapsed: boolean): void {
@@ -621,8 +654,9 @@
       <section class:results-collapsed={resultsCollapsed} class="map-column" aria-label="Interactive Map">
         <MapCanvasShell bind:canvas {mapReady} {mapUnavailable} dataFailed={mapState.status === 'error'} {previewPlacement} {previewMarker}
           displayName={displaySpotName} displayPlace={spotPlace}
-          onZoomIn={() => setMapView({ ...view, zoom: Math.min(MAX_VIEW_ZOOM, view.zoom + 0.5) })}
-          onZoomOut={() => setMapView({ ...view, zoom: Math.max(MIN_VIEW_ZOOM, view.zoom - 0.5) })} onFit={fitMap}
+          onFilters={togglePanel} {panelCollapsed}
+          onZoomIn={() => zoomBy(0.5)}
+          onZoomOut={() => zoomBy(-0.5)} onFit={fitMap}
         />
         <!-- A renderer error, such as one tile that fails to decode, leaves the rest of the map usable, so a reader can
              dismiss it. A map-data error, such as failed geometry, leaves the results usable and can be retried. -->
@@ -645,7 +679,7 @@
         hasSelection={Boolean(selectedPlacement || selectedEntityKey || itemKey || placeKey || staleSelection)}
         loading={detailLoading} error={detailError} {staleSelection} onClose={closeDetails}
         onRetry={() => controller?.retry('detail')} onSelectPlacement={selectPlacement} onFrameDestination={frameTravelDestination}
-        onSheetChange={() => { if (selectedPlacement) keepSelectionVisible(selectedPlacement); }} />
+        onFocusMarker={() => { if (selectedPlacement) keepSelectionVisible(selectedPlacement, true); }} />
     </main>
   {/if}
 </div>
