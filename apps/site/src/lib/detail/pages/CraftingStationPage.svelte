@@ -51,6 +51,7 @@
       <AnswerCard title="Where to find it" id="where-to-find">
         {#if document.description}<p class="description">{document.description}</p>{/if}
         {#if document.places.length}<PlacesList {places} {registry} />{:else}<p>No known location for this station.</p>{/if}
+        {#if document.ref.slug === 'tailoring'}<a class="c-link" href={`${base}/skills/tailoring/#getting-started`}>Tailoring for Beginners</a>{/if}
       </AnswerCard>
     </div>
 

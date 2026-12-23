@@ -16,6 +16,9 @@
   import TitleBlock from '../TitleBlock.svelte';
   import LevelCurve from '../sections/LevelCurve.svelte';
 
+  import type { TailoringGuide } from '$lib/server/tailoring';
+  export let tailoring: TailoringGuide = undefined;
+  import TailoringStart from '../sections/TailoringStart.svelte';
   export let document: PublicSkill;
   export let registry: PublicKindEntry[];
 
@@ -99,7 +102,9 @@
       <AnswerCard title="How to level it" id="how-to-gain-experience">
         {#if document.description}<p class="description">{document.description}</p>{/if}
         <ul class="routes">
-          {#if document.experience.crafting && firstRecipe}
+          {#if tailoring}
+            <li><strong>Start with Bolt of Linen</strong><span>You already know the recipe. <a class="c-link" href="#getting-started">Find a station and make your first bolt</a>.</span></li>
+          {:else if document.experience.crafting && firstRecipe}
             <li><strong>Craft recipes</strong><span>Make a recipe for this skill. {#if firstRecipe.requiredLevel !== undefined}From <a class="c-link" href={`#${firstRecipe.anchor}`}>{firstRecipe.recipe.name} at level {formatNumber(firstRecipe.requiredLevel)}</a>{#if lastRecipe && lastRecipe !== firstRecipe}{' '}to <a class="c-link" href={`#${lastRecipe.anchor}`}>{lastRecipe.recipe.name} at level {formatNumber(lastRecipe.requiredLevel!)}</a>{/if}.{:else}See the <a class="c-link" href="#recipes">recipes</a> for their known requirements.{/if}</span></li>
           {/if}
           {#if document.experience.gathering && firstNode}
@@ -122,6 +127,12 @@
         </DetailsDisclosure>
       {/if}
     </div>
+
+    {#if tailoring}
+      <Section title="Tailoring for Beginners" id="getting-started">
+        <TailoringStart guide={tailoring} {registry} />
+      </Section>
+    {/if}
 
     {#if document.recipes.length}
       <Section id="recipes" title="Recipes" count={document.recipes.length} line={stationShared ? document.recipes.some((row) => !row.station) ? `Recipes use ${nameOf(sharedStation!)} unless a row says station not listed.` : `Recipes use ${nameOf(sharedStation!)}.` : undefined}>

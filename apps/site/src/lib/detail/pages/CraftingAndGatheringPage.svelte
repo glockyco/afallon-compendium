@@ -87,6 +87,7 @@
         <ul class="skills">
           {#each document.craftingSkills as row (row.skill.key)}<li><EntityLink ref={row.skill} {registry} /><span>{formatNumber(row.recipes)} {row.recipes === 1 ? 'recipe' : 'recipes'}</span></li>{/each}
         </ul>
+        {#if document.craftingSkills.some((row) => row.skill.slug === 'tailoring')}<a class="c-link" href={`${base}/skills/tailoring/#getting-started`}>Tailoring for Beginners</a>{/if}
         {#if recipesList}<a class="c-link all" href={`${base}/${recipesList.route}/`}>All Recipes</a>{/if}
       </div>
     {/if}

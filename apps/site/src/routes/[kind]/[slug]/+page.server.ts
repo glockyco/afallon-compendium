@@ -1,3 +1,4 @@
+import { loadTailoring } from '$lib/server/tailoring';
 import { error, redirect } from '@sveltejs/kit';
 import type { EntryGenerator, PageServerLoad } from './$types';
 import { entityPageEntries } from '$lib/server/page-entries';
@@ -92,5 +93,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
     if (zone.kind !== 'places' || zone.document.ref.key !== place.key) throw new Error(`Zone ${place.key} does not resolve to its published place page.`);
     return { label, document: zone.document, previousTab: merge?.previousRegionSlug };
   })) : undefined;
-  return { kind, page, zones, inlineItem, heroicItems, corruptionItems, levelLoot, documentPath: entry.document.path, ...titleData };
+  const tailoring = page.kind === 'skills' && page.document.ref.slug === 'tailoring'
+    ? await loadTailoring(page.document, loader) : undefined;
+  return { kind, page, tailoring, zones, inlineItem, heroicItems, corruptionItems, levelLoot, documentPath: entry.document.path, ...titleData };
 };

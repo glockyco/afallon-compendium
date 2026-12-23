@@ -42,6 +42,8 @@
   } satisfies { [K in MechanicsTopic]: Component<DetailProps<Extract<PublicMechanics, { topic: K }>>> };
 
   /** The published document with its kind, which selects the page of that kind. */
+  import type { TailoringGuide } from '$lib/server/tailoring';
+  export let tailoring: TailoringGuide = undefined;
   export let page: StaticDocument;
   export let registry: PublicKindEntry[];
   export let zones: { label: string; document: PublicPlace; previousTab?: string }[] | undefined = undefined;
@@ -64,6 +66,8 @@
   <EffectPage document={page.document} {registry} subtitle={effectSubtitle} />
 {:else if page.kind === 'currencies'}
   <CurrencyPage document={page.document} {registry} {inlineItem} />
+{:else if page.kind === 'skills'}
+  <SkillPage document={page.document} {registry} {tailoring} />
 {:else if page.kind === 'npcs'}
   <NpcPage document={page.document} {registry} {levelLoot} />
 {:else if page.kind === 'places'}
