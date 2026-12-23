@@ -63,26 +63,6 @@ Merged as `bae80e9a` with game build 27015156. [Field notes and test steps](apps
 - **Measure large pages before changing rendering.** Uncompressed HTML went from 2,402,671 to 1,750,919 bytes on Gold, 904,882 to 694,798 on Coalway Woods and 918,293 to 912,838 on Afallon. Pickaxe went from 57,322 to 57,233. See [measurements](apps/site/scripts/measure-reference.mjs) and [budgets](apps/site/scripts/audit-journeys.ts).
 - **Triage by consequence.** [Coverage](https://afallon.compendiums.org/coverage/) is the live inventory. Build 27015156 flagged 91 items without a source, 65 NPCs without placement and 17 places without mapped geometry. Counts overlap. Of 233 pages with unlinked labels, 210 had only condition labels. The other 23 are categorized in the field notes. Keep triggers, summoned NPCs and adventurer-only items distinct from missing player routes.
 
-## Suspected errors on the site
-
-A review of the code on 23 December 2026 found these. Reproduce each one on the page before fixing it, and add a test with the fix.
-
-- The versions table of an NPC can show a respawn time for a world adventurer, although adventurers return through their scene's spawn pool.
-- Effect chances read "per hit". The game rolls once for each attempt to apply the effect to a target, and one cast can make several attempts.
-- A scaling table shows only one of two contributions when both use the same stat.
-- The Skill column of a recipe or station list disappears when every row shares one skill that differs from the station name.
-- Filtering quests by start type and area accepts a quest whose NPC start is in another area.
-- The Corruption page shows zero where a loot limit, affix count or maximum level is unknown, and drops the boss table result when dungeons differ.
-- A creature with drops but no known location doesn't say that the location is missing.
-- Places that start with a challenge stone don't name the stone or say that it uses up the Hearts.
-- World Loot odds for gear near your level don't say that they assume an earlier gear drop.
-- For a creature without a maximum level, changing the loot level leaves the experience at the default level.
-- The opening example of the kill calculator can pick a named elite over an ordinary creature.
-- Two files set the highest gear score to 1,250 instead of reading it from the current build.
-- The enchanting guide lists only one way to obtain an item that also drops or is sold.
-- A type of crafting station without any spot on the map still appears as a filter.
-- Next and Previous on the map can disappear for a spot without its own source rows, and an empty search can leave the last answer visible.
-
 ## Deferred or superseded
 
 Personalization is deferred, including save import, checklists, saved map routes, character and party planning, inventory and persistent character settings. Retain the proposals as background. Do not count open folders as an active queue.
