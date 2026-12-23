@@ -8,12 +8,10 @@ Keep this file as the ordered queue. Pick one player outcome at a time. When sta
 
 Move an entry to **Verified locally** with a commit and checks. Mark it **Released** only after a production smoke check, then move the evidence to the release history. Keep blocked entries visible with the specific evidence or decision needed. Revisit priorities after each game update or release, or when a report shows a player is stuck. Favor wrong directions and blocked actions over cosmetic work and raw gap counts.
 
-## Release queue
-
-- **Verified locally · Map and personalization cleanup** on `feature/reader-journeys`. Keep one fixed-size icon at each filtered placement. Allow overlap in priority order. Check the center and exposed edge of the Oakenvale Smithing and Furnace icons before and after zooming. Keep the mobile camera still during inspection, including landscape, drawer resizing and history navigation. Remove saved stops, checklists, save import, inventory deductions, remembered levels and personalized home page ordering. Retain the recipe calculator, page-local comparisons and shareable map links. Leave existing browser data untouched. The production build passed 234 site tests and a 3,167-page link audit. Browser checks covered 320, 390, 768 and 1440 px, keyboard search, spot navigation, touch selection and repeated clicks after resizing the map.
-
 ## Release history
 
+- **Released · Map and personalization cleanup** (`440f46f7`, `1b433385`). [Map](https://afallon.compendiums.org/map/) markers keep their chosen size and overlap at their recorded positions. Direct taps preserve the mobile camera. Use "Focus on map" to recenter. Saved stops, checklists, save import, inventory deductions, remembered levels and personalized home ordering are gone. Existing browser data stays untouched. The recipe calculator, page-local comparisons and shareable links remain available.
+  - Cloudflare version `bc719983-d9c1-4e53-835b-5b0f9d5a9b72` passed production smoke checks. The [map checks](apps/site/scripts/verify-map-interactions.mjs) verified the Oakenvale Smithing and Furnace overlap on touch and desktop, plus drawer behavior and history at 320, 390, 768 and 844 px in Chromium. The live audit matched 105 files, including 15 guide images. The removed progress and character planner routes returned 404.
 - **Released · Character planner removal** (`1a89bedc`). The independent crafting calculator remains available.
 - **Released · Place page fragments** — `6b668ceb`. On [Afallon](https://afallon.compendiums.org/places/afallon/), inactive region tabs produced duplicate targets for Objects with Loot and Properties. Links, tab changes, Back, Forward and reload passed at 390 and 1440 px. The rebuilt site had no duplicate IDs or missing internal paths or fragments across 3,168 index pages.
 
