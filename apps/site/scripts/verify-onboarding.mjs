@@ -71,6 +71,28 @@ try {
       return box && box.bottom > 0 && box.top < innerHeight;
     });
     if (captures) await cave.screenshot({path: captures + '/quarry-' + width + '.png'});
+    for (const slug of ['whispers-of-the-meadow-song', 'webbed-in-the-dark']) {
+      await page.goto(origin + '/quests/' + slug + '/#quest-chain', {waitUntil:'networkidle'});
+      const chain = page.locator('#quest-chain');
+      const current = chain.locator('[aria-current="step"]');
+      const title = await current.innerText();
+      const more = chain.getByRole('button', {name: /Show .* More/});
+      if (await more.count()) {
+        const before = await chain.locator('li').count();
+        await more.click();
+        assert(await chain.locator('li').count() > before);
+        assert.equal(await current.innerText(), title);
+      }
+      for (const size of ['100%', '125%']) {
+        await page.evaluate(value => { document.documentElement.style.fontSize = value; }, size);
+        const clipped = await chain.locator('.step-name, .step-name *').evaluateAll(elements =>
+          elements.filter(el => el.clientWidth && el.scrollWidth > el.clientWidth + 1).map(el => el.textContent));
+        assert.deepEqual(clipped, []);
+        if (captures && slug === 'whispers-of-the-meadow-song') {
+          await chain.screenshot({path: captures + '/chain-' + width + '-' + size + '.png'});
+        }
+      }
+    }
     await page.close();
     console.log('Passed at',width);
   }

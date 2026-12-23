@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { PublicKindEntry, Ref } from '@afallon/contracts/public';
   import EntityLink from '../../EntityLink.svelte';
-  import { kindGlyphSvg } from '../../kind-icon';
   import SideCard from '../SideCard.svelte';
   import StaticMore from '../StaticMore.svelte';
 
@@ -14,7 +13,6 @@
   $: steps = quests.map((quest, index) => ({ quest, index }));
   $: firstStep = Math.max(0, Math.min(currentIndex - 1, quests.length - 4));
   $: shown = quests.length <= 6 || expanded ? steps : steps.slice(firstStep, firstStep + 4);
-  $: questGlyph = kindGlyphSvg(registry.find((entry) => entry.kind === 'quests')?.icon);
 </script>
 
 {#if quests.length > 1}
@@ -24,7 +22,13 @@
       {#each shown as { quest, index }}
         <li class:current={quest.key === currentKey}>
           <span class="number">{index + 1}</span>
-          <span class="step-name">{#if quest.key === currentKey}<strong aria-current="step" title={quest.name}><span class="kind-icon" aria-hidden="true">{@html questGlyph ?? ''}</span><span class="current-name">{quest.name}</span></strong>{:else}<EntityLink ref={quest} {registry} truncate />{/if}</span>
+          <span class="step-name">
+            {#if quest.key === currentKey}
+              <strong aria-current="step">{quest.name}</strong>
+            {:else}
+              <EntityLink ref={quest} {registry} hideFallbackIcon />
+            {/if}
+          </span>
         </li>
       {/each}
     </ol>
@@ -35,7 +39,9 @@
           {#each steps.filter(({ index }) => index < firstStep || index >= firstStep + 4) as { quest, index }}
             <li class:current={quest.key === currentKey}>
               <span class="number">{index + 1}</span>
-              <span class="step-name">{#if quest.key === currentKey}<strong aria-current="step" title={quest.name}><span class="kind-icon" aria-hidden="true">{@html questGlyph ?? ''}</span><span class="current-name">{quest.name}</span></strong>{:else}<EntityLink ref={quest} {registry} truncate />{/if}</span>
+              <span class="step-name">
+                <EntityLink ref={quest} {registry} hideFallbackIcon />
+              </span>
             </li>
           {/each}
         </ol>
@@ -51,10 +57,8 @@
   li:not(:last-child)::after { content: ''; position: absolute; top: 1.9rem; bottom: -.2rem; left: .86rem; border-left: 1px solid var(--c-line); }
   .number { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border: 1px solid var(--c-line); border-radius: 50%; background: var(--c-surface-2); font-variant-numeric: tabular-nums; }
   .current .number { border-color: var(--c-accent); color: var(--c-accent-strong); }
-  .step-name { min-width: 0; }
-  strong { display: flex; align-items: center; min-width: 0; color: var(--c-accent-strong); font-weight: 600; }
-  .current-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .kind-icon { box-sizing: border-box; display: inline-grid; place-items: center; flex: none; position: relative; top: -.12em; width: 1.45em; height: 1.45em; margin-right: .35em; border: 1px solid var(--c-frame); border-radius: var(--c-radius-sm); background: var(--c-surface-2); color: var(--c-text-mute); }
-  .kind-icon :global(svg) { width: .65em; height: .65em; }
+  .step-name { min-width: 0; line-height: 1.4; padding-top: .175rem; overflow-wrap: anywhere; }
+  strong { color: var(--c-accent-strong); font-weight: 600; }
+  .step-name :global(.entity-link) { display: block; }
   .more { justify-self: start; }
 </style>
