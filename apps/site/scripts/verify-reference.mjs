@@ -86,9 +86,14 @@ try {
         const table = main.locator('.relation-table').filter({ has: page.getByRole('table', { name: await first.locator('table').getAttribute('aria-label'), exact: true }) }).first();
         const before = await table.locator('tbody tr').count();
         const sort = table.locator('button.c-sort').first();
+        const header = sort.locator('xpath=ancestor::th');
         await sort.focus();
-        await page.keyboard.press('Enter');
-        assert(await sort.evaluate(el => document.activeElement === el));
+        for (const direction of ['ascending', 'descending']) {
+          await page.keyboard.press('Enter');
+          assert(await sort.evaluate(el => document.activeElement === el));
+          assert.equal(await header.getAttribute('aria-sort'), direction);
+          assert.equal(await table.locator('th[aria-sort]').count(), 1);
+        }
         await table.locator('button.show-all').click();
         await table.locator('tbody tr').nth(before).waitFor();
       }

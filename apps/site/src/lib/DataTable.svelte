@@ -30,7 +30,7 @@
       <tr>
         {#each columns as column}
           {@const active = Boolean(column.sortable) && sort?.id === column.id}
-          <th scope="col" class:c-num={column.numeric} title={column.hint} aria-sort={active ? (sort?.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+          <th scope="col" class:c-num={column.numeric} title={column.hint} aria-sort={active ? (sort?.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
             {#if column.sortable && onSort}
               <button type="button" class="c-sort" title={column.hint} on:click={() => onSort?.(column.id, column.numeric === true)}>
                 {column.label}<span class="c-sort-mark" class:c-sort-mark--idle={!active} aria-hidden="true">{active ? (sort?.dir === 'asc' ? '▲' : '▼') : '↕'}</span>

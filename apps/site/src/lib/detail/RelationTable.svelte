@@ -94,12 +94,6 @@
     };
   });
 
-  function ariaSort(column: RelationColumn<Row>): 'ascending' | 'descending' | 'none' | undefined {
-    if (!column.sort || !sortable) return undefined;
-    if (sort?.id !== column.id) return 'none';
-    return sort.dir === 'asc' ? 'ascending' : 'descending';
-  }
-
   function sortBy(column: RelationColumn<Row>): void {
     sort = toggleSort(sort ?? { id: '', dir: 'asc' }, column.id, column.numeric === true);
     void tick().then(revealTarget);
@@ -115,7 +109,7 @@
       <!-- svelte-ignore a11y_no_redundant_roles -->
       <tr role="row">
         {#each columns as column, columnIndex}
-          <th scope="col" role="columnheader" class:num={column.numeric} class:detail={columnIndex > 0 && !besideName[columnIndex]} aria-sort={ariaSort(column)}>
+          <th scope="col" role="columnheader" class:num={column.numeric} class:detail={columnIndex > 0 && !besideName[columnIndex]} aria-sort={column.sort && sortable && sort?.id === column.id ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
             {#if column.sort && sortable}
               {#if column.hint === KILL_CHANCE_HINT}
                 <LootChanceHint wrapsControl compact={false} let:control><button type="button" class="c-sort" aria-describedby={control.describedBy} on:focus={control.show} on:blur={control.close} on:keydown={control.keydown} on:click={() => sortBy(column)}>{column.label}<span class="c-sort-mark" class:c-sort-mark--idle={sort?.id !== column.id} aria-hidden="true">{sort?.id === column.id ? (sort.dir === 'asc' ? '▲' : '▼') : '↕'}</span></button></LootChanceHint>
