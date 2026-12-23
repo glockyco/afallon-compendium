@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { selectTab, withTab, type TabSpec } from './tab-state';
+import { hiddenTabAnchors, selectTab, withTab, type TabSpec } from './tab-state';
 
 const tabs: TabSpec[] = [
   { key: 'list', label: 'List', anchors: ['talent-21-5', 'talent-21-6'] },
@@ -50,4 +50,18 @@ test('a renamed zone tab retains the requested zone and its shared anchor', () =
     { key: 'coalway-woods', alias: 'coalway-woods-overworld-zone', label: 'Coalway Woods', anchors: ['areas'] },
   ];
   expect(selectTab(zones, at('?tab=coalway-woods-overworld-zone#areas'), 'tab')).toEqual({ key: 'coalway-woods', replace: true });
+});
+
+test('shared zone fragments have exactly one target before and after a tab change', () => {
+  const zones = [
+    { key: 'first', label: 'First', anchors: ['areas'] },
+    { key: 'second', label: 'Second', anchors: ['areas', 'properties', 'loot-objects'] },
+    { key: 'third', label: 'Third', anchors: ['properties', 'loot-objects', 'quests'] },
+  ];
+  expect([...hiddenTabAnchors(zones, 'first')]).toEqual([
+    ['second', ['properties', 'loot-objects']], ['third', ['quests']],
+  ]);
+  expect([...hiddenTabAnchors(zones, 'third')]).toEqual([['first', ['areas']], ['second', []]]);
+  expect(selectTab(zones, at('#properties'), 'tab').key).toBe('second');
+  expect(selectTab(zones, at('?tab=third#properties'), 'tab').key).toBe('third');
 });

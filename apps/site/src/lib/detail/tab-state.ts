@@ -31,6 +31,23 @@ export function tabOwningAnchor(tabs: readonly TabSpec[], anchor: string): strin
   return tabs.find((tab) => tab.anchors?.includes(anchor))?.key;
 }
 
+/** The visible panel renders its own targets. For every other anchor, use the same first owner as selectTab. */
+export function hiddenTabAnchors(tabs: readonly TabSpec[], selected: string): Map<string, string[]> {
+  const claimed = new Set(tabs.find(tab => tab.key === selected)?.anchors);
+  const targets = new Map<string, string[]>();
+  for (const tab of tabs) {
+    if (tab.key === selected) continue;
+    const anchors: string[] = [];
+    for (const anchor of tab.anchors ?? []) {
+      if (!anchor || claimed.has(anchor)) continue;
+      claimed.add(anchor);
+      anchors.push(anchor);
+    }
+    targets.set(tab.key, anchors);
+  }
+  return targets;
+}
+
 /** Whether the tab with this key renders the anchor. */
 export function tabOwnsAnchor(tabs: readonly TabSpec[], key: string, anchor: string): boolean {
   return Boolean(anchor) && tabs.some((tab) => tab.key === key && tab.anchors?.includes(anchor));

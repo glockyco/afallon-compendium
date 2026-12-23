@@ -2,7 +2,7 @@
   import { onMount, tick } from 'svelte';
   import { pushState } from '$app/navigation';
   import { detailNavigation, followLocation, provideDetailNavigation, scrollToAnchor } from './detail-navigation';
-  import { fragmentId, selectTab, tabOwningAnchor, tabOwnsAnchor, withTab, type TabSpec } from './tab-state';
+  import { fragmentId, hiddenTabAnchors, selectTab, tabOwningAnchor, tabOwnsAnchor, withTab, type TabSpec } from './tab-state';
 
   /** The tabs in reading order. The first tab is selected when the address names no tab of this set. */
   export let tabs: TabSpec[];
@@ -23,6 +23,7 @@
   let handled: URL | null = null;
 
   $: selected = $location ? selectTab(tabs, $location, param).key : tabs[0]?.key ?? '';
+  $: placeholders = hiddenTabAnchors(tabs, selected);
   $: if ($location) void follow($location);
 
   // The address names the selected tab. A fragment that a tab owns opens that tab and then scrolls to its target.
@@ -103,12 +104,14 @@
       <button type="button" role="tab" id={`${idPrefix}-tab-${tab.key}`} aria-controls={`${idPrefix}-panel-${tab.key}`} aria-selected={tab.key === selected} tabindex={tab.key === selected ? 0 : -1} bind:this={buttons[index]} on:click={() => choose(tab.key, false)} on:keydown={(event) => keydown(event, index)}>{tab.label}</button>
     {/each}
   </div>
-  <!-- Every tab names a panel. Only the selected panel renders its content, so hidden sections stay out of the page. A
-       hidden panel keeps an empty target for each anchor that it owns, so a link to the anchor names an element of the
-       page before the panel opens. -->
+  <!-- Each fragment has one target even when several inactive panels share a section name. -->
   {#each tabs as tab (tab.key)}
     <div role="tabpanel" id={`${idPrefix}-panel-${tab.key}`} aria-labelledby={`${idPrefix}-tab-${tab.key}`} tabindex="0" hidden={tab.key !== selected}>
-      {#if tab.key === selected}<slot key={tab.key} />{:else}{#each (tab.anchors ?? []).filter((anchor) => !tabOwnsAnchor(tabs, selected, anchor)) as anchor (anchor)}<span id={anchor}></span>{/each}{/if}
+      {#if tab.key === selected}
+        <slot key={tab.key} />
+      {:else}
+        {#each placeholders.get(tab.key) ?? [] as anchor (anchor)}<span id={anchor}></span>{/each}
+      {/if}
     </div>
   {/each}
 </div>
