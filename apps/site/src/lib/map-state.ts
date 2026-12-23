@@ -232,6 +232,13 @@ export function nodePlaceKey(place: { mapSpaceId: string; label: string }): stri
 }
 
 /** Spots of one gathering node or crafting station in one published place, not every spot in that place. */
-export function nodePlacePlacementIds(node: { places: readonly { mapSpaceId: string; label: string; placementIds: readonly string[] }[] }, placeKey: string): Set<string> {
-  return new Set(node.places.filter((place) => nodePlaceKey(place) === placeKey).flatMap((place) => place.placementIds));
+type PlaceGroups = { places: readonly { mapSpaceId: string; label: string; placementIds: readonly string[] }[] };
+
+export function nodePlacePlacementIds(node: PlaceGroups, placeKey: string, original?: PlaceGroups): Set<string> {
+  const match = (source: PlaceGroups) => source.places.filter(place => nodePlaceKey(place) === placeKey);
+  const current = match(node);
+  // A shared station URL may still carry an old outline label. Never combine
+  // those placements with a current group that has the same name.
+  const groups = current.length || !original ? current : match(original);
+  return new Set(groups.flatMap(place => place.placementIds));
 }

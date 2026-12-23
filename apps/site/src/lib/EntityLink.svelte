@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { onMount, tick } from 'svelte';
+  import { getContext, onMount, tick } from 'svelte';
+  import { STATIC_DISCLOSURE } from './detail/static-disclosure';
   import { base } from '$app/paths';
   import { page } from '$app/stores';
   import type { EntityRef, PublicKindEntry, Ref } from '@afallon/contracts/public';
@@ -53,7 +54,8 @@
     event.preventDefault();
     event.stopPropagation();
   }
-  onMount(() => () => {
+  const staticOnly = getContext<boolean>(STATIC_DISCLOSURE);
+  if (!staticOnly) onMount(() => () => {
     window.removeEventListener('scroll', onViewportMove, true);
     window.removeEventListener('resize', onViewportMove);
     window.removeEventListener('keydown', onHoverKeydown, true);
@@ -110,11 +112,14 @@
   // A link to a part of the page that the reader is on is a fragment link, so it keeps the reader's tabs and views.
   $: pagePath = resolved && kind ? `${base}/${kind.route}/${resolved.slug}/` : '';
   $: href = !pagePath ? '' : resolved?.variant ? `${pagePath === $page.url.pathname ? '' : pagePath}#${resolved.variant}` : pagePath;
-  $: glyph = kindGlyphSvg(kind?.icon);
+  $: glyph = !staticOnly && !art && !bare && !hideFallbackIcon ? kindGlyphSvg(kind?.icon) : '';
   $: art = resolved?.kind === 'npcs' && resolved.portrait ? resolved.portrait : resolved?.icon;
 </script>
 
-{#if resolved && linked && kind}
+{#if staticOnly}
+  {#if linked && resolved}<a class="entity-link plain" {href}>{resolved.name}</a>
+  {:else}{ref.key === null ? ref.label : ref.name}{/if}
+{:else if resolved && linked && kind}
   {#if tooltip}
     <!-- The tooltip follows the anchor without a space, so punctuation after a link stays next to its name. -->
     <span class="tooltip-anchor" class:truncate role="group" bind:this={anchorElement}>

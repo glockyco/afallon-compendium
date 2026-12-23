@@ -1,0 +1,92 @@
+import { chromium } from 'playwright-core';
+import assert from 'node:assert/strict';
+
+const [, , origin, executablePath, captures] = process.argv;
+const browser = await chromium.launch({ executablePath, args: ['--enable-unsafe-swiftshader'] });
+const errors = [];
+const paths = [
+  'coverage', 'classes/shieldmaster', 'quests/return-to-the-arcane-weaver', 'start', 'quests/whispers-of-the-meadow-song', 'quests/a-frosty-brew', 'quests/a-bite-in-the-brew',
+  'quests/a-taste-from-afar', 'quests/the-final-pour', 'items/pickaxe', 'items/novice-plate-chest',
+  'npcs/quartermaster-rowan', 'npcs/quartermaster-varric', 'items/gold', 'places/coalway-woods',
+  'mechanics/combat', 'classes', 'npcs/coalway-broodspinner', 'skills/mining',
+];
+try {
+  for (const width of [320, 390, 768, 1440]) {
+    const page = await browser.newPage({ viewport: { width, height: 850 }, hasTouch: width < 1000 });
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('console', m => { if (/hydration_mismatch/.test(m.text())) errors.push(m.text()); });
+    page.on('response', r => { if (r.status() >= 400) errors.push(r.status() + ' ' + r.url()); });
+    for (const path of paths) {
+      await page.goto(origin + '/' + path + '/', { waitUntil: 'networkidle' });
+      const main = page.locator('main');
+      const body = await main.innerText();
+      if (path === 'coverage') {
+        const checkbox = main.getByRole('checkbox', {name: /Hide pages with only condition names/});
+        await checkbox.check();
+        assert(await checkbox.isChecked());
+      }
+      if (path === 'classes/shieldmaster') assert.match(body, /Browse compatible gear/);
+      const images = { start: 5, 'quests/whispers-of-the-meadow-song': 2, 'quests/return-to-the-arcane-weaver': 1 };
+      if (images[path]) {
+        assert.equal(await main.locator('.preview img').count(), images[path]);
+        for (const image of await main.locator('.preview img').all()) {
+          await image.scrollIntoViewIfNeeded();
+          await image.evaluate(el => el.decode());
+        }
+      }
+      if (path === 'start') {
+        assert.match(body, /Aradia's Camp/);
+        assert.equal(await main.locator('a[href="/quests/a-bite-in-the-brew/"]').count(), 0);
+        await page.evaluate(() => window.scrollTo(0,0));
+      }
+      if (path === 'quests/a-frosty-brew') assert.match(body, /Edda.*80.*10 at.*8/s);
+      if (path === 'quests/a-taste-from-afar') assert.match(body, /Edric Waylan.*240.*3 at.*80/s);
+      if (path === 'quests/a-bite-in-the-brew') assert.match(body, /A Frosty Brew.*turned in.*Gather in Oakenvale/s);
+      if (path === 'items/pickaxe') assert.match(body, /Buy.*Grimforge.*50.*Search/s);
+      if (path.startsWith('npcs/quartermaster')) assert.match(body, /no confirmed location/);
+      if (captures && width === 390) await page.screenshot({path: captures + '/' + path.split('/').at(-1) + '.png'});
+      if (path === 'items/gold') {
+        const first = main.locator('.relation-table').filter({ has: page.locator('button.show-all') }).first();
+        const table = main.locator('.relation-table').filter({ has: page.getByRole('table', { name: await first.locator('table').getAttribute('aria-label'), exact: true }) }).first();
+        const before = await table.locator('tbody tr').count();
+        const sort = table.locator('button.c-sort').first();
+        await sort.focus();
+        await page.keyboard.press('Enter');
+        assert(await sort.evaluate(el => document.activeElement === el));
+        await table.locator('button.show-all').click();
+        await table.locator('tbody tr').nth(before).waitFor();
+      }
+      for (const scale of [100, 125]) {
+        await page.evaluate(percent => { document.documentElement.style.fontSize = percent + '%'; }, scale);
+        if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) errors.push({width,path,scale});
+      }
+    }
+    await page.goto(origin + '/start/#bar', {waitUntil:'networkidle'});
+    const pin = page.getByRole('link', {name:'Show the camp furnace'});
+    await pin.scrollIntoViewIfNeeded();
+    const id = new URL(await pin.getAttribute('href'), origin).searchParams.get('selected');
+    if (width < 1000) await pin.tap();
+    else await pin.press('Enter');
+    const panel = page.locator('.selection-panel.open');
+    await panel.waitFor({ timeout: 10000 });
+    assert.equal(new URL(page.url()).searchParams.get('selected'), id);
+    await panel.getByText(/Loading details/).waitFor({state:"hidden"});
+    assert.match(await panel.innerText(), /Furnace/i);
+    assert.match(await panel.innerText(), /Aradia's Camp/i);
+    await page.goBack({waitUntil:'networkidle'});
+    assert.equal(new URL(page.url()).hash, '#bar');
+    const box = await pin.boundingBox();
+    assert(box && box.y > 0 && box.y + box.height <= 850, 'Back lost the reading position');
+    await page.close();
+    console.log('Checked', paths.length, 'pages at', width);
+  }
+  const plain = await browser.newPage({ javaScriptEnabled: false });
+  await plain.goto(origin + '/items/gold/');
+  const disclosure = plain.locator('details.static-more').filter({ has: plain.locator('a[href]') }).first();
+  await disclosure.locator('summary').first().click();
+  assert(await disclosure.locator('a[href]').first().isVisible());
+  await plain.close();
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+}

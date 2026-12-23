@@ -2,6 +2,8 @@
   import { base } from '$app/paths';
   import type { PublicItem, PublicKindEntry } from '@afallon/contracts/public';
   import EntityLink from '../../EntityLink.svelte';
+  import Price from '../../Price.svelte';
+  import { spotOnMap } from '../../map-links';
   import Hint from '../../Hint.svelte';
   import { dropRateText, formatNumber, itemDropText, killChanceRangeText, LISTED_RATE_HINT } from '../../format';
   import CraftExperience from '../CraftExperience.svelte';
@@ -15,11 +17,13 @@
   // Every way to get an item, one route each, as the item page's answer shows them. Another page that shows the item's
   // routes, such as its currency's page, sets `itemHref`, so each route's link opens the item page's section.
   export let document: PublicItem;
+  import type { Shop } from '$lib/server/shops';
+  export let shops: Shop[] = [];
   export let registry: PublicKindEntry[];
   export let itemHref: string | undefined = undefined;
 
   $: facts = document.facts;
-  $: sources = itemSourceLines(document);
+  $: sources = itemSourceLines(document, shops.length > 0);
   $: uncertain = document.crafting && !document.crafting.learnedByDefault && !document.crafting.taughtBy.length;
   $: routes = uncertain ? [...sources.filter(s=>s.id!=='crafting'),...sources.filter(s=>s.id==='crafting')] : sources;
   $: craft = document.crafting;
@@ -45,7 +49,15 @@
       {@const rate = entry.drop && dropRateText(entry.drop)}
       <li class="route" class:primary={entry === routes[0]} id={entry.id === 'crafting' || (entry.id === 'dropped-by' && singleDropInAnswer) || (entry.id === 'from-quests' && onlyQuest) ? entry.id : undefined}>
         {#if entry.id !== 'crafting' || sources.length > 1}<div class="route-head"><strong class="route-label">{entry.label}</strong>{#if entry.spotCount}<span class="route-count">{formatNumber(entry.spotCount)} map spots</span>{/if}</div>{/if}
-        {#if entry.id === 'crafting' && craft}
+        {#if entry.id === 'sold-by' && shops.length}
+          {#each shops.slice(0, 2) as shop}
+            <p><EntityLink ref={shop.offer.counterpart} {registry} /> · <Price price={shop.offer.price} showName /><br />
+              <a class="c-link" href={spotOnMap(shop.location.placementId)}>Show {shop.location.label} on map</a></p>
+          {/each}
+          {#if document.soldBy.length > Math.min(shops.length, 2)}
+            <a class="c-link route-more" href={routeHref(entry)}>All Sellers and Requirements ({document.soldBy.length})</a>
+          {/if}
+        {:else if entry.id === 'crafting' && craft}
           <p class="craft-title">{#if craft.skill && firstRank}{#if uncertain}If you know this recipe, craft it with{:else}Craft it with{/if}{' '}<EntityLink ref={craft.skill} {registry} /> level {formatNumber(firstRank.requiredLevel)}{:else if craft.skill}{#if uncertain}If you know this recipe, craft it with{:else}Craft it with{/if}{' '}<EntityLink ref={craft.skill} {registry} />{:else}Craft it from the materials below{/if}{#if craft.station}{' at a '}{'name' in craft.station ? craft.station.name : craft.station.label} station{/if}.</p>
           {#if craft.recipe.name !== document.ref.name}<p class="recipe-name">Recipe: {craft.recipe.name}</p>{/if}
           {#if materials.length}<div class="materials"><span>Materials</span><MaterialsList {materials} {registry} /></div>{/if}

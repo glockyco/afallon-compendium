@@ -119,8 +119,8 @@ export function lineHref(entry: SummaryLine, registry: readonly PublicKindEntry[
   return route && entry.section.slug ? `${base}/${route}/${entry.section.slug}/#${entry.section.variant ?? ''}` : undefined;
 }
 
-/** Routes: known guaranteed quantities first; otherwise known map spots, then stable source-kind order. */
-export function itemSourceLines(item: PublicItem): SummaryLine[] {
+/** Routes: known guaranteed quantities first; then direct shops before chance sources, then known map spots, then stable source-kind order. */
+export function itemSourceLines(item: PublicItem, hasDirectShop = false): SummaryLine[] {
   const creatureDrops = item.droppedBy;
   const firstDrop = byChance(creatureDrops)[0];
   const commonDropRate = firstDrop && creatureDrops.every((row) => row.chance === firstDrop.chance && row.killChance === firstDrop.killChance && row.oddsUnavailable === firstDrop.oddsUnavailable) ? firstDrop : undefined;
@@ -158,8 +158,9 @@ export function itemSourceLines(item: PublicItem): SummaryLine[] {
     line('gained-from-items', 'Use', item.gainedFromItems.map((ref) => ({ ref })), { linkText: 'See items that give it' }),
     startingGearLine(item),
   ];
+  const direct = (route: SummaryLine) => Number(hasDirectShop && route.id === 'sold-by');
   return routes.filter((entry): entry is SummaryLine => entry !== undefined)
-    .sort((a, b) => (b.guaranteedYield ?? 0) - (a.guaranteedYield ?? 0) || (b.spotCount ?? 0) - (a.spotCount ?? 0) || routes.indexOf(a) - routes.indexOf(b));
+    .sort((a, b) => (b.guaranteedYield ?? 0) - (a.guaranteedYield ?? 0) || direct(b) - direct(a) || (b.spotCount ?? 0) - (a.spotCount ?? 0) || routes.indexOf(a) - routes.indexOf(b));
 }
 
 /** An unbound loot list adds context only when the item has no published acquisition route. */

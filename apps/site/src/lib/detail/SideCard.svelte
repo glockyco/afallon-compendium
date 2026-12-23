@@ -13,7 +13,7 @@
 </section>
 
 <style>
-  .side-card { display: grid; gap: .75rem; min-width: 0; padding: 1rem; border: 1px solid var(--c-line-soft); border-radius: var(--c-radius); background: var(--c-surface-1); }
+  .side-card { container-type: inline-size; display: grid; gap: .75rem; min-width: 0; padding: 1rem; border: 1px solid var(--c-line-soft); border-radius: var(--c-radius); background: var(--c-surface-1); }
   h2 { margin: 0; color: var(--c-text-strong); font: 600 1.05rem/1.3 var(--c-serif); }
   .side-card :global(.fact-list dl) { grid-template-columns: max-content minmax(0, 1fr); gap: .45rem .75rem; }
   .side-card :global(.fact-row dd) { text-align: right; }

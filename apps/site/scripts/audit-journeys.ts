@@ -1,3 +1,5 @@
+import { camp } from '../src/lib/camp';
+import { stationAreas } from '../src/lib/server/station-areas';
 import { join } from 'node:path';
 import { existsSync, statSync, readFileSync } from 'node:fs';
 import { strict as assert } from 'node:assert';
@@ -38,6 +40,36 @@ for (const [q, target] of Object.entries({
   assert.equal('link' in hit ? hit.link.href : '/' + hit.entry.ref.kind + '/' + hit.entry.ref.slug + '/', target, q);
 }
 assert(html('/quests/a-bite-in-the-brew/').includes('Gather in Oakenvale'), 'Recheck the Oakenvale quest route');
+for (const [slug, id] of [['grimforge-ironshaper', camp.smith], ['lily-meadowsong', camp.lily]] as const) {
+  const npc = await loader.loadDocument('npcs', slug);
+  assert(npc.kind === 'npcs' && npc.document.locations.some(group =>
+    group.placements.some(spot => spot.placementId === id)), 'Review camp directions for ' + slug);
+}
+for (const [slug, gold] of [['whispers-of-the-meadow-song', 20], ['return-to-the-arcane-weaver', 50]] as const) {
+  const page = await loader.loadDocument('quests', slug);
+  assert(page.kind === 'quests' && page.document.rewards.some(reward =>
+    !reward.choice && reward.counterpart.slug === 'gold-coin' && reward.count === gold), 'Review reward for ' + slug);
+  assert(html('/quests/' + slug).includes('id="directions"'));
+}
+const veins = await loader.loadDocument('gatheringNodes', 'small-iron-vein');
+assert(veins.kind === 'gatheringNodes');
+const spots = veins.document.places.flatMap(group => group.placementIds);
+for (const id of [camp.vein, camp.second]) assert(spots.includes(id), 'Review camp vein ' + id);
+const furnace = await loader.loadDocument('craftingStations', 'furnace');
+assert(furnace.kind === 'craftingStations' && furnace.document.places.some(group => group.placementIds.includes(camp.furnace)));
+assert.equal((await stationAreas(loader))[camp.furnace], "Aradia's Camp");
+for (const id of Object.values(camp)) {
+  const path = id === camp.lily ? '/quests/whispers-of-the-meadow-song/' : '/start/';
+  assert(html(path).includes('selected=' + id), 'Missing exact destination on ' + path);
+}
+// Uncompressed HTML, with room for content growth but not a return to the
+// previous cost of initializing an icon and tooltip per hidden link.
+for (const [path, budget] of Object.entries({
+  'items/gold': 1900000, 'places/coalway-woods': 775000, 'places/afallon': 1000000, 'items/pickaxe': 70000,
+})) {
+  const size = bytes(path + '/index.html');
+  assert(size <= budget, path + ' HTML grew to ' + size + ' bytes. Profile before revising the budget.');
+}
 const sizes = Object.fromEntries(['discover.json','plan/__data.json','start/__data.json','skills/fishing/__data.json','skills/tailoring/__data.json'].map((path) => [path, bytes(path)]));
 const gaps = Object.fromEntries(coverage.gaps.map(({ gap, pages }) => [gap,pages.length]));
 console.log(JSON.stringify({ build: root.buildId, entries: entries.length, destinations: links.length, targets: targets.size, gaps, sizes },null,2));

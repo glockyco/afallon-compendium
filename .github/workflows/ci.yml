@@ -29,6 +29,13 @@ jobs:
         run: nix develop -c bun run test
       - name: Check the site
         run: nix develop -c bun run --cwd apps/site check
+      - name: Exercise guide photos and level controls in Chromium
+        run: |
+          nix develop -c bash -euc '
+            cd apps/site
+            node node_modules/playwright-core/cli.js install chromium --only-shell
+            node scripts/verify-fixtures.mjs
+          '
       - name: Validate OpenSpec artifacts
         run: nix build --no-link --print-build-logs .#checks.x86_64-linux.openspec
       # Site builds and deployment validation need the staged game publication

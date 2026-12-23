@@ -125,3 +125,13 @@ test('cloth names its highest chance per kill and the creature level that gives 
   const route = itemSourceLines(cloth).find((entry) => entry.id === 'cloth-loot');
   expect(route?.detail).toBe('Up to 35% per kill at creature level 6');
 });
+
+test('a confirmed shop precedes a possible container without implying a guaranteed yield', () => {
+  const tool = item([], [sale(npc(1, 'Smith'), 50)]);
+  tool.inContainers = [{ label: 'Chest', chance: 100, availabilityIndex: 0, placementCount: 1,
+    places: [{ label: 'Cave', mapSpaceId: 'world', spotCount: 1, placementIds: ['chest'] }] }];
+  expect(itemSourceLines(tool).map(line => line.id)).toEqual(['found-in-containers', 'sold-by']);
+  const ranked = itemSourceLines(tool, true);
+  expect(ranked.map(line => line.id)).toEqual(['sold-by', 'found-in-containers']);
+  expect(ranked[0]?.guaranteedYield).toBeUndefined();
+});

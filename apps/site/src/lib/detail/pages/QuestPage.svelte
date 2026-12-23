@@ -9,12 +9,12 @@
   import FactRow from '../FactRow.svelte';
   import FactsCard from '../FactsCard.svelte';
   import HowItWorks from '../HowItWorks.svelte';
-  import SideCard from '../SideCard.svelte';
   import DetailsDisclosure from '../DetailsDisclosure.svelte';
   import TitleBlock from '../TitleBlock.svelte';
   import QuestChainSection from '../sections/QuestChainSection.svelte';
   import Section from '../Section.svelte';
   import QuestStartSection from '../sections/QuestStartSection.svelte';
+  import QuestDirections from '../sections/QuestDirections.svelte';
   import QuestObjectivesSection from '../sections/QuestObjectivesSection.svelte';
   import QuestRewardsSection from '../sections/QuestRewardsSection.svelte';
   import QuestTextSection from '../sections/QuestTextSection.svelte';
@@ -41,7 +41,7 @@
     ...(facts.repeatable ? [{ label: 'Repeatable', value: 'Yes' }] : []),
     ...(facts.worldQuest ? [{ label: 'Active for', value: intervalText(facts.worldQuest.availableSeconds) }] : []),
   ];
-  $: hasSide = document.chainQuests.length > 1 || facts.requirements.length > 0 || sideFacts.length > 1;
+  $: hasSide = document.chainQuests.length > 1 || sideFacts.length > 1;
 </script>
 
 <article class="detail-page">
@@ -49,17 +49,20 @@
     <div slot="head"><TitleBlock name={document.ref.name} typeLine={facts.worldQuest ? 'World Quest' : 'Quest'} facts={[...titleFacts, ...(!hasSide && sideFacts.length ? [{ label: sideFacts[0]?.label === 'Minimum level' ? 'Minimum Level' : sideFacts[0]?.label === 'Active for' ? 'Active for' : sideFacts[0]?.label, text: sideFacts[0]?.value ?? '' }] : [])]} {registry} /></div>
     <div slot="answer" class="answers">
       <AnswerCard id="objectives" title="What to do">
-        <QuestObjectivesSection {nearby} objectives={document.objectives} {registry} />
+        {#if facts.requirements.length}
+          <div class="c-stack"><h3>Before you start</h3><Requirements requirements={facts.requirements} {registry} /></div>
+        {/if}
         <QuestStartSection {document} {registry} />
+        <QuestObjectivesSection {nearby} objectives={document.objectives} {registry} />
       </AnswerCard>
     </div>
     <svelte:fragment slot="side">
       <QuestChainSection quests={document.chainQuests} currentKey={document.ref.key} chainName={facts.chain?.name} {registry} />
-      {#if facts.requirements.length}<SideCard title="Requirements"><Requirements requirements={facts.requirements} {registry} /></SideCard>{/if}
       {#if sideFacts.length > 1}<FactsCard facts={sideFacts} />
       {:else if sideFacts.length}<p class="single-fact">{sideFacts[0]?.label}: {sideFacts[0]?.value}</p>{/if}
     </svelte:fragment>
     <Sections>
+      <QuestDirections slug={document.ref.slug} />
       <QuestRewardsSection {document} {registry} showExperience={!facts.worldQuest} />
       {#if document.unlocks.length}<Section id="unlocks" title="Unlocks" count={document.unlocks.length}><LinkGrid refs={document.unlocks} {registry} /></Section>{/if}
       {#if facts.worldQuest}

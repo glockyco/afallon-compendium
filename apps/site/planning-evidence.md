@@ -38,3 +38,52 @@ At the five stations, the test selected the named recipe, confirmed a quantity o
 | Alchemy | Minor Health Potion (64) | 2 Mysticleaf | Potion count rose from 5 to 6 | 32 |
 
 The capture runs completed with clean receipts. A separate attempt to use the Unity screen capture API failed in the interop layer. The published camera captures use the render texture workflow. The character returned to the menu. Quit closed the connection before its receipt arrived. The process exited successfully, the log recorded shutdown, the port closed and no files were open before removal of the temporary bottle.
+
+## From the cave to the first Iron Bar
+
+Separate fresh character, same game build (27015156). The game ran in an isolated CrossOver profile in batch mode with D3D11. The route used the game motor, pathfinding and scripted interactions with the game's own controls. It required steering around rocks and enemies. There were no injected quest completions, materials, levels, purchases or gold. The skip portal and a rune were the only deliberate shortcuts. The seven field images use temporary camera views of the running game. They illustrate landmarks, not a player's default camera angle. The game returned to the menu, shut down and released the test files and listener. The temporary profile was removed.
+
+| Action | Observed result |
+| --- | --- |
+| Confirm "Skip intro quests?" at the blue portal near Darian | Level 1, 0 gold, outside by Aradia's Camp at approximately (1135, -460) in surface X/Z coordinates. A direct attempt to walk to Oakenvale without managing combat ended in death near (1073, -874). Respawn near camp. |
+| Accept Whispers of the Meadow Song from Aradia near the tents | Quest 9 active. Walk southeast, then south around rocks to Lily's cauldron near (1266, -967). Complete the quest there. Level 2, 20 gold. |
+| Accept Return to the Arcane Weaver from Lily and use rune 261 | Arrived near (1135, -460). Turn in quest 31 to Aradia. Both quests completed, level 3, 70 gold. Dark Whispers in the Swamp offered. |
+| Talk to Grimforge by the covered wagon | Choose "Let me see the weapons and armor." then "General goods". Buy Pickaxe 118 for 50. Bag contains pickaxe and 20 gold remain. |
+| Mine two active Small Iron Veins at (1080.48, -449.79) and (1061.06, -482.62) | After gathering and Take All, ore count rose from 0 to 2 to 4. Also collected 2 Rough Stone. Another spawn or yield can require a further search. |
+| Walk back to the furnace at (1155.07, -485.07) | Station 3, "iron bar", recipe 9, quantity 1, Create. After crafting, 1 Iron Bar (93), 1 Iron Ore (119) and the pickaxe remained. |
+
+This verifies the skip branch with assisted travel. The full tutorial, walking the return leg without a rune, controller play, physical phone use, the Oakenvale to farm route, the lake and Thorne's four hand-ins still need independent checks. Thorne's current instructions use the publication's objective, merchant, location and prerequisite records. At the listed prices the hops cost 10 × 8 and the pods cost 3 × 80. The camp's 70 gold is insufficient even before buying a pickaxe.
+
+### Station and source checks
+
+The loaded surface put the center of Aradia's Camp near (1159, -469) and Lily's Cabin near (1271, -971). Two similar published 2D outlines overlapped at camp. Choosing the smaller one mislabeled the furnace. Use the child region's explicit membership when it gives one answer, retain the original label on ambiguity and keep old station links usable. This corrects the station display without redrawing the underlying outlines. The journey audit checks the placement IDs and rewards on rebuild.
+
+The loaded overworld's 1,251 active and inactive NPC spawner candidates included Aradia (80). They did not confirm Quartermaster Rowan (508) or Varric (509). Rowan Fletchwood is a different record. The sellers may have other activation paths. Do not assign locations based on the offered items. Recipe 33, Demonic Bulwark Looted, has station -1, no components and no outputs. Recipe 53, Slippers of Speed, has station 5, four materials and output 511. Neither was default learned. No teaching event was established.
+
+The 23 pages left after excluding pure condition references break down as follows. Keep the labels visible until identities or intentional exclusions are established.
+
+| Pages | References to inspect |
+| --- | --- |
+| 7 | Mount variants, including Pox Stalion and Skeletal Dinosaur |
+| 4 | Two challenge stones and two area loads |
+| 3 | Drunk on three drinks |
+| 3 | Talent Points, Fall Resistance and Heroic Essence |
+| 2 | Lysander and Mara summon actions |
+| 4 | Stun, Target Dummy, Quest Renown and Boss Barrier Apear |
+
+### Reproducing reader checks
+
+From the site directory run `bun run check`, `bun test src` and `node scripts/verify-fixtures.mjs /path/to/chromium`. The latter mounts the same guide viewer and level controls used on production pages without the publication. CI installs the matching Playwright Chromium shell.
+
+With the accepted production stage, run `bun run build:production` and `bun run assert:deployment`. Serve that output locally. Pass the origin and Chromium executable to each of `scripts/verify-reference.mjs`, `scripts/verify-journeys.mjs`, `scripts/verify-map-interactions.mjs`, `scripts/verify-professions.mjs` and `scripts/verify-tailoring.mjs` using Node. The optional third argument is an existing screenshot directory.
+
+For performance comparisons, run `node scripts/measure-reference.mjs /path/to/chromium http://127.0.0.1:4198 http://127.0.0.1:4197` with baseline and candidate previews. It alternates three cold contexts per page at 390 px and 4x CPU slowdown. Report median long tasks separately from uncompressed HTML. Browser scheduling varies. Only the size budgets are enforced at build time.
+
+| Page | Previous HTML bytes | Candidate HTML bytes | Previous longest task (ms) | Candidate longest task (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Gold | 2,402,671 | 1,750,919 | 587 | 490 |
+| Coalway Woods | 904,882 | 694,798 | 358 | 327 |
+| Pickaxe | 57,322 | 57,233 | 237 | 239 |
+| Afallon | 918,293 | 912,838 | 266 | 271 |
+
+The largest difference was on pages with long, initially closed lists. Gold still spent nearly half a second in a single task. The small differences on Pickaxe and Afallon are inconclusive. The static disclosure retains text links even with JavaScript disabled. Enhanced lists still render interactive links.

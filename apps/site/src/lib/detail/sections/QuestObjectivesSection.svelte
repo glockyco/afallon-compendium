@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { PublicKindEntry, QuestObjective } from '@afallon/contracts/public';
+  import Price from '../../Price.svelte';
   import Availability from '../../Availability.svelte';
   import EntityLink from '../../EntityLink.svelte';
   import LocationLinks from '../../LocationLinks.svelte';
@@ -23,7 +24,14 @@
         <div class="task"><p class="instruction"><ObjectiveText {objective} />{#if 'count' in objective && !authoredCounts[index]}<strong class="count">{formatNumber(objective.count)} required</strong>{/if}</p>
           {#if 'target' in objective}<p class="target">Target: <EntityLink ref={objective.target} {registry} />{#if objective.target.key !== null && objective.target.kind === 'npcs'}{' '}· <a class="c-link" href={entityOnMap(objective.target.key)}>Show on Map</a>{/if}</p>{/if}
           {#each nearby.filter((route) => route.index === objective.index) as route}
-            <p><a class="c-link" href={entityPlaceOnMap(route.key, route)}>Gather in {route.label}</a> · {route.count} possible {route.count === 1 ? 'spot' : 'spots'}</p>
+            {#if route.kind === 'purchase'}
+              <div class="source c-stack">
+                <p>Buy from <EntityLink ref={route.vendor} {registry} /> for <strong><Price price={route.total} /></strong>{#if 'count' in objective && objective.count > 1}{' '}total ({formatNumber(objective.count)} at <Price price={route.unit} /> each){/if}.</p>
+                <LocationLinks placements={[route.location]} />
+              </div>
+            {:else}
+              <p class="source"><a class="c-link" href={entityPlaceOnMap(route.key, route)}>Gather in {route.label}</a> · {route.count} possible {route.count === 1 ? 'spot' : 'spots'}</p>
+            {/if}
           {/each}
           {#if objective.locations?.length}<LocationLinks placements={objective.locations} />{/if}
           {#each objective.completions as completion}<div class="completion">
@@ -45,5 +53,6 @@
   li:last-child .task { border-bottom: 0; }
   p { margin: 0; line-height: 1.5; }
   .count { display: inline-block; margin-left: .55rem; color: var(--c-text-dim); font-size: .875rem; font-weight: 600; white-space: nowrap; }
+  .source { margin-top: var(--c-space-caption); }
   .target, .completion { margin-top: .35rem; color: var(--c-text-dim); font-size: .875rem; }
 </style>

@@ -49,6 +49,8 @@
   export let nearby: QuestRoutes = [];
   export let tailoring: TailoringGuide = undefined;
   export let page: StaticDocument;
+  import type { Shop } from '$lib/server/shops';
+  export let shops: Shop[] = [];
   export let registry: PublicKindEntry[];
   export let zones: { label: string; document: PublicPlace; previousTab?: string }[] | undefined = undefined;
   export let inlineItem: Extract<StaticDocument, { kind: 'items' }>['document'] | undefined = undefined;
@@ -70,6 +72,8 @@
   <EffectPage document={page.document} {registry} subtitle={effectSubtitle} />
 {:else if page.kind === 'currencies'}
   <CurrencyPage document={page.document} {registry} {inlineItem} />
+{:else if page.kind === 'items'}
+  <ItemPage document={page.document} {registry} {shops} />
 {:else if page.kind === 'quests'}
   <QuestPage document={page.document} {registry} {nearby} />
 {:else if page.kind === 'skills'}

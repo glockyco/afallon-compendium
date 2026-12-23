@@ -1,5 +1,6 @@
-import type { PublicQuest, PublicSkill, Ref } from '@afallon/contracts/public';
+import type { PlacementRef, Price, PublicQuest, PublicSkill, Ref } from '@afallon/contracts/public';
 import type { MapDataLoader } from '../map-data';
+import { directShops } from './shops';
 import { stationView } from './tailoring';
 
 type Reader = Pick<MapDataLoader, 'loadMap' | 'loadDocument'>;
@@ -208,19 +209,38 @@ export async function walkthrough(skill: PublicSkill, reader: Reader): Promise<W
   };
 }
 
-export async function questRoutes(quest: PublicQuest, reader: Reader) {
+type ObjectiveRoute =
+  | { kind: 'gather'; index: number; key: string; label: string; mapSpaceId: string; count: number }
+  | { kind: 'purchase'; index: number; vendor: Ref; location: PlacementRef; unit: Price; total: Price };
+export type QuestRoutes = ObjectiveRoute[];
+
+// Only suggest a specific shop when the listing and the placement are unconditional.
+// A merchant with several locations may be following a schedule.
+export async function questRoutes(quest: PublicQuest, reader: Pick<Reader, 'loadDocument'>): Promise<QuestRoutes> {
   const locations = quest.starts.flatMap((start) => 'locations' in start ? start.locations ?? [] : []);
   const areas = locations.flatMap((loc) => [loc.label, loc.zone?.tab.name].map((label) => ({ label, mapSpaceId: loc.mapSpaceId })));
-  return (await Promise.all(quest.objectives.map(async (o) => {
-    if (o.type !== 'getItem' || !o.target.key || !o.target.slug || o.target.kind !== 'items') return [];
-    const item = await reader.loadDocument('items', o.target.slug);
-    if (item.kind !== 'items') return [];
-    for (const area of areas) for (const source of item.document.gatheredFrom) {
-      const place = source.places.find((p) => p.label === area.label && p.mapSpaceId === area.mapSpaceId);
-      if (place && source.counterpart?.key && place.placementIds.length) return [{ index: o.index, key: source.counterpart.key,
-        label: place.label, mapSpaceId: place.mapSpaceId, count: place.placementIds.length }];
+  const routes: QuestRoutes = [];
+  for (const objective of quest.objectives) {
+    if (objective.type !== 'getItem' || !objective.target.key || !objective.target.slug || objective.target.kind !== 'items') continue;
+    const item = await reader.loadDocument('items', objective.target.slug);
+    if (item.kind !== 'items') continue;
+    const index = objective.index;
+    if (item.document.soldBy.length === 1) {
+      for (const { offer, location } of await directShops(item.document.soldBy, reader)) {
+        routes.push({ kind: 'purchase', index, vendor: offer.counterpart, location,
+          unit: offer.price, total: { ...offer.price, amount: offer.price.amount * objective.count } });
+      }
     }
-    return [];
-  }))).flat();
+    nearby: for (const area of areas) {
+      for (const source of item.document.gatheredFrom) {
+        if (!source.counterpart?.key) continue;
+        const place = source.places.find(p => p.label === area.label && p.mapSpaceId === area.mapSpaceId && p.placementIds.length);
+        if (!place) continue;
+        routes.push({ kind: 'gather', index, key: source.counterpart.key,
+          label: place.label, mapSpaceId: place.mapSpaceId, count: place.placementIds.length });
+        break nearby;
+      }
+    }
+  }
+  return routes;
 }
-export type QuestRoutes = Awaited<ReturnType<typeof questRoutes>>;

@@ -36,6 +36,8 @@
   import type { PublicPlacement, PublicRelease, PublicationData, StaticDocument } from '@afallon/contracts/public';
 
   /** The release of the selected publication. The map sidebar names it with its patch notes. */
+  import { stationPage, type StationAreas } from './station-places';
+  export let stationAreas: StationAreas = {};
   export let release: PublicRelease | undefined = undefined;
 
   const RESULT_LIMIT = 200;
@@ -133,7 +135,9 @@
   $: itemPlacementIds = new Set((itemKey ? searchIndexes.placementsByEntryKey.get(itemKey) ?? [] : []).map((placement) => placement.placementId));
   $: selectedNode = selectedEntityKey && entriesByKey.get(selectedEntityKey)?.ref.kind === 'gatheringNodes';
   $: nodePlacementIds = new Set((selectedNode ? searchIndexes.placementsByEntryKey.get(selectedEntityKey!) ?? [] : []).map((placement) => placement.placementId));
-  $: nodePlaceIds = nodePlace && (selectedPage?.kind === 'gatheringNodes' || selectedPage?.kind === 'craftingStations') ? nodePlacePlacementIds(selectedPage.document, nodePlace) : null;
+  $: nodePlaceIds = nodePlace && (selectedPage?.kind === 'gatheringNodes' || selectedPage?.kind === 'craftingStations') ? nodePlacePlacementIds(
+    selectedPage.document, nodePlace, publishedPage?.kind === 'craftingStations' ? publishedPage.document : undefined,
+  ) : null;
   $: variantPlacementIds = selectedPlace?.space?.placementIds ? new Set(selectedPlace.space.placementIds) : null;
   $: searchNeedle = query.trim().toLocaleLowerCase();
   $: derivedResults = deriveMapResults({
@@ -160,7 +164,8 @@
   $: previewMarkerId = previewPlacement ? resolveMarker(previewPlacement) : null;
   $: previewMarker = previewMarkerId ? markerFor(previewMarkerId) : null;
   $: selectedDocumentKey = itemKey ?? selectedEntityKey ?? placeKey ?? selectedPlacement?.entityKeys.find((key) => documents.has(key)) ?? null;
-  $: selectedPage = selectedDocumentKey ? documents.get(selectedDocumentKey) ?? null : null;
+  $: publishedPage = selectedDocumentKey ? documents.get(selectedDocumentKey) ?? null : null;
+  $: selectedPage = publishedPage && stationPage(publishedPage, stationAreas);
   $: selectedEntityPage = selectedPlacement?.entityKeys.map((key) => documents.get(key)).find((document) => document && document.kind !== 'items') ?? null;
   $: sourcePlacementIds = itemSource && selectedPage?.kind === 'items' ? itemSourcePlacementIds(selectedPage.document, itemSource) : null;
   $: selectedPlace = selectedPage?.kind === 'places' ? selectedPage.document : null;

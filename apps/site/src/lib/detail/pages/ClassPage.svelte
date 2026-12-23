@@ -50,6 +50,12 @@
     <div slot="answer"><AnswerCard title="Playstyle">
       {#if document.description}<p class="description">{document.description}</p>{/if}
       {#if facts.autoAttack}<p>Auto attack: <EntityLink ref={facts.autoAttack} {registry} /></p>{/if}
+      {#if facts.weapons.length}
+        <p>Weapons for {document.ref.name} characters include {facts.weapons.join(', ')}.
+          <a class="c-link" href={gearHref}>Browse compatible gear</a></p>
+      {/if}
+      <p><a class="c-link" href={base + '/mechanics/character-progression/#talent-points'}>When to spend talent points</a>
+        · <a class="c-link" href={base + '/mechanics/adventurers/#dungeon-finder-parties'}>Dungeon party requirements</a></p>
       {#if document.trees.length}
         <nav class="mobile-trees" aria-label="Talent trees"><strong>Talent trees</strong>
           {#each document.trees as tree}<a class="c-link" href={`#${tree.anchor}`}>{tree.name}</a>{/each}
@@ -71,7 +77,6 @@
         <ul class="tree-costs">{#each document.trees as tree (tree.anchor)}<li><a class="c-link" href={`#${tree.anchor}`}>{tree.name}</a><span>{formatNumber(tree.cost)}{#if tree.points && tree.points !== commonPoints}<small>{#if tree.pointsGuide}<a class="c-link" href={`${base}/mechanics/${tree.pointsGuide.guide.slug}/#${tree.pointsGuide.section}`}>{tree.points}</a>{:else}{tree.points}{/if}</small>{/if}</span></li>{/each}</ul>
         {#if talentGuide}<HowItWorks guide={talentGuide.guide} section={talentGuide.section} label="How talent points work" />{/if}
       </SideCard>{/if}
-      {#if facts.weapons.length}<SideCard title="Gear"><ul class="weapons">{#each facts.weapons as weapon}<li>{weapon}</li>{/each}</ul><a class="c-link gear" href={gearHref}>Weapons and armor for {document.ref.name}</a></SideCard>{/if}
     </div>
     <Sections>
       {#if document.startingGear.length}
@@ -118,9 +123,6 @@
   .tree-costs a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tree-costs span { color: var(--c-text-dim); font-variant-numeric: tabular-nums; text-align: right; }
   .tree-costs small { display: block; color: var(--c-text-mute); font-size: var(--c-text-small); }
-  .weapons { display: flex; flex-wrap: wrap; gap: .4rem; padding: 0; list-style: none; }
-  .gear { display: inline-block; margin-top: .65rem; }
-  .weapons li { padding: .25rem .5rem; border: 1px solid var(--c-line-soft); border-radius: var(--c-radius-sm); color: var(--c-text-dim); font-size: .875rem; }
   .mobile-trees { display: none; }
   @media (max-width: 1023px) {
     .mobile-trees { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .8rem; }

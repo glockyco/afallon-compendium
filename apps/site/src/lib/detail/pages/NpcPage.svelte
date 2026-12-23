@@ -17,6 +17,7 @@
   import LinkGrid from '../LinkGrid.svelte';
   import { calculateKillAward, nearestCreatureLevel } from '../kill-calculator';
   import { lootAtLevel, type LevelLoot } from '../level-loot';
+  import ExperienceLayout from '../ExperienceLayout.svelte';
   import LevelControl from '../LevelControl.svelte';
   import { npcStatAmount, npcStatDisplay, projectNpcStat } from '../npc-stats';
   import { CHARACTER_LEVEL } from '../../reader-levels';
@@ -215,12 +216,12 @@
     {/if}
     {#if kill && award && creatureLevel !== undefined}
       <SideCard title="Experience per kill">
-        <div class="experience">
+        <ExperienceLayout>
           <LevelControl id="npc-character-level" readerId={CHARACTER_LEVEL} label="Your level" min={1} max={kill.levelCap ?? 1} fallback={facts.level?.min ?? 1} compact slider={false} bind:level={characterLevel} />
           {#if levelVaries && facts.level}<LevelControl id="npc-experience-creature-level" readerId={creatureLevelId} label="Creature level" min={facts.level.min} max={facts.level.max ?? facts.level.min} fallback={spawnLevel ?? facts.level.min} compact slider={false} bind:level={statLevel} />{/if}
           <p><strong>{rangeText(award.low, award.high)}</strong> experience</p>
           {#if experienceGuide}<a class="c-link" href={`${base}/mechanics/${experienceGuide.guide.slug}/#try-it-on-a-creature`}>Kill calculator</a>{/if}
-        </div>
+        </ExperienceLayout>
       </SideCard>
     {/if}
     {#if adventurer}
@@ -257,6 +258,9 @@
           <p>A {action.label.toLowerCase()} action adds {document.ref.name} to the group{#if action.owner}{' '}in <EntityLink ref={action.owner} {registry} />{/if}.</p>
         {/each}
       </Section>
+    {/if}
+    {#if document.sells.length && !document.locations.length && !document.summonedBy.length && !document.spawnedBy.length && !document.recruitedByActions.length}
+      <p>This merchant has a shop inventory, but no confirmed location. Check other sellers before making a trip.</p>
     {/if}
     {#if document.sells.length}<VendorSection id="sells" title="Sells" counterpartLabel="Item" rows={document.sells} variants={document.variants} sort={{ id: 'name', dir: 'asc' }} {registry} />{/if}
     {#if !document.sells.length && !document.locations.length}<AbilitiesSection phases={document.abilityPhases} {registry} />{/if}
@@ -322,12 +326,6 @@
   .combat-stats dd { margin: 0; color: var(--c-text-strong); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .stat-formula, .stat-extra { margin: 0; color: var(--c-text-dim); }
   .stat-method .stat-formula { margin-bottom: .6rem; }
-  .experience { display: grid; justify-items: start; gap: .65rem; }
-  .experience p { margin: 0; }
-  /* Both level controls share one label column, so their steppers line up. */
-  .experience { grid-template-columns: max-content auto; align-items: center; column-gap: .6rem; }
-  .experience :global(.level-control) { display: contents; }
-  .experience > p, .experience > a { grid-column: 1 / -1; }
   .drops-level { display: flex; justify-content: flex-start; }
   .description { color: var(--c-text-dim); }
   .empty { color: var(--c-text-dim); }
