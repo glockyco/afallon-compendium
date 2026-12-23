@@ -21,6 +21,8 @@
   export let plain = false;
   /** Lists can show a stat's ordinary entity identity even though inline stat references read as plain game text. */
   export let forceIcon = false;
+  /** A generic kind icon can imply the wrong tool for a mushroom or fishing hole. */
+  export let hideFallbackIcon = false;
 
   // A list page shows a thousand links, so a link mounts its preview only on focus, pointer intent, or tap.
   // A pointer leaving closes it even if the link retains focus; keyboard-only focus keeps it
@@ -116,10 +118,10 @@
   {#if tooltip}
     <!-- The tooltip follows the anchor without a space, so punctuation after a link stays next to its name. -->
     <span class="tooltip-anchor" class:truncate role="group" bind:this={anchorElement}>
-      <a class="entity-link" class:truncate class:plain={bare} data-rarity={rarity} {href} aria-describedby={tooltipId} bind:this={linkElement} on:pointerenter={onPointerEnter} on:pointermove={trackPointer} on:pointerdown={onPointerDown} on:pointerleave={onPointerLeave} on:focus={onFocus} on:blur={onBlur} on:click={onClick} on:keydown={(event) => tooltipController?.handleKeydown(event)}>{#if bare}{:else if art}<img src={`${base}/data/${art.url}`} width={art.width} height={art.height} alt="" loading="lazy" />{:else}<span class="kind-icon" aria-hidden="true">{@html glyph ?? ''}</span>{/if}<span class="name">{resolved.name}</span></a>
+      <a class="entity-link" class:truncate class:plain={bare} data-rarity={rarity} {href} aria-describedby={tooltipId} bind:this={linkElement} on:pointerenter={onPointerEnter} on:pointermove={trackPointer} on:pointerdown={onPointerDown} on:pointerleave={onPointerLeave} on:focus={onFocus} on:blur={onBlur} on:click={onClick} on:keydown={(event) => tooltipController?.handleKeydown(event)}>{#if bare}{:else if art}<img src={`${base}/data/${art.url}`} width={art.width} height={art.height} alt="" loading="lazy" />{:else if !hideFallbackIcon}<span class="kind-icon" aria-hidden="true">{@html glyph ?? ''}</span>{/if}<span class="name">{resolved.name}</span></a>
     </span>{#if tooltipId}<EntityTooltip bind:this={tooltipController} ref={resolved} {registry} {rankIndex} anchor={anchorElement} id={tooltipId} pointer={() => (hovered ? { x: pointerX, y: pointerY } : null)} />{/if}
   {:else}
-    <a class="entity-link" class:truncate class:plain={bare} data-rarity={rarity} {href} title={truncate ? resolved.name : undefined}>{#if bare}{:else if art}<img src={`${base}/data/${art.url}`} width={art.width} height={art.height} alt="" loading="lazy" />{:else}<span class="kind-icon" aria-hidden="true">{@html glyph ?? ''}</span>{/if}<span class="name">{resolved.name}</span></a>
+    <a class="entity-link" class:truncate class:plain={bare} data-rarity={rarity} {href} title={truncate ? resolved.name : undefined}>{#if bare}{:else if art}<img src={`${base}/data/${art.url}`} width={art.width} height={art.height} alt="" loading="lazy" />{:else if !hideFallbackIcon}<span class="kind-icon" aria-hidden="true">{@html glyph ?? ''}</span>{/if}<span class="name">{resolved.name}</span></a>
   {/if}
 {:else if resolved}
   <span class="entity-text" class:truncate class:plain={bare} data-rarity={rarity} title={truncate ? resolved.name : undefined}>{#if art && !bare}<img src={`${base}/data/${art.url}`} width={art.width} height={art.height} alt="" loading="lazy" />{/if}<span class="name">{resolved.name}</span></span>

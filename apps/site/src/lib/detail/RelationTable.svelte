@@ -106,7 +106,7 @@
   }
 </script>
 
-<div class="relation-table" style={`--numbers: ${numberCount}`} class:labeled-numbers={mobileLabelNumbers} class:aligned-numbers={mobileAlignedNumbers || quantityUnderName} class:quantityUnderName>
+<div class="relation-table" style={`--numbers: ${numberCount}`} class:labeled-numbers={mobileLabelNumbers} class:aligned-numbers={mobileAlignedNumbers || quantityUnderName} class:two-numbers={mobileAlignedNumbers && numberCount === 2 && !quantityUnderName} class:quantityUnderName>
   <!-- A phone restyles the table as blocks, and some browsers then drop the table semantics. The explicit roles keep them. -->
   <!-- svelte-ignore a11y_no_redundant_roles -->
   <table role="table" aria-label={label}>
@@ -216,6 +216,8 @@
     .aligned-numbers thead { padding: .2rem .7rem; }
     .aligned-numbers thead tr,
     .aligned-numbers tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 0 .4rem; }
+    .aligned-numbers.two-numbers thead tr,
+    .aligned-numbers.two-numbers tbody tr { grid-template-columns: minmax(0, 1fr) 4.2rem 3rem; }
     .aligned-numbers thead th { min-width: 0; padding: .2rem 0; }
     .aligned-numbers thead th.num, .aligned-numbers thead th.num :global(.c-sort) { text-align: right; white-space: nowrap; }
     .aligned-numbers thead th.detail { grid-column: 1 / -1; text-align: left; }

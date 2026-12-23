@@ -58,6 +58,7 @@
           <div class="progression">
             <h4>Reaching Tailoring level {guide.level}</h4>
             <p>At {guide.xp} XP per bolt, you need <strong>{guide.crafts} bolts</strong> ({guide.crafts * guide.cloth.count} Linen Cloth) in total from level 1. XP bonuses reduce the amount you need.</p>
+            <a class="c-link" href={base + '/plan/?item=bolt-of-linen&quantity=' + guide.crafts}>Plan {guide.crafts} bolts with your inventory</a>
             <p>Keep {guide.cost} bolts for your first hem.</p>
           </div>
         {/if}

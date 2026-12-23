@@ -88,6 +88,13 @@ try {
   }
   await page.locator('a[href="#recipes"]').first().click();
   await page.waitForURL('**/#recipes');
+  await guide.locator('a[href*="/plan/?item=bolt-of-linen"]').click();
+  await page.waitForURL('**/plan/?item=bolt-of-linen&quantity=45');
+  await page.getByText('Get 90', { exact: true }).waitFor();
+  assert.equal(await page.getByRole('combobox', { name: 'Product', exact: true }).inputValue(), 'bolt-of-linen');
+  await page.getByLabel('Owned Linen Cloth').fill('12');
+  await page.getByText('Get 78', { exact: true }).waitFor();
+
   for (const route of ['/crafting-stations/tailoring/', '/mechanics/crafting-and-gathering/']) {
     await page.goto(new URL(route, origin).href, { waitUntil: 'networkidle' });
     await page.locator('a[href$="/skills/tailoring/#getting-started"]').click();

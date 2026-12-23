@@ -3,7 +3,7 @@ import type { LoadedMapData, MapDataLoader } from '../map-data';
 import { cumulativeExperience } from '../detail/level-curve';
 
 // Show the road between both towns. World north is positive Y, while SVG rows run down the screen.
-export function stationView(map: LoadedMapData, ids: Array<string | undefined>) {
+export function stationView(map: LoadedMapData, ids: Array<string | undefined>, layout: 'overview' | 'paired' = 'overview') {
   const layer = map.imagery?.layers.find((row) => row.kind === 'game-map');
   if (!layer) return;
   const scale = 2 ** layer.maxZoom;
@@ -14,8 +14,12 @@ export function stationView(map: LoadedMapData, ids: Array<string | undefined>) 
   if (!points.length) return;
   const xs = points.map((p) => p.x);
   const ys = points.map((p) => p.y);
-  const width = Math.max(960, Math.max(...xs) - Math.min(...xs) + 540);
-  const height = Math.max(500, Math.max(...ys) - Math.min(...ys) + 320);
+  const minWidth = Math.max(960, Math.max(...xs) - Math.min(...xs) + 540);
+  const minHeight = Math.max(500, Math.max(...ys) - Math.min(...ys) + 320);
+  // Expand in map space before choosing tiles. SVG imagery and HTML markers share one coordinate system.
+  const unit = Math.ceil(Math.max(minWidth / 16, minHeight / 9));
+  const width = layout === 'paired' ? unit * 16 : minWidth;
+  const height = layout === 'paired' ? unit * 9 : minHeight;
   const left = Math.round((Math.min(...xs) + Math.max(...xs) - width) / 2);
   const top = Math.round((Math.min(...ys) + Math.max(...ys) - height) / 2);
   const size = layer.tileSize;

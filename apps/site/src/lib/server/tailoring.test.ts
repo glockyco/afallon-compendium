@@ -22,3 +22,18 @@ test('the drawn overview joins tiles north-up and keeps station links in source 
   expect(stationView(map, ['missing'])).toBeUndefined();
   expect(stationView({ ...map, imagery: null }, ['station'])).toBeUndefined();
 });
+
+test('paired guide maps preserve the full north–south span and expand to 16:9 before projecting pins', () => {
+  const tile = { z: 0, x: 0, y: -1, state: 'captured', url: 'https://map.invalid/map.webp' };
+  const map = {
+    placements: [{ placementId: 'shore', position: [0, 0] }, { placementId: 'town', position: [0, -400] }],
+    imagery: { layers: [{ kind: 'game-map', maxZoom: 0, tileSize: 256, tiles: [tile] }] },
+  } as unknown as LoadedMapData;
+  const single = stationView(map, ['shore'], 'paired')!;
+  expect([single.width, single.height]).toEqual([960, 540]);
+  const pair = stationView(map, ['shore', 'town'], 'paired')!;
+  expect([pair.width, pair.height]).toEqual([1280, 720]);
+  expect(pair.markers[0]!.x * pair.width / 100).toBe(pair.tiles[0]!.x);
+  expect(pair.markers[0]!.y * pair.height / 100).toBeCloseTo(pair.tiles[0]!.y);
+  expect(pair.markers[1]!.y * pair.height / 100).toBeCloseTo(pair.tiles[0]!.y + 400);
+});

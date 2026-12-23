@@ -28,9 +28,9 @@
   export let registry: PublicKindEntry[];
 
   // Level bands summarize the published gate, never infer a required level for a recipe without one.
-  const recipeBand = (row: SkillRecipeRow) => row.requiredLevel === undefined ? 'Level Unknown' : row.requiredLevel < 1 ? 'No level requirement' : `Levels ${Math.floor((row.requiredLevel - 1) / 50) * 50 + 1}–${(Math.floor((row.requiredLevel - 1) / 50) + 1) * 50}`;
+  const recipeBand = (row: SkillRecipeRow) => !row.product ? 'Unconfirmed output' : row.requiredLevel === undefined ? 'Level Unknown' : row.requiredLevel < 1 ? 'No level requirement' : `Levels ${Math.floor((row.requiredLevel - 1) / 50) * 50 + 1}–${(Math.floor((row.requiredLevel - 1) / 50) + 1) * 50}`;
   const recipeOrder = (row: SkillRecipeRow) => row.requiredLevel === undefined ? Number.MAX_SAFE_INTEGER : row.requiredLevel;
-  $: sortedRecipes = [...document.recipes].sort((a, b) => recipeOrder(a) - recipeOrder(b) || a.recipe.name.localeCompare(b.recipe.name));
+  $: sortedRecipes = [...document.recipes].sort((a, b) => Number(!a.product) - Number(!b.product) || recipeOrder(a) - recipeOrder(b) || a.recipe.name.localeCompare(b.recipe.name));
   $: recipeBands = [...new Set(sortedRecipes.map(recipeBand))].map((label) => ({ label, rows: sortedRecipes.filter((row) => recipeBand(row) === label) }));
 
   // A level gate must be a conjunctive predicate on this skill, not a number in another requirement.
@@ -64,9 +64,9 @@
     { id: 'station', label: 'Station', value: (row) => row.station ? nameOf(row.station) : undefined },
   ];
   const nodeColumns: RelationColumn<SkillGatheringNodeRow>[] = [
-    { id: 'node', label: 'Gathering Node', value: (row) => nameOf(row.node), sort: (row) => nameOf(row.node) },
-    { id: 'level', label: 'Required Level', numeric: true, value: (row) => gateLevel(row), sort: (row) => gateLevel(row) ?? 0 },
-    { id: 'experience', label: 'Experience per Use', numeric: true, value: (row) => row.experience, sort: (row) => row.experience },
+    { id: 'node', label: 'Node', value: (row) => nameOf(row.node), sort: (row) => nameOf(row.node) },
+    { id: 'level', label: 'Level', numeric: true, value: (row) => gateLevel(row), sort: (row) => gateLevel(row) ?? 0 },
+    { id: 'experience', label: 'XP', numeric: true, value: (row) => row.experience, sort: (row) => row.experience },
   ];
   $: sharedStation = document.recipes.length ? document.recipes.find((row) => row.station)?.station : undefined;
   $: stationShared = !!sharedStation && document.recipes.every((row) => !row.station || row.station.key === sharedStation.key);
@@ -106,8 +106,15 @@
     <div slot="answer">
       <AnswerCard title="How to level it" id="how-to-gain-experience">
         {#if starter}
-          <p>Start in {starter.place.label} with <EntityLink ref={starter.destination} {registry} />.</p>
-          <a class="c-link" href="#getting-started">{document.ref.name} for beginners</a>
+          <p>{starter.summary}</p>
+          <div class="shortcuts">
+            <a class="c-link" href="#getting-started">Beginner’s guide</a>
+            {#if starter.product}
+              <a class="c-link" href="#recipes">All {document.recipes.length} recipes</a>
+            {:else}
+              <a class="c-link" href="#gathering-nodes">Level requirements and XP</a>
+            {/if}
+          </div>
         {:else if tailoring}
           <p>You already know the first recipe. Turn {tailoring.cloth.count} pieces of Linen Cloth into a Bolt of Linen at a Tailoring station to earn {tailoring.xp} XP before bonuses.</p>
           <div class="shortcuts">
@@ -155,7 +162,7 @@
       {/if}
 
       {#if document.recipes.length}
-        <Section id="recipes" title="Recipes" count={document.recipes.length} line={!tailoring && stationShared ? document.recipes.some((row) => !row.station) ? `Recipes use ${nameOf(sharedStation!)} unless a row says station not listed.` : `Recipes use ${nameOf(sharedStation!)}.` : undefined}>
+        <Section id="recipes" title="Recipes" count={document.recipes.length} line={!starter && !tailoring && stationShared ? document.recipes.some((row) => !row.station) ? `Recipes use ${nameOf(sharedStation!)} unless a row says station not listed.` : `Recipes use ${nameOf(sharedStation!)}.` : undefined}>
           <div class="c-groups">
             {#each recipeBands as band}
               <div class="c-stack"><h3>{band.label} <span>{formatNumber(band.rows.length)}</span></h3>
@@ -179,9 +186,10 @@
           {:else if sharedRequirements.length}
             <div class="common-requirements c-stack">Shared requirements<Requirements requirements={[{ mode: 'all', checkCount: false, requirements: sharedRequirements }]} {registry} kindLabels={false} /></div>
           {/if}
-          <RelationTable columns={nodePlan.columns} rows={sortedNodes} label="Gathering nodes" sort={{ id: 'level', dir: 'asc' }}>
+          <p>Level is the minimum skill required. XP is the base experience per use.</p>
+          <RelationTable columns={nodePlan.columns} rows={sortedNodes} label="Gathering nodes" mobileAlignedNumbers sort={{ id: 'level', dir: 'asc' }}>
             <svelte:fragment slot="cell" let:row let:column>
-              {#if column === 'node'}<EntityLink ref={row.node} {registry} />{#if extraRequirements(row).length}<div class="common-requirements"><Requirements requirements={extraRequirements(row)} {registry} kindLabels={false} /></div>{/if}
+              {#if column === 'node'}<EntityLink ref={row.node} {registry} hideFallbackIcon />{#if extraRequirements(row).length}<div class="common-requirements"><Requirements requirements={extraRequirements(row)} {registry} kindLabels={false} /></div>{/if}
               {:else if column === 'level'}{gateLevel(row) === undefined ? 'None' : formatNumber(gateLevel(row)!)}
               {:else if column === 'experience' && row.experience !== undefined}{formatNumber(row.experience)}{/if}
             </svelte:fragment>
