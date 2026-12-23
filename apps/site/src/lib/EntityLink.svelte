@@ -8,7 +8,11 @@
   import { kindGlyphSvg, plainKind } from './kind-icon';
 
   export let ref: Ref;
+  /** A shorter or inflected name in running text. The preview keeps the published name. */
+  export let label: string | undefined = undefined;
   export let registry: PublicKindEntry[];
+  /** Keep links identifiable in prose even without a hover-capable pointer. */
+  export let prose = false;
   export let tooltip = true;
   export let rankIndex: number | undefined = undefined;
   /** An item link carries its rarity on the name and the icon ring, as the game does. */
@@ -117,19 +121,19 @@
 </script>
 
 {#if staticOnly}
-  {#if linked && resolved}<a class="entity-link plain" {href}>{resolved.name}</a>
+  {#if linked && resolved}<a class="entity-link plain" {href}>{label ?? resolved.name}</a>
   {:else}{ref.key === null ? ref.label : ref.name}{/if}
 {:else if resolved && linked && kind}
   {#if tooltip}
     <!-- The tooltip follows the anchor without a space, so punctuation after a link stays next to its name. -->
     <span class="tooltip-anchor" class:truncate role="group" bind:this={anchorElement}>
-      <a class="entity-link" class:truncate class:plain={bare} data-rarity={rarity} {href} aria-describedby={tooltipId} bind:this={linkElement} on:pointerenter={onPointerEnter} on:pointermove={trackPointer} on:pointerdown={onPointerDown} on:pointerleave={onPointerLeave} on:focus={onFocus} on:blur={onBlur} on:click={onClick} on:keydown={(event) => tooltipController?.handleKeydown(event)}>{#if bare}{:else if art}<img src={`${base}/data/${art.url}`} width={art.width} height={art.height} alt="" loading="lazy" />{:else if !hideFallbackIcon}<span class="kind-icon" aria-hidden="true">{@html glyph ?? ''}</span>{/if}<span class="name">{resolved.name}</span></a>
+      <a class="entity-link" class:prose class:truncate class:plain={bare} data-rarity={rarity} {href} aria-describedby={tooltipId} bind:this={linkElement} on:pointerenter={onPointerEnter} on:pointermove={trackPointer} on:pointerdown={onPointerDown} on:pointerleave={onPointerLeave} on:focus={onFocus} on:blur={onBlur} on:click={onClick} on:keydown={(event) => tooltipController?.handleKeydown(event)}>{#if bare}{:else if art}<img src={`${base}/data/${art.url}`} width={art.width} height={art.height} alt="" loading="lazy" />{:else if !hideFallbackIcon}<span class="kind-icon" aria-hidden="true">{@html glyph ?? ''}</span>{/if}<span class="name">{label ?? resolved.name}</span></a>
     </span>{#if tooltipId}<EntityTooltip bind:this={tooltipController} ref={resolved} {registry} {rankIndex} anchor={anchorElement} id={tooltipId} pointer={() => (hovered ? { x: pointerX, y: pointerY } : null)} />{/if}
   {:else}
-    <a class="entity-link" class:truncate class:plain={bare} data-rarity={rarity} {href} title={truncate ? resolved.name : undefined}>{#if bare}{:else if art}<img src={`${base}/data/${art.url}`} width={art.width} height={art.height} alt="" loading="lazy" />{:else if !hideFallbackIcon}<span class="kind-icon" aria-hidden="true">{@html glyph ?? ''}</span>{/if}<span class="name">{resolved.name}</span></a>
+    <a class="entity-link" class:prose class:truncate class:plain={bare} data-rarity={rarity} {href} title={truncate ? resolved.name : undefined}>{#if bare}{:else if art}<img src={`${base}/data/${art.url}`} width={art.width} height={art.height} alt="" loading="lazy" />{:else if !hideFallbackIcon}<span class="kind-icon" aria-hidden="true">{@html glyph ?? ''}</span>{/if}<span class="name">{label ?? resolved.name}</span></a>
   {/if}
 {:else if resolved}
-  <span class="entity-text" class:truncate class:plain={bare} data-rarity={rarity} title={truncate ? resolved.name : undefined}>{#if art && !bare}<img src={`${base}/data/${art.url}`} width={art.width} height={art.height} alt="" loading="lazy" />{/if}<span class="name">{resolved.name}</span></span>
+  <span class="entity-text" class:truncate class:plain={bare} data-rarity={rarity} title={truncate ? resolved.name : undefined}>{#if art && !bare}<img src={`${base}/data/${art.url}`} width={art.width} height={art.height} alt="" loading="lazy" />{/if}<span class="name">{label ?? resolved.name}</span></span>
 {:else if ref.key === null}
   <span class="entity-text">{#if ref.icon}<img src={`${base}/data/${ref.icon.url}`} width={ref.icon.width} height={ref.icon.height} alt="" loading="lazy" />{/if}<span class="name">{ref.label}</span></span>
 {/if}
@@ -142,7 +146,10 @@
   .entity-link, .entity-text { overflow-wrap: break-word; }
   .entity-link { color: var(--c-accent); text-decoration: none; }
   .entity-link:hover { color: var(--c-accent-strong); }
-  .entity-link:hover .name { text-decoration: underline; text-underline-offset: .18em; }
+  /* Keep a portrait with the first word, but let long names wrap after it. */
+  .entity-link.prose { white-space: nowrap; }
+  .entity-link.prose .name { white-space: normal; }
+  .entity-link.prose .name, .entity-link:hover .name { text-decoration: underline; text-underline-offset: .18em; }
   .entity-text { color: var(--c-text); }
   /* A plain link takes the colour of the game text around it and shows that it is a link by its underline on hover. */
   .plain.entity-link, .plain.entity-text { color: inherit; }
