@@ -68,7 +68,7 @@ flowchart LR
 
 HotRepl runs the probes in [`packages/scan`](packages/scan/) and [`packages/capture`](packages/capture/) inside the game. Scans read game records and authored world objects. Captures produce map imagery. The evidence store keeps immutable objects and manifests, and the catalog records unresolved facts as coverage issues rather than guessing them.
 
-The [game-update procedure](.agent/skills/game-update/SKILL.md) covers installing a build, preparing plans, scanning, capturing maps, reviewing game rules, building a candidate, comparing it with the accepted data, and accepting it. Use that procedure rather than treating extraction as a single export command. The CLI lists its commands and arguments with:
+The [game-update procedure](.agents/skills/game-update/SKILL.md) covers installing a build, preparing plans, scanning, capturing maps, reviewing game rules, building a candidate, comparing it with the accepted data, and accepting it. Use that procedure rather than treating extraction as a single export command. The CLI lists its commands and arguments with:
 
 ```sh
 bun run compendium --help
@@ -110,7 +110,7 @@ The Python tests use uv. For browser work, stage a publication built from the cu
 - [`apps/site`](apps/site/) contains the SvelteKit pages, search, map, and deployment scripts.
 - [`apps/compendium-cli`](apps/compendium-cli/) is the pipeline command line. The packages under [`packages/`](packages/) implement evidence storage, runtime access, extraction, catalog construction, and publication.
 - [`openspec/specs`](openspec/specs/) holds behavior requirements, including reader presentation and data contracts.
-- [`.agent/skills`](.agent/skills/) holds procedures for [game updates](.agent/skills/game-update/SKILL.md), [runtime inspection](.agent/skills/hotrepl-runtime-inspection/SKILL.md), and [native analysis](.agent/skills/native-analysis/SKILL.md).
+- [`.agents/skills`](.agents/skills/) holds procedures for [game updates](.agents/skills/game-update/SKILL.md), [runtime inspection](.agents/skills/hotrepl-runtime-inspection/SKILL.md), and [native analysis](.agents/skills/native-analysis/SKILL.md).
 
 ## License
 
