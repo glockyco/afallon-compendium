@@ -38,7 +38,7 @@
   </RelationTable>
   {#if band.worldLoot.length}
     <h3>World Loot</h3>
-    <p>The world loot that this band can give, with the levels of your character at which each item can appear.</p>
+    <p>The world loot that this band can give, with the levels of your character at which each item can appear. Until your first gear drop, items that require a higher level than yours can't appear.</p>
     <RelationTable columns={worldColumns} rows={band.worldLoot} label={`World loot for ${band.label.toLocaleLowerCase('en-US')}`}>
       <svelte:fragment slot="cell" let:row let:column>
         {#if column === 'item'}<EntityLink ref={row.item} {registry} />{:else}{levelsText(row)}{/if}
