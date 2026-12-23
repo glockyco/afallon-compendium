@@ -8,6 +8,8 @@ Afallon Compendium is an interactive world map and searchable reference for play
 
 The map combines the game's maps with searchable placements and category filters.
 
+See the [project roadmap](ROADMAP.md) for priorities, release checks and deferred work.
+
 ## Use the compendium
 
 - Open Getting Started for the Oakenvale checklist, profession guides and saved map stops. The checklist and stop order stay in browser storage. Clearing site data removes them.
