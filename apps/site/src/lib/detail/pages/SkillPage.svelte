@@ -12,13 +12,15 @@
   import HowItWorks from '../HowItWorks.svelte';
   import { planColumns, type RelationColumn } from '../relation-table';
   import RelationTable from '../RelationTable.svelte';
+  import Sections from '../Sections.svelte';
   import Section from '../Section.svelte';
   import TitleBlock from '../TitleBlock.svelte';
   import LevelCurve from '../sections/LevelCurve.svelte';
 
   import type { TailoringGuide } from '$lib/server/tailoring';
-  export let tailoring: TailoringGuide = undefined;
   import TailoringStart from '../sections/TailoringStart.svelte';
+
+  export let tailoring: TailoringGuide = undefined;
   export let document: PublicSkill;
   export let registry: PublicKindEntry[];
 
@@ -93,29 +95,36 @@
 </script>
 
 <article class="detail-page">
-  <DetailFrame>
+  <DetailFrame mobileRestFirst={Boolean(tailoring)}>
     <div slot="head">
       <TitleBlock name={document.ref.name} imageUrl={document.art.icon ?? document.ref.icon ? `${base}/data/${(document.art.icon ?? document.ref.icon)!.url}` : undefined} typeLine="Skill" {registry} />
     </div>
 
     <div slot="answer">
       <AnswerCard title="How to level it" id="how-to-gain-experience">
-        {#if document.description}<p class="description">{document.description}</p>{/if}
-        <ul class="routes">
-          {#if tailoring}
-            <li><strong>Start with Bolt of Linen</strong><span>You already know the recipe. <a class="c-link" href="#getting-started">Find a station and make your first bolt</a>.</span></li>
-          {:else if document.experience.crafting && firstRecipe}
-            <li><strong>Craft recipes</strong><span>Make a recipe for this skill. {#if firstRecipe.requiredLevel !== undefined}From <a class="c-link" href={`#${firstRecipe.anchor}`}>{firstRecipe.recipe.name} at level {formatNumber(firstRecipe.requiredLevel)}</a>{#if lastRecipe && lastRecipe !== firstRecipe}{' '}to <a class="c-link" href={`#${lastRecipe.anchor}`}>{lastRecipe.recipe.name} at level {formatNumber(lastRecipe.requiredLevel!)}</a>{/if}.{:else}See the <a class="c-link" href="#recipes">recipes</a> for their known requirements.{/if}</span></li>
-          {/if}
-          {#if document.experience.gathering && firstNode}
-            <li><strong>Gather from nodes</strong><span>Each use gives the node's skill experience. From <EntityLink ref={firstNode.node} {registry} />{#if gate(firstNode)}{' '}({gate(firstNode)}){/if}{#if lastNode && lastNode !== firstNode}{' '}to <EntityLink ref={lastNode.node} {registry} />{#if gate(lastNode)}{' '}({gate(lastNode)}){/if}{/if}.</span></li>
-          {/if}
-          {#if document.experience.autoAttack}
-            <li><strong>Auto-attack hits</strong><span>Every hit with {weapon?.singular ?? 'this weapon type'} gives {formatNumber(document.experience.autoAttack.perHit)} skill experience{document.facts.highestLevel ? ` until the skill reaches level ${formatNumber(document.facts.highestLevel)}` : ' below its highest level'}.{' '}<a class="c-link" href={weaponHref}>See All {document.ref.name.toLocaleLowerCase()}</a>.</span></li>
-          {/if}
-          {#if !document.experience.crafting && !document.experience.gathering && !document.experience.autoAttack}<li>No known experience source is listed for this skill.</li>{/if}
-        </ul>
-        {#if levelingGuide}<p class="guide"><HowItWorks guide={levelingGuide.guide} section={levelingGuide.section} /></p>{/if}
+        {#if tailoring}
+          <p>You already know the first recipe. Turn {tailoring.cloth.count} pieces of Linen Cloth into a Bolt of Linen at a Tailoring station to earn {tailoring.xp} XP before bonuses.</p>
+          <div class="shortcuts">
+            <a class="c-link" href="#getting-started">Beginner’s guide</a>
+            <a class="c-link" href="#recipes">All {document.recipes.length} recipes</a>
+            {#if levelingGuide}<HowItWorks guide={levelingGuide.guide} section={levelingGuide.section} label="Crafting XP" />{/if}
+          </div>
+        {:else}
+          {#if document.description}<p class="description">{document.description}</p>{/if}
+          <ul class="routes">
+            {#if document.experience.crafting && firstRecipe}
+              <li><strong>Craft recipes</strong><span>Make a recipe for this skill. {#if firstRecipe.requiredLevel !== undefined}From <a class="c-link" href={`#${firstRecipe.anchor}`}>{firstRecipe.recipe.name} at level {formatNumber(firstRecipe.requiredLevel)}</a>{#if lastRecipe && lastRecipe !== firstRecipe}{' '}to <a class="c-link" href={`#${lastRecipe.anchor}`}>{lastRecipe.recipe.name} at level {formatNumber(lastRecipe.requiredLevel!)}</a>{/if}.{:else}See the <a class="c-link" href="#recipes">recipes</a> for their known requirements.{/if}</span></li>
+            {/if}
+            {#if document.experience.gathering && firstNode}
+              <li><strong>Gather from nodes</strong><span>Each use gives the node's skill experience. From <EntityLink ref={firstNode.node} {registry} />{#if gate(firstNode)}{' '}({gate(firstNode)}){/if}{#if lastNode && lastNode !== firstNode}{' '}to <EntityLink ref={lastNode.node} {registry} />{#if gate(lastNode)}{' '}({gate(lastNode)}){/if}{/if}.</span></li>
+            {/if}
+            {#if document.experience.autoAttack}
+              <li><strong>Auto-attack hits</strong><span>Every hit with {weapon?.singular ?? 'this weapon type'} gives {formatNumber(document.experience.autoAttack.perHit)} skill experience{document.facts.highestLevel ? ` until the skill reaches level ${formatNumber(document.facts.highestLevel)}` : ' below its highest level'}.{' '}<a class="c-link" href={weaponHref}>See All {document.ref.name.toLocaleLowerCase()}</a>.</span></li>
+            {/if}
+            {#if !document.experience.crafting && !document.experience.gathering && !document.experience.autoAttack}<li>No known experience source is listed for this skill.</li>{/if}
+          </ul>
+          {#if levelingGuide}<p class="guide"><HowItWorks guide={levelingGuide.guide} section={levelingGuide.section} /></p>{/if}
+        {/if}
       </AnswerCard>
     </div>
 
@@ -128,57 +137,60 @@
       {/if}
     </div>
 
-    {#if tailoring}
-      <Section title="Tailoring for Beginners" id="getting-started">
-        <TailoringStart guide={tailoring} {registry} />
-      </Section>
-    {/if}
+    <Sections>
+      {#if tailoring}
+        <Section title="Tailoring for Beginners" id="getting-started">
+          <TailoringStart guide={tailoring} {registry} />
+        </Section>
+      {/if}
 
-    {#if document.recipes.length}
-      <Section id="recipes" title="Recipes" count={document.recipes.length} line={stationShared ? document.recipes.some((row) => !row.station) ? `Recipes use ${nameOf(sharedStation!)} unless a row says station not listed.` : `Recipes use ${nameOf(sharedStation!)}.` : undefined}>
-        <div class="c-groups">
-          {#each recipeBands as band}
-            <div class="c-stack"><h3>{band.label} <span>{formatNumber(band.rows.length)}</span></h3>
-              <RelationTable columns={recipePlan.columns} rows={band.rows} label={`Recipes: ${band.label}`} rowAnchors={(row) => [row.anchor]}>
-                <svelte:fragment slot="cell" let:row let:column>
-                  {#if column === 'recipe'}{#if row.product}<EntityLink ref={row.product} {registry} />{:else}{row.recipe.name}{/if}{#if stationShared && !row.station}<small class="exception">Station not listed</small>{/if}
-                  {:else if column === 'level' && row.requiredLevel !== undefined}{formatNumber(row.requiredLevel)}
-                  {:else if column === 'station' && row.station}<EntityLink ref={row.station} {registry} />{/if}
-                </svelte:fragment>
-              </RelationTable>
-            </div>
-          {/each}
-        </div>
-      </Section>
-    {/if}
+      {#if document.recipes.length}
+        <Section id="recipes" title="Recipes" count={document.recipes.length} line={!tailoring && stationShared ? document.recipes.some((row) => !row.station) ? `Recipes use ${nameOf(sharedStation!)} unless a row says station not listed.` : `Recipes use ${nameOf(sharedStation!)}.` : undefined}>
+          <div class="c-groups">
+            {#each recipeBands as band}
+              <div class="c-stack"><h3>{band.label} <span>{formatNumber(band.rows.length)}</span></h3>
+                <RelationTable columns={recipePlan.columns} rows={band.rows} label={`Recipes: ${band.label}`} rowAnchors={(row) => [row.anchor]}>
+                  <svelte:fragment slot="cell" let:row let:column>
+                    {#if column === 'recipe'}{#if row.product}<EntityLink ref={row.product} {registry} />{:else}{row.recipe.name}{/if}{#if stationShared && !row.station}<small class="exception">Station not listed</small>{/if}
+                    {:else if column === 'level' && row.requiredLevel !== undefined}{formatNumber(row.requiredLevel)}
+                    {:else if column === 'station' && row.station}<EntityLink ref={row.station} {registry} />{/if}
+                  </svelte:fragment>
+                </RelationTable>
+              </div>
+            {/each}
+          </div>
+        </Section>
+      {/if}
 
-    {#if document.gatheringNodes.length}
-      <Section id="gathering-nodes" title="Gathering Nodes" count={document.gatheringNodes.length}>
-        {#if sharedTool && 'ref' in sharedTool}
-          <p class="common-requirements">{allVeins ? 'Every vein' : 'Every listed node'} needs {sharedToolArticle} <EntityLink ref={sharedTool.ref} {registry} />.</p>
-        {:else if sharedRequirements.length}
-          <p class="common-requirements">Shared requirements: <Requirements requirements={[{ mode: 'all', checkCount: false, requirements: sharedRequirements }]} {registry} kindLabels={false} />.</p>
-        {/if}
-        <RelationTable columns={nodePlan.columns} rows={sortedNodes} label="Gathering nodes" sort={{ id: 'level', dir: 'asc' }}>
-          <svelte:fragment slot="cell" let:row let:column>
-            {#if column === 'node'}<EntityLink ref={row.node} {registry} />{#if extraRequirements(row).length}<small><Requirements requirements={extraRequirements(row)} {registry} kindLabels={false} /></small>{/if}
-            {:else if column === 'level'}{gateLevel(row) === undefined ? 'None' : formatNumber(gateLevel(row)!)}
-            {:else if column === 'experience' && row.experience !== undefined}{formatNumber(row.experience)}{/if}
-          </svelte:fragment>
-        </RelationTable>
-      </Section>
-    {/if}
+      {#if document.gatheringNodes.length}
+        <Section id="gathering-nodes" title="Gathering Nodes" count={document.gatheringNodes.length}>
+          {#if sharedTool && 'ref' in sharedTool}
+            <p class="common-requirements">{allVeins ? 'Every vein' : 'Every listed node'} needs {sharedToolArticle} <EntityLink ref={sharedTool.ref} {registry} />.</p>
+          {:else if sharedRequirements.length}
+            <p class="common-requirements">Shared requirements: <Requirements requirements={[{ mode: 'all', checkCount: false, requirements: sharedRequirements }]} {registry} kindLabels={false} />.</p>
+          {/if}
+          <RelationTable columns={nodePlan.columns} rows={sortedNodes} label="Gathering nodes" sort={{ id: 'level', dir: 'asc' }}>
+            <svelte:fragment slot="cell" let:row let:column>
+              {#if column === 'node'}<EntityLink ref={row.node} {registry} />{#if extraRequirements(row).length}<small><Requirements requirements={extraRequirements(row)} {registry} kindLabels={false} /></small>{/if}
+              {:else if column === 'level'}{gateLevel(row) === undefined ? 'None' : formatNumber(gateLevel(row)!)}
+              {:else if column === 'experience' && row.experience !== undefined}{formatNumber(row.experience)}{/if}
+            </svelte:fragment>
+          </RelationTable>
+        </Section>
+      {/if}
+    </Sections>
   </DetailFrame>
 </article>
 
 <style>
+  .shortcuts { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--c-space-caption) var(--c-space-group); }
   .description { color: var(--c-text-dim); line-height: 1.5; }
   .common-requirements { color: var(--c-text-dim); line-height: 1.5; }
   .routes { display: grid; gap: .75rem; list-style: none; padding: 0; }
   .routes li { display: grid; gap: .15rem; border-bottom: 1px solid var(--c-line-soft); padding: .3rem 0 .8rem; }
   .routes li:last-child { border-bottom: 0; padding-bottom: 0; }
   .routes strong { color: var(--c-text-strong); }
-  .side-content { display: grid; align-content: start; gap: 1rem; min-width: 0; }
+  .side-content { display: grid; align-content: start; gap: var(--c-space-block); min-width: 0; }
   .progression { display: inline-block; width: fit-content; min-height: 1.5rem; }
   .exception { display: block; color: var(--c-text-mute); }
   h3 { display: flex; align-items: baseline; gap: .5rem; color: var(--c-text-strong); font: 600 1.1rem/1.3 var(--c-serif); }

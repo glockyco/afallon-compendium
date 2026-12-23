@@ -5,6 +5,7 @@
   import linen from './tailoring/bolt-of-linen.webp';
   import type { PublicKindEntry } from '@afallon/contracts/public';
   import type { TailoringGuide } from '$lib/server/tailoring';
+  import GuideImage from './GuideImage.svelte';
   import EntityLink from '../../EntityLink.svelte';
   import { entityPlaceOnMap } from '../../map-links';
 
@@ -12,20 +13,20 @@
   export let registry: PublicKindEntry[];
 
   const photos: Record<string, { file: string; caption: string }> = {
-    Oakenvale: { file: oakenvale, caption: 'Look under the window beside the barrel.' },
-    'Oakreach Trading Post': { file: oakreach, caption: 'Look between the two tables near the large keg.' },
+    Oakenvale: { file: oakenvale, caption: 'Under the window, beside the barrel.' },
+    'Oakreach Trading Post': { file: oakreach, caption: 'Between the tables near the large keg.' },
   };
   $: overview = guide.overview;
 </script>
 
-<ol>
-  <li>
+<ol class="c-groups" role="list">
+  <li class="c-stack">
     <h3>Collect Linen Cloth</h3>
-    <p>Loot {guide.cloth.count} pieces of <EntityLink ref={guide.cloth.counterpart} {registry} /> from humanoids or undead. Try the <a class="c-link" href={`${base}/npcs/skeleton-warrior/`}>Skeleton Warriors</a> in the cemetery near Oakenvale. Level 1–7 enemies of either type have the best drop rates.</p>
+    <p>You need <strong>{guide.cloth.count} pieces</strong> of <EntityLink ref={guide.cloth.counterpart} {registry} /> for one bolt. Try the <a class="c-link" href={`${base}/npcs/skeleton-warrior/`}>Skeleton Warriors</a> in the cemetery near Oakenvale. Humanoids and undead at levels 1–7 drop linen most often.</p>
   </li>
-  <li>
+  <li class="c-stack">
     <h3>Find a Tailoring station</h3>
-    <p>Look for a hand crank and blue cloth on rollers. Choose either location to open the interactive map.</p>
+    <p>Both stations have blue cloth on rollers and a hand crank. Select a location to open the interactive map.</p>
     {#if overview}
       <div class="overview">
         <svg viewBox={`0 0 ${overview.width} ${overview.height}`} aria-hidden="true">
@@ -44,62 +45,64 @@
       {#each guide.places as place}
         {@const photo = photos[place.label]}
         <div class="location">
-          <h4>{place.label}</h4>
+          <h4>
+            <a class="c-link" href={entityPlaceOnMap(guide.station.key, place)} aria-label={`Show ${place.label} on the map`}>{place.label}</a>
+          </h4>
           {#if photo}
             <figure>
-              <a href={photo.file} aria-label={`Enlarge the ${place.label} station screenshot`}>
-                <img src={photo.file} width="1920" height="1080" alt={`The blue cloth rollers at ${place.label}`} />
-              </a>
+              <GuideImage src={photo.file} title={`Tailoring in ${place.label}`} alt={`Blue cloth rollers at ${place.label}. ${photo.caption}`} width={1920} height={1080} />
               <figcaption>{photo.caption}</figcaption>
             </figure>
           {/if}
-          <a aria-label={`Show the ${place.label} station on the map`} class="c-link" href={entityPlaceOnMap(guide.station.key, place)}>
-            Show on Map
-          </a>
         </div>
       {/each}
     </div>
   </li>
-  <li>
+  <li class="c-stack">
     <h3>Make your first bolt</h3>
     <div class="recipe">
-      <div>
-        <p>Interact with the station to open <strong>Tailoring</strong>. Type <strong>linen</strong> in the search box. Leave <strong>Have Materials</strong> unchecked so you can see the recipe even if you’re short on cloth.</p>
-        <p>Under <strong>Material</strong>, select <EntityLink ref={guide.bolt} {registry} />. Set the quantity to 1 and click <strong>Create</strong>. Leave room in your bag for the bolt.</p>
+      <div class="c-stack">
+        <p>Interact with the station and type <strong>linen</strong> in the search box. Leave <strong>Have Materials</strong> unchecked to see recipes even when you’re short on cloth.</p>
+        <p>Under <strong>Material</strong>, select <EntityLink ref={guide.bolt} {registry} />. Leave space in your bag, set the quantity to <strong>1</strong> and click <strong>Create</strong>.</p>
         {#if guide.crafts}
-          <p>Each bolt gives {guide.xp} base Tailoring XP. To reach level {guide.level} from level 1 without bonuses, make <strong>{guide.crafts} bolts</strong> from <strong>{guide.crafts * guide.cloth.count} Linen Cloth</strong> in total. Keep {guide.cost} bolts for the hem.</p>
+          <div class="progression">
+            <h4>Reaching Tailoring level {guide.level}</h4>
+            <p>At {guide.xp} XP per bolt, you need <strong>{guide.crafts} bolts</strong> ({guide.crafts * guide.cloth.count} Linen Cloth) in total from level 1. XP bonuses reduce the amount you need.</p>
+            <p>Keep {guide.cost} bolts for your first hem.</p>
+          </div>
         {/if}
       </div>
-      <a href={linen} aria-label="Enlarge the Tailoring recipe screenshot">
-        <img src={linen} width="614" height="818" alt="Tailoring panel filtered to linen, with Bolt of Linen selected, two cloth required and Create at bottom left." />
-      </a>
+      <GuideImage src={linen} title="Bolt of Linen" alt="Tailoring panel with Bolt of Linen selected under Material. The Create button is at the bottom left." width={614} height={818} />
     </div>
   </li>
-  <li>
+  <li class="c-stack">
     <h3>Make a hem at level {guide.level}</h3>
-    <p>At the same station, turn {guide.cost} bolts into a <EntityLink ref={guide.hem} {registry} />. Open the Enchanting window and apply the hem to armor for +15 Magic Armor and +2 Intellect. This replaces any existing enchantment on that piece.</p>
-    <a class="c-link" href="#recipes">See what you can craft next</a>
+    <p>Search for <strong>linen</strong> again and select <EntityLink ref={guide.hem} {registry} /> under <strong>Enchantment</strong>. Click <strong>Create</strong> to turn {guide.cost} bolts into one hem.</p>
+    <p>The hem <strong>replaces any existing enchantment</strong>. Check your armor before applying it in the <a class="c-link" href={`${base}/mechanics/crafting-and-gathering/#enchanting`}>Enchanting</a> window for +15 Magic Armor and +2 Intellect.</p>
   </li>
 </ol>
 
 <style>
-  ol { display: grid; gap: 1.25rem; padding-left: 1.6rem; }
-  li { min-width: 0; padding-left: .35rem; }
-  li::marker, h3 { font: 700 1.15rem/1.35 var(--c-serif); color: var(--c-text-strong); }
-  p { line-height: 1.55; margin: .4rem 0; }
-  .maps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .85rem; margin-top: .75rem; }
-  .location { display: flex; flex-direction: column; gap: .5rem; }
-  h4 { color: var(--c-text-strong); }
-  figure { margin: 0; }
-  figcaption { margin-top: .35rem; font-size: var(--c-text-small); color: var(--c-text-dim); }
-  img { display: block; width: 100%; height: auto; border-radius: .4rem; cursor: zoom-in; }
-  .recipe { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; margin-top: .6rem; }
-  .recipe a { align-self: start; max-width: 24rem; }
-  .recipe p:first-child { margin-top: 0; }
-  .maps .c-link { margin-top: auto; display: grid; gap: .35rem; text-align: center; }
-  .overview { position: relative; margin: .85rem 0 1rem; }
+  ol { margin: 0; padding: 0 0 var(--c-space-section); border-bottom: 1px solid var(--c-line-strong); list-style: none; counter-reset: step; container-type: inline-size; }
+  li { counter-increment: step; }
+  h3 { display: flex; align-items: center; gap: var(--c-space-block); font: 700 1.1rem/1.3 var(--c-serif); color: var(--c-text-strong); text-wrap: pretty; }
+  h3::before { content: counter(step); flex: none; width: 1.8rem; height: 1.8rem; display: grid; place-items: center; font: 700 .95rem/1 system-ui, sans-serif; color: var(--c-accent-strong); border-radius: 50%; background: var(--c-accent-surface); border: 1px solid var(--c-frame); }
+  p { line-height: 1.5; margin: 0; max-width: 70ch; text-wrap: pretty; }
+  strong, h4 { color: var(--c-text-strong); }
+  .maps, .recipe { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--c-space-block) var(--c-space-group); }
+  .location, figure { display: grid; align-content: start; gap: var(--c-space-caption); margin: 0; }
+  figcaption { font-size: var(--c-text-small); color: var(--c-text-soft); }
+  .recipe { grid-template-columns: minmax(0, 1fr) min(44%, 16rem); align-items: start; }
+  .progression { display: grid; gap: var(--c-space-caption); border-inline-start: .2rem solid var(--c-accent-muted); padding-inline-start: var(--c-space-block); }
+  .progression h4 { color: var(--c-accent-strong); }
+  @container (max-width: 36rem) {
+    .recipe, .maps { grid-template-columns: minmax(0, 1fr); }
+    .maps { row-gap: var(--c-space-group); }
+    .recipe :global(.preview) { justify-self: center; max-width: 23rem; }
+  }
+  .overview { position: relative; }
   svg { display: block; width: 100%; border-radius: .45rem; }
-  .marker { position: absolute; transform: translate(-50%, calc(-100% - 13px)); padding: .25rem .5rem; border-radius: .3rem; background: #231910; color: #ffe4a0; text-align: center; font-weight: 700; font-size: clamp(.8rem, 2vw, 1rem); line-height: 1.15; box-shadow: 0 1px 4px #0006; }
+  .marker { position: absolute; max-width: 50%; transform: translate(-50%, calc(-100% - 13px)); padding: .25rem .5rem; border-radius: .3rem; background: #231910; color: #ffe4a0; text-align: center; font-weight: 700; font-size: clamp(.8rem, 3.5cqi, 1rem); line-height: 1.15; box-shadow: 0 1px 4px #0006; }
   .marker::after { content: ''; position: absolute; left: 50%; top: calc(100% + 13px); transform: translate(-50%, -50%); width: 16px; height: 16px; background: #451414; border: 3px solid #ffdc72; border-radius: 50%; box-shadow: 0 0 0 2px #24160c; }
   .marker:hover, .marker:focus-visible { text-decoration: underline; }
 </style>

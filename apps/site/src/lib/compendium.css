@@ -60,7 +60,9 @@ body { font-size: 1rem; line-height: 1.5; }
   --c-radius-sm: .25rem;
   /* Vertical rhythm. A container sets the space between its children with `gap`, and the children have no outer
      margins, so a block that is absent leaves no space behind. */
+  --c-space-caption: .375rem; /* 6 px: a caption and its image, or a label and its value */
   --c-space-block: .75rem;    /* 12 px: between the blocks of a section, card, or disclosure, and below a heading */
+  --c-space-group: 1.5rem;   /* 24 px: between headed groups within a section */
   --c-space-section: 1.75rem; /* 28 px: between the sections of a page */
   --c-serif: Georgia, 'Times New Roman', serif;
   /* Shared scale follows the reader's browser text preference. */
@@ -140,7 +142,7 @@ body { font-size: 1rem; line-height: 1.5; }
 
 /* Headed groups inside one section or disclosure. Each group is a `.c-stack`, and the groups sit further apart than the
    blocks of one group. */
-.c-groups { display: grid; gap: 1.5rem; }
+.c-groups { display: grid; gap: var(--c-space-group); }
 .c-groups > * { min-width: 0; }
 
 /* Badges */
