@@ -20,7 +20,7 @@
   import ExperienceLayout from '../ExperienceLayout.svelte';
   import LevelControl from '../LevelControl.svelte';
   import { npcStatAmount, npcStatDisplay, projectNpcStat } from '../npc-stats';
-  import { CHARACTER_LEVEL } from '../../reader-levels';
+  import { CHARACTER_LEVEL, readerLevels } from '../../reader-levels';
   import NpcFlightsSection from '../sections/NpcFlightsSection.svelte';
   import NpcEffectsSection from '../sections/NpcEffectsSection.svelte';
   import RelationTable from '../RelationTable.svelte';
@@ -70,8 +70,7 @@
   $: statSource = document.locations.find((location) => location.level);
   $: statMin = statSource?.level?.min ?? 1;
   $: statMax = Math.max(statMin, statSource?.level?.max ?? facts.experience?.levelCap ?? statMin);
-  let statLevel = 1;
-  $: statLevel = Math.min(statMax, Math.max(statMin, statLevel));
+  $: statLevel = Math.min(statMax, Math.max(statMin, chosenCreatureLevel ?? spawnLevel ?? statMin));
   $: statGroups = groupStats(combatStats, statSource ? statLevel : undefined);
   $: primaryStats = primaryStatNames.flatMap((name) => {
     const stat = statGroups.effective.find((row) => nameOf(row.stat) === name);
@@ -102,16 +101,15 @@
   // range, and the level difference changes the roll. Followers, Heroic, and bonuses are left to the kill calculator.
   let characterLevel = 1;
   $: kill = combat && document.locations.length && facts.experience?.levelDifference && facts.experience.levelCap && facts.level && (facts.experience.max > 0 || facts.experience.perLevel > 0) ? facts.experience : undefined;
-  // A creature whose level varies gets one creature-level choice, shared by its combat stats and its experience. Its
-  // first value is the level that the creature spawns at for the reader's level.
+  // The reader can override the spawn level for experience, drops and combat stats.
   $: spawnLevel = kill && facts.level ? nearestCreatureLevel(facts.level, characterLevel, kill.levelCap!) : undefined;
-  $: levelVaries = Boolean(facts.level && facts.level.max !== undefined && facts.level.max > facts.level.min);
-  $: creatureLevel = levelVaries && facts.level ? Math.min(facts.level.max ?? statLevel, Math.max(facts.level.min, statLevel)) : spawnLevel;
+  $: chosenCreatureLevel = $readerLevels[creatureLevelId];
+  $: creatureLevel = lootLevel ?? spawnLevel;
   $: creatureLevelId = `npc-level:${document.ref.key}`;
   // World Loot and cloth follow the same creature level choice. The prerendered page shows the lowest level, and another
   // level loads the Loot guide, which holds every level.
   $: lootMax = facts.level ? Math.max(facts.level.min, facts.level.max ?? facts.experience?.levelCap ?? facts.level.min) : undefined;
-  $: lootLevel = facts.level && lootMax !== undefined ? Math.min(lootMax, Math.max(facts.level.min, statLevel)) : undefined;
+  $: lootLevel = facts.level && lootMax !== undefined ? Math.min(lootMax, Math.max(facts.level.min, chosenCreatureLevel ?? spawnLevel ?? facts.level.min)) : undefined;
   let lootGuide: Pick<LootGuide, 'worldLoot' | 'cloth'> | undefined;
   let lootRequested = false;
   let lootError: string | undefined;
@@ -171,10 +169,13 @@
       </AnswerCard>
     {:else if answer === 'drops'}
       <AnswerCard title="Drops" id="drops">
+        {#if !document.locations.length && !adventurer && !document.summonedBy.length && !document.spawnedBy.length && !document.recruitedByActions.length}
+          <p>No known location for this creature.</p>
+        {/if}
         <DropsSection rows={document.drops} shared={document.sharedDrops} loot={shownLoot} lootError={shownLootError} variants={document.variants} name={document.ref.name} guide={document.placedRules.find((rule) => rule.target === 'drops')} {registry}>
           <svelte:fragment slot="level">
             {#if facts.level && lootMax !== undefined && lootMax > facts.level.min}
-              <div class="drops-level"><LevelControl id="npc-drops-creature-level" readerId={creatureLevelId} label="Creature level" min={facts.level.min} max={lootMax} fallback={spawnLevel ?? facts.level.min} compact slider={false} bind:level={statLevel} /></div>
+              <div class="drops-level"><LevelControl id="npc-drops-creature-level" readerId={creatureLevelId} label="Creature level" min={facts.level.min} max={lootMax} fallback={spawnLevel ?? facts.level.min} compact slider={false} /></div>
             {/if}
           </svelte:fragment>
         </DropsSection>
@@ -218,7 +219,7 @@
       <SideCard title="Experience per kill">
         <ExperienceLayout>
           <LevelControl id="npc-character-level" readerId={CHARACTER_LEVEL} label="Your level" min={1} max={kill.levelCap ?? 1} fallback={facts.level?.min ?? 1} compact slider={false} bind:level={characterLevel} />
-          {#if levelVaries && facts.level}<LevelControl id="npc-experience-creature-level" readerId={creatureLevelId} label="Creature level" min={facts.level.min} max={facts.level.max ?? facts.level.min} fallback={spawnLevel ?? facts.level.min} compact slider={false} bind:level={statLevel} />{/if}
+          {#if facts.level && lootMax !== undefined && lootMax > facts.level.min}<LevelControl id="npc-experience-creature-level" readerId={creatureLevelId} label="Creature level" min={facts.level.min} max={lootMax} fallback={spawnLevel ?? facts.level.min} compact slider={false} />{/if}
           <p><strong>{rangeText(award.low, award.high)}</strong> experience</p>
           {#if experienceGuide}<a class="c-link" href={`${base}/mechanics/${experienceGuide.guide.slug}/#try-it-on-a-creature`}>Kill calculator</a>{/if}
         </ExperienceLayout>
@@ -275,7 +276,7 @@
       <Section id="combat-stats" title="Combat Stats" line={statSource?.level ? `In ${statSource.label}, level ${npcLevelText({ ...statSource.level, scales: false })}` : undefined} actionVisible={Boolean(variableStatLevel)}>
         <svelte:fragment slot="action">
           {#if variableStatLevel && statSource}
-            <span class="combat-control"><span class="mobile-level-label" aria-hidden="true">Level</span><LevelControl id="npc-creature-level" readerId={creatureLevelId} label="Creature level" min={statMin} max={statMax} fallback={spawnLevel !== undefined ? Math.min(statMax, Math.max(statMin, spawnLevel)) : statMin} compact slider={false} bind:level={statLevel} /></span>
+            <span class="combat-control"><span class="mobile-level-label" aria-hidden="true">Level</span><LevelControl id="npc-creature-level" readerId={creatureLevelId} label="Creature level" min={statMin} max={statMax} fallback={spawnLevel ?? statMin} compact slider={false} /></span>
           {/if}
         </svelte:fragment>
         <dl class="combat-stats" style={`--stat-columns: ${Math.min(4, primaryStats.length)}; --phone-columns: ${primaryStats.length === 4 ? 2 : primaryStats.length}`}>

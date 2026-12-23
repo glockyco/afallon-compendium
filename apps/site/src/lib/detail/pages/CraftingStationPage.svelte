@@ -30,7 +30,7 @@
   $: places = document.places.map((place) => ({
     place: { key: null, label: place.label } as const, spotCount: place.spotCount, nameHref: entityPlaceOnMap(document.ref.key, place),
   }));
-  // The station's recipes share one skill, so a Skill column names it only when they do not.
+  // At a Glance names the station's skill, so the table has a Skill column only when its recipes use several.
   $: oneSkill = document.skills.length <= 1;
   const columns: RelationColumn<StationRecipeRow>[] = [
     { id: 'recipe', label: 'Product or Recipe', value: (row) => nameOf(row.product ?? row.recipe), sort: (row) => nameOf(row.product ?? row.recipe) },

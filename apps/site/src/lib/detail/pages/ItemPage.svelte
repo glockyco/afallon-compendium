@@ -133,7 +133,7 @@
       {:else if document.description || useEffects.length}
         <AnswerCard title="What it does">
           {#if document.description}<p class="description">{document.description}</p>{/if}
-          {#if useEffects.length}<p>Using it applies {#each useEffects as row, index}{index ? ', ' : ''}<EntityLink ref={row.effect} {registry} />{#if row.chance}{' '}({formatNumber(row.chance)}% per use for a direct item effect, or per hit for an activated ability){/if}{#if row.durationSeconds}{' '}for {intervalText(row.durationSeconds)}{/if}{/each}.</p>{/if}
+          {#if useEffects.length}<p>Using it can apply {#each useEffects as row, index}{index ? ', ' : ''}<EntityLink ref={row.effect} {registry} />{#if row.chance !== undefined}{' '}({formatNumber(row.chance)}% chance to apply){/if}{#if row.durationSeconds}{' '}for {intervalText(row.durationSeconds)}{/if}{/each}.</p>{/if}
           <p class="unknown-source">No known way to get this item.</p>
         </AnswerCard>
       {:else}<p class="unknown-source">No known way to get this item.</p>{/if}

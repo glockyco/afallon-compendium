@@ -6,7 +6,7 @@
   import AnswerCard from '../AnswerCard.svelte';
   import DetailFrame from '../DetailFrame.svelte';
   import DetailsDisclosure from '../DetailsDisclosure.svelte';
-  import { actionWords, durationWords, effectImpact, rankOutcome, summonOutcome } from '../effect-outcome';
+  import { actionWords, appliedEffectChance, durationWords, effectImpact, rankOutcome, summonOutcome } from '../effect-outcome';
   import FactsCard from '../FactsCard.svelte';
   import HowItWorks from '../HowItWorks.svelte';
   import { mergeRows, planColumns, omitWhenShared, type RelationColumn } from '../relation-table';
@@ -134,7 +134,7 @@
           {#if column === 'source'}<EntityLink ref={row.source} {registry} />
           {:else if column === 'via'}{row.via === 'Stat On Hit' ? 'On hit' : row.via === 'Item Use' ? 'Using item' : row.via === 'Item Ability' ? 'Item ability' : row.via === 'NPC Ability' ? 'Creature ability' : row.via === 'Caster Ability' ? 'Caster ability' : `${row.via.charAt(0)}${row.via.slice(1).toLowerCase()}`}
           {:else if column === 'rank'}{row.rank === undefined ? '' : formatNumber(row.rank + 1)}
-          {:else if column === 'chance'}{row.chance === undefined ? '' : `${formatNumber(row.chance)}% ${row.via === 'Stat On Hit' ? 'when stat triggers' : row.via === 'Item Use' ? 'per use' : 'per hit'}`}
+          {:else if column === 'chance'}{row.chance === undefined ? '' : row.via === 'Stat On Hit' ? `${formatNumber(row.chance)}% when stat triggers` : row.via === 'Item Use' ? `${formatNumber(row.chance)}% per use` : appliedEffectChance(row.chance)}
           {:else if column === 'target'}{row.target ?? ''}{/if}
         </svelte:fragment></RelationTable>
       </Section>{/if}

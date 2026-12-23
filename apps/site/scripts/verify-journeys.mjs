@@ -98,6 +98,28 @@ try {
       assert.equal(new URL(page.url()).searchParams.get(key), expected.searchParams.get(key));
     }
     await capture('ore');
+    if (width !== 320) {
+      await visit('/abilities/grave-bolt/');
+      const applied = page.locator('.applied-effects');
+      assert.match(await applied.innerText(), /10% chance to apply/);
+      assert.doesNotMatch(await applied.innerText(), /per hit/);
+
+      await visit('/npcs/hellhound/#drops');
+      assert.match(await page.locator('#drops').innerText(), /No known location for this creature/);
+      await visit('/places/challenge-stone-blood/#getting-there');
+      const arrival = page.locator('#getting-there');
+      assert.match(await arrival.innerText(), /Challenge Stone Blood in Coalway Swamp.*uses up 1 Heart of Corruption/);
+      assert.match(await arrival.getByRole('link', { name: /Challenge Stone Blood/ }).getAttribute('href'), /map\/\?selected=/);
+
+      await visit('/items/adventurers-supply-pack/#when-used');
+      assert.match(await page.locator('#when-used').innerText(), /Until your first gear drop, items that require a higher level than yours can't appear/);
+
+      await visit('/npcs/corrupted-living-sludge/');
+      await page.locator('#npc-drops-creature-level').fill('10');
+      await page.locator('#npc-drops-creature-level').press('Enter');
+      assert.equal(await page.locator('#npc-experience-creature-level').inputValue(), '10');
+      assert.match(await page.locator('#npc-character-level').locator('xpath=ancestor::section[1]').innerText(), /11 experience/);
+    }
     if (width === 1440) {
       await visit('/map/');
       const go = page.getByLabel('Go to map');

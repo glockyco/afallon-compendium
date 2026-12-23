@@ -402,7 +402,7 @@ export function deriveSelectionFacts({ selected, page, itemPage = null, itemSour
       const stone = challenge.document.challengeStoneStart;
       result.placeName = stone.regionName;
       add('Challenge', challenge.document.ref.name, challenge.document.ref);
-      add('Requires', `${formatNumber(stone.count)} ${stone.heart.name}`, stone.heart);
+      add('Uses Up', `${formatNumber(stone.count)} ${stone.heart.name}`, stone.heart);
     } else add('Purpose', 'Start a challenge here.');
   }
   if (kind === 'property' && !result.answerRows.length) add('Property', 'Property sign here.');

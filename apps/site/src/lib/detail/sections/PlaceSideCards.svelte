@@ -34,7 +34,7 @@
       {#if document.startingRaces.length}
         <li>{document.allPlayableRacesStartHere ? 'New characters start here.' : `New ${listText(document.startingRaces.map((race) => race.name))} characters start here.`}</li>
       {/if}
-      {#if start}<li>Start at <a class="c-link" href={spotOnMap(start.spot.placementId)}>a challenge stone in {start.regionName}</a> with {formatNumber(start.count)} <EntityLink ref={start.heart} {registry} />.</li>{/if}
+      {#if start}<li>Use <a class="c-link" href={spotOnMap(start.spot.placementId)}>{start.stoneName} in {start.regionName}</a> to start this challenge. This uses up {formatNumber(start.count)} <EntityLink ref={start.heart} {registry} />.</li>{/if}
       {#each document.entrances as entrance}
         <li class="entrance"><span>{entrance.placements.length > 1 ? `${formatNumber(entrance.placements.length)} entrances` : 'Entrance'} in <EntityLink ref={entrance.place} {registry} /></span>{@render spotLinks(entrance.placements, nameOf(entrance.place))}</li>
       {/each}

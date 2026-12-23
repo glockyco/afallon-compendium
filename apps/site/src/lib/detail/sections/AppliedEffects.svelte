@@ -26,7 +26,7 @@
 {#if visibleRows.length}
   <div class="applied-effects">
     {#if heading}<h3>Applies Effects</h3>{/if}
-    {#if visibleRows.some((row) => row.chance !== undefined)}<p class="chance-note">The chance applies to each hit, so hitting several enemies or hitting several times gives several chances.</p>{/if}
+    {#if visibleRows.some((row) => row.chance !== undefined)}<p class="chance-note">An ability can try to apply an effect more than once, even to the same target.</p>{/if}
     <ul>
       {#each visibleRows.slice(0, shown) as row, index (index)}
         {@const details = context(row)}

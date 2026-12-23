@@ -12,7 +12,7 @@ export function appliedEffectTarget(target: string): string {
 }
 
 export function appliedEffectChance(chance: number, exact = false): string {
-  return `${formatNumber(chance, exact)}% chance per hit`;
+  return `${formatNumber(chance, exact)}% chance to apply`;
 }
 
 export function appliedEffectDuration(seconds: number): string {
