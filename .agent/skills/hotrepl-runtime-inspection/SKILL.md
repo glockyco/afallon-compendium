@@ -13,7 +13,7 @@ Do not assume a port. Afallon and another instrumented game can use different po
 
 Use repository-owned `scan` or `capture` for durable runtime work. Each operation verifies the local installation and the connected product before it claims ownership (`packages/runtime/src/runtime.ts`). A reachable port alone does not establish game identity.
 
-## Launch through CrossOver
+## Launch windowless through CrossOver by default
 
 Steam must be running and signed in inside the `Steam` bottle.
 
@@ -26,12 +26,14 @@ Start a supervised process named `afallon-game` with these fields:
 - `DOTNET_ROOT`: `C:\Program Files\dotnet`
 - `WINEDLLOVERRIDES`: `version=n,b`
 
+Use Unity batch mode with graphics enabled for routine inspections and captures. This keeps Afallon off the desktop while allowing the game to render. Use a visible launch only when the operator requests it or the task requires real window input or display behavior. For that fallback omit the batch, screen size and mute flags. Never use `-nographics` for screenshots.
+
 Pass `cmd.exe` these arguments:
 
 ```text
 /d
 /c
-set HOTREPL_PORT=<configured-port>&&Afallon.exe
+set HOTREPL_PORT=<configured-port>&&Afallon.exe -batchmode -screen-width 1920 -screen-height 1080 -mute-audio
 ```
 
 Set the port inside `cmd.exe`. An existing Wine server can prevent a new Unix environment value from reaching the Windows child process. Check TCP readiness on the configured port without taking the only WebSocket client.
@@ -64,6 +66,16 @@ bun run compendium capture --config local/<config>.json --plan local/<capture-pl
 Keep exploratory probes and outputs under ignored `local/` or `research/`. Use the owned `withRuntime` and `Runtime.evaluate` APIs for a research probe. Do not run a raw client while an owned operation is active. `tools/probes/native-methods.csx` and [Native analysis](../native-analysis/SKILL.md) show the address-discovery case.
 
 Register frame cleanup before a temporary change in the current evaluation. Register runtime or deferred cleanup before resources or state survive an evaluation. Unregister only after explicit restoration. Deferred callbacks run in reverse registration order and remain pending until restoration settles. Evidence: `packages/runtime/src/runtime.ts:242-305`, `packages/runtime/src/probes/runtime-owner.csx`.
+
+## Capture a guide screenshot offscreen
+
+Verified on Afallon build 27015156 under CrossOver with Direct3D 11. Keep the same ownership and cleanup rules as for visible runs.
+
+1. Check `UnityEngine.Application.isBatchMode`, `UnityEngine.SystemInfo.graphicsDeviceType`, the active scene and the configured character. Require a real graphics device. Read the actual screen dimensions for UI work. A 1920 × 1080 request produced 1800 × 1169 here.
+2. For world shots, hold the target chunk and wait for its scenery and the subject's renderers. Loading the terrain alone can leave a workbench floating outside its building. Use the stream-visit procedures above. When distance culling hides an object, temporarily point the distance culling managers at a camera proxy and restore their original references before destroying it. Leave the character in place.
+3. For a world view, copy the main camera settings to a temporary disabled camera, frame the subject and assign a render texture at the desired output size. For UI, open the real game panel and select the recipe without crafting. Save the root canvas render mode, world camera and plane distance. Temporarily use ScreenSpaceCamera with an orthographic camera targeting the UI texture. Force a canvas update and wait for the panel to finish opening. Verify the header, selected item and visible controls.
+4. Render explicitly with `Camera.Render()`, set `RenderTexture.active`, read the desired pixel rectangle into a Texture2D with `ReadPixels`, and encode it with `ImageConversion.EncodeToPNG`. The normal `ScreenCapture.CaptureScreenshot` call failed on this build. Restore the active texture and all temporary camera, canvas, lighting, panel and streaming state through registered cleanup. Release and destroy the temporary textures and cameras.
+5. Inspect the captures for missing scenery, clipping and unrelated UI. Confirm the original player position, a closed panel and a clean runtime receipt before using the images. Keep full-size originals outside the site and put optimized guide images under `apps/site/static/guides/`.
 
 ## Capture and cleanup receipts
 
