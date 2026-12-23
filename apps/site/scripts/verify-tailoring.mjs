@@ -96,7 +96,8 @@ try {
   }
   for (const [skill, section] of [['cooking', '#recipes'], ['mining', '#gathering-nodes']]) {
     await page.goto(new URL('/skills/' + skill + '/', origin).href, { waitUntil: 'networkidle' });
-    assert.equal(await guide.count(), 0);
+    assert.equal(await guide.count(), 1);
+    assert.equal(await guide.locator('li h3').count(), 3);
     assert.equal(await page.locator(section).count(), 1);
   }
   assert.deepEqual(errors, []);

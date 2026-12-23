@@ -62,7 +62,7 @@
 <aside class:collapsed class="control-panel" aria-label="Map Controls">
   <div class="panel-header">
     {#if !collapsed}<a class="home-link" href="{logoBase}/" aria-label="Afallon Compendium Home"><img src="{logoBase}/logo.webp" alt="" /><span class="brand-copy"><strong>Afallon</strong><span>Compendium</span></span></a>{/if}
-    <button class="panel-toggle" type="button" on:click={onToggle} aria-label={collapsed ? 'Expand Map Controls' : 'Collapse Map Controls'} title="⌘/Ctrl+B" aria-expanded={!collapsed}>{collapsed ? '»' : '«'}</button>
+    <button class="panel-toggle" type="button" on:click={onToggle} aria-label={collapsed ? 'Expand Map Controls' : 'Collapse Map Controls'} title="⌘/Ctrl+B" aria-expanded={!collapsed}>{#if collapsed}<span class="desktop-toggle">»</span><span class="mobile-toggle">Filters</span>{:else}«{/if}</button>
   </div>
   {#if collapsed}
     <nav class="panel-rail" aria-label="Quick Category Toggles">{#each sections as section}<div class="rail-group" aria-label={section.label}>{#each section.markers as marker (marker.id)}<CategoryRow marker={marker} checked={categories.includes(marker.id)} count={categoryCounts[marker.id] ?? 0} pending={countsPending} compact onToggle={() => onToggleCategory(marker.id)} />{/each}</div>{/each}</nav>
@@ -78,6 +78,7 @@
           <button type="button" class="text-button" disabled={markerSize === MARKER_SIZE_RANGE.default} on:click={onResetMarkerSize}>Reset Marker Size</button>
         </div>
         <label class="tool-option"><input type="checkbox" checked={showConnections} on:change={onToggleConnections} /><span>Travel connections</span></label><label class="tool-option"><input type="checkbox" checked={showMovement} on:change={onToggleMovement} /><span>NPC movement</span></label><label class="tool-option"><input type="checkbox" checked={showZones} on:change={onToggleZones} /><span>Zone areas and names</span></label>{#if dev}<label class="tool-option"><input type="checkbox" checked={authoring} on:change={onToggleAuthoring} /><span>Authoring mode</span></label>{#if authoring}<button type="button" class="quiet-button" on:click={onExportWorldOffsets}>Export World Offsets</button>{#if Object.keys(worldOffsetOverrides).length > 0}<button type="button" class="quiet-button" on:click={onDiscardWorldOffsets}>Discard {Object.keys(worldOffsetOverrides).length} Dragged Offsets</button>{/if}<p class="hint">Drag a map anywhere inside its rectangle to review its placement. Dragged offsets show only while authoring and stay in this browser until exported or discarded.</p>{/if}{/if}</div>
+      <div class="map-links"><a class="c-link" href={logoBase + '/start/#stops'}>My Stops</a><a class="c-link" href="https://ko-fi.com/wowmuch">Support on Ko-fi</a></div>
       {#if release}<p class="release-note muted">Afallon {release.version} · Patched {formatCalendarDate(release.patchNotes.date)} · Data from {formatCalendarDate(release.dataDate)} · <a href={release.patchNotes.url} rel="external">Patch Notes</a></p>{/if}
     </div>
   {/if}

@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { startProductionPreview } from "./preview-production";
@@ -31,4 +31,25 @@ test("build preview falls back when the default port is occupied", async () => {
   expect(response.status).toBe(200);
   expect(response.headers.get("x-preview")).toBe("yes");
   expect(await response.text()).toContain("Preview fixture");
+});
+
+test("preview revalidates replaced files across builds even when their sizes match", async () => {
+  const root = await mkdtemp(join(tmpdir(), "afallon-preview-"));
+  roots.push(root);
+  await writeFile(join(root, "_headers"), "/*\n  X-Preview: yes\n");
+  const file = join(root, "index.html");
+  await writeFile(file, "first");
+  const preview = startProductionPreview(root, 0);
+  servers.push(preview);
+  const original = await fetch(preview.url);
+  const etag = original.headers.get("etag")!;
+  expect(await original.text()).toBe("first");
+  const headers = { "If-None-Match": etag };
+  expect((await fetch(preview.url, { headers })).status).toBe(304);
+  await writeFile(file + ".new", "other");
+  await rename(file + ".new", file);
+  const updated = await fetch(preview.url, { headers });
+  expect(updated.status).toBe(200);
+  expect(updated.headers.get("etag")).not.toBe(etag);
+  expect(await updated.text()).toBe("other");
 });

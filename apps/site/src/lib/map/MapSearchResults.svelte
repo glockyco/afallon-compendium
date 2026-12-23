@@ -37,7 +37,7 @@
     <div class="results-actions"><button type="button" class="quiet-button" aria-expanded={!collapsed} aria-controls="results-content" on:click={onToggle}>{collapsed ? 'Show Results' : 'Hide Results'}</button></div>
   </div>
   <div id="results-content" hidden={collapsed}>
-    {#if !pending && !error && placementCount === 0}<p class="empty">{searching ? 'No map locations match this search.' : 'No map locations are visible with the selected categories.'}</p>{:else}
+    {#if !pending && !error && placementCount === 0}<p class="empty">{searching ? 'No spots found. Try a shorter item or place name.' : 'No spots match these filters. Open Filters and choose Show All.'}</p>{:else}
       <ol class="result-list">{#each displayedResults as placement (placement.placementId)}
         {@const summary = summaryFor(placement)}
         {@const title = displayName(placement)}

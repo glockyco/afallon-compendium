@@ -116,3 +116,23 @@ export function createStackCountLayer(stacks: readonly MarkerRecord[], markerSiz
     fontFamily: "sans-serif",
   });
 }
+
+type Cluster = { position: [number, number, number]; count: number };
+
+export function clusterLayers(clusters: Cluster[], expand: (position: Cluster['position']) => void): Layer[] {
+  if (!clusters.length) return [];
+  return [
+    new ScatterplotLayer<Cluster>({
+      id: 'spot-groups', data: clusters, coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+      pickable: true, stroked: true, radiusUnits: 'pixels', lineWidthUnits: 'pixels',
+      getPosition: d => d.position, getRadius: d => d.count >= 100 ? 19 : 16, getLineWidth: 2,
+      getFillColor: [39, 31, 24, 246], getLineColor: [244, 211, 135, 255],
+      onClick: ({ object }) => { if (object) expand(object.position); return true; },
+    }),
+    new TextLayer<Cluster>({
+      id: 'spot-counts', data: clusters, coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
+      pickable: false, getPosition: d => d.position, getText: d => String(d.count),
+      getSize: 13, fontWeight: 700, getColor: [255, 242, 210, 255],
+    }),
+  ];
+}

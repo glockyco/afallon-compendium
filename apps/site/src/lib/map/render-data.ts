@@ -260,3 +260,61 @@ export function groupCoincidentMarkers(markers: readonly MarkerRecord[]): readon
   }
   return result;
 }
+
+/** Bucket by world coordinates so panning keeps the same groups. Recheck neighboring
+ * buckets after each merge because the center can move across a bucket boundary. */
+export function clusterSpots(markers: readonly MarkerRecord[], zoom: number, pixels: number, focused: ReadonlySet<string>) {
+  if (zoom >= 1) return { singles: markers, clusters: [] };
+  const singles: MarkerRecord[] = [];
+  const clusters: { position: [number, number, number]; count: number }[] = [];
+  type Group = { first: MarkerRecord; x: number; y: number; size: number; count: number };
+  const buckets = new Map<string, Set<Group>>();
+  const distance = Math.max(42, pixels * 0.8) / 2 ** zoom;
+  for (const marker of markers) {
+    if (marker.members.some((id) => focused.has(id))) {
+      singles.push(marker);
+      continue;
+    }
+    const group: Group = { first: marker, x: marker.position[0], y: marker.position[1], size: 1, count: marker.members.length };
+    const key = (x: number, y: number) => marker.mapSpaceId + '/' + x + '/' + y;
+    while (true) {
+      const col = Math.floor(group.x / distance);
+      const row = Math.floor(group.y / distance);
+      let nearest: { bucket: Set<Group>; other: Group } | undefined;
+      let best = distance ** 2;
+      for (let x = col - 1; x <= col + 1; x++) {
+        for (let y = row - 1; y <= row + 1; y++) {
+          const bucket = buckets.get(key(x, y));
+          if (!bucket) continue;
+          for (const other of bucket) {
+            const squared = (other.x - group.x) ** 2 + (other.y - group.y) ** 2;
+            if (squared < best) {
+              best = squared;
+              nearest = { bucket, other };
+            }
+          }
+        }
+      }
+      if (!nearest) {
+        const cell = key(col, row);
+        const bucket = buckets.get(cell) ?? new Set<Group>();
+        bucket.add(group);
+        buckets.set(cell, bucket);
+        break;
+      }
+      const { bucket, other } = nearest;
+      bucket.delete(other);
+      group.size += other.size;
+      group.count += other.count;
+      group.x += (other.x - group.x) * other.size / group.size;
+      group.y += (other.y - group.y) * other.size / group.size;
+    }
+  }
+  for (const bucket of buckets.values()) {
+    for (const group of bucket) {
+      if (group.size === 1) singles.push(group.first);
+      else clusters.push({ position: [group.x, group.y, 0], count: group.count });
+    }
+  }
+  return { singles, clusters };
+}

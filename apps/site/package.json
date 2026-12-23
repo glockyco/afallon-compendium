@@ -11,7 +11,7 @@
     "preview:production": "bun run build:production && bun run scripts/preview-production.ts",
     "check": "SVELTE_KIT_OUT_DIR=.svelte-kit-check svelte-kit sync && SVELTE_KIT_OUT_DIR=.svelte-kit-check svelte-check --tsconfig ./tsconfig.check.json && bun scripts/check-template-whitespace.ts",
     "stage:production": "bun run scripts/stage-publication.ts",
-    "assert:deployment": "bun run scripts/assert-deployment.ts",
+    "assert:deployment": "bun run scripts/assert-deployment.ts && bun run scripts/audit-journeys.ts",
     "verify:deployment": "bun run scripts/verify-deployment.ts",
     "deploy:production": "bun run scripts/deploy-production.ts",
     "rollback:production": "wrangler rollback"

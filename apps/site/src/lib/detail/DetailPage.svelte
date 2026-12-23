@@ -43,6 +43,10 @@
 
   /** The published document with its kind, which selects the page of that kind. */
   import type { TailoringGuide } from '$lib/server/tailoring';
+  import type { Walkthrough } from '$lib/server/walkthrough';
+  export let starter: Walkthrough | undefined = undefined;
+  import type { QuestRoutes } from '$lib/server/walkthrough';
+  export let nearby: QuestRoutes = [];
   export let tailoring: TailoringGuide = undefined;
   export let page: StaticDocument;
   export let registry: PublicKindEntry[];
@@ -66,8 +70,10 @@
   <EffectPage document={page.document} {registry} subtitle={effectSubtitle} />
 {:else if page.kind === 'currencies'}
   <CurrencyPage document={page.document} {registry} {inlineItem} />
+{:else if page.kind === 'quests'}
+  <QuestPage document={page.document} {registry} {nearby} />
 {:else if page.kind === 'skills'}
-  <SkillPage document={page.document} {registry} {tailoring} />
+  <SkillPage {starter} document={page.document} {registry} {tailoring} />
 {:else if page.kind === 'npcs'}
   <NpcPage document={page.document} {registry} {levelLoot} />
 {:else if page.kind === 'places'}

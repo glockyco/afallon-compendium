@@ -1,3 +1,4 @@
+import { walkthrough, questRoutes } from '$lib/server/walkthrough';
 import { loadTailoring } from '$lib/server/tailoring';
 import { error, redirect } from '@sveltejs/kit';
 import type { EntryGenerator, PageServerLoad } from './$types';
@@ -95,5 +96,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
   })) : undefined;
   const tailoring = page.kind === 'skills' && page.document.ref.slug === 'tailoring'
     ? await loadTailoring(page.document, loader) : undefined;
-  return { kind, page, tailoring, zones, inlineItem, heroicItems, corruptionItems, levelLoot, documentPath: entry.document.path, ...titleData };
+  const supplement = page.kind === 'skills' && !tailoring ? { starter: await walkthrough(page.document, loader) }
+    : page.kind === 'quests' ? { nearby: await questRoutes(page.document, loader) } : {};
+  return { kind, page, ...supplement, tailoring, zones, inlineItem, heroicItems, corruptionItems, levelLoot, documentPath: entry.document.path, ...titleData };
 };

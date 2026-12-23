@@ -25,7 +25,7 @@ export function startProductionPreview(directory: string, port = 4173) {
     '.webp': 'image/webp', '.png': 'image/png', '.ico': 'image/x-icon', '.svg': 'image/svg+xml',
     '.xml': 'application/xml; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
   };
-  const representations = new Map<string, { bytes: Uint8Array; etag: string }>();
+  const representations = new Map<string, { signature: string; bytes: Uint8Array; etag: string }>();
   try {
     return Bun.serve({
       hostname: '127.0.0.1', port,
@@ -48,10 +48,12 @@ export function startProductionPreview(directory: string, port = 4173) {
       const encoding = /^(?:text\/|application\/json)/.test(type) ? accepted.split(',').map((value) => value.trim()).find((value) => value === 'br') ? 'br' : accepted.split(',').map((value) => value.trim()).includes('gzip') ? 'gzip' : null : null;
       const key = `${file}:${encoding ?? 'identity'}`;
       let representation = representations.get(key);
-      if (!representation) {
+      const { ino, size, mtimeNs, ctimeNs } = statSync(file, { bigint: true });
+      const signature = [ino, size, mtimeNs, ctimeNs].join('/');
+      if (representation?.signature !== signature) {
         const raw = readFileSync(file);
         const bytes = encoding === 'br' ? brotliCompressSync(raw) : encoding === 'gzip' ? gzipSync(raw) : raw;
-        representation = { bytes, etag: `"${new Bun.CryptoHasher('sha256').update(bytes).digest('hex')}"` };
+        representation = { signature, bytes, etag: `"${new Bun.CryptoHasher('sha256').update(bytes).digest('hex')}"` };
         representations.set(key, representation);
       }
       const headers = new Headers({ 'Content-Type': type, 'Cache-Control': 'public, max-age=0, must-revalidate', Vary: 'Accept-Encoding', ETag: representation.etag });

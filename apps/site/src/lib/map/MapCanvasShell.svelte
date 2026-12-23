@@ -71,5 +71,5 @@
 </div>
 
 <style>
-  select { min-width: 0; width: 5.5rem; border: 1px solid var(--c-line); border-radius: var(--c-radius-sm); color: var(--c-text); background: var(--c-surface-1); }
+  select { min-width: 0; width: 5.5rem; min-height: 36px; border: 1px solid var(--c-line); border-radius: var(--c-radius-sm); color: var(--c-text-strong); background: var(--c-surface-1); }
 </style>

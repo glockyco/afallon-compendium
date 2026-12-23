@@ -20,6 +20,9 @@
   import type { TailoringGuide } from '$lib/server/tailoring';
   import TailoringStart from '../sections/TailoringStart.svelte';
 
+  import type { Walkthrough } from '$lib/server/walkthrough';
+  export let starter: Walkthrough | undefined = undefined;
+  import Starter from '../sections/Starter.svelte';
   export let tailoring: TailoringGuide = undefined;
   export let document: PublicSkill;
   export let registry: PublicKindEntry[];
@@ -95,14 +98,17 @@
 </script>
 
 <article class="detail-page">
-  <DetailFrame mobileRestFirst={Boolean(tailoring)}>
+  <DetailFrame mobileRestFirst={Boolean(tailoring || starter)}>
     <div slot="head">
       <TitleBlock name={document.ref.name} imageUrl={document.art.icon ?? document.ref.icon ? `${base}/data/${(document.art.icon ?? document.ref.icon)!.url}` : undefined} typeLine="Skill" {registry} />
     </div>
 
     <div slot="answer">
       <AnswerCard title="How to level it" id="how-to-gain-experience">
-        {#if tailoring}
+        {#if starter}
+          <p>Start in {starter.place.label} with <EntityLink ref={starter.destination} {registry} />.</p>
+          <a class="c-link" href="#getting-started">{document.ref.name} for beginners</a>
+        {:else if tailoring}
           <p>You already know the first recipe. Turn {tailoring.cloth.count} pieces of Linen Cloth into a Bolt of Linen at a Tailoring station to earn {tailoring.xp} XP before bonuses.</p>
           <div class="shortcuts">
             <a class="c-link" href="#getting-started">Beginner’s guide</a>
@@ -138,7 +144,11 @@
     </div>
 
     <Sections>
-      {#if tailoring}
+      {#if starter}
+        <Section title={document.ref.name + ' for Beginners'} id="getting-started">
+          <Starter guide={starter} {registry} />
+        </Section>
+      {:else if tailoring}
         <Section title="Tailoring for Beginners" id="getting-started">
           <TailoringStart guide={tailoring} {registry} />
         </Section>
@@ -167,11 +177,11 @@
           {#if sharedTool && 'ref' in sharedTool}
             <p class="common-requirements">{allVeins ? 'Every vein' : 'Every listed node'} needs {sharedToolArticle} <EntityLink ref={sharedTool.ref} {registry} />.</p>
           {:else if sharedRequirements.length}
-            <p class="common-requirements">Shared requirements: <Requirements requirements={[{ mode: 'all', checkCount: false, requirements: sharedRequirements }]} {registry} kindLabels={false} />.</p>
+            <div class="common-requirements c-stack">Shared requirements<Requirements requirements={[{ mode: 'all', checkCount: false, requirements: sharedRequirements }]} {registry} kindLabels={false} /></div>
           {/if}
           <RelationTable columns={nodePlan.columns} rows={sortedNodes} label="Gathering nodes" sort={{ id: 'level', dir: 'asc' }}>
             <svelte:fragment slot="cell" let:row let:column>
-              {#if column === 'node'}<EntityLink ref={row.node} {registry} />{#if extraRequirements(row).length}<small><Requirements requirements={extraRequirements(row)} {registry} kindLabels={false} /></small>{/if}
+              {#if column === 'node'}<EntityLink ref={row.node} {registry} />{#if extraRequirements(row).length}<div class="common-requirements"><Requirements requirements={extraRequirements(row)} {registry} kindLabels={false} /></div>{/if}
               {:else if column === 'level'}{gateLevel(row) === undefined ? 'None' : formatNumber(gateLevel(row)!)}
               {:else if column === 'experience' && row.experience !== undefined}{formatNumber(row.experience)}{/if}
             </svelte:fragment>

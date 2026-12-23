@@ -66,6 +66,7 @@
       <p class="hero-intro">Afallon is a single‑player RPG with the feel of an MMO. Choose a class, explore the open world, and run dungeons with NPC adventurers. This&nbsp;wiki and interactive map are generated from the game's files.</p>
       <div class="hero-search"><CompendiumSearch registry={data.registry} limit={8} size="large" /></div>
       <div class="hero-actions">
+        <a class="items-action" href={base + '/start/'}>Getting Started</a>
         <a class="map-action" href={`${base}/map/`}><span class="glyph" aria-hidden="true">{@html mapGlyph}</span>Open the Map</a>
         {#if listHref('items')}<a class="items-action" href={listHref('items')}>Browse Items</a>{/if}
       </div>

@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { afterNavigate, goto } from '$app/navigation';
   import type { PublicKindEntry, PublicSearchEntry } from '@afallon/contracts/public';
   import { clientMapLoader } from './client-publication';
-  import { rankCompendiumEntries } from './map-search';
+  import { base } from '$app/paths';
+  import { destinations, search, searchIndex, type Destination } from './discovery';
   import EntityLink from './EntityLink.svelte';
   import { levelText, searchPlaceholder } from './format';
   import { entityOnMap, itemOnMap, nodeOnMap, placeOnMap } from './map-links';
@@ -30,7 +31,9 @@
   let loading = false;
   let error = '';
 
-  $: results = query.trim() ? rankCompendiumEntries(query, entries).slice(0, limit) : [];
+  let sections: Destination[] = [];
+  $: indexData = searchIndex(entries, destinations(registry, sections));
+  $: results = query.trim() && !loading && !error ? search(query, indexData).slice(0, limit) : [];
   $: if (active >= results.length) active = results.length - 1;
   $: listId = `compendium-search-results-${size}`;
   // The hub's large field names what it finds. The header's field is narrow, so it says only what it searches.
@@ -49,12 +52,19 @@
     if (requested) return;
     const loader = clientMapLoader();
     if (!loader) return;
+    if (error) loader.retryFailed();
+    error = '';
     requested = true;
     loading = true;
-    void Promise.all([loader.loadIndexes(), registry.length ? Promise.resolve(registry) : loader.loadRegistry()]).then(([indexes, loadedRegistry]) => {
+    void Promise.all([loader.loadIndexes(), registry.length ? Promise.resolve(registry) : loader.loadRegistry(),
+      fetch(base + '/discover.json').then((r) => r.ok ? r.json() : []).catch(() => []),
+    ]).then(([indexes, loadedRegistry, headings]) => {
+      sections = Array.isArray(headings) ? headings.filter((heading) => typeof heading?.title === 'string' &&
+        typeof heading.detail === 'string' && typeof heading.href === 'string' && heading.href.startsWith('/mechanics/')) : [];
       entries = indexes.entries;
       registry = loadedRegistry;
     }, (cause: unknown) => {
+      requested = false;
       error = cause instanceof Error ? cause.message : String(cause);
     }).finally(() => { loading = false; });
   }
@@ -75,13 +85,16 @@
     event.preventDefault();
   }
   function keydown(event: KeyboardEvent): void {
-    if (!results.length) return;
+    if (!results.length || event.isComposing) return;
     if (event.key === 'ArrowDown') { open = true; active = (active + 1) % results.length; event.preventDefault(); }
     else if (event.key === 'ArrowUp') { open = true; active = active <= 0 ? results.length - 1 : active - 1; event.preventDefault(); }
-    else if (event.key === 'Enter') {
+    else if (open && event.key === 'Enter' && !loading) {
       const entry = results[Math.max(active, 0)];
-      const link = root.querySelector<HTMLAnchorElement>(`#${listId}-${Math.max(active, 0)} a.entity-link`);
+      const link = root.querySelector<HTMLAnchorElement>(`#${listId}-${Math.max(active, 0)} a`);
       if (entry && link) { event.preventDefault(); void goto(link.href); }
+    }
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      void tick().then(() => document.getElementById(listId + '-' + active)?.scrollIntoView({ block: 'nearest' }));
     }
   }
 </script>
@@ -92,25 +105,31 @@
     <span class="glyph" aria-hidden="true">{@html searchGlyph}</span>
     <input id="compendium-search" type="search" bind:value={query} {placeholder} autocomplete="off" aria-busy={loading} aria-describedby={error ? 'compendium-search-error' : undefined} class:has-error={Boolean(error)} role="combobox" aria-expanded={open && results.length > 0} aria-controls={listId} aria-autocomplete="list"
       aria-activedescendant={open && active >= 0 ? `${listId}-${active}` : undefined}
-      on:focus={loadSearch} on:click={() => { if (query) open = true; }} on:input={() => { loadSearch(); open = true; active = -1; }} on:keydown={(event) => { escape(event); keydown(event); }} />
-    {#if loading}<span class="spinner" aria-hidden="true"></span>{:else if error}<span id="compendium-search-error" class="error" role="alert" title={error}>Search is unavailable.</span>{/if}
+      on:focus={loadSearch} on:click={() => { loadSearch(); if (query) open = true; }} on:input={() => { loadSearch(); open = true; active = -1; }} on:keydown={(event) => { escape(event); keydown(event); }} />
+    {#if loading}<span class="spinner" aria-hidden="true"></span>{:else if error}<span id="compendium-search-error" class="error" role="alert" title={error}>Click to retry.</span>{/if}
   </div>
-  <span class="visually-hidden" role="status">{loading ? 'Loading search…' : ''}</span>
+  <span class="visually-hidden" role="status">{loading ? 'Loading search…' : open && results.length ? results.length + ' suggestions' : ''}</span>
   {#if open && results.length > 0}
     <ul id={listId} role="listbox" aria-label="Search results" on:keydown={escape}>
-      {#each results as entry, index (entry.ref.key)}
+      {#each results as row, index (row.key)}
         <li id={`${listId}-${index}`} role="option" aria-selected={index === active} class:active={index === active}>
+          {#if 'link' in row}
+            <a class="c-link" href={base + row.link.href}>{row.title}</a>
+            <small>{row.link.detail}</small>
+          {:else}
+          {@const entry = row.entry}
           <EntityLink ref={entry.ref} {registry} tooltip={false} />
           {#if entryDetail(entry)}<small>{entryDetail(entry)}</small>{/if}
           {#if entry.hasPlacements}
             {@const href = entry.ref.kind === 'places' ? placeOnMap(entry.ref.key) : entry.ref.kind === 'items' ? itemOnMap(entry.ref.key) : entry.ref.kind === 'gatheringNodes' ? nodeOnMap(entry.ref.key) : entityOnMap(entry.ref.key)}
             <a class="map-link" {href}>Show on Map</a>
           {/if}
+          {/if}
         </li>
       {/each}
     </ul>
   {:else if open && query.trim() && !loading && !error}
-    <p class="empty" role="status">No page matches this search.</p>
+    <p class="empty" role="status">No matches. Try a shorter name or <a class="c-link" href={base + '/start/'}>browse beginner guides</a>.</p>
   {/if}
 </div>
 
@@ -135,10 +154,10 @@
   input:focus-visible, a:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
   /* The results open under the field's right edge and are never narrower than a result line, even beside a short field. */
   ul, .empty { position: absolute; z-index: 12; right: 0; width: max(100%, min(24rem, calc(100vw - 2rem))); margin: .25rem 0 0; border: 1px solid var(--c-line-strong); background: var(--c-surface-1); box-shadow: 0 8px 22px var(--c-shadow); }
-  ul { display: grid; gap: 0; padding: .3rem; list-style: none; }
+  ul { max-height: min(52dvh, 30rem); overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 0; padding: .3rem; list-style: none; }
   .empty { padding: .75rem; color: var(--c-text-dim); font-size: var(--c-text-small); }
   li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .15rem .7rem; align-items: center; padding: .45rem; }
   li + li { border-top: 1px solid var(--c-line); }
-  li.active { background: var(--c-surface-3); box-shadow: inset 2px 0 0 var(--c-accent); } small { grid-column: 1; color: var(--c-text-dim); }
+  li:hover, li:focus-within, li.active { background: var(--c-surface-3); box-shadow: inset 2px 0 0 var(--c-accent); } small { grid-column: 1; color: var(--c-text-dim); }
   .map-link { grid-column: 2; grid-row: 1 / span 2; color: var(--c-accent); font-size: var(--c-text-small); }
 </style>

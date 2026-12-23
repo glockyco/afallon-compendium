@@ -21,6 +21,8 @@
   import QuestWorldChangesSection from '../sections/QuestWorldChangesSection.svelte';
   import Sections from '../Sections.svelte';
 
+  import type { QuestRoutes } from '$lib/server/walkthrough';
+  export let nearby: QuestRoutes = [];
   export let document: PublicQuest;
   export let registry: PublicKindEntry[];
 
@@ -47,7 +49,7 @@
     <div slot="head"><TitleBlock name={document.ref.name} typeLine={facts.worldQuest ? 'World Quest' : 'Quest'} facts={[...titleFacts, ...(!hasSide && sideFacts.length ? [{ label: sideFacts[0]?.label === 'Minimum level' ? 'Minimum Level' : sideFacts[0]?.label === 'Active for' ? 'Active for' : sideFacts[0]?.label, text: sideFacts[0]?.value ?? '' }] : [])]} {registry} /></div>
     <div slot="answer" class="answers">
       <AnswerCard id="objectives" title="What to do">
-        <QuestObjectivesSection objectives={document.objectives} {registry} />
+        <QuestObjectivesSection {nearby} objectives={document.objectives} {registry} />
         <QuestStartSection {document} {registry} />
       </AnswerCard>
     </div>

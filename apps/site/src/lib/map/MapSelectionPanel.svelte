@@ -1,6 +1,7 @@
 <script lang="ts">
   import { base } from '$app/paths';
   import { dev } from '$app/environment';
+  import { journal, storageWarning, toggleStop } from '../itinerary';
   import { tick } from 'svelte';
   import type { PublicKindEntry, PublicPlacement, StaticDocument } from '@afallon/contracts/public';
   import type { SearchIndexes } from '../map-search';
@@ -160,6 +161,14 @@
       {#if itemKey && !context}<p class="selection-source-count">{#if countsPending}Finding spots…{:else}{formatNumber(sourceCount)} {sourceCount === 1 ? 'spot' : 'spots'}{/if}</p>{/if}
     </div>
     <div class="selection-content" bind:this={content} aria-busy={loading}>
+        {#if selected}
+          {@const saved = $journal.stops.some((s) => s.id === selected?.placementId)}
+          <div class="save-stop">
+            <button type="button" class="c-action" aria-pressed={saved} on:click={() => selected && toggleStop({ id: selected.placementId, label: facts?.title || selected.label })}>{saved ? 'Remove Stop' : 'Save Stop'}</button>
+            <a class="c-link" href={base + '/start/#stops'}>My stops ({$journal.stops.length})</a>
+          </div>
+          {#if $storageWarning}<p role="status">{$storageWarning}</p>{/if}
+        {/if}
       {#if staleSelection}<div class="stale-warning" role="alert"><p>{staleSelection}</p></div>{/if}
       {#if error}<div class="stale-warning" role="alert"><p>{error}</p><button type="button" class="inline-link" on:click={onRetry}>Retry Details</button></div>{/if}
       {#if loading && !page && !facts?.answerRows.length}<p class="muted" role="status">Loading details…</p>{/if}
@@ -207,3 +216,7 @@
     <div class="details-empty"><span class="eyebrow">Map Spots</span><h2>Explore the map</h2><p>Select a marker or result to see what is here, where else to find it, and what you can get.</p></div>
   {/if}
 </aside>
+
+<style>
+  .save-stop { margin-bottom: var(--c-space-block); display: flex; flex-wrap: wrap; align-items: center; gap: var(--c-space-block); }
+</style>

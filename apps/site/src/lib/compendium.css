@@ -361,3 +361,25 @@ body { font-size: 1rem; line-height: 1.5; }
 @media (max-width: 640px) {
   .c-card { padding: .85rem; }
 }
+
+/* Shared walkthrough rhythm, independent of how each step is illustrated. */
+  .c-steps { margin: 0; padding: 0 0 var(--c-space-section); border-bottom: 1px solid var(--c-line-strong); list-style: none; counter-reset: step; container-type: inline-size; }
+  .c-steps > li { counter-increment: step; }
+  .c-steps > li > h3 { display: flex; align-items: center; gap: var(--c-space-block); font: 700 1.1rem/1.3 var(--c-serif); color: var(--c-text-strong); text-wrap: pretty; }
+  .c-steps > li > h3::before { content: counter(step); flex: none; width: 1.8rem; height: 1.8rem; display: grid; place-items: center; font: 700 .95rem/1 system-ui, sans-serif; color: var(--c-accent-strong); border-radius: 50%; background: var(--c-accent-surface); border: 1px solid var(--c-frame); }
+  .c-steps p { line-height: 1.5; margin: 0; max-width: 70ch; text-wrap: pretty; }
+
+.reader-tool { width: min(100%, 48rem); margin-inline: auto; padding-block: var(--c-space-section); }
+.reader-tool :is(h1, h2, p) { margin: 0; }
+.reader-tool :is(h1, h2) { color: var(--c-text-strong); font-family: var(--c-serif); line-height: 1.2; text-wrap: balance; }
+.reader-tool h1 { font-size: clamp(1.7rem, 5vw, 2.4rem); }
+.reader-tool h2 { font-size: 1.35rem; }
+.reader-tool p { max-width: 68ch; line-height: 1.55; color: var(--c-text-soft); }
+.reader-tool label { display: grid; gap: var(--c-space-caption); color: var(--c-text-soft); }
+.reader-tool :is(input:not([type=checkbox]), select, button, textarea) {
+  min-width: 0; width: 100%; padding: .6rem; color: var(--c-text-strong); background: var(--c-surface-1);
+  border: 1px solid var(--c-line-strong); border-radius: var(--c-radius-sm); min-height: 44px; font: inherit;
+}
+.reader-tool button { cursor: pointer; color: var(--c-accent); width: fit-content; }
+.reader-tool button:hover { border-color: var(--c-accent); }
+.reader-tool :focus-visible { outline: 2px solid var(--c-accent); outline-offset: 3px; }

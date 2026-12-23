@@ -38,6 +38,7 @@ export function createWorldLayers(worldBounds: WorldMapBounds[], worldLabels: { 
     getText: (map: {label: string}) => map.label,
     getSize: 24,
     sizeUnits: "common",
+    sizeMinPixels: 12, sizeMaxPixels: 20,
     getColor: [255, 255, 255, 235],
     getTextAnchor: "middle",
     getAlignmentBaseline: "bottom",

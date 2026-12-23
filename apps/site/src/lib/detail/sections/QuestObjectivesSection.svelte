@@ -5,8 +5,10 @@
   import LocationLinks from '../../LocationLinks.svelte';
   import ObjectiveText from '../../ObjectiveText.svelte';
   import { formatNumber } from '../../format';
-  import { entityOnMap } from '../../map-links';
+  import { entityOnMap, entityPlaceOnMap } from '../../map-links';
 
+  import type { QuestRoutes } from '$lib/server/walkthrough';
+  export let nearby: QuestRoutes = [];
   export let objectives: QuestObjective[];
   export let registry: PublicKindEntry[];
   $: authoredCounts = objectives.map((objective) => 'count' in objective
@@ -20,6 +22,9 @@
         <span class="number" aria-hidden="true">{index + 1}</span>
         <div class="task"><p class="instruction"><ObjectiveText {objective} />{#if 'count' in objective && !authoredCounts[index]}<strong class="count">{formatNumber(objective.count)} required</strong>{/if}</p>
           {#if 'target' in objective}<p class="target">Target: <EntityLink ref={objective.target} {registry} />{#if objective.target.key !== null && objective.target.kind === 'npcs'}{' '}· <a class="c-link" href={entityOnMap(objective.target.key)}>Show on Map</a>{/if}</p>{/if}
+          {#each nearby.filter((route) => route.index === objective.index) as route}
+            <p><a class="c-link" href={entityPlaceOnMap(route.key, route)}>Gather in {route.label}</a> · {route.count} possible {route.count === 1 ? 'spot' : 'spots'}</p>
+          {/each}
           {#if objective.locations?.length}<LocationLinks placements={objective.locations} />{/if}
           {#each objective.completions as completion}<div class="completion">
             <p>{completion.label ?? 'Interactive object'}</p>

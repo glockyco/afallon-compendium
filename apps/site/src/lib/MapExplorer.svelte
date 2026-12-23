@@ -232,7 +232,9 @@
     try {
       const storedPanelState = localStorage.getItem('afallon-map-sidebar');
       panelCollapsed = storedPanelState ? storedPanelState === 'collapsed' : window.matchMedia('(max-width: 680px)').matches;
-      resultsCollapsed = localStorage.getItem('afallon-map-results') === 'collapsed';
+      const savedResults = localStorage.getItem('afallon-map-results');
+      resultsCollapsed = savedResults ? savedResults === 'collapsed' : !new URL(location.href).search;
+
     } catch {
       // Expanded panels are a safe default when browser storage is unavailable.
     }
@@ -587,7 +589,8 @@
   function submitSearch(): void {
     pendingSearchSelection = query.trim().toLocaleLowerCase() || null;
     controller?.dispatch({ type: 'search', field: 'query', query }, 'push');
-    if (resultsCollapsed) setResultsCollapsed(false);
+    resultsCollapsed = false;
+    if (!panelCollapsed && window.matchMedia('(max-width: 680px)').matches) panelCollapsed = true;
   }
 
   async function closeDetails(): Promise<void> {

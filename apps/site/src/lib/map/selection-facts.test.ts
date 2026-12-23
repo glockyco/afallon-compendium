@@ -205,6 +205,7 @@ test('generic node pages load on selection, retain successes after one failure, 
     loadRoot: async () => root,
     loadIndexes: async () => ({ entries, entriesByKey: new Map(entries.map((entry) => [entry.ref.key, entry])) }),
     loadRegistry: async () => [],
+    loadImagery: async () => null,
     loadMaps: async () => [{ mapSpaceId: 'world-surface', placements: [ore, herb], regions: [], imagery: null }],
     loadGeometry: async () => [],
     loadPageForRef: async (ref: PublicSearchEntry['ref']) => {

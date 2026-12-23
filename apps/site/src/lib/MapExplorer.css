@@ -276,3 +276,23 @@ button, select { cursor: pointer; }
   @media (prefers-reduced-motion: reduce) {
     .selection-panel { transition: none; }
   }
+
+  @media (min-width: 851px) {
+    .workspace:not(:has(.selection-panel.open)) { grid-template-columns: clamp(220px, 22vw, 260px) minmax(0, 1fr); }
+    .workspace.sidebar-collapsed:not(:has(.selection-panel.open)) { grid-template-columns: 56px minmax(0, 1fr); }
+    .selection-panel:not(.open) { display: none; }
+  }
+  .mobile-toggle { display: none; }
+  .map-links { display: flex; flex-wrap: wrap; gap: var(--c-space-block); font-size: var(--c-text-small); }
+  @media (max-width: 680px) {
+    .desktop-toggle, .map-controls .kofi-button { display: none; }
+    .mobile-toggle { display: inline; font-size: .85rem; }
+    .control-panel.collapsed, .control-panel.collapsed .panel-toggle { width: 4rem; }
+    .map-controls { max-width: calc(100% - 4.5rem); }
+    .map-controls button { white-space: nowrap; flex-shrink: 0; }
+    .map-controls select { flex-shrink: 1; }
+  }
+  @media (max-width: 360px) {
+    .map-controls select { max-width: 4.5rem; }
+    .map-controls button { padding-inline: .35rem; }
+  }

@@ -3,7 +3,7 @@ import type { PublicPlacement, PublicTile, PublicTileLayer, PublicationData } fr
 import { createIconSheet } from "./map/icon-sheet";
 import { createConnectionLayers, type TravelConnection } from "./map/layers/connections";
 import { createImageryLayer, orderImageryLayers, type LoadedTile, type TileRequest } from "./map/layers/imagery";
-import { createHighlightLayers, createPlacementIconLayer, createStackCountLayer } from "./map/layers/markers";
+import { clusterLayers, createHighlightLayers, createPlacementIconLayer, createStackCountLayer } from "./map/layers/markers";
 import { createAreaLayer } from "./map/layers/areas";
 import { createWorldLayers } from "./map/layers/world";
 import { createMovementLayers, type MovementGeometry } from "./map/layers/movement";
@@ -11,7 +11,7 @@ import { createRegionLayers, type RegionRecord } from "./map/layers/regions";
 import { MAP_EVENT_RECOGNIZER_OPTIONS, MAX_VIEW_ZOOM, MIN_VIEW_ZOOM } from "./map/interaction";
 import type { MarkerId } from "./map/marker-registry";
 import { WorldDragController, type WorldOffsetOverrides, effectiveMapDelta } from "./map/world-layout";
-import { buildMarkers, buildAreas, buildRegions, buildMovementGeometry, groupCoincidentMarkers, orderFocusedMarkers, type MarkerRecord, type AreaRecord, type Point, type WorldMapBounds } from "./map/render-data";
+import { clusterSpots, buildMarkers, buildAreas, buildRegions, buildMovementGeometry, groupCoincidentMarkers, orderFocusedMarkers, type MarkerRecord, type AreaRecord, type Point, type WorldMapBounds } from "./map/render-data";
 
 export type MapViewState = {
   target: [number, number, number];
@@ -260,9 +260,13 @@ export async function createMapAdapter(
   window.addEventListener("pointermove", onPointerMove);
   window.addEventListener("pointerup", onPointerUp);
 
+  let previousZoom: number | undefined;
   const refreshLayers = (next: MapAdapterUpdate): void => {
     const tileLayersForView = matchingTileLayers(next.data, next.layerIds);
     const previous = previousUpdate;
+    const zoom = Math.min(1, Math.floor(activeView.zoom * 2) / 2);
+    const zoomChanged = zoom !== previousZoom;
+    previousZoom = zoom;
     const offsetChanged = !previous || previous.worldOffsets !== next.worldOffsets || previous.data.world !== next.data.world;
     const focusChanged = !previous || previous.selectedId !== next.selectedId || !sameValues(previous.highlightedPlacementIds, next.highlightedPlacementIds);
     const placementChanged = !previous || previous.placements !== next.placements || !sameValues(previous.categories, next.categories) || focusChanged || offsetChanged;
@@ -271,7 +275,7 @@ export async function createMapAdapter(
     const imageryChanged = !previous || previous.data.tileLayers !== next.data.tileLayers || !sameValues(previous.layerIds, next.layerIds) || offsetChanged;
     const styleChanged = !previous || previous.selectedId !== next.selectedId || !sameValues(previous.highlightedPlacementIds, next.highlightedPlacementIds) || !sameValues(previous.hoveredPlacementIds, next.hoveredPlacementIds) || previous.markerSize !== next.markerSize || previous.authoring !== next.authoring || previous.showConnections !== next.showConnections || previous.showMovement !== next.showMovement || previous.showZones !== next.showZones || !sameValues(previous.selectedRegionIds, next.selectedRegionIds);
     previousUpdate = next;
-    if (!placementChanged && !regionsChanged && !boundsChanged && !imageryChanged && !styleChanged) return;
+    if (!zoomChanged && !placementChanged && !regionsChanged && !boundsChanged && !imageryChanged && !styleChanged) return;
     if (placementChanged) {
       const activeCategories = next.categories.length > 0 ? new Set(next.categories) : null;
       const focusedIds = new Set(next.highlightedPlacementIds);
@@ -336,8 +340,12 @@ export async function createMapAdapter(
       const selectedIndex = stack.members.indexOf(next.selectedId ?? "");
       callbacks.onSelect(stack.members[(selectedIndex + 1) % stack.members.length]!);
     };
-    const markerLayer = createPlacementIconLayer(orderFocusedMarkers(renderMarkers, next.selectedId, next.hoveredPlacementIds), iconSheet, next.markerSize, next.selectedId, null, selectStacked);
-    const stackCounts = createStackCountLayer(stacks, next.markerSize);
+    const focus = new Set(next.highlightedPlacementIds);
+    if (next.selectedId) focus.add(next.selectedId);
+    const { singles, clusters } = clusterSpots(renderMarkers, next.authoring ? 1 : zoom, 54 * next.markerSize / 100, focus);
+    const groups = clusterLayers(clusters, (target) => setDeckView({ target, zoom: activeView.zoom + 1.5 }));
+    const markerLayer = createPlacementIconLayer(orderFocusedMarkers(singles, next.selectedId, next.hoveredPlacementIds), iconSheet, next.markerSize, next.selectedId, null, selectStacked);
+    const stackCounts = createStackCountLayer(singles.filter((m) => m.members.length > 1), next.markerSize);
     const groupedMarkersFor = (placementIds: readonly string[]): readonly MarkerRecord[] => {
       const ids = new Set(placementIds);
       return groupCoincidentMarkers(baseMarkers.filter(marker => ids.has(marker.placementId)));
@@ -352,7 +360,7 @@ export async function createMapAdapter(
     // Where available, split shader families across hidden frames and expose only the final composition.
     const terrainLayers = [backgroundLayer, ...imageLayers];
     const shapeLayers = [boundsLayer, mapLabelLayer, ...regionLayers, ...connectionLayers, ...movementLayers, ...(baseAreas.length ? [areaLayer] : [])];
-    layers = [...terrainLayers, ...shapeLayers, markerLayer, stackCounts, ...groupHighlightLayers, ...primaryHighlightLayers, ...hoverHighlightLayers].filter((layer): layer is Layer => layer !== null);
+    layers = [...terrainLayers, ...shapeLayers, ...groups, markerLayer, stackCounts, ...groupHighlightLayers, ...primaryHighlightLayers, ...hoverHighlightLayers].filter((layer): layer is Layer => layer !== null);
     if (!readyReported) startupPasses = parallelShaderCompilation ? [terrainLayers, [...terrainLayers, ...shapeLayers], layers] : [layers];
 
     // Hiding every layer is a reader choice; only a layer that cannot be drawn is a failure.
@@ -419,6 +427,10 @@ export async function createMapAdapter(
   let notifiedBounds: Bounds | null = null;
   const notifyView = (): void => {
     if (!current) return;
+    if (readyReported && previousZoom !== Math.min(1, Math.floor(activeView.zoom * 2) / 2)) {
+      refreshLayers(current);
+      deck.setProps({ layers });
+    }
     const bounds = viewportBounds(activeView, canvas);
     if (notifiedBounds && bounds.every((value, index) => value === notifiedBounds![index])) return;
     notifiedBounds = bounds;

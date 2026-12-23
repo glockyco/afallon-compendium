@@ -1,3 +1,4 @@
+import { matcher } from '../discovery';
 import type { PublicPlacement, PublicationData } from '@afallon/contracts/public';
 import type { SearchIndexes } from '../map-search';
 import { getCategoryCounts } from '../map-search';
@@ -42,14 +43,15 @@ export interface MapResultsOptions {
 }
 export function deriveMapResults(options: MapResultsOptions) {
   const { placements, indexes, categories, entityKey, itemKey, itemPlacementIds, itemSource, sourcePlacementIds, nodeSelected, nodePlacementIds, nodePlace, nodePlaceIds, variantPlacementIds, searchLoaded, searchNeedle } = options;
-  const queryPlacementIds = new Set(searchNeedle ? indexes.searchEntries.filter(({ text }) => text.includes(searchNeedle)).flatMap(({ entry }) => indexes.placementsByEntryKey.get(entry.ref.key)?.map((placement) => placement.placementId) ?? []) : []);
+  const match = matcher(searchNeedle);
+  const queryPlacementIds = new Set(searchNeedle ? indexes.searchEntries.filter(({ text }) => Number.isFinite(match(text))).flatMap(({ entry }) => indexes.placementsByEntryKey.get(entry.ref.key)?.map((placement) => placement.placementId) ?? []) : []);
   const candidates = entityResults(placements.filter((placement) =>
     (!variantPlacementIds || variantPlacementIds.has(placement.placementId))
     && (!itemKey || (searchLoaded && !indexes.entriesByKey.has(itemKey)) || itemPlacementIds.has(placement.placementId))
     && (!itemSource || sourcePlacementIds?.has(placement.placementId))
     && (!nodeSelected || nodePlacementIds.has(placement.placementId))
     && (!nodePlace || nodePlaceIds?.has(placement.placementId))
-    && (!searchNeedle || indexes.placementSearchText.get(placement.placementId)?.includes(searchNeedle) || queryPlacementIds.has(placement.placementId))
+    && (!searchNeedle || Number.isFinite(match(indexes.placementSearchText.get(placement.placementId) ?? '', false)) || queryPlacementIds.has(placement.placementId))
   ), entityKey, indexes);
   const matching = searchNeedle || entityKey || (itemKey && indexes.entriesByKey.has(itemKey)) ? candidates
     : candidates.filter((placement) => categories.length === 0 || categories.some((category) => placement.categories.includes(category)));
