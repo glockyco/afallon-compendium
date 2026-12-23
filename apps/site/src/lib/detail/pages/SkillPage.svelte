@@ -108,7 +108,7 @@
         {#if starter}
           <p>{starter.summary}</p>
           <div class="shortcuts">
-            <a class="c-link" href="#getting-started">Beginner’s guide</a>
+            <a class="c-link" href="#getting-started">Beginner's guide</a>
             {#if starter.product}
               <a class="c-link" href="#recipes">All {document.recipes.length} recipes</a>
             {:else}
@@ -118,7 +118,7 @@
         {:else if tailoring}
           <p>You already know the first recipe. Turn {tailoring.cloth.count} pieces of Linen Cloth into a Bolt of Linen at a Tailoring station to earn {tailoring.xp} XP before bonuses.</p>
           <div class="shortcuts">
-            <a class="c-link" href="#getting-started">Beginner’s guide</a>
+            <a class="c-link" href="#getting-started">Beginner's guide</a>
             <a class="c-link" href="#recipes">All {document.recipes.length} recipes</a>
             {#if levelingGuide}<HowItWorks guide={levelingGuide.guide} section={levelingGuide.section} label="Crafting XP" />{/if}
           </div>

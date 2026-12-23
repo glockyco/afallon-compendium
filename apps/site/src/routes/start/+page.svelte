@@ -31,7 +31,7 @@
   <article class="reader-tool c-sections">
     <header class="c-stack">
       <h1>Getting started</h1>
-      <p>Pick a goal or follow this route from Oakenvale. Your checklist and saved map stops stay in this browser. You don’t need a game save.</p>
+      <p>Pick a goal or follow this route from Oakenvale. Your checklist and saved map stops stay in this browser. You don't need a game save.</p>
       <div class="links"><a class="c-link" href={base + '/progress/'}>Read a character save</a><a class="c-link" href="#skills">Profession guides</a><a class="c-link" href="#stops">My stops ({$journal.stops.length})</a></div>
       {#if $storageWarning}<p role="status">{$storageWarning}</p>{/if}
     </header>

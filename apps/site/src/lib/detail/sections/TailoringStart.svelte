@@ -52,12 +52,12 @@
     <h3>Make your first bolt</h3>
     <div class="recipe">
       <div class="c-stack">
-        <p>Interact with the station and type <strong>linen</strong> in the search box. Leave <strong>Have Materials</strong> unchecked to see recipes even when you’re short on cloth.</p>
+        <p>Search for <strong>linen</strong> at the station. If the recipe is missing, uncheck <strong>Have Materials</strong>.</p>
         <p>Under <strong>Material</strong>, select <EntityLink ref={guide.bolt} {registry} />. Leave space in your bag, set the quantity to <strong>1</strong> and click <strong>Create</strong>.</p>
         {#if guide.crafts}
           <div class="progression">
             <h4>Reaching Tailoring level {guide.level}</h4>
-            <p>At {guide.xp} XP per bolt, you need <strong>{guide.crafts} bolts</strong> ({guide.crafts * guide.cloth.count} Linen Cloth) in total from level 1. XP bonuses reduce the amount you need.</p>
+            <p>At {guide.xp} XP per bolt, you need <strong>{guide.crafts} bolts</strong> ({guide.crafts * guide.cloth.count} Linen Cloth) from level 1. With XP bonuses, you can reach level {guide.level} sooner.</p>
             <a class="c-link" href={base + '/plan/?item=bolt-of-linen&quantity=' + guide.crafts}>Plan {guide.crafts} bolts with your inventory</a>
             <p>Keep {guide.cost} bolts for your first hem.</p>
           </div>

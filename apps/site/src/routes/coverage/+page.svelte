@@ -28,7 +28,7 @@
     },
     npcWithoutLevel: {
       title: 'NPCs Without a Level',
-      text: 'These NPCs have a map location but no known fixed level. Adventurers and companions match their player’s level.',
+      text: 'These NPCs have a map location but no known fixed level. Adventurers and companions match the player level.',
     },
     placeWithoutMap: {
       title: 'Places Without a Map',
@@ -80,7 +80,7 @@
       <Card title={GAPS[gap.gap].title} count={gap.pages.length}>
         <p class="text">{GAPS[gap.gap].text}</p>
         {#if gap.gap==='unresolvedReference'}
-          <p class="text">For {review.conditionOnly} pages, every such name is a condition. Challenge Progress counts stacks in a challenge. “60 or more” includes higher totals, while “15 stacks” asks for exactly 15. Night Active checks the game’s night effect. Rare Area checks a temporary effect, so standing in the area alone may be insufficient.</p>
+          <p class="text">For {review.conditionOnly} pages, every such name is a condition. Challenge Progress counts stacks in a challenge. "60 or more" includes higher totals, while "15 stacks" asks for exactly 15. Night Active checks the game's night effect. Rare Area checks a temporary effect, so standing in the area alone may be insufficient.</p>
         {:else if gap.gap==='npcWithoutLocation'}
           <p class="text">{review.eventNpcs} have a summon, spawn event or dialogue recorded. Follow the links on their pages before searching for a fixed spawn.</p>
         {:else if gap.gap==='itemWithoutSource'}

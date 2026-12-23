@@ -200,7 +200,7 @@
     <Sections>
     {#if facts.tokenInfo}
       <Section id="token-effect" title="Corruption Token Effects">
-        <p>A token without a saved value has no affixes. A saved token's tooltip begins: “Use at a Corruption Altar to increase dungeon corruption by +N.” N is the token's saved value. It is separate from a gear level.</p>
+        <p>A token without a saved value has no affixes. A saved token's tooltip starts with "Use at a Corruption Altar to increase dungeon corruption by +N." N is the token's saved value. It is separate from a gear level.</p>
         {#if facts.tokenInfo.mobStatBonuses?.length}
           <p><strong>NPC stat bonuses:</strong> {facts.tokenInfo.mobStatBonuses.map((bonus) => `+${formatNumber(bonus.amountPerLevel)}${bonus.isPercent ? '%' : ''} × N ${bonus.stat.key === null ? bonus.stat.label : bonus.stat.name}`).join(', ')}.</p>
         {/if}

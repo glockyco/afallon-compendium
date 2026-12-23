@@ -5,7 +5,7 @@
   import GuideImage from './GuideImage.svelte';
   const images = import.meta.glob<string>('./professions/*.webp', { eager: true, import: 'default' });
   const scene: Record<string,string> = {
-    smithing: 'Anvil on a stump beside the blacksmith’s stall.',
+    smithing: 'Anvil on a stump under the green awning.',
     metallurgy: 'The clay furnace beside the smithing stall.',
     cooking: 'The cooking fire and spit at the foot of the statue.',
     alchemy: 'A green potion bubbling in the rune-covered cauldron.',
@@ -30,7 +30,7 @@
         <div class="c-stack">
           <p>{step.text}</p>
           {#if step.stage === 'use' && guide.recipeName}
-            <p>You know this recipe at level 1. Select <strong>{guide.recipeName}</strong>, set the quantity to <strong>1</strong> and choose <strong>Create</strong>.</p>
+            <p>You already know this recipe. Select <strong>{guide.recipeName}</strong>, set the quantity to <strong>1</strong> and choose <strong>Create</strong>.</p>
           {/if}
           {#each step.links as link}
             <div class="line" class:vendor={link.map}>
@@ -62,7 +62,7 @@
           {#if guide.overview}<GuideMap landmark={guide.landmark} overview={guide.overview} target={guide.target} places={[guide.place]} pin={{ id: guide.spot, label: guide.marker }} />{/if}
         </div>
         {#if guide.alternatives}
-          <p>This spot can be empty or hold a different resource. If the name doesn’t match, try another marker nearby.</p>
+          <p>If the spot is empty or a different resource appears, try another marker nearby.</p>
         {/if}
         <div class="actions">
           <a class="c-link" href={spotOnMap(guide.spot)}>{guide.alternatives ? 'Show the pictured spot on the map' : 'Show this station on the map'}</a>

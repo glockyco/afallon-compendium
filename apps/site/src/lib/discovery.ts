@@ -13,7 +13,7 @@ export function destinations(registry: PublicKindEntry[], sections: Destination[
   return [
     ...sections.map((s) => ({ ...s, aliases: intent[s.href.slice('/mechanics/'.length)] })),
     ...registry.filter((r) => r.list).map((r) => ({ title: r.plural, detail: 'Browse', href: '/' + r.route + '/' })),
-    { title: 'Getting Started', detail: 'Beginner’s guide', href: '/start/', aliases: ['new player','beginner','first steps'] },
+    { title: 'Getting Started', detail: "Beginner's guide", href: '/start/', aliases: ['new player','beginner','first steps'] },
     { title: 'Mounts', detail: 'Browse items', href: '/items/?itemType=MOUNT', aliases: ['mount'] },
     { title: 'Interactive Map', detail: 'Explore Afallon', href: '/map/' },
     { title: 'Character Progress', detail: 'Local save reader', href: '/progress/', aliases: ['save file','import save','quest progress'] },

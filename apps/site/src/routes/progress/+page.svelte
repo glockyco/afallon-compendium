@@ -71,7 +71,7 @@
     <header class="c-stack">
       <h1>Character Progress</h1>
       <p>Your save is read in this browser, not uploaded, and not changed.</p>
-      <p>Choose one character’s file. No shared state file is needed. Refreshing or closing this tab clears the selection. Select the file again after playing.</p>
+      <p>Choose one character's file. You can skip the shared state file. Refreshing or closing this tab clears the selection. Select the file again after playing.</p>
       <details>
         <summary>Where is my Windows save?</summary>
         <code>%USERPROFILE%/<wbr />AppData/<wbr />LocalLow/<wbr />Stargazing interactive/<wbr />Afallon/<wbr />&lt;Name&gt;_RPGBCharacter.txt</code>
