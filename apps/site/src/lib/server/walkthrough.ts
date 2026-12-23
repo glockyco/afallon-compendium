@@ -174,7 +174,7 @@ export async function walkthrough(skill: PublicSkill, reader: Reader): Promise<W
     const fishing = slug === 'fishing';
     const cost = firstSeller?.prices.reduce((sum,n) => sum + n, 0);
     steps.push(tools.length ? { stage: 'prepare', title: fishing ? 'Buy a rod and bait' : 'Buy a pickaxe',
-      text: fishing ? 'A Makeshift Angler and one Fish Bait cost ' + cost + ' gold together. You keep the rod. Buy one bait per cast.' : 'General Goods is north of the statue in Oakenvale. A pickaxe costs ' + cost + ' gold. Keep it in your bag while you mine.',
+      text: fishing ? 'A Makeshift Angler and one Fish Bait cost ' + cost + ' gold together. You keep the rod. Buy one bait per cast.' : 'From the statue in Oakenvale, head north up the slope. Take the steps on the west side of the road into General Goods. A pickaxe costs ' + cost + ' gold. Keep it in your bag. If the merchant is asleep, come back during the day.',
       links: [...tools.map(({ ref },i) => ({ ref, note: firstSeller!.prices[i] + ' gold' })), ...merchants] }
       : { stage: 'prepare', title: 'Start in Oakenvale', text: 'Leave a free slot in your bag. Start at the statue beside the cooking fire in the town square.', links: [] },
       { stage: 'locate', title: notes.title, text: notes.route, links: [] });

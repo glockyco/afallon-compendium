@@ -42,6 +42,9 @@
               {/if}
             </div>
           {/each}
+          {#if shop}
+            <a class="c-link" href={base + '/start/#craft'}>Buy a pickaxe at Aradia's Camp instead</a>
+          {/if}
           {#if step.stage === 'prepare' && guide.source}
             <a class="c-link" href={base + guide.source.href}>{guide.source.label}</a>
           {:else if recipe}
