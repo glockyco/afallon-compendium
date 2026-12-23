@@ -230,6 +230,14 @@ test("the kill calculator offers each creature at each place where it spawns, wi
   expect(progression.sections.find((section) => section.id === "kill-experience")?.rules.map((rule) => rule.id)).toContain("kill-base-roll");
 });
 
+test("the kill calculator opens with an ordinary creature instead of an earlier named boss", () => {
+  const source = { ...facts, npcs: facts.npcs.map((row) => row.entityKey === "npcs:6"
+    ? { ...row, npcType: "BOSS", lowerLevelExperienceModifier: 20, higherLevelExperienceModifier: -20 }
+    : row.entityKey === "npcs:2" ? { ...row, npcType: "MOB" } : row) };
+  const { killCalculator } = documents(source).get("mechanics:character-progression") as CharacterProgression;
+  expect(killCalculator.defaultCreature.key).toBe("npcs:2");
+});
+
 test("grouped NPC variants keep their page link and their own place", () => {
   const groupedPage = npcPage(6, [location("Oakenvale", "oakenvale", "n6", aardvarkSpawn), location("Coalway Woods", "coalway", "n8", secondAardvarkSpawn)]);
   const groupedDocuments = new Map(entityDocuments);

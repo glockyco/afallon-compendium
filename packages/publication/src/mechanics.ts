@@ -144,10 +144,11 @@ function killCalculator(facts: CatalogFacts, published: ReadonlySet<string>, res
   }
   const choices = candidates.filter((npc) => offered.has(npc.entityKey));
   if (!choices[0]) throw new Error("No published creature with experience and a published spawn exists for the kill calculator.");
-  // The default shows each stage: a fixed level that the character can pass, level modifiers, and more than one roll.
+  // Prefer an ordinary creature and show each stage of the roll when its spawn and experience allow it.
   const modified = (npc: (typeof choices)[number]) => npc.lowerLevelExperienceModifier !== 0 || npc.higherLevelExperienceModifier !== 0;
-  const first = choices.find((npc) => fixedSpawn.has(npc.entityKey) && modified(npc) && rolls.get(npc.entityKey)!.max > rolls.get(npc.entityKey)!.min)
-    ?? choices.find(modified) ?? choices[0];
+  const illustrative = (npc: (typeof choices)[number]) => fixedSpawn.has(npc.entityKey) && modified(npc) && rolls.get(npc.entityKey)!.max > rolls.get(npc.entityKey)!.min;
+  const ordinary = choices.filter((npc) => npc.npcType === "MOB");
+  const first = ordinary.find(illustrative) ?? ordinary.find(modified) ?? ordinary[0] ?? choices.find(illustrative) ?? choices.find(modified) ?? choices[0];
   const heroic = facts.progression.facts.find((fact) => fact.entityKey === HEROIC_TIER_KEY);
   return {
     groups: [...groups.values()].sort((a, b) => a.name.localeCompare(b.name)).map(({ place, name, creatures }) => ({
