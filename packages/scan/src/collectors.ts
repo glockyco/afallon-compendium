@@ -175,6 +175,7 @@ export class ScanCollectorSuite {
       return entry;
     };
     try {
+      // Each collector records its own context. Equal scenes and characters do not make a run one snapshot of the game.
       for (const collector of this.bundles) {
         if (!applicable.has(collector.family) || (collector.name === "artwork" && !options.artwork)) continue;
         const outputFile = resolve(outputDirectory, `${collector.name}.json`);

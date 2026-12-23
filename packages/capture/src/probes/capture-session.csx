@@ -655,6 +655,8 @@ var savedSkyColor = UnityEngine.RenderSettings.ambientSkyColor;
 var savedEquatorColor = UnityEngine.RenderSettings.ambientEquatorColor;
 var savedGroundColor = UnityEngine.RenderSettings.ambientGroundColor;
 var savedAmbientIntensity = UnityEngine.RenderSettings.ambientIntensity;
+// Never assign RenderSettings.ambientProbe. In Flat and Trilight mode it returns derived coefficients, and assigning it
+// overwrites the separate coefficients of Custom mode.
 var savedAmbientProbe = UnityEngine.RenderSettings.ambientProbe;
 var savedReflectionIntensity = UnityEngine.RenderSettings.reflectionIntensity;
 var savedSun = UnityEngine.RenderSettings.sun;

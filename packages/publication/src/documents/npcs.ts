@@ -45,6 +45,7 @@ function npcRecordFacts(fact: CatalogNpcFacts, input: DocumentProjectionInput): 
     ...(fact.npcType ? { npcType: plainText(fact.npcType) } : {}), ...(fact.creatureType ? { creatureType: plainText(fact.creatureType) } : {}),
     tameable: fact.npcType === "MOB" && fact.creatureType === "BEAST" && fact.hunterTamable,
     ...(fact.family ? { family: plainText(fact.family) } : {}), ...(faction === undefined ? {} : { faction }), ...(species === undefined ? {} : { species }),
+    // This time does not apply to a world adventurer, who returns when the scene's spawn pool picks them again.
     ...(fact.minRespawn === null || fact.maxRespawn === null ? {} : { respawn: { min: fact.minRespawn, max: fact.maxRespawn } }),
     ...(experience === null ? {} : { experience }),
     stats: shownNpcStats(recordStats(fact)).map((row) => ({ stat: input.resolve(row.stat), amount: row.amount, isPercent: row.isPercent, ...(row.startingValue === null ? {} : { startingValue: row.startingValue }), ...(row.perLevel === null ? {} : { perLevel: row.perLevel }), ...(row.minValue === null ? {} : { minValue: row.minValue }), ...(row.maxValue === null ? {} : { maxValue: row.maxValue }), ...(row.startPercentage === null ? {} : { startPercentage: row.startPercentage }) })),

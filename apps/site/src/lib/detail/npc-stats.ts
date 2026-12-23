@@ -1,6 +1,7 @@
 import type { NpcStatRow } from '@afallon/contracts/public';
 
 const precise = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 });
+// Strength is shown as a stat, because a hit value also needs a verified attack and damage rule.
 // Other stat types can use bounds or modifiers outside the verified flat combat projection.
 const VERIFIED_FLAT_STATS: Record<string, true> = {
   'stats:0': true, 'stats:27': true, 'stats:20': true, 'stats:21': true,
