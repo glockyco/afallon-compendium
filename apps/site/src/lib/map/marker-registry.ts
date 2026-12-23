@@ -105,6 +105,7 @@ export function markerSizeScale(percent: number): number {
   return percent / MARKER_SIZE_RANGE.default * MARKER_SIZE_RANGE.baseScale;
 }
 
+// Labels use the words of the game's interaction prompts, nameplates and interface.
 export const markerRegistry = {
   enemy: {
     id: "enemy",

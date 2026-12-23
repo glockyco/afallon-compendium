@@ -109,8 +109,21 @@ The Python tests use uv. For browser work, stage a publication built from the cu
 
 - [`apps/site`](apps/site/) contains the SvelteKit pages, search, map, and deployment scripts.
 - [`apps/compendium-cli`](apps/compendium-cli/) is the pipeline command line. The packages under [`packages/`](packages/) implement evidence storage, runtime access, extraction, catalog construction, and publication.
-- [`openspec/specs`](openspec/specs/) holds behavior requirements, including reader presentation and data contracts.
+- [`openspec/changes`](openspec/changes/) holds a proposal and a task list for each larger piece of work. Behavior that must keep working belongs in a test, and the reason for it in a comment beside the code.
 - [`.agents/skills`](.agents/skills/) holds procedures for [game updates](.agents/skills/game-update/SKILL.md), [runtime inspection](.agents/skills/hotrepl-runtime-inspection/SKILL.md), and [native analysis](.agents/skills/native-analysis/SKILL.md).
+
+### Write page text
+
+Start from what a player wants to find out or do. `bun run --cwd apps/site check` covers casing. Check these points yourself:
+
+- Write sentences in sentence case with straight quotes, and use no semicolons or em dashes. Keep quoted game text as the game has it.
+- Use the game's own words. Leave out record IDs, internal type names and terms of the pipeline, such as captured, authored or source row, and say plainly when something is unknown.
+- Say "the map", not "the atlas". Call the pages under `/mechanics/` Mechanics, and keep Guides for the walkthroughs under Getting Started. Say "creature" only for NPCs that players fight.
+- Compare items, quests, recipes and builds by their recorded facts. Do not call one best or recommended.
+- Mention a chance only when the page shows or names it.
+- Give mechanics sections topic headings, not numbers or steps. Put the answer most readers come for first, and don't repeat the overview in a section.
+- Give every control a target of at least 24 by 24 CSS pixels.
+- Link the Steam Guide without describing its contents. Name maintainers or link their projects only with details they provided.
 
 ## License
 

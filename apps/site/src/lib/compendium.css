@@ -28,7 +28,7 @@ body { font-size: 1rem; line-height: 1.5; }
   --c-warning-line: #b98751;
   --c-danger-line: #864c45;
   /* Text, from headings to muted notes. Muted text reaches 4.6:1 or more on every surface, above the WCAG AA minimum
-     of 4.5:1. */
+     of 4.5:1. Keep every other text color at 4.5:1 on its background too, including hover and rarity colors. */
   --c-text-strong: #f3eee1;
   --c-text: #e9e4d9;
   --c-text-soft: #c9c5bb;

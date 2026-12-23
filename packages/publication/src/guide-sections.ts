@@ -72,6 +72,9 @@ export const GUIDES: Record<MechanicsTopic, GuideText> = {
   adventurers: {
     overview: "Adventurers can join your party or pursue their own progress while away. This guide covers meeting them, their roles, and their gear.",
     sections: [
+      // The first two sections stay together, because both are ways to fill a party.
+      // Verify a hire price, a job failure or a reward for the player before you describe one. An adventurer's own payout
+      // does not show what the player receives.
       { id: "meeting-and-inviting", title: "Meeting and inviting", lead: "" },
       { id: "dungeon-finder-parties", title: "Dungeon Finder parties", lead: "The Dungeon Finder looks for adventurers who can complete your party." },
       { id: "roster", title: "Roster", lead: "Every adventurer of the world, with their class, party role, and when they join." },

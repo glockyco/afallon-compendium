@@ -55,6 +55,7 @@ export function npcFlights(facts: CatalogFacts, entityKeys: ReadonlySet<string>,
       }
     }
     const direct = new Map((outgoing.get(stop.id) ?? []).map((edge) => [edge.to, edge]));
+    // The game picks a connecting route by travel time at runtime, so a fare is only certain when every reachable leg is free.
     const allFaresZero = queue.every((origin) => (outgoing.get(origin) ?? []).every((edge) => edge.fare === 0));
     result.push({ stop, destinations: network.stops.filter((destination) => destination.id !== stop.id && visited.has(destination.id))
       .map((destination) => {

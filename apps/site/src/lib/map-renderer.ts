@@ -318,7 +318,8 @@ export async function createMapAdapter(
     const movementLayers = createMovementLayers("world-movement", visibleMovement, selectedMovementIds, emphasizedMovementIds);
     const areaLayer = createAreaLayer(baseAreas, markerByPlacement, next.selectedId, next.hoveredPlacementIds);
     const hoveredConnectionIds = new Set(next.hoveredPlacementIds);
-    // The disabled option still permits lines for the selected or hovered marker.
+    // The disabled option still permits lines for the selected or hovered marker. Authoring always shows every line, because
+    // a long or crossed line reveals a misplaced map.
     const focusedConnections = next.showConnections || next.authoring ? allConnections : allConnections.filter((connection) => connection.placementId === next.selectedId || hoveredConnectionIds.has(connection.placementId));
     const connectionLayers = createConnectionLayers(focusedConnections, next.selectedId, hoveredConnectionIds);
     const size = next.markerSize;

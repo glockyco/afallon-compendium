@@ -2,7 +2,10 @@ import { ArtifactStore, cleanArtifactStore, type CleanPolicy, type CleanReport }
 import { pendingPublicationSelections } from "@afallon/publication";
 import { acceptedReleaseRoots } from "./accept-update";
 
-/** Each run of these operations produces one complete result that supersedes the previous one. */
+/**
+ * Each run of these operations produces one complete result that supersedes the previous one. Runs of other operations
+ * hold separate observations that later runs combine, so clean keeps every successful one of a current build.
+ */
 export const PRODUCT_OPERATIONS: ReadonlySet<string> = new Set(["catalog", "publish"]);
 
 /**

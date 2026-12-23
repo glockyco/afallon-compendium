@@ -103,6 +103,7 @@
         <ScalingFormula ranks={scalingRanks} {registry} label={`${document.ref.name} ${first?.scaling?.healing ? 'healing' : 'damage'}`} />
       {/if}
       {#if (document.type === 'Damage Over Time' || document.type === 'Heal Over Time') && scales}
+        <!-- A pulse also rolls weapon damage anew, so a tooltip amount is an example and not what every pulse deals. -->
         <p>Each pulse uses the caster's stats at that moment.</p>
       {/if}
       {#if document.description && document.description !== impact && !document.explainedBy.length}<p>{document.description}</p>{/if}
