@@ -3,6 +3,59 @@ import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
 const [, , executablePath, ...origins] = process.argv;
 assert(origins.length > 0);
+// Use a stable table for each comparison. Pickaxe is the small-page control.
+// Time from input delivery through a changed DOM and one rendering opportunity.
+const tables = new Map([
+  ['items/gold', 'Buys'],
+  ['places/coalway-woods', 'Quests'],
+  ['places/afallon', 'NPCs'],
+]);
+
+async function measureTable(page, label) {
+  const table = page.locator('.relation-table:visible').filter({
+    has: page.getByRole('table', { name: label, exact: true }),
+  });
+  assert.equal(await table.count(), 1, label);
+  const rows = table.locator('tbody tr');
+  const before = await rows.count();
+  const header = table.locator('th').filter({ has: page.locator('button.c-sort:visible') }).first();
+  const order = await header.getAttribute('aria-sort');
+  const extra = table.locator('button.show-all');
+  const total = before + Number((await extra.innerText()).match(/[0-9]+/)[0]);
+  async function timeTap(button, action) {
+    await button.evaluate((el, action) => {
+      const group = el.closest('.relation-table');
+      const header = el.closest('th');
+      const previous = header?.getAttribute('aria-sort');
+      const count = group.querySelectorAll('tbody tr').length;
+      window.actionMs = null;
+      el.addEventListener('click', event => {
+        const observer = new MutationObserver(() => {
+          const changed = action === 'sort'
+            ? header.getAttribute('aria-sort') !== previous
+            : group.querySelectorAll('tbody tr').length > count;
+          if (!changed) return;
+          observer.disconnect();
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            window.actionMs = Math.round(performance.now() - event.timeStamp);
+          }));
+        });
+        observer.observe(group, { subtree: true, childList: true, attributeFilter: ['aria-sort'] });
+      }, { once: true, capture: true });
+    }, action);
+    await button.tap();
+    await page.waitForFunction(() => Number.isFinite(window.actionMs), null, {timeout: 10000});
+    return page.evaluate(() => window.actionMs);
+  }
+  const sortMs = await timeTap(header.locator('button.c-sort'), 'sort');
+  const current = await header.getAttribute('aria-sort');
+  assert(['ascending', 'descending'].includes(current) && current !== order, label);
+  const expandMs = await timeTap(extra, 'expand');
+  await rows.nth(total - 1).waitFor();
+  assert.equal(await rows.count(), total);
+  return { sortMs, expandMs, rows: total };
+}
+
 const browser = await chromium.launch({executablePath});
 try {
   for (const path of ['items/gold', 'items/pickaxe', 'places/coalway-woods', 'places/afallon']) {
@@ -24,6 +77,7 @@ try {
           longestMs:Math.max(0,...window.stalls),
           blockingMs:window.stalls.reduce((sum,t) => sum + t - 50,0),
         }));
+        if (tables.has(path)) Object.assign(metrics, await measureTable(page, tables.get(path)));
         samples.get(origin).push(metrics);
         await page.close();
       }
