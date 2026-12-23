@@ -1,4 +1,4 @@
-schema: spec-driven
+schema: plan
 
 context: |
   Afallon Compendium is an interactive map, reference pages, and guides for the game Afallon, built from its own data.

@@ -11,7 +11,7 @@ No approval of an old mockup is implied. Remaining review includes repeated Next
 
 ## Context
 
-See proposal.md for the motivation. The current implementation comes from `public-map-selection-panel`: a reserved right-hand column on desktop from 1100 px, a peek/half/full sheet on phones, framed cards for the answer, Other spots and At this spot, and a pinned page action. Its kind-specific answers (drops per kill, exact item-source chance per open, spawner odds at a skill level, flight routes, travel destinations), item-source scoping, entity tooltips, wraparound stepping and zoom -1 arrivals are sound and are reused unchanged by every model below. What is in question is where and how they are presented.
+See [the proposal](proposal.md#why) for the study that prompted this work. The current map opens a right-hand column above 1000 px, a right-side drawer on tablets and landscape phones, and a peek/half/full sheet on portrait phones. Carry forward kind-specific answers, exact item-source scoping, entity tooltips, wraparound stepping and zoom -1 arrivals while changing where and how they are presented.
 
 Evidence: `local/mood-board/map-interaction/notes.md` (observed Afallon flows, Ancient Kingdoms comparison, reference matrix with evidence levels), `index.html` (board) and `mockups/index.html` (24 Firefox captures: three models × Bandit, Novice Plate Chest source, Ore Vein, Skywarden × 1440 and 390). MapGenie and wiki.gg selection behaviour could not be observed (403 and a failed data load); the notes mark those cells unknown.
 
@@ -20,7 +20,7 @@ Evidence: `local/mood-board/map-interaction/notes.md` (observed Afallon flows, A
 **Goals:**
 - Pick one presentation model with the owner, record why, and build it so the selected marker and its answer read as one thing.
 - Keep the map as the primary surface on desktop and phone.
-- Meet the model-independent requirements in the spec delta.
+- Keep the controls and selected spot usable together in every presentation model.
 
 **Non-Goals:**
 - New published data. Any added in-map fact comes from fields already published.
@@ -52,8 +52,8 @@ A hybrid is allowed: for example A for the first answer, expanding into B or C f
 
 ### 2. Owner requests apply to every model
 
-- Collapse or dismiss without losing the selection, with a small cue to restore it (spec: Selection presentation can be set aside).
-- Fixed-position stepper with wraparound (spec: Spot navigation stays in place while stepping). In A the stepper is part of the card at a fixed offset; in B it is fixed in the dock; in C it sits directly under the title.
+- Collapse or dismiss without losing the selection. Leave a small cue that names the selected spot and restores the answer. Close is a separate action that clears the selection. None of these actions moves the camera.
+- Keep both stepper buttons enabled when there are two or more spots. The buttons wrap and stay in the same position on screen regardless of the answer height. In A the stepper sits at a fixed offset in the card, in B it is fixed in the dock, and in C it sits directly under the title.
 - Zoom -1 arrivals, already implemented by `public-map-selection-panel`.
 
 ### 3. Facts borrowed from Ancient Kingdoms
@@ -74,7 +74,7 @@ The chosen model is first built behind the current panel in the real map with re
 
 ## Migration Plan
 
-`public-map-selection-panel` is merged and archived first. The chosen model then replaces the current panel in one change: no setting or flag keeps both. Rollback is a revert of this change's commits.
+Reconcile `public-map-selection-panel` before replacing the current presentation. Remove the superseded panel when the chosen model ships. Roll back by reverting the replacement.
 
 ## Open Questions
 

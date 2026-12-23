@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   checks:
-    name: Workspace and OpenSpec checks
+    name: Workspace checks
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -36,8 +36,6 @@ jobs:
             node node_modules/playwright-core/cli.js install chromium --only-shell
             node scripts/verify-fixtures.mjs
           '
-      - name: Validate OpenSpec artifacts
-        run: nix build --no-link --print-build-logs .#checks.x86_64-linux.openspec
       # Site builds and deployment validation need the staged game publication
       # and accepted comparison baseline, neither of which is tracked. Scans
       # and captures also need a local game installation running HotRepl.

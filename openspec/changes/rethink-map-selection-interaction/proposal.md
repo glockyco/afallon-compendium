@@ -16,18 +16,8 @@ The public selection panel from `public-map-selection-panel` answers the right q
 - Consider the facts the Ancient Kingdoms map shows on selection (portrait, health, damage, respawn, drops, linked sources) and add the ones Afallon already publishes, without inventing travel or portal facts that lack matched evidence.
 - Prototype the chosen model in the real map with real data for owner review before it replaces the current panel.
 
-## Capabilities
-
-### New Capabilities
-
-None.
-
-### Modified Capabilities
-
-- `interactive-map`: adds model-independent selection requirements (stepper position, collapse without losing the selection, place answers, phone search hand-off, empty search results, phone arrival scale). The layout requirement for the chosen model is added to this change's delta once the owner has picked one (task 1.3).
-
 ## Impact
 
-- Depends on `public-map-selection-panel` (branch `map-panel`, unmerged), which supplies the kind-specific answers, item-source scoping, travel destinations, entity tooltips, wraparound stepping and zoom -1 arrivals reused here. That change is applied and archived before this one.
+- Reuse the public panel's kind-specific answers, item-source scoping, travel destinations, entity tooltips, wraparound stepping and zoom -1 arrivals. Reconcile `public-map-selection-panel` separately before replacing the current presentation.
 - Site code: `apps/site/src/lib/map/` selection components, map shell layout, phone sheet, map controls rail, map search, and camera framing in `map-navigation.ts` and `map-decisions.ts`. No publication or data contract change is expected; any new in-map fact must come from fields already published.
 - Owner standing decisions remain: no grouping of nearby markers, markers at one position stay individually selectable, free zoom, the results list does not pop in and out, all markers stay the same size.

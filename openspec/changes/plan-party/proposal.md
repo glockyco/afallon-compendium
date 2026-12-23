@@ -15,16 +15,6 @@ Readers can look up named adventurers and Dungeon Finder rules but cannot keep a
 - Add contextual adventurer and dungeon actions, “Add to (name)'s Party” and “Check (name)'s Party”, using an action-loaded published party lookup while pages remain prerendered.
 - Research the class/role matrix, Finder candidate predicates and all companion categories before dependent behavior ships. Provide no recommendations, party score, simulation or outcome predictions.
 
-## Capabilities
-
-### New Capabilities
-
-- `party-planner`: Character-owned party selection, linked member facts, role coverage, evidence-bounded dungeon checks, companion research gates and contextual page actions.
-
-### Modified Capabilities
-
-None. This change consumes the foundation contract from `build-character-planner` / `character-planner`. It does not redefine character storage, previews, link encoding or save import.
-
 ## Impact
 
 - Depends on `build-character-planner` / `character-planner`; implementation order is foundation and talents, then `plan-party`, then `plan-character-gear`, with `show-save-progress` research alongside. Save party transfer remains owned and gated by `show-save-progress` / `save-progress`.
