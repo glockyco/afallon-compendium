@@ -1,5 +1,8 @@
 <script lang="ts">
   import { base } from '$app/paths';
+  import oakenvale from './tailoring/oakenvale.webp';
+  import oakreach from './tailoring/oakreach.webp';
+  import linen from './tailoring/bolt-of-linen.webp';
   import type { PublicKindEntry } from '@afallon/contracts/public';
   import type { TailoringGuide } from '$lib/server/tailoring';
   import EntityLink from '../../EntityLink.svelte';
@@ -9,10 +12,10 @@
   export let registry: PublicKindEntry[];
 
   const photos: Record<string, { file: string; caption: string }> = {
-    Oakenvale: { file: 'oakenvale', caption: 'Look under the window beside the barrel.' },
-    'Oakreach Trading Post': { file: 'oakreach', caption: 'Look between the two tables near the large keg.' },
+    Oakenvale: { file: oakenvale, caption: 'Look under the window beside the barrel.' },
+    'Oakreach Trading Post': { file: oakreach, caption: 'Look between the two tables near the large keg.' },
   };
-  const images = `${base}/guides/tailoring`;
+  $: overview = guide.overview;
 </script>
 
 <ol>
@@ -22,7 +25,21 @@
   </li>
   <li>
     <h3>Find a Tailoring station</h3>
-    <p>Look for a hand crank and blue cloth on rollers. Select a map to open it at the station.{#if guide.places.some((place) => place.tiles.length)}{' '}The gold ring marks the station.{/if}</p>
+    <p>Look for a hand crank and blue cloth on rollers. Choose either location to open the interactive map.</p>
+    {#if overview}
+      <div class="overview">
+        <svg viewBox={`0 0 ${overview.width} ${overview.height}`} aria-hidden="true">
+          {#each overview.tiles as tile}
+            <image href={base + tile.path} x={tile.x} y={tile.y} width={tile.size + 1} height={tile.size + 1} />
+          {/each}
+        </svg>
+        {#each overview.markers as marker}
+          {@const place = guide.places[marker.index]!}
+          <a class="marker" style:left={`${marker.x}%`} style:top={`${marker.y}%`}
+            href={entityPlaceOnMap(guide.station.key, place)}>{place.label}</a>
+        {/each}
+      </div>
+    {/if}
     <div class="maps">
       {#each guide.places as place}
         {@const photo = photos[place.label]}
@@ -30,24 +47,14 @@
           <h4>{place.label}</h4>
           {#if photo}
             <figure>
-              <a href={`${images}/${photo.file}.webp`} aria-label={`Enlarge the ${place.label} station screenshot`}>
-                <img src={`${images}/${photo.file}.webp`} width="1920" height="1080" alt={`The blue cloth rollers at ${place.label}`} />
+              <a href={photo.file} aria-label={`Enlarge the ${place.label} station screenshot`}>
+                <img src={photo.file} width="1920" height="1080" alt={`The blue cloth rollers at ${place.label}`} />
               </a>
               <figcaption>{photo.caption}</figcaption>
             </figure>
           {/if}
           <a aria-label={`Show the ${place.label} station on the map`} class="c-link" href={entityPlaceOnMap(guide.station.key, place)}>
-            {#if place.tiles.length}
-              <svg viewBox="-192 -108 384 216" aria-hidden="true">
-                {#each place.tiles as tile}
-                  <image href={base + tile.path} x={tile.x} y={tile.y} width={tile.size + 0.6} height={tile.size + 0.6} />
-                {/each}
-                <circle r="13" stroke="#181109" stroke-width="5" fill="none" />
-                <circle r="13" stroke="#ffdc72" stroke-width="2.5" fill="none" />
-                <circle r="2.5" fill="#ffdc72" stroke="#181109" />
-              </svg>
-            {/if}
-            Show on map
+            Show on Map
           </a>
         </div>
       {/each}
@@ -63,8 +70,8 @@
           <p>Each bolt gives {guide.xp} base Tailoring XP. To reach level {guide.level} from level 1 without bonuses, make <strong>{guide.crafts} bolts</strong> from <strong>{guide.crafts * guide.cloth.count} Linen Cloth</strong> in total. Keep {guide.cost} bolts for the hem.</p>
         {/if}
       </div>
-      <a href={`${images}/bolt-of-linen.webp`} aria-label="Enlarge the Tailoring recipe screenshot">
-        <img src={`${images}/bolt-of-linen.webp`} width="614" height="818" alt="Tailoring panel filtered to linen, with Bolt of Linen selected, two cloth required and Create at bottom left." />
+      <a href={linen} aria-label="Enlarge the Tailoring recipe screenshot">
+        <img src={linen} width="614" height="818" alt="Tailoring panel filtered to linen, with Bolt of Linen selected, two cloth required and Create at bottom left." />
       </a>
     </div>
   </li>
@@ -90,5 +97,9 @@
   .recipe a { align-self: start; max-width: 24rem; }
   .recipe p:first-child { margin-top: 0; }
   .maps .c-link { margin-top: auto; display: grid; gap: .35rem; text-align: center; }
-  svg { width: 100%; border: 1px solid var(--c-line-soft); border-radius: .45rem; }
+  .overview { position: relative; margin: .85rem 0 1rem; }
+  svg { display: block; width: 100%; border-radius: .45rem; }
+  .marker { position: absolute; transform: translate(-50%, calc(-100% - 13px)); padding: .25rem .5rem; border-radius: .3rem; background: #231910; color: #ffe4a0; text-align: center; font-weight: 700; font-size: clamp(.8rem, 2vw, 1rem); line-height: 1.15; box-shadow: 0 1px 4px #0006; }
+  .marker::after { content: ''; position: absolute; left: 50%; top: calc(100% + 13px); transform: translate(-50%, -50%); width: 16px; height: 16px; background: #451414; border: 3px solid #ffdc72; border-radius: 50%; box-shadow: 0 0 0 2px #24160c; }
+  .marker:hover, .marker:focus-visible { text-decoration: underline; }
 </style>
