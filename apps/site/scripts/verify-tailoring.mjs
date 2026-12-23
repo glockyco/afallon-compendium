@@ -10,7 +10,13 @@ try {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('response', response => {
-    if (response.status() >= 400) errors.push(response.url());
+    if (response.status() < 400) return;
+    // Cloudflare can decline its own speculative requests for Worker routes.
+    // Always check the actual navigation and subresources, even for the same URL.
+    const request = response.request();
+    if (response.status() === 503 && request.headers()['sec-purpose'] === 'prefetch'
+        && response.headers()['cf-speculation-refused']) return;
+    errors.push([response.status(), request.resourceType(), response.url()]);
   });
   const guide = page.locator('#getting-started');
   const recipes = page.locator('#recipes');
