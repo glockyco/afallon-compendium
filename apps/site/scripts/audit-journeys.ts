@@ -45,6 +45,16 @@ for (const [slug, id] of [['aradia-stormweaver', camp.aradia], ['grimforge-irons
   assert(npc.kind === 'npcs' && npc.document.locations.some(group =>
     group.placements.some(spot => spot.placementId === id)), 'Review camp directions for ' + slug);
 }
+const tutorial = ['web-of-danger', 'scorched-silk', 'wrath-of-the-matriarch', 'explosive-escape'];
+for (const [index, slug] of tutorial.entries()) {
+  const page = await loader.loadDocument('quests', slug);
+  assert(page.kind === 'quests');
+  const quest = page.document;
+  assert.equal(quest.facts.chain?.order, index + 1, slug);
+  assert(quest.starts.some(start => start.kind === 'npc' && start.npc.slug === 'darian'), slug);
+  const target = index === tutorial.length - 1 ? 'lysander-blazeborn' : 'darian';
+  assert(quest.turnIns.some(end => end.npc.slug === target), slug);
+}
 for (const [slug, gold] of [['whispers-of-the-meadow-song', 20], ['return-to-the-arcane-weaver', 50]] as const) {
   const page = await loader.loadDocument('quests', slug);
   assert(page.kind === 'quests' && page.document.rewards.some(reward =>

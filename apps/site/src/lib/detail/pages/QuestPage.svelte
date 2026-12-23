@@ -22,6 +22,8 @@
   import Sections from '../Sections.svelte';
 
   import type { QuestRoutes } from '$lib/server/walkthrough';
+  import type { QuestGuide } from '$lib/server/guide-refs';
+  export let guideRefs: QuestGuide = undefined;
   export let nearby: QuestRoutes = [];
   export let document: PublicQuest;
   export let registry: PublicKindEntry[];
@@ -62,7 +64,7 @@
       {:else if sideFacts.length}<p class="single-fact">{sideFacts[0]?.label}: {sideFacts[0]?.value}</p>{/if}
     </svelte:fragment>
     <Sections>
-      <QuestDirections slug={document.ref.slug} />
+      <QuestDirections refs={guideRefs} {registry} />
       <QuestRewardsSection {document} {registry} showExperience={!facts.worldQuest} />
       {#if document.unlocks.length}<Section id="unlocks" title="Unlocks" count={document.unlocks.length}><LinkGrid refs={document.unlocks} {registry} /></Section>{/if}
       {#if facts.worldQuest}

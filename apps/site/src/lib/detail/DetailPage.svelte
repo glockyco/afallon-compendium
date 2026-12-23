@@ -46,6 +46,8 @@
   import type { Walkthrough } from '$lib/server/walkthrough';
   export let starter: Walkthrough | undefined = undefined;
   import type { QuestRoutes } from '$lib/server/walkthrough';
+  import type { QuestGuide } from '$lib/server/guide-refs';
+  export let guideRefs: QuestGuide = undefined;
   export let nearby: QuestRoutes = [];
   export let tailoring: TailoringGuide = undefined;
   export let page: StaticDocument;
@@ -75,7 +77,7 @@
 {:else if page.kind === 'items'}
   <ItemPage document={page.document} {registry} {shops} />
 {:else if page.kind === 'quests'}
-  <QuestPage document={page.document} {registry} {nearby} />
+  <QuestPage {guideRefs} document={page.document} {registry} {nearby} />
 {:else if page.kind === 'skills'}
   <SkillPage {starter} document={page.document} {registry} {tailoring} />
 {:else if page.kind === 'npcs'}

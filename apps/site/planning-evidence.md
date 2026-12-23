@@ -39,6 +39,10 @@ At the five stations, the test selected the named recipe, confirmed a quantity o
 
 The capture runs completed with clean receipts. A separate attempt to use the Unity screen capture API failed in the interop layer. The published camera captures use the render texture workflow. The character returned to the menu. Quit closed the connection before its receipt arrived. The process exited successfully, the log recorded shutdown, the port closed and no files were open before removal of the temporary bottle.
 
+## Tutorial evidence
+
+The four quests in the Web of Danger chain are ordered by the published chain and prerequisites. Darian gives all four, takes the first three hand-ins and directs the player to Lysander Blazeborn at camp for Explosive Escape. The quest descriptions and objectives support the instructions. The deployment audit checks order, giver and hand-in. An uninterrupted tutorial playthrough is still due. The following test used a different branch to check the camp itself. The test shortcut and its photo have been removed from the beginner guide.
+
 ## From the cave to the first Iron Bar
 
 Separate fresh character, same game build (27015156). The game ran in an isolated CrossOver profile in batch mode with D3D11. The route used the game motor, pathfinding and scripted interactions with the game's own controls. It required steering around rocks and enemies. There were no injected quest completions, materials, levels, purchases or gold. The skip portal and a rune were the only deliberate shortcuts. The seven field images use temporary camera views of the running game. They illustrate landmarks, not a player's default camera angle. The game returned to the menu, shut down and released the test files and listener. The temporary profile was removed.
@@ -81,7 +85,7 @@ The 23 pages left after excluding pure condition references break down as follow
 
 From the site directory run `bun run check`, `bun test src` and `node scripts/verify-fixtures.mjs /path/to/chromium`. The latter mounts the same guide viewer and level controls used on production pages without the publication. CI installs the matching Playwright Chromium shell.
 
-With the accepted production stage, run `bun run build:production` and `bun run assert:deployment`. Serve that output locally. Pass the origin and Chromium executable to each of `scripts/verify-reference.mjs`, `scripts/verify-journeys.mjs`, `scripts/verify-map-interactions.mjs`, `scripts/verify-professions.mjs` and `scripts/verify-tailoring.mjs` using Node. The optional third argument is an existing screenshot directory.
+With the accepted production stage, run `bun run build:production` and `bun run assert:deployment`. Serve that output locally. Pass the origin and Chromium executable to each of `scripts/verify-onboarding.mjs`, `scripts/verify-reference.mjs`, `scripts/verify-journeys.mjs`, `scripts/verify-map-interactions.mjs`, `scripts/verify-professions.mjs` and `scripts/verify-tailoring.mjs` using Node. The optional third argument is an existing screenshot directory.
 
 For performance comparisons, run `node scripts/measure-reference.mjs /path/to/chromium http://127.0.0.1:4198 http://127.0.0.1:4197` with baseline and candidate previews. It alternates three cold contexts per page at 390 px and 4x CPU slowdown. Report median long tasks separately from uncompressed HTML. Browser scheduling varies. Only the size budgets are enforced at build time.
 

@@ -9,43 +9,61 @@
   import smith from '$lib/detail/sections/field/grimforge.webp';
   import vein from '$lib/detail/sections/field/campvein.webp';
   import furnace from '$lib/detail/sections/field/furnace.webp';
-  import portal from './images/portal.webp';
   import camp from './images/camp.webp';
+  import EntityLink from '$lib/EntityLink.svelte';
   export let data: PageData;
+  $: refs = data.guideRefs;
+  $: registry = data.registry;
 </script>
 
-<SeoHead title="Getting Started | Afallon Compendium" description="Choose a class, find your first quests at Aradia's Camp, earn 70 gold and decide where to go next in Coalway Swamp." />
+<SeoHead title="Getting Started | Afallon Compendium" description="Follow Darian's tutorial quests out of the quarry, find Aradia's Camp and choose what to do in Coalway Swamp." />
 <PageShell registry={data.registry} release={data.release} crumbs={[{ label: 'Compendium', href: base + '/' }, { label: 'Getting Started' }]}>
   <article class="reader-tool c-sections">
     <header class="c-stack">
       <h1>Getting started</h1>
-      <p>New to Afallon? Start with the tutorial in the cave. If you're already outside, find <a class="c-link" href="#quest">Aradia by the campfire</a>. Two errands will earn you 70 gold and unlock the next quest in Coalway Swamp.</p>
+      <p>Start with Darian in the quarry. His four tutorial quests take you from fighting your first spiders to clearing a way out. Already in Coalway Swamp? <a class="c-link" href="#quest">Find Aradia at the campfire</a>.</p>
       <nav class="links" aria-label="Getting started">
-        <a class="c-link" href="#class">Choose a Class</a>
-        <a class="c-link" href="#next">After the First Two Quests</a>
-        <a class="c-link" href="#town">Explore Oakenvale</a>
+        <a class="c-link" href="#cave">Quarry Tutorial</a>
+        <a class="c-link" href="#next">Back at Camp</a>
         <a class="c-link" href="#skills">Profession Guides</a>
+        <a class="c-link" href="#town">Explore Oakenvale</a>
       </nav>
     </header>
-    <section class="c-groups">
-      <h2>Your first quests</h2>
+    <section class="c-groups" id="cave">
+      <div class="c-stack" id="class">
+        <h2>Escape the Quarry</h2>
+        <p>Still choosing a character? <a class="c-link" href={base + '/classes/'}>Compare classes</a> to see their starting gear, weapons and abilities.</p>
+      </div>
       <ol class="c-steps c-groups" role="list">
-        <li class="c-stack" id="class">
-          <h3>Choose a class</h3>
-          <p><a class="c-link" href={base + '/classes/'}>Compare classes</a> to see their starting gear and abilities. Check which <a class="c-link" href={base + '/items/?itemType=WEAPON'}>weapons</a> your class can use before spending gold on a replacement.</p>
-          <div class="links">
-            <a class="c-link" href={base + '/mechanics/combat/'}>How combat works</a>
-          </div>
+        <li class="c-stack">
+          <h3>Help Darian clear a path</h3>
+          <p>Talk to <EntityLink ref={refs.darian} {registry} prose hideFallbackIcon /> and accept <EntityLink ref={refs.webOfDanger} {registry} prose hideFallbackIcon />. Kill 6 <EntityLink ref={refs.orbweaverHatchling} {registry} prose hideFallbackIcon label="Orbweaver Hatchlings" /> and return to him. Aim for the hatchlings, the smaller spiders in the quarry.</p>
+          <a class="c-link" href={base + '/mechanics/combat/'}>How combat works</a>
         </li>
-        <li class="c-stack" id="cave">
-          <h3>Leave the tutorial cave</h3>
-          <p>Follow the quests in the cave to play through the tutorial. To skip it, use the blue portal near <a class="c-link" href={base + '/npcs/darian/'}>Darian</a> and confirm "Skip intro quests?".</p>
-          <GuideImage src={portal} alt="A glowing blue ring on the raised stone path in the tutorial cave." title="Leave the tutorial cave" width={1600} height={900} />
+        <li class="c-stack">
+          <h3>Burn the nest</h3>
+          <p>Accept <EntityLink ref={refs.scorchedSilk} {registry} prose hideFallbackIcon /> from Darian. Find the Orbweaver nest in the quarry and choose "Set Fire". Return to Darian once the nest burns.</p>
         </li>
+        <li class="c-stack">
+          <h3>Defeat the Matriarch</h3>
+          <p>Pick up <EntityLink ref={refs.wrathOfTheMatriarch} {registry} prose hideFallbackIcon />. Kill the <EntityLink ref={refs.orbweaverMatriarch} {registry} prose hideFallbackIcon /> and turn the quest in to Darian before looking for the exit.</p>
+        </li>
+        <li class="c-stack">
+          <h3>Clear the entrance and find Lysander</h3>
+          <p>For <EntityLink ref={refs.explosiveEscape} {registry} prose hideFallbackIcon />, find the explosive barrel in the tunnels and use it to clear the entrance. Outside, turn the quest in to <EntityLink ref={refs.lysanderBlazeborn} {registry} prose hideFallbackIcon label="Lysander Blazeborn" /> at Aradia's Camp.</p>
+        </li>
+      </ol>
+    </section>
+    <section class="c-groups">
+      <div class="c-stack">
+        <h2>Earn 70 Gold at Camp</h2>
+        <p>Aradia needs a message delivered to Lily. You can earn 20 gold on the trip out and 50 more on your return.</p>
+      </div>
+      <ol class="c-steps c-groups" role="list">
         <li class="c-stack" id="quest">
           <h3>Meet Aradia at the campfire</h3>
-          <p>After skipping the introduction, look for the fire between the tents at <a class="c-link" href={base + '/places/aradias-camp/'}>Aradia's Camp</a>. Speak to <a class="c-link" href={base + '/npcs/aradia-stormweaver/'}>Aradia Stormweaver</a> and accept <a class="c-link" href={base + '/quests/whispers-of-the-meadow-song/'}>Whispers of the Meadow Song</a>.</p>
-          <p>Head southeast, then south through <a class="c-link" href={base + '/places/coalway-swamp/'}>Coalway Swamp</a>. Watch for enemies on the way. You'll find <a class="c-link" href={base + '/npcs/lily-meadowsong/'}>Lily Meadowsong</a> beside a smoking cauldron outside <a class="c-link" href={base + '/places/lilys-cabin/'}>her cabin</a>.</p>
+          <p>Look for the fire between the tents at <EntityLink ref={refs.aradiasCamp} {registry} prose hideFallbackIcon />. Speak to <EntityLink ref={refs.aradiaStormweaver} {registry} prose hideFallbackIcon /> and accept <EntityLink ref={refs.whispersOfTheMeadowSong} {registry} prose hideFallbackIcon />.</p>
+          <p>Head southeast, then south through <EntityLink ref={refs.coalwaySwamp} {registry} prose hideFallbackIcon />. Watch for enemies on the way. You'll find <EntityLink ref={refs.lilyMeadowsong} {registry} prose hideFallbackIcon /> beside a smoking cauldron outside <EntityLink ref={refs.lilysCabin} {registry} prose hideFallbackIcon label="her cabin" />.</p>
           <div class="links">
             <a class="c-link" href={spotOnMap(spots.aradia)}>Show Aradia on the map</a>
             <a class="c-link" href={spotOnMap(spots.lily)}>Show Lily on the map</a>
@@ -55,8 +73,8 @@
         </li>
         <li class="c-stack" id="return">
           <h3>Return to camp for your reward</h3>
-          <p>Turn in the quest with Lily for 20 gold. Before leaving, accept <a class="c-link" href={base + '/quests/return-to-the-arcane-weaver/#directions'}>Return to the Arcane Weaver</a>.</p>
-          <p>Use the <a class="c-link" href={base + '/items/teleportation-rune-aradias-camp/'}>camp rune</a> if you have it. Speak to <a class="c-link" href={base + '/npcs/aradia-stormweaver/'}>Aradia</a> again for 50 gold. You've now earned 70 gold in total.</p>
+          <p>Turn in the quest with Lily for 20 gold. Before leaving, accept <EntityLink ref={refs.returnToTheArcaneWeaver} {registry} prose hideFallbackIcon />.</p>
+          <p>Use the <EntityLink ref={refs.teleportationRuneAradiasCamp} {registry} prose hideFallbackIcon label="camp rune" /> in your bag to return. If you don't have one, <a class="c-link" href={base + '/quests/return-to-the-arcane-weaver/#directions'}>follow the walking directions</a>. Speak to <EntityLink ref={refs.aradiaStormweaver} {registry} prose hideFallbackIcon label="Aradia" /> again for 50 gold.</p>
         </li>
       </ol>
     </section>
@@ -64,76 +82,41 @@
       <h2>What can I do back at camp?</h2>
       <div class="c-stack">
         <h3>Continue Aradia's story</h3>
-        <p>Talk to Aradia again for <a class="c-link" href={base + '/quests/dark-whispers-in-the-swamp/'}>Dark Whispers in the Swamp</a>. She sends you to <a class="c-link" href={base + '/places/nighthorn-sanctum/'}>Nighthorn Sanctum</a> to burn the Corrupted Scroll. You can keep your gold and head straight to the quest.</p>
+        <p>Talk to Aradia again for <EntityLink ref={refs.darkWhispersInTheSwamp} {registry} prose hideFallbackIcon />. She sends you to <EntityLink ref={refs.nighthornSanctum} {registry} prose hideFallbackIcon /> to burn the Corrupted Scroll.</p>
       </div>
       <div class="c-stack">
         <h3>Spend your talent points</h3>
-        <p>Open <a class="c-link" href={base + '/classes/'}>your class</a> to compare the talent trees. You start with 1 <a class="c-link" href={base + '/mechanics/character-progression/#talent-points'}>talent point</a> and normally gain 3 per level. If you reached level 3, that's 7 points before any spending or bonuses.</p>
+        <p>Open <a class="c-link" href={base + '/classes/'}>your class</a> to compare the talent trees. You start with 1 <a class="c-link" href={base + '/mechanics/character-progression/#talent-points'}>talent point</a> and normally gain 3 per level. At level 3, that's 7 points before spending or bonuses.</p>
       </div>
       <div class="c-stack">
         <h3>Get a key for a locked chest</h3>
-        <p>A <a class="c-link" href={base + '/items/chest-key/'}>Chest Key</a> takes 2 Iron Bars. If you'd rather fight than mine, talk to <a class="c-link" href={base + '/npcs/thistlefoot/'}>Thistlefoot</a> in the swamp. Kill 10 Living Sludge for <a class="c-link" href={base + '/quests/cleansing-the-swamp/'}>Cleansing the Swamp</a> and turn it in for both bars. Then <a class="c-link" href="#key">go straight to the anvil</a>.</p>
+        <p>A <EntityLink ref={refs.chestKey} {registry} prose hideFallbackIcon /> takes 2 Iron Bars. If you'd rather fight than mine, talk to <EntityLink ref={refs.thistlefoot} {registry} prose hideFallbackIcon /> in the swamp. Kill 10 <EntityLink ref={refs.livingSludge} {registry} prose hideFallbackIcon /> for <EntityLink ref={refs.cleansingTheSwamp} {registry} prose hideFallbackIcon /> and turn it in for both bars. Then <a class="c-link" href="#key">go straight to the anvil</a>.</p>
       </div>
       <div class="c-stack">
         <h3>Learn a profession</h3>
-        <p>To try <a class="c-link" href="#mining">Mining and Smithing at camp</a>, set aside 50 gold for a pickaxe. You can keep using it after you make the key. If you'd prefer to fish, cook or make clothing, browse the <a class="c-link" href="#skills">profession guides</a> before buying tools.</p>
+        <p>To <a class="c-link" href="#mining">mine the ore and make your own key</a>, set aside 50 gold for a pickaxe. If you'd prefer to fish, cook or make clothing, browse the <a class="c-link" href="#skills">profession guides</a> before buying tools.</p>
       </div>
     </section>
-    <section class="c-groups" id="mining">
-      <div class="c-stack">
-        <h2>Craft a Chest Key at Camp</h2>
-        <p>Mine 6 Iron Ore, smelt it into 2 Iron Bars and use the anvil to make a key. You can do all three near Aradia's Camp.</p>
-      </div>
-      <ol class="c-steps c-groups" role="list">
-        <li class="c-stack" id="craft">
-          <h3>Buy a pickaxe from Grimforge</h3>
-          <p>Find <a class="c-link" href={base + '/npcs/grimforge-ironshaper/'}>Grimforge Ironshaper</a> beside the wagon south of the campfire. Choose "Let me see the weapons and armor." Then choose "General goods". Buy a <a class="c-link" href={base + '/items/pickaxe/'}>pickaxe</a> for 50 gold and keep it in your bag.</p>
-          <div class="links">
-            <a class="c-link" href={spotOnMap(spots.smith)}>Show Grimforge on the map</a>
-          </div>
-          <GuideImage src={smith} alt="Grimforge stands beside the steps to a covered wagon, with the furnace to his left." title="Buy a pickaxe from Grimforge" width={1600} height={900} />
-        </li>
-        <li class="c-stack" id="ore">
-          <h3>Mine 6 Iron Ore</h3>
-          <p>Head west from camp. Look for pale crystals at the foot of the rock face. Move close to a <a class="c-link" href={base + '/gathering-nodes/small-iron-vein/'}>Small Iron Vein</a>, interact (F by default) and choose "Take All". Each vein gives 1 or 2 Iron Ore. Try the second spot southwest of the first, then check <a class="c-link" href={base + '/items/iron-ore/'}>other ore sources</a> until you have 6. A vein may be depleted or a different resource may appear.</p>
-          <div class="links">
-            <a class="c-link" href={spotOnMap(spots.vein)}>Pictured vein on the map</a>
-            <a class="c-link" href={spotOnMap(spots.second)}>Second spot on the map</a>
-          </div>
-          <GuideImage src={vein} alt="Silver crystals glowing against the foot of a large dark rock west of camp." title="Mine 6 Iron Ore" width={1600} height={900} />
-        </li>
-        <li class="c-stack" id="bar">
-          <h3>Smelt 2 Iron Bars</h3>
-          <p>Return to the wagon at camp. Open the tall <a class="c-link" href={base + '/crafting-stations/furnace/'}>furnace</a> next to the anvil. Search for "iron bar", select <a class="c-link" href={base + '/items/iron-bar/'}>Iron Bar</a> and choose "Create" twice, waiting for the first bar to finish. Each bar costs 3 <a class="c-link" href={base + '/items/iron-ore/'}>Iron Ore</a>. If the recipe is hidden, uncheck "Have Materials".</p>
-          <div class="links">
-            <a class="c-link" href={spotOnMap(spots.furnace)}>Show the camp furnace</a>
-            <a class="c-link" href={base + '/plan/?item=iron-bar&quantity=2'}>Plan a batch</a>
-          </div>
-          <GuideImage src={furnace} alt="The fire glows through the arched opening of the furnace beside the anvil and wagon." title="Smelt 2 Iron Bars" width={1600} height={900} />
-        </li>
-        <li class="c-stack" id="key">
-          <h3>Make the key at the anvil</h3>
-          <p>Use the <a class="c-link" href={base + '/crafting-stations/smithing/'}>anvil</a> beside the furnace. Search for "chest key", select <a class="c-link" href={base + '/items/chest-key/#crafting'}>Simple Chest Key</a> and choose "Create". The recipe is available at Smithing level 1. Look for "Chest Key" in your bag.</p>
-          <div class="links">
-            <a class="c-link" href={spotOnMap(spots.anvil)}>Show the camp anvil</a>
-            <a class="c-link" href={base + '/plan/?item=chest-key&quantity=1'}>Plan more keys</a>
-          </div>
-        </li>
-      </ol>
+    <section class="c-stack" id="skills">
+      <h2>Profession Guides</h2>
+      <p>Each guide covers the tools you need, where to find a resource or station and what to do there.</p>
+      <div class="links">{#each ['Fishing','Mining','Herbalism','Metallurgy','Smithing','Alchemy','Cooking','Tailoring'] as name}
+        <a class="c-link" href={base + '/skills/' + name.toLowerCase() + '/#getting-started'}>{name}</a>
+      {/each}</div>
     </section>
     <section class="c-groups">
       <h2>Further afield</h2>
       <div class="c-stack" id="town">
         <h3>Once you reach Oakenvale</h3>
-        <p>Find the statue beside the cooking fire in <a class="c-link" href={base + '/places/oakenvale/'}>Oakenvale</a>. To <a class="c-link" href={base + '/skills/metallurgy/#getting-started'}>smelt an Iron Bar</a>, head northwest from the statue to the furnace beside a green awning. If you have 2 <a class="c-link" href={base + '/items/linen-cloth/'}>Linen Cloth</a>, try making a <a class="c-link" href={base + '/items/bolt-of-linen/'}>Bolt of Linen</a> at the <a class="c-link" href={base + '/skills/tailoring/#getting-started'}>tailoring station</a>.</p>
+        <p>Find the statue beside the cooking fire in <EntityLink ref={refs.oakenvale} {registry} prose hideFallbackIcon />. To <a class="c-link" href={base + '/skills/metallurgy/#getting-started'}>smelt an Iron Bar</a>, head northwest from the statue to the furnace beside a green awning. If you have 2 <EntityLink ref={refs.linenCloth} {registry} prose hideFallbackIcon />, try making a <EntityLink ref={refs.boltOfLinen} {registry} prose hideFallbackIcon /> at the <a class="c-link" href={base + '/skills/tailoring/#getting-started'}>tailoring station</a>.</p>
       </div>
       <div class="c-stack" id="brew">
         <h3>Thorne's brewing quests</h3>
-        <p>Ask <a class="c-link" href={base + '/npcs/thorne-ambercask/'}>Thorne Ambercask</a> for <a class="c-link" href={base + '/quests/a-frosty-brew/'}>A Frosty Brew</a> in Oakenvale. The trip to <a class="c-link" href={base + '/places/frosthollow-farm/'}>Frosthollow Farm</a> takes you into a level 15–30 area. Bring 80 gold for 10 <a class="c-link" href={base + '/items/frosthollow-hops/'}>Frosthollow Hops</a>. Turn them in before looking for <a class="c-link" href={base + '/items/embercap/'}>Embercaps</a> for the second quest.</p>
+        <p>Ask <EntityLink ref={refs.thorneAmbercask} {registry} prose hideFallbackIcon /> for <EntityLink ref={refs.aFrostyBrew} {registry} prose hideFallbackIcon /> in Oakenvale. The trip to <EntityLink ref={refs.frosthollowFarm} {registry} prose hideFallbackIcon /> takes you into a level 15–30 area. Bring 80 gold for 10 <EntityLink ref={refs.frosthollowHops} {registry} prose hideFallbackIcon />. Turn them in before looking for <EntityLink ref={refs.embercap} {registry} prose hideFallbackIcon label="Embercaps" /> for the second quest.</p>
       </div>
       <div class="c-stack" id="travel">
         <h3>Explore beyond town</h3>
-        <p>Check the <a class="c-link" href={base + '/mechanics/travel/#finding-flights'}>flight routes</a> before setting out. At <a class="c-link" href={base + '/places/lake-thaldrin/'}>Lake Thaldrin</a>, buy a <a class="c-link" href={base + '/items/makeshift-angler/'}>rod</a> and <a class="c-link" href={base + '/items/fish-bait/'}>bait</a> from <a class="c-link" href={base + '/npcs/fenric-doryn/'}>Fenric Doryn</a>, then try <a class="c-link" href={base + '/skills/fishing/#getting-started'}>fishing</a>.</p>
+        <p>Check the <a class="c-link" href={base + '/mechanics/travel/#finding-flights'}>flight routes</a> before setting out. At <EntityLink ref={refs.lakeThaldrin} {registry} prose hideFallbackIcon />, buy a <EntityLink ref={refs.makeshiftAngler} {registry} prose hideFallbackIcon label="rod" /> and <EntityLink ref={refs.fishBait} {registry} prose hideFallbackIcon label="bait" /> from <EntityLink ref={refs.fenricDoryn} {registry} prose hideFallbackIcon />, then try <a class="c-link" href={base + '/skills/fishing/#getting-started'}>fishing</a>.</p>
         <div class="links">
           <a class="c-link" href={base + '/map/'}>Open the world map</a>
         </div>
@@ -150,11 +133,47 @@
         <p>Check when you earn <a class="c-link" href={base + '/mechanics/character-progression/#talent-points'}>talent points</a>, then review the requirements for <a class="c-link" href={base + '/mechanics/heroic-tier/#entering'}>Heroic Tier</a>.</p>
       </div>
     </section>
-    <section class="c-stack" id="skills">
-      <h2>Profession Guides</h2>
-      <div class="links">{#each ['Fishing','Mining','Herbalism','Metallurgy','Smithing','Alchemy','Cooking','Tailoring'] as name}
-        <a class="c-link" href={base + '/skills/' + name.toLowerCase() + '/#getting-started'}>{name}</a>
-      {/each}</div>
+    <section class="c-groups" id="mining">
+      <div class="c-stack">
+        <h2>Craft a Chest Key at Camp</h2>
+        <p>Mine 6 Iron Ore, smelt it into 2 Iron Bars and use the anvil to make a key. Already have both bars? <a class="c-link" href="#key">Start at the anvil</a>.</p>
+      </div>
+      <ol class="c-steps c-groups" role="list">
+        <li class="c-stack" id="craft">
+          <h3>Buy a pickaxe from Grimforge</h3>
+          <p>Find <EntityLink ref={refs.grimforgeIronshaper} {registry} prose hideFallbackIcon /> beside the wagon south of the campfire. Choose "Let me see the weapons and armor." Then choose "General goods". Buy a <EntityLink ref={refs.pickaxe} {registry} prose hideFallbackIcon label="pickaxe" /> for 50 gold and keep it in your bag.</p>
+          <div class="links">
+            <a class="c-link" href={spotOnMap(spots.smith)}>Show Grimforge on the map</a>
+          </div>
+          <GuideImage src={smith} alt="Grimforge stands beside the steps to a covered wagon, with the furnace to his left." title="Buy a pickaxe from Grimforge" width={1600} height={900} />
+        </li>
+        <li class="c-stack" id="ore">
+          <h3>Mine 6 Iron Ore</h3>
+          <p>Head west from camp. Look for pale crystals at the foot of the rock face. Move close to a <EntityLink ref={refs.smallIronVein} {registry} prose hideFallbackIcon />, interact (F by default) and choose "Take All". Each vein gives 1 or 2 Iron Ore. Try the second spot southwest of the first, then check <EntityLink ref={refs.ironOre} {registry} prose hideFallbackIcon label="other ore sources" /> until you have 6. A vein may be depleted or a different resource may appear.</p>
+          <div class="links">
+            <a class="c-link" href={spotOnMap(spots.vein)}>Pictured vein on the map</a>
+            <a class="c-link" href={spotOnMap(spots.second)}>Second spot on the map</a>
+          </div>
+          <GuideImage src={vein} alt="Silver crystals glowing against the foot of a large dark rock west of camp." title="Mine 6 Iron Ore" width={1600} height={900} />
+        </li>
+        <li class="c-stack" id="bar">
+          <h3>Smelt 2 Iron Bars</h3>
+          <p>Return to the wagon at camp. Open the tall <EntityLink ref={refs.furnace} {registry} prose hideFallbackIcon label="furnace" /> next to the anvil. Search for "iron bar", select <EntityLink ref={refs.ironBar} {registry} prose hideFallbackIcon /> and choose "Create" twice, waiting for the first bar to finish. Each bar costs 3 <EntityLink ref={refs.ironOre} {registry} prose hideFallbackIcon />. If the recipe is hidden, uncheck "Have Materials".</p>
+          <div class="links">
+            <a class="c-link" href={spotOnMap(spots.furnace)}>Show the camp furnace</a>
+            <a class="c-link" href={base + '/plan/?item=iron-bar&quantity=2'}>Plan a batch</a>
+          </div>
+          <GuideImage src={furnace} alt="The fire glows through the arched opening of the furnace beside the anvil and wagon." title="Smelt 2 Iron Bars" width={1600} height={900} />
+        </li>
+        <li class="c-stack" id="key">
+          <h3>Make the key at the anvil</h3>
+          <p>Use the <EntityLink ref={refs.smithing} {registry} prose hideFallbackIcon label="anvil" /> beside the furnace. Search for "chest key", select <EntityLink ref={refs.chestKey} {registry} prose hideFallbackIcon label="Simple Chest Key" /> and choose "Create". The recipe is available at Smithing level 1. Look for "Chest Key" in your bag.</p>
+          <div class="links">
+            <a class="c-link" href={spotOnMap(spots.anvil)}>Show the camp anvil</a>
+            <a class="c-link" href={base + '/plan/?item=chest-key&quantity=1'}>Plan more keys</a>
+          </div>
+        </li>
+      </ol>
     </section>
   </article>
 </PageShell>

@@ -26,7 +26,7 @@ try {
         assert(await checkbox.isChecked());
       }
       if (path === 'classes/shieldmaster') assert.match(body, /Browse compatible gear/);
-      const images = { start: 5, 'quests/whispers-of-the-meadow-song': 2, 'quests/return-to-the-arcane-weaver': 1 };
+      const images = { start: 4, 'quests/whispers-of-the-meadow-song': 2, 'quests/return-to-the-arcane-weaver': 1 };
       if (images[path]) {
         assert.equal(await main.locator('.preview img').count(), images[path]);
         for (const image of await main.locator('.preview img').all()) {
@@ -44,7 +44,7 @@ try {
         ]) {
           const link = main.locator('#' + id + ' p a[href="/' + route + '/"]');
           assert(await link.isVisible(), 'Missing inline link to ' + route);
-          assert((await link.evaluate(el => getComputedStyle(el).textDecorationLine)).includes('underline'));
+          assert((await link.locator('.name').evaluate(el => getComputedStyle(el).textDecorationLine)).includes('underline'));
         }
         const preview = main.locator('#craft .preview');
         if (width < 1000) await preview.tap();
@@ -100,10 +100,14 @@ try {
     await panel.getByText(/Loading details/).waitFor({state:"hidden"});
     assert.match(await panel.innerText(), /Furnace/i);
     assert.match(await panel.innerText(), /Aradia's Camp/i);
-    await page.goBack({waitUntil:'networkidle'});
-    assert.equal(new URL(page.url()).hash, '#bar');
-    const box = await pin.boundingBox();
-    assert(box && box.y > 0 && box.y + box.height <= 850, 'Back lost the reading position');
+    // History and scroll restoration finish independently of network activity.
+    await page.goBack();
+    await page.waitForURL('**/start/#bar');
+    await page.waitForFunction(() => {
+      const pin = document.querySelector('#bar a[href*="selected="]');
+      const box = pin?.getBoundingClientRect();
+      return box && box.top >= 0 && box.bottom <= innerHeight;
+    }, undefined, {timeout: 5000});
     await page.close();
     console.log('Checked', paths.length, 'pages at', width);
   }

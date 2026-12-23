@@ -1,3 +1,4 @@
+import { questGuide } from '$lib/server/guide-refs';
 import { stationPage } from '$lib/station-places';
 import { stationAreas } from '$lib/server/station-areas';
 import { directShops } from '$lib/server/shops';
@@ -102,6 +103,6 @@ export const load: PageServerLoad = async ({ params, url }) => {
     ? await loadTailoring(page.document, loader) : undefined;
   const supplement = page.kind === 'skills' && !tailoring ? { starter: await walkthrough(page.document, loader) }
     : page.kind === 'items' && page.document.soldBy.length ? { shops: await directShops(page.document.soldBy, loader) }
-    : page.kind === 'quests' ? { nearby: await questRoutes(page.document, loader) } : {};
+    : page.kind === 'quests' ? { guideRefs: questGuide(indexes.entries, params.slug), nearby: await questRoutes(page.document, loader) } : {};
   return { kind, page, ...supplement, tailoring, zones, inlineItem, heroicItems, corruptionItems, levelLoot, documentPath: entry.document.path, ...titleData };
 };
