@@ -10,5 +10,5 @@
     "./public/primitives": "./src/public/primitives.ts"
   },
   "scripts": { "test": "bun test src", "check": "tsc -b" },
-  "dependencies": { "typebox": "1.3.27" }
+  "dependencies": { "typebox": "1.4.12" }
 }
