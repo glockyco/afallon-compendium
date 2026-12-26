@@ -26,8 +26,8 @@
     "lucide": "0.577.0"
   },
   "devDependencies": {
-    "@sveltejs/adapter-static": "3.0.10",
-    "@sveltejs/kit": "2.70.3",
+    "@sveltejs/adapter-static": "3.0.11",
+    "@sveltejs/kit": "2.70.4",
     "@sveltejs/vite-plugin-svelte": "7.3.0",
     "htmlparser2": "^12.0.0",
     "playwright-core": "1.58.2",
