@@ -23,7 +23,7 @@
     "@deck.gl/layers": "9.3.12",
     "@floating-ui/dom": "^1.8.0",
     "@math.gl/core": "4.1.0",
-    "lucide": "0.577.0"
+    "lucide": "1.96.0"
   },
   "devDependencies": {
     "@sveltejs/adapter-static": "3.0.11",
