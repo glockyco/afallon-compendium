@@ -254,7 +254,10 @@
   .site-footer ul a:hover { color: var(--c-accent-strong); text-decoration: underline; }
   /* The label sits at the middle of the cards rather than on the baseline of their names. */
   .site-footer .others-band { align-items: center; }
-  .site-footer .others { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+  /* Five compendiums stand as three and two, and both rows fill the width. */
+  .site-footer .others { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .75rem; }
+  .site-footer .others li { grid-column: span 2; }
+  .site-footer .others li:nth-child(n + 4) { grid-column: span 3; }
   .site-footer .others a { gap: .6rem; width: 100%; min-height: 2.75rem; padding: 0 .75rem; border: 1px solid var(--c-line); border-radius: var(--c-radius-sm); background: var(--c-surface-1); color: var(--c-text); font-weight: 600; white-space: nowrap; }
   .site-footer .others a:hover { border-color: var(--c-accent-line); color: var(--c-accent); text-decoration: none; }
   .site-footer .others img { width: 1.75rem; height: 1.75rem; flex: none; object-fit: contain; }
@@ -307,6 +310,7 @@
     .c-page { padding: 1.1rem 1rem 2.5rem; }
     .footer-inner { padding: 1.5rem 1rem 2rem; }
     .site-footer .others { grid-template-columns: minmax(0, 1fr); }
+    .site-footer .others li:nth-child(n) { grid-column: auto; }
   }
   @media (max-width: 480px) {
     summary { padding: 0 .45rem; }

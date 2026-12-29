@@ -74,13 +74,16 @@
      tiles. Where the column is too narrow for every name on one line, such as beside More Links at tablet widths or on
      phones, the tiles become full-width rows. */
   .more-compendiums { container-type: inline-size; }
-  .compendiums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
-  .compendiums li { display: grid; }
+  /* Five compendiums stand as three and two, and both rows fill the width. */
+  .compendiums { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .75rem; }
+  .compendiums li { display: grid; grid-column: span 2; }
+  .compendiums li:nth-child(n + 4) { grid-column: span 3; }
   .compendiums a { display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: .75rem .85rem; border: 1px solid var(--c-line); border-radius: var(--c-radius); background: var(--c-surface-1); color: var(--c-text-strong); font-weight: 600; line-height: 1.3; text-align: center; text-decoration: none; transition: border-color .15s ease; }
   .compendiums a:hover { border-color: var(--c-frame-hover); }
   .compendiums img { flex: none; width: 2.75rem; height: 2.75rem; }
   @container (width < 34rem) {
     .compendiums { grid-template-columns: minmax(0, 1fr); }
+    .compendiums li:nth-child(n) { grid-column: auto; }
     .compendiums a { flex-direction: row; gap: .75rem; text-align: start; }
   }
 </style>
