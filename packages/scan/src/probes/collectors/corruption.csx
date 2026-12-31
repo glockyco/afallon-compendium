@@ -22,10 +22,9 @@ var combat = new
     mobStatBonuses = settings == null ? null : projectBonuses(settings.CorruptionStatBonuses, combatPath + ".CorruptionStatBonuses"),
     sourceFieldPath = combatPath
 };
-var affixAssets = UnityEngine.Resources.LoadAll<Il2CppBLINK.RPGBuilder.World.CorruptionAffixSettings>("");
-if (affixAssets != null && affixAssets.Length > 1) throw new System.InvalidOperationException("Multiple CorruptionAffixSettings assets loaded; cannot select an arbitrary one.");
-var affix = affixAssets == null || affixAssets.Length == 0 ? null : affixAssets[0];
-var affixPath = "Resources.LoadAll<CorruptionAffixSettings>(\"\")[0]";
+// The game's own accessor. Resources.LoadAll("") would load every resource of the game and keep it in memory.
+var affix = Il2CppBLINK.RPGBuilder.World.CorruptionAffixSettings.Get();
+var affixPath = "CorruptionAffixSettings.Get()";
 var disabled = new System.Collections.Generic.List<int>();
 if (affix != null && affix.DisabledAffixes != null) foreach (var value in affix.DisabledAffixes) disabled.Add((int)value);
 var npcRequirements = new System.Collections.Generic.List<object>();

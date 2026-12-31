@@ -1351,17 +1351,17 @@ if (resources != null)
     }
 }
 
-var adventurerAssets = UnityEngine.Resources.LoadAll<Il2CppBLINK.RPGBuilder.AI.AdventurerWorldSettings>("");
-var adventurerAssetCount = adventurerAssets == null ? 0 : adventurerAssets.Length;
-var adventurerPath = "Resources.LoadAll<AdventurerWorldSettings>(\"\")[0]";
+// Read from the running simulation. Resources.LoadAll("") would load every resource of the game and keep it in memory.
+var adventurerSimulation = Il2CppBLINK.RPGBuilder.AI.AdventurerWorldSimulation.Instance;
+var adventurerAsset = adventurerSimulation == null ? null : adventurerSimulation.Settings;
+var adventurerPath = "AdventurerWorldSimulation.Instance.Settings";
 object adventurerWorldSettings;
-if (adventurerAssetCount != 1 || adventurerAssets[0] == null)
+if (adventurerAsset == null)
 {
-    adventurerWorldSettings = new { unavailable = adventurerAssetCount == 1 ? "AdventurerWorldSettings asset reference is null." : "Expected exactly one AdventurerWorldSettings asset; found " + adventurerAssetCount.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".", sourceFieldPath = adventurerPath, assetCount = adventurerAssetCount };
+    adventurerWorldSettings = new { unavailable = adventurerSimulation == null ? "AdventurerWorldSimulation is not running." : "AdventurerWorldSimulation has no settings.", sourceFieldPath = adventurerPath, assetCount = 0 };
 }
 else
 {
-var adventurerAsset = adventurerAssets[0];
 var adventurerRoster = new System.Collections.Generic.List<int>();
 if (adventurerAsset.Roster == null) throw new System.InvalidOperationException("AdventurerWorldSettings.Roster is null.");
 foreach (var npc in adventurerAsset.Roster)
@@ -1420,7 +1420,7 @@ else
     }
     jobRegionNames = missingRegionPath == null ? (object)regions : new { unavailable = "AdventurerWorldSettings.JobRegionNames contains a null region.", sourceFieldPath = missingRegionPath };
 }
-adventurerWorldSettings = new { asset = adventurerAsset.name, instanceCount = adventurerAssetCount, roster = adventurerRoster, arrivals = adventurerArrivals, equipmentBands = adventurerEquipmentBands, equipmentRewardChance = adventurerAsset.EquipmentRewardChance, equipmentRewards = adventurerEquipmentRewards, kitUpgrades = adventurerKitUpgrades,
+adventurerWorldSettings = new { asset = adventurerAsset.name, instanceCount = 1, roster = adventurerRoster, arrivals = adventurerArrivals, equipmentBands = adventurerEquipmentBands, equipmentRewardChance = adventurerAsset.EquipmentRewardChance, equipmentRewards = adventurerEquipmentRewards, kitUpgrades = adventurerKitUpgrades,
     jobRegionNames, maximumPresent = adventurerAsset.MaximumPresent, minimumJobSeconds = adventurerAsset.MinimumJobSeconds, maximumJobSeconds = adventurerAsset.MaximumJobSeconds,
     experienceBarPerJob = adventurerAsset.ExperienceBarPerJob, goldPerLevelPerJob = adventurerAsset.GoldPerLevelPerJob,
     sourceFieldPaths = new { maximumPresent = adventurerPath + ".MaximumPresent", minimumJobSeconds = adventurerPath + ".MinimumJobSeconds", maximumJobSeconds = adventurerPath + ".MaximumJobSeconds", experienceBarPerJob = adventurerPath + ".ExperienceBarPerJob", goldPerLevelPerJob = adventurerPath + ".GoldPerLevelPerJob", equipmentRewardChance = adventurerPath + ".EquipmentRewardChance" } };
