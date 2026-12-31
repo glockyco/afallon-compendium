@@ -127,7 +127,7 @@
   .entries, .archive { list-style: none; margin: .45rem 0 0; padding: 0; }
   .entries > li { padding: .5rem 0; }
   .entries > li + li { border-top: 1px solid var(--c-line-soft); }
-  .count { margin-left: .2rem; font: 500 var(--c-text-small) var(--c-sans, sans-serif); color: var(--c-text-dim); }
+  .count { margin-left: .2rem; font: 500 var(--c-text-small) var(--c-sans); color: var(--c-text-dim); }
   dt { color: var(--c-text-strong); font-weight: 600; }
   dd { margin: 0; min-width: 0; color: var(--c-text-soft); }
   .archive li { padding: .2rem 0; }

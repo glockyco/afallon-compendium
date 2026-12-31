@@ -295,7 +295,7 @@
   .node:focus-visible { outline: none; }
   .node.selected .shape { stroke: var(--c-accent); stroke-width: 14; }
   .node.dim { opacity: .4; }
-  .ranks { fill: var(--c-text-strong); font: 700 30px var(--c-sans, inherit); text-anchor: end; paint-order: stroke; stroke: var(--c-surface-sunken); stroke-width: 8; }
+  .ranks { fill: var(--c-text-strong); font: 700 30px var(--c-sans); text-anchor: end; paint-order: stroke; stroke: var(--c-surface-sunken); stroke-width: 8; }
   .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-top: -.5rem; }
   .toolbar p { flex: 1 1 14rem; margin: 0 0 0 .4rem; color: var(--c-text-dim); font-size: var(--c-text-small); }
   .toolbar button { min-width: 2.2rem; height: 2.2rem; padding: 0 .55rem; border: 1px solid var(--c-frame); border-radius: var(--c-radius-sm); background: var(--c-surface-2); color: var(--c-text-strong); font: inherit; cursor: pointer; }

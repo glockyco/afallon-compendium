@@ -65,6 +65,7 @@ body { font-size: 1rem; line-height: 1.5; }
   --c-space-group: 1.5rem;   /* 24 px: between headed groups within a section */
   --c-space-section: 1.75rem; /* 28 px: between the sections of a page */
   --c-serif: Georgia, 'Times New Roman', serif;
+  --c-sans: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
   /* Shared scale follows the reader's browser text preference. */
   --c-text-label: .875rem;
   --c-text-small: .875rem;

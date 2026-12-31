@@ -163,7 +163,7 @@
 
 <style>
   :global(*) { box-sizing: border-box; }
-  :global(body) { margin: 0; background: var(--c-surface-0); color: var(--c-text); font: 1rem/1.5 Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; }
+  :global(body) { margin: 0; background: var(--c-surface-0); color: var(--c-text); font: 1rem/1.5 var(--c-sans); }
   :global(button, input, select) { font: inherit; }
   :global(button, select) { cursor: pointer; }
   :global(a) { color: var(--c-accent); }

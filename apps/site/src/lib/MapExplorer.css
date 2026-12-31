@@ -1,5 +1,5 @@
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--c-surface-0); color: var(--c-text); font: 1rem/1.5 Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; }
+body { margin: 0; background: var(--c-surface-0); color: var(--c-text); font: 1rem/1.5 var(--c-sans); }
 button, input, select { font: inherit; }
 button, select { cursor: pointer; }
   .map-shell { min-height: 100vh; background: var(--c-surface-0); }
