@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 import type { Canonical, LootRules, NpcProducersInput, PlacementIdentityResult, PlacementSnapshot, Relationships, WorldSources, WorldSourcesV10, MapGeometry, SpatialResolution } from "@afallon/contracts";
 import type { ArtifactReference, NormalizedCondition, NormalizedDatabaseInput, NormalizedEntity, ItemSource, NormalizedPlacement, NormalizedRegion, NormalizedRegionGeometry, NormalizedPatrolPath, NormalizedSource, NormalizedSourceDetail, NormalizedSceneSpawn, NormalizedSpawnCandidate, EntityDetail, CategoryMetadata, CatalogCoverageState, PlacementRoles } from "@afallon/contracts/catalog";
 import { entityKey, publicEntityDetails, stableJson } from "@afallon/contracts/catalog";
-import { hashRelation } from "./database";
 export type JsonRecord = Record<string, unknown>;
 export type JsonArray = unknown[];
 export type ResolvedReference = { reference: ArtifactReference; value: unknown; bytes: number; runId: string; targetIdentity: string };
@@ -71,9 +70,7 @@ export function integerOrNull(value: unknown): number | null {
   return isSafeInteger(value) ? value : null;
 }
 export function jsonHash(value: unknown): string { return createHash("sha256").update(stableJson(value)).digest("hex"); }
-export function hashCondition(ownerType: string, ownerKey: string, ordinal: number, payload: unknown): string { return hashRelation("condition", [ownerType, ownerKey, ordinal, payload]); }
 export function pointer(ref: ArtifactReference, jsonPointer: string): ArtifactReference & { pointer: string } { return { ...ref, pointer: `${"pointer" in ref && typeof ref.pointer === "string" ? ref.pointer : ""}${jsonPointer}` }; }
 export function sorted<T>(values: Iterable<T>, compare: (a: T, b: T) => number): T[] { return [...values].sort(compare); }
 export function compareText(a: string, b: string): number { return a.localeCompare(b); }
-export function compareNumber(a: number, b: number): number { return a - b; }
 

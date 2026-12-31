@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { mkdir, readFile, readdir, rm } from "node:fs/promises";
 import { hostname } from "node:os";
 import * as path from "node:path";
@@ -10,8 +10,7 @@ import {
 } from "@afallon/contracts";
 import { createImmutableFile, isErrno, isSafeSegment, safeSegment } from "./artifact-filesystem";
 import { createArtifactLease, readArtifactLeases } from "./leases";
-import { assertArtifactRunManifest, resolveArtifactRun, verifyArtifactRunClosure } from "./references";
-import { sameCacheInput } from "./reuse";
+import { assertArtifactRunManifest, verifyArtifactRunClosure } from "./references";
 import { ArtifactStore, type StoredObject } from "./store";
 
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
@@ -37,7 +36,6 @@ export interface ArtifactRun {
   putStream(source: AsyncIterable<Uint8Array>): Promise<StoredObject>;
   setPhase(phase: ArtifactRunPhase): Promise<void>;
   addArtifact(name: string, object: ContentIdentity, metadata: ArtifactMetadata): Promise<LogicalArtifact>;
-  reuseFrom(source: ArtifactRunManifest): Promise<readonly LogicalArtifact[]>;
   succeed(): Promise<ArtifactRunManifest>;
   fail(error: unknown): Promise<ArtifactRunManifest>;
   /** Release GC protection after selection or candidate handoff. Repeated calls are safe. */
@@ -67,7 +65,6 @@ export async function beginArtifactRun(store: ArtifactStore, input: ArtifactRunI
   const createdAt = new Date().toISOString();
   const execution = { host: hostname(), pid: process.pid };
   const outputs: LogicalArtifact[] = [];
-  let reuse: ArtifactRunManifest["reuse"] = null;
   let revision = 0;
   let phase: ArtifactRunPhase = "preparation";
   let state: ArtifactRunManifest["status"] = "running";
@@ -76,7 +73,7 @@ export async function beginArtifactRun(store: ArtifactStore, input: ArtifactRunI
     const updatedAt = new Date().toISOString();
     return {
       schemaVersion: "compendium.artifact-run.v2", revision, runId, phase, execution,
-      input: normalizedInput, outputs: structuredClone(outputs), reuse: structuredClone(reuse),
+      input: normalizedInput, outputs: structuredClone(outputs), reuse: null,
       timestamps: { createdAt, updatedAt, completedAt: status === "running" ? null : updatedAt },
       status, failure,
     };
@@ -158,21 +155,6 @@ export async function beginArtifactRun(store: ArtifactStore, input: ArtifactRunI
         outputs.push(artifact);
         try { await appendRevision(); } catch (error) { outputs.pop(); throw error; }
         return structuredClone(artifact);
-      });
-    },
-    reuseFrom(source) {
-      return enqueue(async () => {
-        requireRunning();
-        if (outputs.length > 0 || reuse !== null) throw new RunStateError("A run can reuse outputs only before it registers outputs.");
-        if (source.status !== "succeeded" || !sameCacheInput(source.input, normalizedInput)) throw new RunStateError(`Run ${source.runId} is not a matching reusable result.`);
-        const sourceBytes = new TextEncoder().encode(`${canonicalJson(source)}\n`);
-        const sourceObject = { sha256: createHash("sha256").update(sourceBytes).digest("hex"), bytes: sourceBytes.byteLength };
-        await lease.protectManifest(sourceObject);
-        const verified = await resolveArtifactRun(store, sourceObject, { buildId: input.buildId, operation: input.operation });
-        outputs.push(...structuredClone(verified.outputs));
-        reuse = { sourceRunId: verified.runId, sourceManifest: sourceObject, outputNames: outputs.map(output => output.name).sort() };
-        try { await appendRevision(); } catch (error) { outputs.length = 0; reuse = null; throw error; }
-        return structuredClone(outputs);
       });
     },
     succeed() {

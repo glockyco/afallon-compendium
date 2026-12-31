@@ -7,7 +7,6 @@ import {
   findSteamSchedulerResult,
   parseSteamManifest,
   readAppendedLog,
-  requireFullyInstalled,
   steamLogShowsLogon,
 } from "./steam";
 
@@ -16,7 +15,7 @@ function manifest(fields: Partial<Record<"appid" | "StateFlags" | "installdir" |
 }
 
 test("parses one fully identified Afallon manifest", () => {
-  expect(requireFullyInstalled(parseSteamManifest(manifest()))).toEqual({
+  expect(parseSteamManifest(manifest())).toEqual({
     appId: AFALLON_APP_ID,
     installDir: "Afallon",
     buildId: "25153357",
@@ -30,8 +29,7 @@ test("rejects wrong applications, absent fields, and ambiguous fields", () => {
   expect(() => parseSteamManifest(`${manifest()}\n"buildid" "999"\n`)).toThrow("one buildid field");
 });
 
-test("rejects unfinished installation states", () => {
-  expect(() => requireFullyInstalled(parseSteamManifest(manifest({ StateFlags: "6" })))).toThrow("StateFlags 6");
+test("rejects an installation state that is not a number", () => {
   expect(() => parseSteamManifest(manifest({ StateFlags: "pending" }))).toThrow("non-negative integer");
 });
 

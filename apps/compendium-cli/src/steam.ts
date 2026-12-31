@@ -38,13 +38,6 @@ export async function readSteamManifest(path: string, expectedAppId = AFALLON_AP
   return parseSteamManifest(await Bun.file(path).text(), expectedAppId);
 }
 
-export function requireFullyInstalled(manifest: SteamAppManifest): SteamAppManifest {
-  if (manifest.stateFlags !== STEAM_FULLY_INSTALLED_STATE) {
-    throw new Error(`Steam app ${manifest.appId} is not fully installed: StateFlags ${manifest.stateFlags}.`);
-  }
-  return manifest;
-}
-
 export interface AppendedLog {
   readonly offset: number;
   readonly endOffset: number;

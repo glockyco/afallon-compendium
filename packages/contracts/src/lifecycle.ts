@@ -156,41 +156,6 @@ export type ArtifactRunInput = Static<typeof ArtifactRunInputSchema>;
 const ArtifactRunStatusSchema = Type.Union([Type.Literal("running"), Type.Literal("succeeded"), Type.Literal("failed")]);
 export type ArtifactRunStatus = Static<typeof ArtifactRunStatusSchema>;
 
-const RunInputDefinition = Type.Object({
-  buildId: NonEmptyString,
-  toolRevision: NonEmptyString,
-  command: NonEmptyString,
-  settings: UnknownRecord,
-  inputHashes: Type.Record(Type.String(), Sha256),
-}, { additionalProperties: false });
-export const RunInputSchema = schemaRegistry.register("compendium.run-input.v1", RunInputDefinition).schema;
-export type RunInput = Static<typeof RunInputSchema>;
-
-const ArtifactRecordDefinition = Type.Object({
-  path: NonEmptyString,
-  bytes: Type.Integer({ minimum: 0 }),
-  sha256: Sha256,
-}, { additionalProperties: false });
-export const ArtifactRecordSchema = schemaRegistry.register("compendium.artifact-record.v1", ArtifactRecordDefinition).schema;
-export type ArtifactRecord = Static<typeof ArtifactRecordSchema>;
-
-export const RUN_STATUS_VALUES = ["running", "succeeded", "failed"] as const;
-const RunStatusSchema = Type.Union([
-  Type.Literal("running"),
-  Type.Literal("succeeded"),
-  Type.Literal("failed"),
-]);
-export type RunStatus = Static<typeof RunStatusSchema>;
-
-const RunTimestampsDefinition = Type.Object({
-  createdAt: NonEmptyString,
-  startedAt: NonEmptyString,
-  updatedAt: NonEmptyString,
-  completedAt: Type.Union([NonEmptyString, Type.Null()]),
-}, { additionalProperties: false });
-export const RunTimestampsSchema = schemaRegistry.register("compendium.run-timestamps.v1", RunTimestampsDefinition).schema;
-export type RunTimestamps = Static<typeof RunTimestampsSchema>;
-
 const FailureRecordDefinition = Type.Object({
   name: NonEmptyString,
   message: Type.String(),
@@ -252,28 +217,3 @@ const ArtifactLeaseDefinition = Type.Object({
 }, { additionalProperties: false });
 export const ArtifactLeaseSchema = schemaRegistry.register("compendium.artifact-lease.v2", ArtifactLeaseDefinition).schema;
 export type ArtifactLease = Static<typeof ArtifactLeaseSchema>;
-
-const RunManifestDefinition = Type.Object({
-  schemaVersion: Type.Literal(1),
-  runId: NonEmptyString,
-  input: RunInputSchema,
-  timestamps: RunTimestampsSchema,
-  status: RunStatusSchema,
-  artifacts: Type.Array(ArtifactRecordSchema),
-  failure: Type.Union([FailureRecordSchema, Type.Null()]),
-}, { additionalProperties: false });
-export const RunManifestSchema = schemaRegistry.register("compendium.run-manifest.v1", RunManifestDefinition).schema;
-export type RunManifest = Static<typeof RunManifestSchema>;
-
-const LatestSuccessPointerDefinition = Type.Object({
-  schemaVersion: Type.Literal(1),
-  buildId: NonEmptyString,
-  command: NonEmptyString,
-  runId: NonEmptyString,
-  status: Type.Literal("succeeded"),
-  manifestPath: NonEmptyString,
-  directory: NonEmptyString,
-  selectedAt: NonEmptyString,
-}, { additionalProperties: false });
-export const LatestSuccessPointerSchema = schemaRegistry.register("compendium.latest-success.v1", LatestSuccessPointerDefinition).schema;
-export type LatestSuccessPointer = Static<typeof LatestSuccessPointerSchema>;
