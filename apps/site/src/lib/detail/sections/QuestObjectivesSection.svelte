@@ -19,10 +19,11 @@
 </script>
 
 {#if objectives.length}
-  <ol class="objectives">
+  <!-- The game lists objectives without an order, and most quests let you do them in any order. -->
+  <ul class="objectives">
     {#each objectives as objective, index}
       <li>
-        <span class="number" aria-hidden="true">{index + 1}</span>
+        <span class="mark" aria-hidden="true"></span>
         <div class="task"><p class="instruction"><ObjectiveText {objective} />{#if 'count' in objective && !authoredCounts[index]}<strong class="count">{formatNumber(objective.count)} required</strong>{/if}</p>
           {#if 'target' in objective}<p class="target">Target: <EntityLink ref={objective.target} {registry} />{#if objective.target.key !== null && objective.target.kind === 'npcs'}{' '}· {#if objective.locations?.length}<a class="c-link" href={questObjectiveOnMap(questKey, objective.index)}>{objective.locations.length === 1 ? 'Show on Map' : `Show ${formatNumber(objective.locations.length)} spots on map`}</a>{:else}<a class="c-link" href={entityOnMap(objective.target.key)}>Show on Map</a>{/if}{/if}</p>{/if}
           {#each nearby.filter((route) => route.index === objective.index) as route}
@@ -53,13 +54,13 @@
         </div>
       </li>
     {/each}
-  </ol>
+  </ul>
 {:else}<p>No objectives are known for this quest.</p>{/if}
 
 <style>
   .objectives { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
-  .objectives > li { display: grid; grid-template-columns: 1.8rem minmax(0, 1fr); gap: .75rem; align-items: start; }
-  .number { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border: 1px solid var(--c-accent); border-radius: 50%; color: var(--c-accent-strong); font-variant-numeric: tabular-nums; }
+  .objectives > li { display: grid; grid-template-columns: .6rem minmax(0, 1fr); gap: .75rem; align-items: start; }
+  .mark { width: .6rem; height: .6rem; margin-top: .5rem; border: 1px solid var(--c-accent); border-radius: 50%; }
   .task { min-width: 0; padding: .1rem 0 .7rem; border-bottom: 1px solid var(--c-line-soft); }
   li:last-child .task { border-bottom: 0; }
   p { margin: 0; line-height: 1.5; }
