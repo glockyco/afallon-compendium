@@ -26,6 +26,7 @@
         <span class="mark" aria-hidden="true"></span>
         <div class="task"><p class="instruction"><ObjectiveText {objective} />{#if 'count' in objective && !authoredCounts[index]}<strong class="count">{formatNumber(objective.count)} required</strong>{/if}</p>
           {#if 'target' in objective}<p class="target">Target: <EntityLink ref={objective.target} {registry} />{#if objective.target.key !== null && objective.target.kind === 'npcs'}{' '}· {#if objective.locations?.length}<a class="c-link" href={questObjectiveOnMap(questKey, objective.index)}>{objective.locations.length === 1 ? 'Show on Map' : `Show ${formatNumber(objective.locations.length)} spots on map`}</a>{:else}<a class="c-link" href={entityOnMap(objective.target.key)}>Show on Map</a>{/if}{/if}</p>{/if}
+          {#if objective.type === 'killFamily'}<p class="target">Any of these count: {#each objective.targets as creature, position}{position ? ', ' : ''}<EntityLink ref={creature} {registry} />{/each}</p>{/if}
           {#each nearby.filter((route) => route.index === objective.index) as route}
             {#if route.kind === 'purchase'}
               <div class="source c-stack">

@@ -158,7 +158,7 @@ function placeRow(document: PublicPlace): ListRow {
 function propertyRow(document: PublicProperty): ListRow {
   const place = refName(document.place), type = document.facts.propertyType ?? null;
   const price = document.facts.price, income = document.facts.income;
-  return { ref: document.ref, ...(document.art.artwork ? { artwork: document.art.artwork } : {}),
+  return { ref: document.ref, ...(document.art.artworkTile ? { artwork: document.art.artworkTile } : {}),
     values: { type, place, price: price?.amount ?? null, income: income?.amount ?? null, incomeInterval: document.facts.incomeInterval ?? null },
     facets: { type: facetValue(type), place: facetValue(place) },
     relations: { ...(document.place ? { place: [document.place] } : {}),

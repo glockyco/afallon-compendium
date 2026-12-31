@@ -246,7 +246,7 @@ export function projectNpcPage(page: PublishedPage, input: DocumentProjectionInp
     requirements: requirementsFor(row.conditionIds, conditions, input.resolve),
   })) })));
   const quests = [...new Map(records.flatMap(({ member }) => questLinks(member.entity.entityKey, input, indexes)).map((row) => [JSON.stringify(row), row])).values()];
-  const usedInQuests = [...new Map(records.flatMap(({ member }) => (indexes.questsByCounterpart.get(member.entity.entityKey) ?? []).filter((row) => row.kind === "objective" && row.task !== null)
+  const usedInQuests = [...new Map(records.flatMap(({ member }) => [...indexes.questsByCounterpart.get(member.entity.entityKey) ?? [], ...indexes.questsByFamily.get(npcFact(member.entity.entityKey, indexes).family ?? "") ?? []].filter((row) => row.kind === "objective" && row.task !== null)
     .map((row) => ({ counterpart: input.resolve(row.quest), objective: objectiveForRow(row, input, indexes, conditions) }))).map((row) => [JSON.stringify(row), row])).values()];
   const memberKeys = new Set(page.members.map((member) => member.entity.entityKey));
   const bossOf = mergeRefs(input.facts.places.filter((place) => place.bosses.some((boss) => boss.entityKey !== null && memberKeys.has(boss.entityKey))).map((place) => input.resolve({ entityKey: place.entityKey, label: place.entityKey })), input);

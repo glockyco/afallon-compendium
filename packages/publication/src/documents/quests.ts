@@ -29,6 +29,13 @@ export function projectQuestObjective(task: CatalogTaskFacts, resolve: Reference
   }
 }
 
+/** The published creatures of the family that a task asks to defeat. */
+function familyTargets(task: CatalogTaskFacts, input: DocumentProjectionInput): Ref[] {
+  const family = task.target?.label;
+  return mergeRefs(input.facts.npcs.flatMap((npc) => npc.family === family && !input.excluded?.has(npc.entityKey) && input.references.refs.has(npc.entityKey)
+    ? [input.resolve({ entityKey: npc.entityKey, label: npc.entityKey })] : []), input);
+}
+
 export function objectiveForRow(row: CatalogQuestRow, input: DocumentProjectionInput, indexes: RelationIndexes, conditions: ReadonlyMap<string, CatalogCondition>): QuestObjective {
   const task = row.task!;
   const entity = indexes.entities.get(task.entityKey);
@@ -38,6 +45,10 @@ export function objectiveForRow(row: CatalogQuestRow, input: DocumentProjectionI
     availability: projectAvailability(completion.availability, conditions, input.resolve),
     placements: publishedPlacements(completion.placementIds, input.locationPlacements ?? input.placements),
   })));
+  if (task.taskType === "killNPCFamily") {
+    const targets = familyTargets(task, input);
+    if (task.target && targets.length) return { index: row.index, text: text || "Objective", completions, type: "killFamily", family: plainText(task.target.label ?? ""), targets, count: Math.max(1, optionalCount(task.count) ?? 1) };
+  }
   const objective = projectQuestObjective(task, input.resolve, row.index, text, completions);
   if ((objective.type === "killNpc" || objective.type === "talkToNpc") && task.target?.entityKey && input.locationPlacements) {
     const locations = recordLocations(task.target.entityKey, indexes, input.locationPlacements);

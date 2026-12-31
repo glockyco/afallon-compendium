@@ -150,7 +150,7 @@ export const PropertyGameplaySchema = Type.Object({
 export type PropertyGameplay = Static<typeof PropertyGameplaySchema>;
 
 export const TaskGameplaySchema = Type.Object({
-  taskType: text, taskTypeValue: integer, sceneName: optional(text), abilityToLearnID: optional(integer), npcToKillID: optional(integer), npcToKillName: optional(nullableText), itemToGetID: optional(integer), itemToGetName: optional(nullableText), keepItems: optional(boolean), classRequiredID: optional(integer), skillRequiredID: optional(integer), skillRequiredName: optional(nullableText), itemToUseID: optional(integer), itemToUseName: optional(nullableText), npcToTalkToID: optional(integer), npcToTalkToName: optional(nullableText), weaponTemplateRequiredID: optional(integer), taskValue: optional(number),
+  taskType: text, taskTypeValue: integer, sceneName: optional(text), abilityToLearnID: optional(integer), npcToKillID: optional(integer), npcToKillName: optional(nullableText), NPCFamily: optional(Type.Union([Type.Object({ name: text }), Type.Null()])), itemToGetID: optional(integer), itemToGetName: optional(nullableText), keepItems: optional(boolean), classRequiredID: optional(integer), skillRequiredID: optional(integer), skillRequiredName: optional(nullableText), itemToUseID: optional(integer), itemToUseName: optional(nullableText), npcToTalkToID: optional(integer), npcToTalkToName: optional(nullableText), weaponTemplateRequiredID: optional(integer), taskValue: optional(number),
 });
 export type TaskGameplay = Static<typeof TaskGameplaySchema>;
 

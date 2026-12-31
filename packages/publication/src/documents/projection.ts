@@ -122,6 +122,8 @@ export type RelationIndexes = {
   /** The recorded crafting rule, when a recipe with a skill has ranks that need it. */
   crafting: CraftingRule | null;
   npcFacts: Map<string, CatalogNpcFacts>;
+  /** The objectives that ask to defeat any creature of a family, by the name of the family. */
+  questsByFamily: Map<string, CatalogRelations["quests"][number][]>;
   /** The rows of creatures' own loot lists. World Loot rows feed the World Loot by creature level instead. */
   dropsByOwner: Map<string, CatalogRelations["drops"]>;
   dropsByItem: Map<string, CatalogRelations["drops"]>;
@@ -158,7 +160,7 @@ export function relationIndexes(entities: readonly CatalogEntityRow[], facts: Ca
     nodes: new Map(facts.gatheringNodes.map((node) => [node.entityKey, node])), crafting: facts.recipes.some((recipe) => recipe.skill?.entityKey && recipe.ranks.length > 0) ? craftingRule(facts) : null,
     dropsByOwner: new Map(), dropsByItem: new Map(), vendorsByNpc: new Map(), vendorsByItem: new Map(), vendorsByCurrency: new Map(),
     gathersByResource: new Map(), gathersByItem: new Map(), containersByItem: new Map(), interactionsByItem: new Map(), interactionsByPlace: new Map(), questsByQuest: new Map(),
-    questsByCounterpart: new Map(), gatedSourcesBySubject: new Map(), recipesByRecipe: new Map(), recipesByItem: new Map(), placementsByNpc: new Map(), placementsByScene: new Map(),
+    questsByCounterpart: new Map(), questsByFamily: new Map(), gatedSourcesBySubject: new Map(), recipesByRecipe: new Map(), recipesByItem: new Map(), placementsByNpc: new Map(), placementsByScene: new Map(),
     chainOrder: new Map(facts.quests.flatMap((quest) => quest.chainOrder === null ? [] : [[quest.entityKey, quest.chainOrder] as const])),
   };
   for (const [item, recipe] of result.teachings) pushIndex(result.teachersByRecipe, recipe, item);
@@ -184,6 +186,7 @@ export function relationIndexes(entities: readonly CatalogEntityRow[], facts: Ca
   for (const row of relations.quests) {
     pushIndex(result.questsByQuest, row.quest.entityKey, row);
     pushIndex(result.questsByCounterpart, row.counterpart?.entityKey ?? null, row);
+    if (row.kind === "objective" && row.task?.taskType === "killNPCFamily") pushIndex(result.questsByFamily, row.task.target?.label ?? null, row);
   }
   for (const row of relations.gatedSources) for (const subject of row.subjects) pushIndex(result.gatedSourcesBySubject, subject.entityKey, row);
   for (const row of relations.recipes) {

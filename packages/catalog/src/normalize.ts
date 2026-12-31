@@ -316,6 +316,8 @@ export function collectTypedFacts(admitted: AdmittedCatalog, entities: Normalize
     let target: NormalizedReference | null = null;
     if (value.taskType === "learnAbility") target = reference("abilities", value.abilityToLearnID, `Ability ${String(value.abilityToLearnID ?? "unknown")}`, `${path}/abilityToLearnID`, provenance);
     else if (value.taskType === "killNPC") target = reference("npcs", value.npcToKillID, value.npcToKillName ?? `NPC ${String(value.npcToKillID ?? "unknown")}`, `${path}/npcToKillID`, provenance);
+    // A family has no record of its own. Its creatures name it.
+    else if (value.taskType === "killNPCFamily" && value.NPCFamily) target = { entityKey: null, label: value.NPCFamily.name };
     else if (value.taskType === "getItem") target = reference("items", value.itemToGetID, value.itemToGetName ?? `Item ${String(value.itemToGetID ?? "unknown")}`, `${path}/itemToGetID`, provenance);
     else if (value.taskType === "useItem") target = reference("items", value.itemToUseID, value.itemToUseName ?? `Item ${String(value.itemToUseID ?? "unknown")}`, `${path}/itemToUseID`, provenance);
     else if (value.taskType === "talkToNPC") target = reference("npcs", value.npcToTalkToID, value.npcToTalkToName ?? `NPC ${String(value.npcToTalkToID ?? "unknown")}`, `${path}/npcToTalkToID`, provenance);

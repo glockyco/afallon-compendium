@@ -32,7 +32,7 @@ export const load: PageServerLoad = async ({ params }) => {
         range: place.facts.levelRange ?? null,
         ...(place.challengeStoneStart ? { unrangedGroup: 'Challenge Stones' } : {}),
         detail: place.challengeStoneStart ? `Costs ${formatNumber(place.challengeStoneStart.count)} ${place.challengeStoneStart.heart.name}` : bosses > 0 ? `${formatNumber(bosses)} ${bosses === 1 ? 'Boss' : 'Bosses'}` : undefined,
-        artwork: place.art.artwork ?? null,
+        artwork: place.art.artworkSmall ?? place.art.artwork ?? null,
         coverage: placeCoverageNotes(place),
         ...(place.space ? { mapHref: placeOnMap(place.ref.key, place.variantOf ? 'all' : undefined) } : {}),
       }];

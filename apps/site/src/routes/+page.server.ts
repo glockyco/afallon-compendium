@@ -5,7 +5,7 @@ import { GUIDE_TOPICS } from '$lib/site-navigation';
 import type { ArtRef, EntityRef } from '@afallon/contracts/public';
 
 export interface HubWorld { ref: EntityRef; range: { min: number; max: number } | null; artwork: ArtRef | null }
-export interface HubDungeon { ref: EntityRef; min: number; max: number; artwork: ArtRef | null; bosses: Array<{ ref: EntityRef; portrait: ArtRef | null }> }
+export interface HubDungeon { ref: EntityRef; min: number; max: number; artwork: ArtRef | null; bosses: EntityRef[] }
 /** A place outside the dungeons, with the counts that say what a reader finds there. */
 export interface HubPlace { ref: EntityRef; min: number; max: number; artwork: ArtRef | null; creatures: number; quests: number }
 export interface HubGuide { ref: EntityRef; description: string | null }
@@ -39,19 +39,14 @@ export const load: PageServerLoad = async ({ parent }) => {
   const ranged = places.flatMap((place) => place !== worldPlace && place.facts.levelRange ? [{ place, ...place.facts.levelRange }] : [])
     .sort((left, right) => left.min - right.min || left.max - right.max || left.place.ref.name.localeCompare(right.place.ref.name));
 
-  const portrait = async (boss: EntityRef): Promise<ArtRef | null> => {
-    if (!boss.slug || !published.has('npcs')) return null;
-    const page = await loader.loadDocument('npcs', boss.slug);
-    return page.kind === 'npcs' ? page.document.art.portrait ?? null : null;
-  };
-  const dungeons: HubDungeon[] = await Promise.all(ranged.filter(({ place }) => placeDestination(place.ref.key, place.facts.placeType) === 'dungeon').map(async ({ place, min, max }) => ({
-    ref: place.ref, min, max, artwork: place.art.artwork ?? null,
-    bosses: await Promise.all(place.bosses.flatMap((boss) => boss.key === null ? [] : [boss]).map(async (boss) => ({ ref: boss, portrait: await portrait(boss) }))),
-  })));
+  const dungeons: HubDungeon[] = ranged.filter(({ place }) => placeDestination(place.ref.key, place.facts.placeType) === 'dungeon').map(({ place, min, max }) => ({
+    ref: place.ref, min, max, artwork: place.art.artworkTile ?? place.art.artwork ?? null,
+    bosses: place.bosses.flatMap((boss) => boss.key === null ? [] : [boss]),
+  }));
 
   // Show independent destinations in range order with their creatures and quests that start or have objectives there.
   const placeTiles: HubPlace[] = ranged.filter(({ place }) => placeDestination(place.ref.key, place.facts.placeType) === 'destination').map(({ place, min, max }) => ({
-    ref: place.ref, min, max, artwork: place.art.artwork ?? null, creatures: place.creatures.length,
+    ref: place.ref, min, max, artwork: place.art.artworkTile ?? place.art.artwork ?? null, creatures: place.creatures.length,
     quests: new Set([...place.quests, ...place.questObjectives].flatMap((quest) => quest.key === null ? [] : [quest.key])).size,
   }));
 

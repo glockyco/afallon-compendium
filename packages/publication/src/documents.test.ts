@@ -1020,6 +1020,13 @@ test("projects quest starts, world effects, and related item, NPC, and place pag
   const npc = documents.get("npcs:2") as PublicNpc;
   expect(npc.locations).toMatchObject([{ label: "Raven Camp", availability: [{ effect: "excludes" }], placements: [{ placementId: "p1" }] }]);
   expect(npc.usedInQuests).toMatchObject([{ counterpart: { key: "quests:4" }, objective: { type: "killNpc", target: { key: "npcs:2" }, count: 2 } }]);
+  // A task can ask for any creature of a family. The quest names those creatures, and each of them names the quest.
+  const family = project(scenarioEntities, { ...scenarioFacts, npcs: scenarioFacts.npcs.map((fact) => ({ ...fact, family: "Stone Wardens" })) }, { ...scenarioRelations,
+    quests: [...scenarioRelations.quests, row("family", "objective", { quest: later, task: { entityKey: "tasks:11", taskType: "killNPCFamily", target: { entityKey: null, label: "Stone Wardens" }, count: 6, keepItems: null, sceneName: null } })],
+  }, placements, new Map([["world", []]])).documents;
+  const asked = { type: "killFamily", family: "Stone Wardens", targets: [{ key: "npcs:2" }], count: 6 };
+  expect((family.get("quests:4") as PublicQuest).objectives.find((objective) => objective.type === "killFamily")).toMatchObject(asked);
+  expect((family.get("npcs:2") as PublicNpc).usedInQuests.map((entry) => entry.objective)).toContainEqual(expect.objectContaining({ type: "killFamily", count: 6 }));
   const place = documents.get("scenes:10") as PublicPlace;
   expect(place.quests.map((ref) => ref.key)).toEqual(["quests:3", "quests:1", "quests:4"]);
   expect(place.questObjectives.map((ref) => ref.key)).toEqual(["quests:3", "quests:4", "quests:1"]);

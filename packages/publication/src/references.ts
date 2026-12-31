@@ -395,7 +395,7 @@ export function buildEntityReferences(entities: readonly CatalogEntityRow[], con
       usedSlugs.set(group.kind, used);
     }
     const iconOf = (entity: CatalogEntityRow) => context.artByEntity?.get(entity.entityKey)?.icon;
-    const portraitOf = (entity: CatalogEntityRow) => group.kind === "npcs" ? context.artByEntity?.get(entity.entityKey)?.portrait : undefined;
+    const portraitOf = (entity: CatalogEntityRow) => group.kind === "npcs" ? context.artByEntity?.get(entity.entityKey)?.portraitSmall : undefined;
     const mergedScene = sceneByMergedRegion.get(group.key);
     const pageIcon = group.members.map(iconOf).find((icon) => icon !== undefined) ?? (mergedScene && iconOf(mergedScene));
     const pagePortrait = group.members.map(portraitOf).find((portrait) => portrait !== undefined);

@@ -295,6 +295,8 @@ export type ObjectiveCompletion = Static<typeof ObjectiveCompletionSchema>;
 const objectiveBase = { index: count, text, completions: Type.Array(ObjectiveCompletionSchema), locations: optional(placements), timeLimit: optional(number) };
 export const QuestObjectiveSchema = Type.Union([
   Type.Object({ ...objectiveBase, type: Type.Literal("killNpc"), target: RefSchema, count: Type.Integer({ minimum: 1 }) }, { additionalProperties: false }),
+  // Every creature of the family counts. The game names the family on each of them.
+  Type.Object({ ...objectiveBase, type: Type.Literal("killFamily"), family: text, targets: Type.Array(RefSchema, { minItems: 1 }), count: Type.Integer({ minimum: 1 }) }, { additionalProperties: false }),
   Type.Object({ ...objectiveBase, type: Type.Literal("getItem"), target: RefSchema, count: Type.Integer({ minimum: 1 }), keepItems: Type.Boolean() }, { additionalProperties: false }),
   Type.Object({ ...objectiveBase, type: Type.Literal("talkToNpc"), target: RefSchema }, { additionalProperties: false }),
   Type.Object({ ...objectiveBase, type: Type.Literal("useItem"), target: RefSchema, count: Type.Integer({ minimum: 1 }) }, { additionalProperties: false }),
@@ -351,7 +353,11 @@ export const WorldQuestFactsSchema = Type.Object({
 }, { additionalProperties: false });
 export type WorldQuestFacts = Static<typeof WorldQuestFactsSchema>;
 
-export const ArtSchema = Type.Object({ icon: optional(ArtRefSchema), portrait: optional(ArtRefSchema), artwork: optional(ArtRefSchema) }, { additionalProperties: false });
+// The small versions are for names, lists and tiles, which show a picture far below its full size.
+export const ArtSchema = Type.Object({
+  icon: optional(ArtRefSchema), portrait: optional(ArtRefSchema), portraitSmall: optional(ArtRefSchema),
+  artwork: optional(ArtRefSchema), artworkTile: optional(ArtRefSchema), artworkSmall: optional(ArtRefSchema),
+}, { additionalProperties: false });
 export type Art = Static<typeof ArtSchema>;
 
 // A document names where its entity is only when the entity occupies space itself. A creature and
@@ -1288,7 +1294,7 @@ export const ListRangeSchema = Type.Object({ min: Type.Number(), max: optional(T
 export type ListRange = Static<typeof ListRangeSchema>;
 export const ListRowSchema = Type.Object({
   ref: EntityRefSchema, values: Type.Record(Type.String(), listValue), facets: Type.Record(Type.String(), Type.Array(Type.String())),
-  // Full-size scene artwork for small illustrated lists; an entity reference keeps its compact icon.
+  // The tile version of the scene artwork for illustrated lists; an entity reference keeps its compact icon.
   artwork: optional(ArtRefSchema),
   // References for relation-valued columns, in the same order as their displayed names.
   relations: optional(Type.Record(Type.String(), Type.Array(RefSchema, { minItems: 1 }))),

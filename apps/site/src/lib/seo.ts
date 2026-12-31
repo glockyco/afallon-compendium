@@ -99,6 +99,7 @@ function questObjectiveSentence(objective: QuestObjective | undefined): string |
   switch (objective.type) {
     case 'getItem': return `Collect ${nameOf(objective.target)}${objective.count > 1 ? ` (${formatNumber(objective.count)} needed)` : ''}.`;
     case 'killNpc': return `Defeat ${nameOf(objective.target)}${objective.count > 1 ? ` (${formatNumber(objective.count)} kills)` : ''}.`;
+    case 'killFamily': return `Defeat creatures of the ${objective.family} family${objective.count > 1 ? ` (${formatNumber(objective.count)} kills)` : ''}.`;
     case 'talkToNpc': return `Talk to ${nameOf(objective.target)}.`;
     case 'useItem': return `Use ${nameOf(objective.target)}${objective.count > 1 ? ` (${formatNumber(objective.count)} times)` : ''}.`;
     case 'enterScene': return `Visit ${nameOf(objective.target)}.`;

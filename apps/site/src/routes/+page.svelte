@@ -105,8 +105,8 @@
             <h3 class="dungeon-link"><EntityLink ref={{ ...dungeon.ref, name: placeNames.get(dungeon.ref.name) ?? dungeon.ref.name }} registry={data.registry} tooltip={false} plain /></h3>
             {#if dungeon.bosses.length}
               <ul class="bosses" aria-label={`Bosses of ${dungeon.ref.name}`}>
-                {#each dungeon.bosses as boss (boss.ref.key)}
-                  <li><span class="boss-link"><EntityLink ref={{ ...boss.ref, ...(boss.portrait ? { portrait: boss.portrait } : {}) }} registry={data.registry} truncate /></span></li>
+                {#each dungeon.bosses as boss (boss.key)}
+                  <li><span class="boss-link"><EntityLink ref={boss} registry={data.registry} truncate /></span></li>
                 {/each}
               </ul>
             {/if}
