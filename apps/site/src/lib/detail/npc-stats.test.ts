@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { NpcStatRow } from '@afallon/contracts/public';
-import { npcStatDisplay, projectNpcStat } from './npc-stats';
+import { npcHealthText, npcStatDisplay, projectNpcStat } from './npc-stats';
 
 const health: NpcStatRow = {
   stat: { key: 'stats:0', kind: 'stats', name: 'Health' },
@@ -59,4 +59,17 @@ test('missing coefficients or override mechanics do not present added values as 
   expect(projectNpcStat(health, 0)).toBeUndefined();
   expect(projectNpcStat(health, undefined)).toBeUndefined();
   expect(projectNpcStat(health, 20.5)).toBeUndefined();
+});
+
+test('Health covers the starting value and every level the creature can have', () => {
+  const gravemaw: NpcStatRow = { ...health, startingValue: 100, amount: 125_150, perLevel: 195 };
+  expect(npcHealthText([gravemaw], { min: 30, max: 30, scales: false })).toBe('131,100');
+  expect(npcHealthText([gravemaw], { min: 15, max: 30, scales: true })).toBe('128,175–131,100');
+  expect(npcHealthText([gravemaw], { min: 15, scales: true })).toBe('128,175+');
+});
+
+test('Health is left out rather than understated when a part of it is unknown', () => {
+  expect(npcHealthText([health], undefined)).toBeUndefined();
+  expect(npcHealthText([{ ...health, perLevel: undefined }], { min: 30, max: 30, scales: false })).toBeUndefined();
+  expect(npcHealthText([], { min: 30, max: 30, scales: false })).toBeUndefined();
 });

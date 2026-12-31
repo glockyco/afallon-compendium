@@ -1,4 +1,4 @@
-import type { NpcStatRow } from '@afallon/contracts/public';
+import type { NpcStatRow, PublicLevel } from '@afallon/contracts/public';
 
 const precise = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 });
 // Strength is shown as a stat, because a hit value also needs a verified attack and damage rule.
@@ -14,6 +14,19 @@ export function projectNpcStat(stat: NpcStatRow, level: number | undefined): num
     stat.minValue !== undefined || stat.maxValue !== undefined || stat.startPercentage !== undefined ||
     level === undefined || !Number.isInteger(level) || level < 1) return undefined;
   return stat.startingValue + stat.amount + level * stat.perLevel;
+}
+
+/**
+ * A creature's Health at its level, or from its lowest to its highest level. Absent when the total is not known, because
+ * the bonus alone reads as far too little Health.
+ */
+export function npcHealthText(stats: readonly NpcStatRow[], level: PublicLevel | undefined): string | undefined {
+  const health = stats.find((stat) => stat.stat.key === 'stats:0');
+  const low = health && projectNpcStat(health, level?.min);
+  if (low === undefined || low <= 0) return undefined;
+  if (level!.max === undefined) return `${precise.format(low)}+`;
+  const high = projectNpcStat(health!, level!.max)!;
+  return high === low ? precise.format(low) : `${precise.format(low)}\u2013${precise.format(high)}`;
 }
 
 /** Keep the authored sign and up to three meaningful decimal places in a stat operand. */

@@ -2,6 +2,7 @@ import { spawnerChances, spawnerWeight, type ArtRef, type ContainerRow, type Ent
 import type { SearchIndexes } from '../map-search';
 import { alternativeText, durationRangeText, eventChanceText, formatDuration, formatNumber, nameOf, npcLevelText, rangeText } from '../format';
 import { itemSourcePlacementIds } from '../map-state';
+import { npcHealthText } from '../detail/npc-stats';
 import { markerFor } from './marker-registry';
 import { mapLabel, spotPlace, spotTitle } from './selection-context';
 import { resolveTravelDestination, type TravelDestinationContext } from './travel-destination';
@@ -253,12 +254,11 @@ export function deriveSelectionFacts({ selected, page, itemPage = null, itemSour
     if (selected.movement.some((row) => row.kind === 'patrol')) result.chips.push('Patrolling');
     if (selected.movement.some((row) => row.kind === 'roaming')) result.chips.push('Roaming');
     if (kind === 'creature' || kind === 'boss') {
+      add('Health', npcHealthText(variant?.facts.stats ?? npc.facts.stats, level));
       const respawn = variant?.facts.respawn ?? npc.facts.respawn;
       if (respawn) add('Respawn', durationRangeText(respawn.min, respawn.max));
       if (kind === 'boss') {
         for (const place of npc.bossOf.slice(0, 2)) add('Boss Of', nameOf(place), place);
-        const health = (variant?.facts.stats ?? npc.facts.stats).find((stat) => nameOf(stat.stat) === 'Health');
-        if (health) add('Health', formatNumber(health.amount));
       }
       const drops = npc.drops.filter((row) => !row.variants || (location && row.variants.some((anchor) => location.variants.includes(anchor))))
         .sort((a, b) => (b.killChance ?? -1) - (a.killChance ?? -1));

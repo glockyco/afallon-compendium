@@ -245,7 +245,8 @@ test('a creature reports its published per-kill chance and respawn but does not 
   const bandit = placement('05e019', ['enemy'], { label: 'Bandit', entityKeys: ['npcs:27'], itemKeys: [], level: { min: 15, max: 30, scales: true }, alternative: { chance: 40, options: 1 } });
   const page = { kind: 'npcs', document: {
     ref: { key: 'npcs:27', kind: 'npcs', name: 'Bandit', slug: 'bandit' }, art: { portrait: art }, description: null,
-    facts: { level: { min: 15, max: 30, scales: true }, respawn: { min: 60, max: 120 }, stats: [], roles: ['enemy'] },
+    facts: { level: { min: 15, max: 30, scales: true }, respawn: { min: 60, max: 120 }, roles: ['enemy'],
+      stats: [{ stat: { key: 'stats:0', kind: 'stats', name: 'Health' }, startingValue: 100, amount: 103.2, perLevel: 84.24, isPercent: false }] },
     variants: [], places: [{ label: 'Oakshade Logging Camp', placementIds: [bandit.placementId] }],
     locations: [{ label: 'Oakshade Logging Camp', placements: [{ placementId: bandit.placementId }], variants: [] }],
     drops: [
@@ -258,7 +259,7 @@ test('a creature reports its published per-kill chance and respawn but does not 
   expect(facts.placeName).toBe('Oakshade Logging Camp');
   expect(facts.chips).toContain('Level 15–30, scales with the player');
   expect(facts.answerRows).toEqual(expect.arrayContaining([
-    { label: 'Respawn', value: '1–2 min' },
+    { label: 'Health', value: '1,466.8–2,730.4' }, { label: 'Respawn', value: '1–2 min' },
     expect.objectContaining({ label: 'Drop', value: 'Gold × 5–15 · 100% per kill' }),
     expect.objectContaining({ label: 'Drop', value: 'Fine String × 1–2 · 99.91% per kill' }),
   ]));
