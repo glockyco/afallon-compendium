@@ -78,7 +78,6 @@ node apps/site/scripts/verify-journeys.mjs http://127.0.0.1:4173 /path/to/chromi
 | [`apps/site`](apps/site/) | The SvelteKit pages, search, map and deployment scripts |
 | [`apps/compendium-cli`](apps/compendium-cli/) | The command line of the pipeline |
 | [`packages`](packages/) | Extraction, evidence store, catalog and publication |
-| [`openspec/changes`](openspec/changes/) | A proposal and a task list for each larger piece of work |
 | [`.agents/skills`](.agents/skills/) | Procedures for game updates, runtime inspection and native analysis |
 
 Behavior that must keep working belongs in a test, and the reason for it in a comment beside the code. Take work from the [roadmap](ROADMAP.md).

@@ -4,7 +4,7 @@ Afallon 0.16.7, build 27015156. The observation session used a new character in 
 
 ## Coverage review
 
-The accepted publication remains unchanged. Its coverage report counts each reference lacking a destination page, including deliberately excluded effects. Review the labels on each affected document separately from actual missing identities. In this build, 210 of 233 documents have only Challenge Progress, Night Active, Companion Active or Rare Area conditions. Effect 280 has the reviewed display name Challenge Progress. The linked exclusions policy in the effect display name specification keeps its label plain. Authored stack predicates distinguish a minimum from an exact count.
+The accepted publication remains unchanged. Its coverage report counts each reference lacking a destination page, including deliberately excluded effects. Review the labels on each affected document separately from actual missing identities. In this build, 210 of 233 documents have only Challenge Progress, Night Active, Companion Active or Rare Area conditions. Effect 280 has the reviewed display name Challenge Progress. It has no page of its own, so its label stays plain text. Authored stack predicates distinguish a minimum from an exact count.
 
 GameDatabase.GetNPCs() reported MinLevel and MaxLevel of 100 for all seven affected merchant records, IDs 133, 58, 110, 358, 183, 229 and 70. This is a template observation only. Do not feed it into encounter calculations. Active and inactive Region components on the loaded surface did not supply the missing map shapes. The 17 unplaced records include trigger-like names. Avoid assigning them to towns on name similarity alone.
 
@@ -119,3 +119,32 @@ For performance comparisons, run `node scripts/measure-reference.mjs /path/to/ch
 | Afallon | 918,293 | 912,838 | 266 | 271 |
 
 The largest difference was on pages with long, initially closed lists. Gold still spent nearly half a second in a single task. The small differences on Pickaxe and Afallon are inconclusive. The static disclosure retains text links even with JavaScript disabled. Enhanced lists still render interactive links.
+
+Sorting and expanding were measured at `ea8f1745` in local Chromium at 390 by 844 px with 4x CPU slowdown, as the median of three fresh contexts. Times run from the click to the changed page. They describe one Mac under load.
+
+| Page | Longest loading task | Sort | Expand | Rows after expansion |
+| --- | ---: | ---: | ---: | ---: |
+| Gold, Buys | 505 ms | 48 ms | 118 ms | 341 |
+| Coalway Woods, Quests | 341 ms | 45 ms | 82 ms | 101 |
+| Afallon, NPCs | 281 ms | 63 ms | 63 ms | 17 |
+
+## Save file checks
+
+On 23 December 2026 build 27015156 created four characters in an empty profile, in a separate CrossOver bottle. A probe called the game's own handlers, saved the character and read the JSON. This shows how the save file changes. It doesn't show that a new character can do these things at the start.
+
+The class and race pairs were 0/6, 1/1, 5/7 and 7/6. Each character started at level 1 with `SaveFormatVersion` 1 and 132 `Recipes` rows. The game's menu takes a class slot, but the saved `ClassID` is the one that matches the class records.
+
+| Action | Change in the save |
+| --- | --- |
+| Accept quest 55, abandon it, accept it again | The `Quests` entry had state 0, then 2, then 0. Abandoning cleared the objectives. |
+| Receive three of item 356 | Objective 57 reached 3 of 3 and the quest had state 1. |
+| Turn in the quest | State 4 and level 2. In state 1 the quest still has to be turned in. |
+| Kill NPC 17 twice, through the kill event | One `KilledNPCs` row changed `killedAmount` from 1 to 2. |
+| Use item 338 | `Recipes` entry 35 became known at rank 1, and `LearnedRecipes` gained 35. |
+| Enter Oakenvale | `DiscoveredRegions` gained the region's name once. Two map shapes share that name, so the save doesn't say which one was entered. |
+| Return to the menu and load the second character | All of the above, the class, the race and the level were kept. `LastSavedUtc` changed. |
+
+- `SaveFormatVersion` names the format, not the game version.
+- A missing row proves nothing. Treat it as unknown, not as undiscovered or not killed.
+- These saves were below 400 KB. An older save held about 102 MB of item instances.
+- Repeatable quests, spent talent points, worn gear, currencies and party members were not checked.
