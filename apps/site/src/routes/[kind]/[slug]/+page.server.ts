@@ -11,7 +11,7 @@ import { serverMapLoader } from '$lib/server/publication';
 import { pageTitle } from '$lib/server/page-title';
 import { isEntityRef, isPublicPageKind, type PublicGearSet, type StaticDocument } from '@afallon/contracts/public';
 import { heroicItemOption, sortHeroicItemOptions, type ItemPickerOption } from '$lib/detail/item-picker-options';
-import { pieceSourceLines, type SummaryLine } from '$lib/detail/item-sources';
+import { setSources, type SetSources } from '$lib/detail/item-sources';
 import { lootAtLevel, type LevelLoot } from '$lib/detail/level-loot';
 
 export const entries: EntryGenerator = entityPageEntries;
@@ -41,9 +41,9 @@ export async function _loadLevelLoot(page: StaticDocument, loader: Pick<ReturnTy
   return lootAtLevel(guide.document, page.document.facts.level.min);
 }
 
-async function loadPieceSources(set: PublicGearSet, loader: Pick<ReturnType<typeof serverMapLoader>, 'loadPageForRef'>): Promise<Record<string, SummaryLine[]>> {
+async function loadPieceSources(set: PublicGearSet, loader: Pick<ReturnType<typeof serverMapLoader>, 'loadPageForRef'>): Promise<SetSources> {
   const pieces = await Promise.all(set.pieces.flatMap(({ item }) => isEntityRef(item) && item.slug ? [loader.loadPageForRef(item)] : []));
-  return Object.fromEntries(pieces.flatMap((piece) => piece.kind === 'items' ? [[piece.document.ref.key, pieceSourceLines(piece.document)]] : []));
+  return setSources(pieces.flatMap((piece) => piece.kind === 'items' ? [piece.document] : []));
 }
 
 export const load: PageServerLoad = async ({ params, url }) => {

@@ -45,7 +45,7 @@
         {#if zone.placements.some(spot => spot.zone !== undefined)}<LocationLinks placements={zone.placements} />{:else}{@render startSpots(zone.placements)}{/if}
         {#if zone.availability.length}<Availability rules={zone.availability} {registry} />{/if}
         {#if zone.pool.length}<p>Other quests here: {#each zone.pool as quest, index}{index ? ', ' : ''}<EntityLink ref={quest} {registry} />{/each}</p>{/if}
-        {#if zone.zoneDelaySeconds !== undefined}<p>Zone delay after a quest ends: {intervalText(zone.zoneDelaySeconds)}</p>{/if}
+        {#if zone.zoneDelaySeconds !== undefined}<p>The next quest here can come {intervalText(zone.zoneDelaySeconds)} after one ends.</p>{/if}
       </div>
     {/each}
     {#each objects as object}<div class="source"><p>Use {object.label ?? 'an object'}</p>
@@ -58,7 +58,7 @@
         <p class="location-line"><EntityLink ref={turnIn.npc} {registry} />{#if turnIn.areas.length}<span class="location-place">in {turnIn.areas.join(', ')}</span>{/if}{#if turnIn.npc.key !== null && !turnIn.locations?.length}<span class="map-action"><a class="c-link" href={entityOnMap(turnIn.npc.key)}>Show on Map</a></span>{/if}</p>
         {#if turnIn.locations?.length}<LocationLinks placements={turnIn.locations} />{/if}
       {/each}
-      {#if !document.turnIns.length}<p>{document.facts.worldQuest ? 'Completes automatically when its objectives are finished.' : document.facts.turnInWithoutNpc ? 'Completes without a turn-in character.' : 'No turn-in character is named.'}</p>{/if}
+      {#if !document.turnIns.length}<p>{document.facts.worldQuest ? 'It completes on its own when you finish its objectives.' : document.facts.turnInWithoutNpc ? 'You don\'t need to turn it in.' : 'We don\'t know who takes it.'}</p>{/if}
     </div>
   {/if}
 </div>

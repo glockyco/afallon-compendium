@@ -20,7 +20,7 @@
 <article class="effect-tooltip">
   <EntityHeader name={document.ref.name} art={document.art.icon ?? document.ref.icon} compact />
   <p class="type">{document.type} effect{rankIndex !== undefined && document.ranks.length > 1 ? ` · Rank ${formatNumber((rank?.rank ?? 0) + 1)}` : ''}</p>
-  {#if document.type === 'Stat' && rank?.actions.length}<ul>{#each rank.actions as entry}{@const words = actionWords(entry)}<li>{words.before}{#if entry.target}<EntityReference ref={entry.target} {registry} plain />{/if}{words.after}</li>{/each}</ul>
+  {#if document.type === 'Stat' && rank?.actions.length}<ul>{#each rank.actions as entry}{@const words = actionWords(entry)}<li>{words.before}{#if words.target}<EntityReference ref={words.target} {registry} plain />{/if}{words.after}</li>{/each}</ul>
   {:else if sentence}<p class="outcome">{sentence}</p>
   {:else if impact}<p class="outcome">{impact}</p>
   {:else if condition}<p class="outcome">{document.ref.name} must be {condition.state.toLowerCase()} for {condition.owner && 'name' in condition.owner ? condition.owner.name : 'this ability'}.</p>{/if}

@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { MechanicsTopic, PublicDocument, PublicDocumentOf, PublicKindEntry, PublicMechanics, PublicPageKind, PublicPlace, StaticDocument } from '@afallon/contracts/public';
   import type { ItemPickerOption } from './item-picker-options';
-  import type { SummaryLine } from './item-sources';
+  import type { SetSources } from './item-sources';
   import type { LevelLoot } from './level-loot';
   import type { Component } from 'svelte';
   import AbilityPage from './pages/AbilityPage.svelte';
@@ -50,7 +50,7 @@
   import type { QuestGuide } from '$lib/server/guide-refs';
   export let guideRefs: QuestGuide = undefined;
   export let nearby: QuestRoutes = [];
-  export let pieceSources: Record<string, SummaryLine[]> = {};
+  export let pieceSources: SetSources | undefined = undefined;
   export let tailoring: TailoringGuide = undefined;
   export let page: StaticDocument;
   import type { Shop } from '$lib/server/shops';

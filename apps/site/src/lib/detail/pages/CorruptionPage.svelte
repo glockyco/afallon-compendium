@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { CorruptionGuide, PublicItem, PublicKindEntry } from '@afallon/contracts/public';
   import EntityLink from '../../EntityLink.svelte';
-  import { listText } from '../../format';
+  import { listText, timerText } from '../../format';
   import CorruptionTryIt from '../CorruptionTryIt.svelte';
   import type { ItemPickerOption } from '../item-picker-options';
   import GuideSection from '../GuideSection.svelte';
@@ -64,9 +64,9 @@
           <RelationTable rows={document.dungeons} columns={dungeonColumns} label="Timed dungeons">
             <svelte:fragment slot="cell" let:row let:column>
               {#if column === 'place'}<EntityLink ref={row.place} {registry} />
-              {:else if column === 'timer'}{row.totalSeconds === undefined ? 'Unavailable' : `${format(row.totalSeconds)} s`}
-              {:else if column === 'first'}{row.firstRemainingSeconds === undefined ? 'Unavailable' : `${format(row.firstRemainingSeconds)} s left`}
-              {:else if column === 'second'}{row.secondRemainingSeconds === undefined ? 'Unavailable' : `${format(row.secondRemainingSeconds)} s left`}
+              {:else if column === 'timer'}{row.totalSeconds === undefined ? 'Unavailable' : timerText(row.totalSeconds)}
+              {:else if column === 'first'}{row.firstRemainingSeconds === undefined ? 'Unavailable' : `${timerText(row.firstRemainingSeconds)} left`}
+              {:else if column === 'second'}{row.secondRemainingSeconds === undefined ? 'Unavailable' : `${timerText(row.secondRemainingSeconds)} left`}
               {:else if column === 'loot'}{row.maxLootItems === undefined ? 'Unavailable' : format(row.maxLootItems)}{/if}
             </svelte:fragment>
           </RelationTable>

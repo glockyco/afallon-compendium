@@ -44,6 +44,13 @@
     ...(facts.worldQuest ? [{ label: 'Active for', value: intervalText(facts.worldQuest.availableSeconds) }] : []),
   ];
   $: hasSide = document.chainQuests.length > 1 || sideFacts.length > 1;
+
+  /** The game adds a random extra wait to each cooldown: "15 to 16 minutes". */
+  function waitText(seconds: number): string {
+    const longest = seconds + (facts.worldQuest?.cooldownJitterSeconds ?? 0);
+    if (longest === seconds) return intervalText(seconds);
+    return seconds % 60 === 0 && longest % 60 === 0 ? `${formatNumber(seconds / 60)} to ${intervalText(longest)}` : `${intervalText(seconds)} to ${intervalText(longest)}`;
+  }
 </script>
 
 <article class="detail-page">
@@ -71,10 +78,8 @@
         <DetailsDisclosure id="world-quest-timing" title="When it appears" summary="World quest timing">
           <FactList>
             <FactRow label="Active for">{intervalText(facts.worldQuest.availableSeconds)}</FactRow>
-            <FactRow label="After completion">{intervalText(facts.worldQuest.cooldownAfterCompletionSeconds)} before another roll</FactRow>
-            <FactRow label="After expiry">{intervalText(facts.worldQuest.cooldownAfterExpirySeconds)} before another roll</FactRow>
-            <FactRow label="Extra wait">Up to {intervalText(facts.worldQuest.cooldownJitterSeconds)} on either cooldown</FactRow>
-            <FactRow label="First roll">Within {intervalText(facts.worldQuest.initialRollSeconds)} of the zone starting</FactRow>
+            <FactRow label="Can return after you finish it">{waitText(facts.worldQuest.cooldownAfterCompletionSeconds)}</FactRow>
+            <FactRow label="Can return after it runs out">{waitText(facts.worldQuest.cooldownAfterExpirySeconds)}</FactRow>
           </FactList>
           <HowItWorks guide={{ key: 'mechanics:world-quests', kind: 'mechanics', name: 'World Quests', slug: 'world-quests' }} section="availability" label="How World Quests appear" />
         </DetailsDisclosure>

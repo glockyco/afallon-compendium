@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import type { DropRow, EntityRef, PublicItem, PublicKindEntry, VendorRow } from '@afallon/contracts/public';
-import { itemSourceLines, lineHref, summaryText, unboundLootTableNames } from './item-sources';
+import { nameOf } from '../format';
+import { itemSourceLines, lineHref, setSources, summaryText, unboundLootTableNames } from './item-sources';
 
 const npc = (id: number, name: string): EntityRef => ({ key: `npcs:${id}`, kind: 'npcs', name, slug: name.toLowerCase().replaceAll(' ', '-') });
 const gold: EntityRef = { key: 'currencies:0', kind: 'currencies', name: 'Gold Coin' };
@@ -20,11 +21,11 @@ test('routes keep loot probabilities separate from guarantees and lowest vendor 
   const source = item([drop(thornmaw, 100), drop(wraith, 12)], [sale(npc(4, 'Wizard Merchant'), 55), sale(npc(5, 'General Goods'), 50)]);
   source.worldLoot = { min: 1, max: 1, levels: [{ minLevel: 18, maxLevel: 26, chance: 0.3 }] };
   const lines = itemSourceLines(source);
-  expect(lines.map((entry) => entry.label)).toEqual(['Loot', 'World Loot', 'Buy']);
-  expect(lines[0]?.guaranteedYield).toBeUndefined();
-  expect(lines[0]?.drop).toBeUndefined();
-  expect(lines[1]?.killChances).toEqual({ low: 0.3, high: 0.3 });
-  expect(lines[2]?.lowestPrice?.amount).toBe(50);
+  expect(lines.map((entry) => entry.label)).toEqual(['Buy', 'Loot', 'World Loot']);
+  expect(lines[1]?.guaranteedYield).toBeUndefined();
+  expect(lines[1]?.drop).toBeUndefined();
+  expect(lines[2]?.killChances).toEqual({ low: 0.3, high: 0.3 });
+  expect(lines[0]?.lowestPrice?.amount).toBe(50);
 });
 
 test('known spot count ranks distinct place spots ahead of unplaced chance routes', () => {
@@ -126,14 +127,15 @@ test('cloth names its highest chance per kill and the creature level that gives 
   expect(route?.detail).toBe('Up to 35% per kill at creature level 6');
 });
 
-test('a confirmed shop precedes a possible container without implying a guaranteed yield', () => {
+test('a shop that sells to anyone precedes a possible container without implying a guaranteed yield', () => {
   const tool = item([], [sale(npc(1, 'Smith'), 50)]);
   tool.inContainers = [{ label: 'Chest', chance: 100, availabilityIndex: 0, placementCount: 1,
     places: [{ label: 'Cave', mapSpaceId: 'world', spotCount: 1, placementIds: ['chest'] }] }];
-  expect(itemSourceLines(tool).map(line => line.id)).toEqual(['found-in-containers', 'sold-by']);
-  const ranked = itemSourceLines(tool, true);
+  const ranked = itemSourceLines(tool);
   expect(ranked.map(line => line.id)).toEqual(['sold-by', 'found-in-containers']);
   expect(ranked[0]?.guaranteedYield).toBeUndefined();
+  tool.soldBy = [{ ...sale(npc(1, 'Smith'), 50), requirements: [{}] as VendorRow['requirements'] }];
+  expect(itemSourceLines(tool).map(line => line.id)).toEqual(['found-in-containers', 'sold-by']);
 });
 
 test('chests of one kind name their places once, and several kinds name only themselves', () => {
@@ -146,4 +148,16 @@ test('chests of one kind name their places once, and several kinds name only the
   expect(text()).toBe('Chest in the open world, Glacier Cave, and 2 more places');
   gear.inContainers.push(chest('Backpack', 4, 'Lumberjack'));
   expect(text()).toBe('Chest and Backpack');
+});
+
+test('a gear set names only the merchants who sell every piece on the same terms', () => {
+  const smith = sale(npc(1, 'Smith'), 50), trader = sale(npc(2, 'Trader'), 40);
+  const gated = { ...trader, requirements: [{}] as VendorRow['requirements'] };
+  const boots = { ...item([drop(npc(3, 'Thornmaw'), 5)], [smith, trader]), ref: { key: 'items:2', kind: 'items', name: 'Boots', slug: 'boots' } } as PublicItem;
+  const sold = setSources([item([], [smith, gated]), boots]);
+  expect(sold.sellers.map((row) => nameOf(row.counterpart))).toEqual(['Smith']);
+  expect(sold.pieces['items:2']).toMatchObject({ price: { amount: 50 }, routes: [] });
+  const dropped = setSources([item([], []), boots]);
+  expect(dropped.sellers).toEqual([]);
+  expect(dropped.pieces['items:2']?.routes.map((entry) => entry.id)).toEqual(['sold-by', 'dropped-by']);
 });

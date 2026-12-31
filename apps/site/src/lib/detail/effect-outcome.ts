@@ -1,5 +1,6 @@
-import { isNamedEffect, type AbilityAppliedEffect, type PublicEffect } from '@afallon/contracts/public';
+import { isNamedEffect, type AbilityAppliedEffect, type PublicEffect, type Ref } from '@afallon/contracts/public';
 import { formatNumber, nameOf, signedAmount } from '../format';
+import { OVERWORLD_KEY } from '../place-destinations';
 
 type Action = PublicEffect['ranks'][number]['actions'][number];
 /** Publication gives effects without authored names the title "Unnamed <effect type> Effect". */
@@ -29,15 +30,21 @@ export function durationWords(seconds: number): string {
   return `${formatNumber(seconds)} ${seconds === 1 ? 'second' : 'seconds'}`;
 }
 
-/** Compact, player-facing outcome of one action. Entity targets remain separately linkable in the page. */
-export function actionWords(entry: Action): { before: string; after: string } {
+/** Compact, player-facing outcome of one action. The page can link `target` between the two texts. */
+export function actionWords(entry: Action): { before: string; target?: Ref; after: string } {
+  // The game calls its overworld Afallon, so its name would not tell a reader where they arrive.
+  if (entry.label === 'Destination Scene' && entry.target?.key === OVERWORLD_KEY) return { before: 'Takes you to the open world', after: '' };
+  return { ...outcomeWords(entry), ...(entry.target ? { target: entry.target } : {}) };
+}
+
+function outcomeWords(entry: Action): { before: string; after: string } {
   const amount = entry.amount === undefined ? '' : `${formatNumber(entry.amount)}${entry.unit === '%' ? '%' : ''}`;
   switch (entry.label) {
     case 'Changes': return { before: `${signedAmount(entry.amount ?? 0, entry.unit === '%')} `, after: '' };
     case 'Authored Damage': return { before: `Deals ${amount} damage`, after: '' };
     case 'Authored Healing': return { before: `Heals ${amount}`, after: '' };
     case 'Summons': return { before: 'Summons ', after: '' };
-    case 'Destination Scene': return entry.target ? { before: 'Travels to ', after: '' } : { before: 'Its destination is not part of this version of the game.', after: '' };
+    case 'Destination Scene': return entry.target ? { before: 'Takes you to ', after: '' } : { before: 'Its destination is not part of this version of the game.', after: '' };
     case 'Removes Effect': return { before: 'Removes ', after: '' };
     case 'Affects': return { before: 'Affects ', after: '' };
     case 'Restores': return { before: 'Restores ', after: '' };
@@ -50,8 +57,8 @@ export function actionWords(entry: Action): { before: string; after: string } {
 }
 
 export function actionSummary(entry: Action): string {
-  const { before, after } = actionWords(entry);
-  return `${before}${entry.target ? nameOf(entry.target) : ''}${after}`.trim();
+  const { before, target, after } = actionWords(entry);
+  return `${before}${target ? nameOf(target) : ''}${after}`.trim();
 }
 
 export function summonOutcome(actions: readonly Action[]) {

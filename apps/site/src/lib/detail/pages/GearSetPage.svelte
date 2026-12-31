@@ -3,11 +3,12 @@
   import type { GearSetPiece, PublicGearSet, PublicKindEntry } from '@afallon/contracts/public';
   import EntityLink from '../../EntityLink.svelte';
   import Price from '../../Price.svelte';
+  import Requirements from '../../Requirements.svelte';
   import { formatNumber, nameOf, signedAmount } from '../../format';
   import AnswerCard from '../AnswerCard.svelte';
   import DetailFrame from '../DetailFrame.svelte';
   import FactsCard from '../FactsCard.svelte';
-  import { lineHref, summaryText, type SummaryLine } from '../item-sources';
+  import { lineHref, summaryText, type SetSources, type SummaryLine } from '../item-sources';
   import { planColumns, type RelationColumn } from '../relation-table';
   import RelationTable from '../RelationTable.svelte';
   import Section from '../Section.svelte';
@@ -17,27 +18,21 @@
 
   export let document: PublicGearSet;
   export let registry: PublicKindEntry[];
-  /** The surest sources of each piece, by item key. */
-  export let pieceSources: Record<string, SummaryLine[]> = {};
+  export let pieceSources: SetSources = { sellers: [], pieces: {} };
 
   $: pieceCount = document.pieces.length;
   $: sideFacts = document.tiers.length ? [{ label: 'Bonus tiers', value: formatNumber(document.tiers.length), href: '#set-bonuses' }] : [];
-  const sourcesOf = (row: GearSetPiece) => pieceSources[row.item.key ?? ''] ?? [];
+  $: sourcesOf = (row: GearSetPiece) => pieceSources.pieces[row.item.key ?? ''];
   // The sections that a source line names are on the page of the piece.
   function sourceHref(row: GearSetPiece, entry: SummaryLine): string | undefined {
     const href = lineHref(entry, registry, base);
     return href?.startsWith('#') && row.item.key !== null ? `${base}/items/${row.item.slug}/${href}` : href;
   }
-  // A merchant who sells every piece is named once above the table, which then needs only the prices.
-  $: shops = document.pieces.map((row) => sourcesOf(row).find((entry) => entry.id === 'sold-by')?.names.flatMap((name) => 'ref' in name ? [name.ref] : []) ?? []);
-  $: sellers = (shops[0] ?? []).filter((seller) => shops.every((names) => names.some((ref) => ref.key === seller.key)));
-  $: priceOf = (row: GearSetPiece) => sellers.length ? sourcesOf(row).find((entry) => entry.id === 'sold-by')?.lowestPrice : undefined;
-  $: routesOf = (row: GearSetPiece) => sourcesOf(row).filter((entry) => !sellers.length || entry.id !== 'sold-by');
   $: columns = [
     { id: 'item', label: 'Piece', value: (row) => nameOf(row.item), sort: (row) => nameOf(row.item) },
     { id: 'type', label: 'Type', value: (row) => row.type, sort: (row) => row.type ?? '' },
-    { id: 'price', label: 'Price', numeric: true, value: (row) => priceOf(row)?.amount, sort: (row) => priceOf(row)?.amount },
-    { id: 'source', label: 'How to get it', value: (row) => routesOf(row).map(summaryText).join() || undefined },
+    { id: 'price', label: 'Price', numeric: true, value: (row) => sourcesOf(row)?.price?.amount, sort: (row) => sourcesOf(row)?.price?.amount },
+    { id: 'source', label: 'How to get it', value: (row) => sourcesOf(row)?.routes.map(summaryText).join() || undefined },
   ] satisfies RelationColumn<GearSetPiece>[];
   $: plan = planColumns(columns, document.pieces);
 </script>
@@ -68,13 +63,15 @@
     </svelte:fragment>
     <Sections>
       <Section id="pieces" title="Pieces" count={pieceCount}>
-        {#if sellers.length}<p>{#each sellers as seller, index}{index ? ' and ' : ''}<EntityLink ref={seller} {registry} />{/each}{' '}{sellers.length === 1 ? 'sells' : 'sell'} every piece.</p>{/if}
+        {#if pieceSources.sellers.length}
+          <ul class="sellers">{#each pieceSources.sellers as seller}<li><EntityLink ref={seller.counterpart} {registry} />{' '}sells every piece{#if seller.requirements.length}{' · '}<Requirements requirements={seller.requirements} {registry} />{/if}</li>{/each}</ul>
+        {/if}
         <RelationTable columns={plan.columns} rows={document.pieces} label="Pieces">
           <svelte:fragment slot="cell" let:row let:column>
             {#if column === 'item'}<EntityLink ref={row.item} {registry} />
             {:else if column === 'type' && row.type}{row.type}
-            {:else if column === 'price'}{@const price = priceOf(row)}{#if price}<Price {price} showName />{/if}
-            {:else if column === 'source'}{#each routesOf(row) as entry}<span class="source"><span class="route">{entry.label}:</span>{' '}<SummaryValue {entry} {registry} href={sourceHref(row, entry)} /></span>{/each}{/if}
+            {:else if column === 'price'}{@const price = sourcesOf(row)?.price}{#if price}<Price {price} showName />{/if}
+            {:else if column === 'source'}{#each sourcesOf(row)?.routes ?? [] as entry}<span class="source"><span class="route">{entry.label}:</span>{' '}<SummaryValue {entry} {registry} href={sourceHref(row, entry)} /></span>{/each}{/if}
           </svelte:fragment>
         </RelationTable>
       </Section>
@@ -83,6 +80,7 @@
 </article>
 
 <style>
+  .sellers { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; }
   .source { display: block; }
   .source + .source { margin-top: .25rem; }
   .route { color: var(--c-text-dim); }

@@ -5,7 +5,7 @@
   import ItemTooltip from '../../ItemTooltip.svelte';
   import ObjectiveText from '../../ObjectiveText.svelte';
   import Price from '../../Price.svelte';
-  import { CLOTH_CHANCE_HINT, formatNumber, intervalText, nameOf, percentText, rarityTone } from '../../format';
+  import { CLOTH_CHANCE_HINT, formatNumber, listText, intervalText, nameOf, percentText, rarityTone } from '../../format';
   import { itemOnMap, spotOnMap } from '../../map-links';
   import AnswerCard from '../AnswerCard.svelte';
   import DetailFrame from '../DetailFrame.svelte';
@@ -201,11 +201,10 @@
     <Sections>
     {#if facts.tokenInfo}
       <Section id="token-effect" title="Corruption Token Effects">
-        <p>A token without a saved value has no affixes. A saved token's tooltip starts with "Use at a Corruption Altar to increase dungeon corruption by +N." N is the token's saved value. It is separate from a gear level.</p>
+        <p>Use it at a Corruption Altar. The token's tooltip shows how many corruption levels it adds and which affixes it has.{#if facts.tokenInfo.affixesPerToken !== undefined}{' '}A new token has up to {facts.tokenInfo.affixesPerToken} different affixes.{/if}</p>
         {#if facts.tokenInfo.mobStatBonuses?.length}
-          <p><strong>NPC stat bonuses:</strong> {facts.tokenInfo.mobStatBonuses.map((bonus) => `+${formatNumber(bonus.amountPerLevel)}${bonus.isPercent ? '%' : ''} × N ${bonus.stat.key === null ? bonus.stat.label : bonus.stat.name}`).join(', ')}.</p>
+          <p>For each level, enemies get {listText(facts.tokenInfo.mobStatBonuses.map((bonus) => `+${formatNumber(bonus.amountPerLevel)}${bonus.isPercent ? '%' : ''} ${bonus.stat.key === null ? bonus.stat.label : bonus.stat.name}`))}.</p>
         {/if}
-        <p><strong>Dungeon affixes:</strong> The saved token lists its affix names and descriptions.{#if facts.tokenInfo.affixesPerToken !== undefined}{' '}A new token can roll up to {facts.tokenInfo.affixesPerToken} distinct eligible affixes.{/if}</p>
         {#if tokenGuide}<HowItWorks guide={tokenGuide.guide} section={tokenGuide.section} label="How tokens work" />{/if}
       </Section>
     {/if}
@@ -222,7 +221,7 @@
                 <div class="c-stack">
                   {#if document.whenUsed.chests.length > 1}<h3>Chest {formatNumber(index + 1)}</h3>{/if}
                   {#if (chest.chance > 0 && chest.chance < 100) || chest.maxDrops > 0}
-                    <p>{#if chest.chance > 0 && chest.chance < 100}Using the item has a {formatNumber(chest.chance)}% chance per use to open this chest.{/if}{#if chest.maxDrops > 0}{' '}At most {formatNumber(chest.maxDrops)} {chest.maxDrops === 1 ? 'item drops' : 'items drop'}. Successful item rolls beyond this limit are not received.{/if}</p>
+                    <p>{#if chest.chance > 0 && chest.chance < 100}It opens {formatNumber(chest.chance)}% of the time you use it.{/if}{#if chest.maxDrops > 0}{' '}You get at most {formatNumber(chest.maxDrops)} {chest.maxDrops === 1 ? 'item' : 'items'}.{/if}</p>
                   {/if}
                   <RelationTable columns={chestColumns} rows={chest.rows} label="Chest contents" sort={{ id: 'chance', dir: 'desc' }}>
                     <svelte:fragment slot="cell" let:row let:column>

@@ -57,7 +57,7 @@
   ];
   $: icon = document.art.icon ?? document.ref.icon;
   $: first = document.ranks[0];
-  $: actions = first?.actions ?? [];
+  $: actions = (first?.actions ?? []).filter((entry) => entry.label !== 'Teleport Type');
   $: impact = effectImpact(document);
   $: scales = hasScaling(first?.scaling);
   // Each distinct rank calculation becomes a column of the breakdown, so the Ranks table need not repeat it.
@@ -108,10 +108,10 @@
       {/if}
       {#if document.description && document.description !== impact && !document.explainedBy.length}<p>{document.description}</p>{/if}
       {#if actions.length && !['Instant Damage', 'Damage Over Time', 'Instant Heal', 'Heal Over Time', 'Pet'].includes(document.type)}
-        <ul class="actions">{#each actions as entry}{@const text = actionWords(entry)}<li>{text.before}{#if entry.target}<EntityLink ref={entry.target} {registry} />{/if}{text.after}</li>{/each}</ul>
+        <ul class="actions">{#each actions as entry}{@const text = actionWords(entry)}<li>{text.before}{#if text.target}<EntityLink ref={text.target} {registry} />{/if}{text.after}</li>{/each}</ul>
       {:else if detailActions.length}
         <DetailsDisclosure title="More Effect Details">
-          <ul class="actions">{#each detailActions as entry}{@const text = actionWords(entry)}<li>{text.before}{#if entry.target}<EntityLink ref={entry.target} {registry} />{/if}{text.after}</li>{/each}</ul>
+          <ul class="actions">{#each detailActions as entry}{@const text = actionWords(entry)}<li>{text.before}{#if text.target}<EntityLink ref={text.target} {registry} />{/if}{text.after}</li>{/each}</ul>
         </DetailsDisclosure>
       {/if}
       {#if duration && !side}<p>Lasts {duration.toLowerCase()}.</p>{/if}

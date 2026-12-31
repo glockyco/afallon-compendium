@@ -1,4 +1,4 @@
-import { categoryLabel, type ContainerRow, type Craft, type DropRow, type EntityRef, type FromItemRow, type GatherRow, type ItemWorldLoot, type LevelChance, type Price, type PublicItem, type PublicKindEntry, type Ref, type VendorRow } from '@afallon/contracts/public';
+import { categoryLabel, type ContainerRow, type Craft, type DropRow, type EntityRef, type FromItemRow, type GatherRow, type ItemWorldLoot, type LevelChance, type Price, type PublicItem, type PublicKindEntry, type Ref, type RequirementGroup, type VendorRow } from '@afallon/contracts/public';
 import { formatNumber, listText, nameOf, percentText } from '../format';
 import { chanceRange } from './level-loot';
 import { sortRows, type SortValue } from '../table';
@@ -14,6 +14,8 @@ export interface SummaryLine {
   names: SummaryName[];
   more: number;
   lowestPrice?: Price;
+  /** What the cheapest seller asks for before they sell it, such as an Item Power. */
+  requirements?: RequirementGroup[];
   text?: string;
   section?: EntityRef;
   guaranteedYield?: number;
@@ -131,8 +133,8 @@ export function lineHref(entry: SummaryLine, registry: readonly PublicKindEntry[
   return route && entry.section.slug ? `${base}/${route}/${entry.section.slug}/#${entry.section.variant ?? ''}` : undefined;
 }
 
-/** Routes: known guaranteed quantities first; then direct shops before chance sources, then known map spots, then stable source-kind order. */
-export function itemSourceLines(item: PublicItem, hasDirectShop = false): SummaryLine[] {
+/** Routes: known guaranteed quantities first; then shops that sell to anyone before chance sources, then known map spots, then stable source-kind order. */
+export function itemSourceLines(item: PublicItem): SummaryLine[] {
   const creatureDrops = item.droppedBy;
   const firstDrop = byChance(creatureDrops)[0];
   const commonDropRate = firstDrop && creatureDrops.every((row) => row.chance === firstDrop.chance && row.killChance === firstDrop.killChance && row.oddsUnavailable === firstDrop.oddsUnavailable) ? firstDrop : undefined;
@@ -161,7 +163,7 @@ export function itemSourceLines(item: PublicItem, hasDirectShop = false): Summar
     loot && { ...loot, ...(commonDropRate ? { drop: commonDropRate } : {}) },
     worldLootLine(item),
     search,
-    line('sold-by', 'Buy', vendors.map((row) => ({ ref: row.counterpart })), { lowestPrice: lowestPrice(vendors) }),
+    line('sold-by', 'Buy', vendors.map((row) => ({ ref: row.counterpart })), { lowestPrice: lowestPrice(vendors), ...(vendors[0]?.requirements.length ? { requirements: vendors[0].requirements } : {}) }),
     line('from-quests', 'Quest reward', quests.map((row) => ({ ref: row.quest })), { guaranteedYield: most || undefined, ...(quests.length > 1 && most > 1 ? { yields: `${questYields.every((count) => count === most) ? '' : 'up to '}${formatNumber(most)} each` } : {}) }),
     clothLootLine(item),
     line('quest-pickups', 'Quest pickup', item.questPickups.map((row): SummaryName => row.quest ? { ref: row.quest } : row.kind === 'creature' ? { ref: row.counterpart } : { text: 'Placed pickup' }),
@@ -172,18 +174,29 @@ export function itemSourceLines(item: PublicItem, hasDirectShop = false): Summar
     line('gained-from-items', 'Use', item.gainedFromItems.map((ref) => ({ ref })), { linkText: 'See items that give it' }),
     startingGearLine(item),
   ];
-  const direct = (route: SummaryLine) => Number(hasDirectShop && route.id === 'sold-by');
+  const direct = (route: SummaryLine) => Number(route.id === 'sold-by' && item.soldBy.some((row) => !row.requirements.length));
   return routes.filter((entry): entry is SummaryLine => entry !== undefined)
     .sort((a, b) => (b.guaranteedYield ?? 0) - (a.guaranteedYield ?? 0) || direct(b) - direct(a) || (b.spotCount ?? 0) - (a.spotCount ?? 0) || routes.indexOf(a) - routes.indexOf(b));
 }
 
 const PIECE_ROUTES = ['sold-by', 'crafting', 'dungeon-rewards', 'dropped-by', 'found-in-containers', 'collected-from', 'from-quests', 'world-loot', 'from-items'];
 
-/** The two surest ways to one piece of a gear set. A shop always works, so only dungeons and bosses are worth a second look beside it. */
-export function pieceSourceLines(item: PublicItem): SummaryLine[] {
+export interface SetSources {
+  /** The merchants who sell every piece, with what they ask for first. */
+  sellers: VendorRow[];
+  pieces: Record<string, { price?: Price; routes: SummaryLine[] }>;
+}
+
+/** Where the pieces of a gear set come from. A shop always works, so only dungeons are worth naming beside one. */
+export function setSources(pieces: readonly PublicItem[]): SetSources {
+  const terms = (row: VendorRow) => JSON.stringify([row.counterpart.key, row.requirements]);
+  const sellers = (pieces[0]?.soldBy ?? []).filter((row) => pieces.every((piece) => piece.soldBy.some((offer) => terms(offer) === terms(row))));
+  const sold = new Set(sellers.map(terms));
   const rank = (route: SummaryLine) => PIECE_ROUTES.indexOf(route.id);
-  const routes = itemSourceLines(item).filter((route) => rank(route) >= 0).sort((a, b) => rank(a) - rank(b));
-  return (routes[0]?.id === 'sold-by' ? routes.filter(({ id }) => id === 'sold-by' || id === 'dungeon-rewards') : routes).slice(0, 2);
+  return { sellers, pieces: Object.fromEntries(pieces.map((piece) => {
+    const routes = itemSourceLines(piece).filter((route) => sellers.length ? route.id === 'dungeon-rewards' : rank(route) >= 0).sort((a, b) => rank(a) - rank(b)).slice(0, 2);
+    return [piece.ref.key, { ...(sellers.length ? { price: lowestPrice(piece.soldBy.filter((offer) => sold.has(terms(offer)))) } : {}), routes }];
+  })) };
 }
 
 /** An unbound loot list adds context only when the item has no published acquisition route. */

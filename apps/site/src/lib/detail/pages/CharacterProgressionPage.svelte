@@ -74,7 +74,7 @@
         </svelte:fragment>
         {#if section.id === 'kill-experience'}
           <h3>Level difference</h3>
-          <p class="table-intro">Each creature has one modifier for when it is above your level and one for when it is below. These are the pairs in use, with the number of creatures that have each.</p>
+          <p class="table-intro">Creatures above or below your level can give more or less experience. Each row counts the creatures that share the same two changes.</p>
           <div class="c-table-scroll"><table class="c-table c-table--reference" aria-label="Level difference modifiers">
             <thead><tr><th scope="col">Creatures</th><th scope="col">Creature above the player</th><th scope="col">Creature below the player</th></tr></thead>
             <tbody>

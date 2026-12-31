@@ -2,6 +2,7 @@
   import { base } from '$app/paths';
   import type { PublicItem, PublicKindEntry } from '@afallon/contracts/public';
   import EntityLink from '../../EntityLink.svelte';
+  import Requirements from '../../Requirements.svelte';
   import Price from '../../Price.svelte';
   import { spotOnMap } from '../../map-links';
   import Hint from '../../Hint.svelte';
@@ -23,7 +24,7 @@
   export let itemHref: string | undefined = undefined;
 
   $: facts = document.facts;
-  $: sources = itemSourceLines(document, shops.length > 0);
+  $: sources = itemSourceLines(document);
   $: uncertain = document.crafting && !document.crafting.learnedByDefault && !document.crafting.taughtBy.length;
   $: routes = uncertain ? [...sources.filter(s=>s.id!=='crafting'),...sources.filter(s=>s.id==='crafting')] : sources;
   $: craft = document.crafting;
@@ -105,6 +106,7 @@
               {:else if entry.id === 'cloth-loot'}{' '}{entry.detail}{' '}<LootChanceHint cloth />
               {:else}{' · '}{entry.detail}{/if}
             {/if}
+            {#if entry.requirements?.length}{' · '}<Requirements requirements={entry.requirements} {registry} />{/if}
             {#if entry.yields}{' · '}{entry.yields}{/if}
           </p>
           {#if entry.id === 'dropped-by' && singleDropInAnswer && dropGuide}<HowItWorks guide={dropGuide.guide} section={dropGuide.section} label="How creature drops work" />{/if}

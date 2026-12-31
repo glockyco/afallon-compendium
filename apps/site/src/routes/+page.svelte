@@ -52,7 +52,7 @@
     {#if data.world?.artwork}<img class="hero-art" src={artUrl(data.world.artwork)} width={data.world.artwork.width} height={data.world.artwork.height} alt="" fetchpriority="high" />{/if}
     <div class="hero-inner">
       <h1 id="hub-title">Afallon Compendium</h1>
-      <p class="hero-intro">Afallon is a single‑player RPG with the feel of an MMO. Choose a class, explore the open world, and run dungeons with NPC adventurers. This&nbsp;wiki and interactive map are generated from the game's files.</p>
+      <p class="hero-intro">Afallon is a single‑player RPG with the feel of an MMO. Choose a class, explore the open world, and run dungeons with NPC adventurers. Look up items, quests, creatures and places here, or find them on the map.</p>
       <div class="hero-search"><CompendiumSearch registry={data.registry} limit={8} size="large" /></div>
       <div class="hero-actions">
         <a class="items-action" href={base + '/start/'}>Getting Started</a>
