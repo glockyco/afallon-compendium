@@ -1,8 +1,8 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "bun:test";
-import { assertReviewedPublication, comparePublications } from "./publication-diff";
+import { assertReviewedPublication, comparePublications, readExpectedChanges } from "./publication-diff";
 
 interface Place { name: string; slug: string; key: string; placeType: string; art: boolean; ranged: boolean }
 const art = { url: "art/place.webp" };
@@ -19,7 +19,7 @@ function places(places: Place[]) {
   });
   resources.set("search", { entries });
   resources.set("places", { rows: entries.map(({ ref }) => ({ ref, values: {}, facets: {} })) });
-  return { resources, publication: { world: { label: "Afallon" }, kinds: [{ kind: "places", route: "places", list: true, pages: true }], search: [{ path: "search" }], lists: { places: [{ path: "places" }] } } };
+  return { resources, publication: { kinds: [{ kind: "places", route: "places", list: true, pages: true }], search: [{ path: "search" }], lists: { places: [{ path: "places" }] } } };
 }
 
 const zones = ["Coalway Woods", "Coalway Swamp", "Chillwind Heights"];
@@ -38,34 +38,42 @@ const releasedPlaces = [...baselinePlaces, ...Array.from({ length: 83 }, (_, i) 
 
 test("the release growth fails review without an exact explanation for every change", () => {
   const baseline = places(baselinePlaces), candidate = places(releasedPlaces);
-  const options = { legacyHome: true };
-  const report = comparePublications(baseline, baselineId, candidate, candidateId, options);
+  const report = comparePublications(baseline, baselineId, candidate, candidateId);
   expect(report.baseline.home.places).toEqual({ entries: 17, initial: 8, withoutArtwork: 0 });
-  expect(report.candidate.home.places).toEqual({ entries: 72, initial: 8, withoutArtwork: 55 });
+  expect(report.candidate.home.places).toEqual({ entries: 20, initial: 8, withoutArtwork: 3 });
   expect([report.baseline.pages.places, report.candidate.pages.places]).toEqual([32, 115]);
   expect(report.qualifiedPlaceNames.map((duplicate) => duplicate.title)).toEqual([...zones].sort());
   const folder = mkdtempSync(join(tmpdir(), "afallon-publication-diff-"));
   try {
     expect(() => assertReviewedPublication(report, folder)).toThrow("unexplained differences");
     expect(JSON.parse(readFileSync(join(folder, "publication-diff.json"), "utf8"))).toEqual(report);
-    expect(readFileSync(join(folder, "publication-diff.md"), "utf8")).toContain("places: 0 to 55 without artwork");
+    expect(readFileSync(join(folder, "publication-diff.md"), "utf8")).toContain("places: 0 to 3 without artwork");
     const changes = report.differences.map(({ id, sha256 }) => ({ id, sha256, reason: "Fixture: this release explicitly introduces the named places." }));
     const allow = { baseline: baselineId, candidate: candidateId, changes };
-    assertReviewedPublication(comparePublications(baseline, baselineId, candidate, candidateId, { ...options, allow }), folder);
-    expect(() => assertReviewedPublication(comparePublications(baseline, baselineId, candidate, candidateId, {
-      ...options, allow: { ...allow, changes: changes.filter((change) => change.id !== "qualified zone names:places") },
-    }), folder)).toThrow("1 unexplained differences");
+    const review = (expected: unknown) => {
+      const path = join(folder, "expected-changes.json"), reviewed = comparePublications(baseline, baselineId, candidate, candidateId);
+      writeFileSync(path, JSON.stringify(expected));
+      readExpectedChanges(reviewed, path);
+      assertReviewedPublication(reviewed, folder);
+    };
+    review(allow);
+    expect(() => review({ ...allow, changes: changes.filter((change) => change.id !== "qualified zone names:places") })).toThrow("1 unexplained differences");
     for (const invalid of [{ ...allow, candidate: baselineId }, { ...allow, changes: [...changes, changes[0]] },
       { ...allow, changes: [{ ...changes[0], sha256: "c".repeat(64) }, ...changes.slice(1)] },
       { ...allow, changes: [{ ...changes[0], reason: " " }, ...changes.slice(1)] }]) {
-      expect(() => assertReviewedPublication(comparePublications(baseline, baselineId, candidate, candidateId, { ...options, allow: invalid }), folder)).toThrow("1 allowance errors");
+      expect(() => review(invalid)).toThrow("1 allowance errors");
     }
   } finally { rmSync(folder, { recursive: true, force: true }); }
 });
 
 test("review compares deployed reader output even when publication data did not change", () => {
   const graph = places(releasedPlaces);
-  const deployed = comparePublications(graph, baselineId, graph, baselineId, { legacyHome: true }).candidateReader;
+  const { counts, mappedPlaceSearchRoutes } = comparePublications(graph, baselineId, graph, baselineId).candidateReader;
+  // The deployed site showed every place, while the current reader shows only destinations.
+  const deployed = {
+    counts: { ...counts, lists: { places: { ...counts.lists.places!, visible: 115 } }, home: { ...counts.home, places: { entries: 72, initial: 8, withoutArtwork: 55 } } },
+    mappedPlaceSearchRoutes: [...mappedPlaceSearchRoutes, "/places/area-3/"],
+  };
   const report = comparePublications(graph, baselineId, graph, baselineId, { deployedBaseline: deployed });
   const differences = new Map(report.differences.map(({ id, details }) => [id, details]));
   expect(differences.get("home entries:places")).toEqual({ before: 72, after: 20 });

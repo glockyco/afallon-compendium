@@ -6,7 +6,7 @@ import { shownRowCount } from "../src/lib/detail/relation-table";
 import { placeDestination } from "../src/lib/place-destinations";
 import { placeListName } from "../src/lib/place-list-name";
 import { GUIDE_TOPICS } from "../src/lib/site-navigation";
-import { readPublicationBaseline, type PublicationBaseline } from "./publication-graph";
+import type { PublicationBaseline } from "./publication-graph";
 
 interface Ref { key: string; kind: string; name: string; slug?: string; icon?: unknown; artwork?: unknown; portrait?: unknown }
 interface Path { path: string }
@@ -19,7 +19,6 @@ interface Document {
 }
 interface Root {
   kinds: { kind: string; route: string; list: boolean; pages: boolean; facets?: { id: string; defaultHiddenValues?: string[] }[] }[];
-  world: { label: string };
   search: Path[];
   lists: Record<string, Path | Path[]>;
   placeMerges?: { canonicalSlug: string; previousRegionSlug: string }[];
@@ -67,7 +66,7 @@ interface Difference {
   reason?: string;
 }
 export interface PublicationDiff {
-  homeProjection: "destinations" | "legacy-ranged" | "deployed-baseline";
+  homeProjection: "destinations" | "deployed-baseline";
   schemaVersion: "afallon.publication-diff.v1";
   baseline: PublicationCounts;
   candidate: PublicationCounts;
@@ -107,7 +106,7 @@ function resource<T>(graph: Pick<PublicationBaseline, "resources">, ref: Path): 
   return graph.resources.get(ref.path) as T;
 }
 
-function snapshot(graph: Pick<PublicationBaseline, "publication" | "resources">, publicationId: string, legacyHome: boolean): Snapshot {
+function snapshot(graph: Pick<PublicationBaseline, "publication" | "resources">, publicationId: string): Snapshot {
   // The graph or baseline reader has already verified the resource references and bytes. Use stable fields so a
   // retained publication need not conform to today's schema versions.
   const root = graph.publication as Root;
@@ -176,9 +175,7 @@ function snapshot(graph: Pick<PublicationBaseline, "publication" | "resources">,
     const place = documents.get(ref.key);
     if (!place) continue;
     const placeType = place.facts?.placeType ?? "";
-    const classification = legacyHome
-      ? ref.name === root.world.label ? "world" : placeType === "dungeon" ? "dungeon" : "destination"
-      : placeDestination(ref.key, placeType);
+    const classification = placeDestination(ref.key, placeType);
     const range = place.facts?.levelRange;
     if (classification === "world") {
       hasWorld = true;
@@ -191,7 +188,7 @@ function snapshot(graph: Pick<PublicationBaseline, "publication" | "resources">,
   }
   const placeList = counts.lists.places;
   if (placeList) {
-    placeList.visible = placeList.initial = legacyHome ? placeList.entries : destinations;
+    placeList.visible = placeList.initial = destinations;
     placeList.hasWorld = hasWorld;
   }
   for (const type of ITEM_GROUPS) {
@@ -218,7 +215,7 @@ function snapshot(graph: Pick<PublicationBaseline, "publication" | "resources">,
     if (ref.kind !== "places" || !ref.slug) continue;
     const route = `/${routes.get(ref.kind)}/${ref.slug}/`;
     placeSearchRoutes.push(route);
-    if (legacyHome || hasPlacements) mappedPlaceSearchRoutes.push(route);
+    if (hasPlacements) mappedPlaceSearchRoutes.push(route);
   }
   return { counts, pages, artwork, levels, duplicates, counterparts, home,
     placeSearchRoutes: placeSearchRoutes.sort(sortText), mappedPlaceSearchRoutes: mappedPlaceSearchRoutes.sort(sortText) };
@@ -227,11 +224,11 @@ function snapshot(graph: Pick<PublicationBaseline, "publication" | "resources">,
 export function comparePublications(
   baselineGraph: Pick<PublicationBaseline, "publication" | "resources">, baselineId: string,
   candidateGraph: Pick<PublicationBaseline, "publication" | "resources">, candidateId: string,
-  { legacyHome = false, deployedBaseline, allow }: { legacyHome?: boolean; deployedBaseline?: PublicationReaderSummary; allow?: unknown } = {},
+  { deployedBaseline }: { deployedBaseline?: PublicationReaderSummary } = {},
 ): PublicationDiff {
   if (deployedBaseline && deployedBaseline.counts.publicationId !== baselineId) throw new Error("The deployed reader summary does not match the baseline publication.");
-  const before = snapshot(baselineGraph, baselineId, legacyHome);
-  const after = candidateGraph === baselineGraph && baselineId === candidateId ? before : snapshot(candidateGraph, candidateId, legacyHome);
+  const before = snapshot(baselineGraph, baselineId);
+  const after = candidateGraph === baselineGraph && baselineId === candidateId ? before : snapshot(candidateGraph, candidateId);
   const baselineCounts = deployedBaseline?.counts ?? before.counts;
   const differences: Difference[] = [];
   function difference(id: string, summary: string, details: unknown) {
@@ -294,12 +291,10 @@ export function comparePublications(
     }
   }
   const duplicateTitles = Object.fromEntries(sortKeys(after.duplicates).filter(([, groups]) => groups.size).map(([kind, groups]) => [kind, sortKeys(groups).map(([, group]) => group)]));
-  const report: PublicationDiff = { schemaVersion: "afallon.publication-diff.v1", homeProjection: deployedBaseline ? "deployed-baseline" : legacyHome ? "legacy-ranged" : "destinations",
+  return { schemaVersion: "afallon.publication-diff.v1", homeProjection: deployedBaseline ? "deployed-baseline" : "destinations",
     baseline: baselineCounts, candidate: after.counts, differences, duplicateTitles,
     candidateReader: { counts: after.counts, mappedPlaceSearchRoutes: after.mappedPlaceSearchRoutes },
     qualifiedPlaceNames: sortKeys(after.counterparts.get("places") ?? new Map<string, Duplicate>()).map(([, group]) => group), reviewErrors: [] };
-  if (allow !== undefined) applyReview(report, allow);
-  return report;
 }
 
 const object = (value: unknown): Record<string, unknown> | null => value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
@@ -359,12 +354,4 @@ export function readExpectedChanges(report: PublicationDiff, path: string | unde
   if (path === undefined) return;
   try { applyReview(report, JSON.parse(readFileSync(path, "utf8"))); }
   catch { report.reviewErrors.push(`Cannot read or parse expected changes from ${path}.`); }
-}
-
-if (import.meta.main) {
-  const [baseline, candidate, directory, option, ...extra] = Bun.argv.slice(2);
-  if (!baseline || !candidate || !directory || option !== "--legacy-home" || extra.length) throw new Error("usage: publication-diff <accepted directory> <historical candidate directory> <report directory> --legacy-home");
-  const before = readPublicationBaseline(baseline), after = readPublicationBaseline(candidate);
-  const report = comparePublications(before, before.sha256, after, after.sha256, { legacyHome: true });
-  assertReviewedPublication(report, directory);
 }
