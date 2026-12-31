@@ -1,5 +1,5 @@
 import type { Database } from "bun:sqlite";
-import type { EntityDetail, NormalizedPatrolPath, CatalogDerivation, CatalogEndpoint, CatalogEntityRow, CatalogFacts, CatalogItemFacts, CatalogStatValue, CatalogNpcFacts, CatalogNpcAdventurer, CatalogNpcFlightNetwork, NormalizedNpcAdventurer, NormalizedNpcFlightNetwork, CatalogTaskFacts, CatalogQuestFacts, CatalogPlaceFacts, CatalogPropertyFacts, CatalogAbilityFacts, CatalogRecipeFacts, CatalogGearSetFacts, CatalogDropRow, CatalogVendorRow, CatalogGatherRow, CatalogContainerRow, CatalogInteractionRow, CatalogGatedSourceRow, CatalogAvailabilityRule, CatalogQuestRow, CatalogRecipeRow, CatalogPlacementRow, CatalogTransitionRow, CatalogCondition, CatalogRequirement, CatalogRequirementSpan, CatalogRequirementGroup, CatalogRequirementNamedValue, CatalogRequirementEntry, CatalogRequirementTime, CatalogRelations } from "@afallon/contracts/catalog";
+import type { EntityDetail, NormalizedPatrolPath, CatalogEndpoint, CatalogEntityRow, CatalogFacts, CatalogItemFacts, CatalogStatValue, CatalogNpcFacts, CatalogNpcAdventurer, CatalogNpcFlightNetwork, NormalizedNpcAdventurer, NormalizedNpcFlightNetwork, CatalogTaskFacts, CatalogQuestFacts, CatalogPlaceFacts, CatalogPropertyFacts, CatalogAbilityFacts, CatalogRecipeFacts, CatalogGearSetFacts, CatalogDropRow, CatalogVendorRow, CatalogGatherRow, CatalogContainerRow, CatalogInteractionRow, CatalogGatedSourceRow, CatalogAvailabilityRule, CatalogQuestRow, CatalogRecipeRow, CatalogPlacementRow, CatalogTransitionRow, CatalogCondition, CatalogRequirement, CatalogRequirementSpan, CatalogRequirementGroup, CatalogRequirementNamedValue, CatalogRequirementEntry, CatalogRequirementTime, CatalogRelations } from "@afallon/contracts/catalog";
 import type { CatalogClothDrops, CatalogCorruptionFacts } from "@afallon/contracts/catalog";
 import type { CatalogGatheringNode, CatalogMechanicsRule, CatalogProgression, CatalogProgressionApplier, CatalogProgressionFact, CatalogProgressionLearner, CatalogProgressionUnlock, CatalogRandomChoice, NormalizedOwnerGameAction, NormalizedReference, ProgressionDetails } from "@afallon/contracts/catalog";
 import { regionEntityKey, type ProvenanceReference } from "@afallon/contracts/catalog";
@@ -75,13 +75,6 @@ export interface CatalogSearchSummary {
   description: string | null;
 }
 
-export interface CatalogEntityDetail extends CatalogSearchSummary {
-  internalName: string | null;
-  placementIds: string[];
-  details: unknown;
-  provenance: unknown;
-}
-
 export interface CatalogRegionTemplate extends CatalogSearchSummary {
   sourceKey: string;
   sourceFieldPath: string;
@@ -89,15 +82,6 @@ export interface CatalogRegionTemplate extends CatalogSearchSummary {
   parentMajorRegionEntityKey: string | null;
   instances: { regionId: string; sceneNativeId: number; mapSpaceId: string | null }[];
   provenance: ProvenanceReference[];
-}
-
-export interface CatalogItemSource {
-  itemEntityKey: string;
-  sourceKind: string;
-  sourceKey: string;
-  placementIds: string[];
-  conditionIds: string[];
-  context: unknown;
 }
 
 export interface CatalogImageryMetadata {
@@ -257,21 +241,6 @@ export function queryCatalogSearch(db: Database): CatalogQueryResult<CatalogSear
   return { ...identity(db), records };
 }
 
-export function queryCatalogEntity(db: Database, entityKey: string): CatalogQueryResult<CatalogEntityDetail | null> {
-  const row = db.query<{ entity_key: string; kind: string; native_id: number | null; name: string | null; internal_name: string | null; description: string | null; details_json: string; provenance_json: string }, [string]>(
-    "SELECT entity_key, kind, native_id, name, internal_name, description, details_json, provenance_json FROM canonical_entities WHERE entity_key = ?",
-  ).get(entityKey);
-  if (row === null) return { ...identity(db), records: null };
-  const placementIds = db.query<{ placement_id: string }, [string, string]>(`
-    SELECT placement_id FROM placement_roles WHERE npc_entity_key = ?
-    UNION
-    SELECT j.value AS placement_id FROM item_sources s JOIN json_each(s.placement_ids_json) j WHERE s.item_entity_key = ?
-    ORDER BY placement_id
-  `).all(entityKey, entityKey).map((placement) => placement.placement_id);
-  const records = { entityKey: row.entity_key, kind: row.kind, nativeId: row.native_id, name: row.name, internalName: row.internal_name, description: row.description, placementIds, details: parse(row.details_json), provenance: parse(row.provenance_json) };
-  return { ...identity(db), records };
-}
-
 export function queryCatalogRegionTemplates(db: Database): CatalogQueryResult<CatalogRegionTemplate[]> {
   const rows = db.query<{ entity_key: string; native_id: number | null; source_key: string; name: string | null; description: string | null; details_json: string; provenance_json: string }, []>(
     "SELECT entity_key, native_id, source_key, name, description, details_json, provenance_json FROM canonical_entities WHERE kind = 'regions' AND typeof(source_key) = 'text' ORDER BY entity_key",
@@ -300,27 +269,8 @@ export function queryCatalogRegionTemplates(db: Database): CatalogQueryResult<Ca
   return { ...identity(db), records };
 }
 
-export function queryCatalogFullEntity(db: Database, entityKey: string): CatalogQueryResult<EntityDetail | null> {
-  const row = db.query<{ detail_json: string }, [string]>("SELECT detail_json FROM entity_details WHERE entity_key = ?").get(entityKey);
-  return { ...identity(db), records: row ? parse(row.detail_json) as EntityDetail : null };
-}
-
 export function queryCatalogFullEntities(db: Database): CatalogQueryResult<EntityDetail[]> {
   const records = db.query<{ detail_json: string }, []>("SELECT detail_json FROM entity_details ORDER BY entity_key").all().map((row) => parse(row.detail_json) as EntityDetail);
-  return { ...identity(db), records };
-}
-
-export function queryCatalogAllItemSources(db: Database): CatalogQueryResult<CatalogItemSource[]> {
-  const records = db.query<{ item_entity_key: string; source_kind: string; source_key: string; placement_ids_json: string; condition_ids_json: string; context_json: string }, []>(
-    "SELECT item_entity_key, source_kind, source_key, placement_ids_json, condition_ids_json, context_json FROM item_sources ORDER BY item_entity_key, source_kind, source_key",
-  ).all().map((row) => ({ itemEntityKey: row.item_entity_key, sourceKind: row.source_kind, sourceKey: row.source_key, placementIds: textArray(row.placement_ids_json), conditionIds: textArray(row.condition_ids_json), context: parse(row.context_json) }));
-  return { ...identity(db), records };
-}
-
-export function queryCatalogItemSources(db: Database, itemEntityKey: string): CatalogQueryResult<CatalogItemSource[]> {
-  const records = db.query<{ item_entity_key: string; source_kind: string; source_key: string; placement_ids_json: string; condition_ids_json: string; context_json: string }, [string]>(
-    "SELECT item_entity_key, source_kind, source_key, placement_ids_json, condition_ids_json, context_json FROM item_sources WHERE item_entity_key = ? ORDER BY source_kind, source_key",
-  ).all(itemEntityKey).map((row) => ({ itemEntityKey: row.item_entity_key, sourceKind: row.source_kind, sourceKey: row.source_key, placementIds: textArray(row.placement_ids_json), conditionIds: textArray(row.condition_ids_json), context: parse(row.context_json) }));
   return { ...identity(db), records };
 }
 
@@ -345,11 +295,6 @@ export function queryCatalogCoverage(db: Database): CatalogQueryResult<CatalogCo
   const occurrenceCount = Number(db.query<{ count: number }, []>("SELECT count(*) AS count FROM coverage_occurrences").get()?.count ?? 0);
   const catalog = identity(db);
   return { ...catalog, records: { unresolvedIssues, exclusions, occurrenceCount, accounting: readCoverageAccountingSummary(db, catalog.buildId) } };
-}
-
-export function queryCatalogDerivations(db: Database, factKind: string, factKey: string): CatalogQueryResult<CatalogDerivation | null> {
-  const row = db.query<{ rule: string; version: number; inputs_json: string }, [string, string]>("SELECT rule, version, inputs_json FROM fact_derivations WHERE fact_kind = ? AND fact_key = ?").get(factKind, factKey);
-  return { ...identity(db), records: row ? { factKind, factKey, rule: row.rule, version: row.version, inputs: JSON.parse(row.inputs_json) } : null };
 }
 
 // Talents, level templates, talent points, and spellbooks are progression records without entity rows. Their names let

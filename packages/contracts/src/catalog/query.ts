@@ -2,7 +2,6 @@ import type { NormalizedProgressionFact, NormalizedProgressionLink, NormalizedSp
 import type { NormalizedMechanicsRule } from "./mechanics";
 import type { NormalizedGatheringNode, NormalizedGatheringNodeSource } from "./gathering";
 import { Type, type Static } from "typebox";
-import { Assert } from "typebox/value";
 import type { PlacementIdentityResult } from "../raw/placement";
 import type { SpatialResolution } from "../spatial/reviewed";
 import type { RoleScope } from "./roles";
@@ -40,7 +39,6 @@ export const NormalizationPlanSchema = Type.Object({
   mapSpaceProfile: ArtifactReferenceSchema,
   sceneSnapshots: Type.Array(SceneSnapshotReferenceSchema, { minItems: 1 }),
 }, { additionalProperties: false });
-export type NormalizationPlan = Static<typeof NormalizationPlanSchema>;
 
 export type CanonicalKind = "items" | "npcs" | "quests" | "lootTables" | "scenes" | "resources" | string;
 export type ProvenanceReference = ArtifactReference & { pointer?: string };
@@ -507,14 +505,6 @@ export function entityKey(kind: string, nativeId: number): string {
 
 export function regionEntityKey(sourceKey: string): string {
   return `regions:${sourceKey.replaceAll("%", "%25").replaceAll(":", "%3A").replaceAll("/", "%2F")}`;
-}
-
-export function assertNormalizationPlan(value: unknown): asserts value is NormalizationPlan {
-  Assert(NormalizationPlanSchema, value);
-  const plan = value as NormalizationPlan;
-  if (plan.schemaVersion !== NORMALIZED_PLAN_SCHEMA_VERSION) throw new TypeError(`Normalization plan schemaVersion must be ${NORMALIZED_PLAN_SCHEMA_VERSION}.`);
-  if (plan.buildId.length === 0) throw new TypeError("Normalization plan buildId is required.");
-  if (plan.sceneSnapshots?.some((snapshot) => Object.keys(snapshot).length === 0)) throw new TypeError("Every scene snapshot must select at least one source artifact.");
 }
 
 export function stableJson(value: unknown): string {

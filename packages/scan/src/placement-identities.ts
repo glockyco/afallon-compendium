@@ -53,15 +53,6 @@ type LoaderResolution =
   | { sourceId: string; serialized: SerializedObject; serializedComponent: SerializedComponent }
   | ResolutionFailure;
 
-export interface PlacementIdentityComparison {
-  retainedSourceIds: string[];
-  addedSourceIds: string[];
-  removedSourceIds: string[];
-  beforeNativeInstanceCount: number;
-  afterNativeInstanceCount: number;
-  changedNativeInstanceCount: number;
-}
-
 function assertContract<T extends TSchema>(schema: T, value: unknown, label: string): void {
   try {
     Assert(schema, value);
@@ -583,52 +574,4 @@ export function resolvePlacementIdentities(
   };
   assertContract(PlacementIdentityResultSchema, result, "Placement identity result");
   return result;
-}
-
-function resultSceneSourceHashes(result: PlacementIdentityResult): Set<string> {
-  return new Set(result.identities.map(identity => identity.sceneSourceSha256));
-}
-
-function validateComparisonResult(result: PlacementIdentityResult, label: string): void {
-  assertContract(PlacementIdentityResultSchema, result, label);
-  const sourceIds = new Set<string>();
-  for (const identity of result.identities) {
-    if (sourceIds.has(identity.sourceId)) throw new TypeError(`${label} contains duplicate source ID ${identity.sourceId}.`);
-    sourceIds.add(identity.sourceId);
-  }
-  const sceneHashes = resultSceneSourceHashes(result);
-  if (sceneHashes.size > 1) throw new TypeError(`${label} contains identities from multiple scene serialized sources.`);
-}
-
-export function comparePlacementIdentities(before: PlacementIdentityResult, after: PlacementIdentityResult): PlacementIdentityComparison {
-  validateComparisonResult(before, "Before placement identity result");
-  validateComparisonResult(after, "After placement identity result");
-  if (before.buildId !== after.buildId) throw new Error("Cannot compare placement identities from different builds.");
-  if (before.sceneNativeId !== after.sceneNativeId) throw new Error("Cannot compare placement identities from different native scenes.");
-  if (before.scenePath !== after.scenePath) throw new Error("Cannot compare placement identities from different scene paths.");
-  const beforeSceneHashes = resultSceneSourceHashes(before);
-  const afterSceneHashes = resultSceneSourceHashes(after);
-  if (beforeSceneHashes.size > 0 && afterSceneHashes.size > 0 && [...beforeSceneHashes][0] !== [...afterSceneHashes][0]) {
-    throw new Error("Cannot compare placement identities from different serialized scene sources.");
-  }
-
-  const beforeBySource = new Map(before.identities.map(identity => [identity.sourceId, identity]));
-  const afterBySource = new Map(after.identities.map(identity => [identity.sourceId, identity]));
-  const retainedSourceIds = [...beforeBySource.keys()].filter(sourceId => afterBySource.has(sourceId)).sort();
-  const addedSourceIds = [...afterBySource.keys()].filter(sourceId => !beforeBySource.has(sourceId)).sort();
-  const removedSourceIds = [...beforeBySource.keys()].filter(sourceId => !afterBySource.has(sourceId)).sort();
-  let changedNativeInstanceCount = 0;
-  for (const sourceId of retainedSourceIds) {
-    const beforeIdentity = beforeBySource.get(sourceId)!;
-    const afterIdentity = afterBySource.get(sourceId)!;
-    if (beforeIdentity.componentInstanceId !== afterIdentity.componentInstanceId || beforeIdentity.gameObjectInstanceId !== afterIdentity.gameObjectInstanceId) changedNativeInstanceCount += 1;
-  }
-  return {
-    retainedSourceIds,
-    addedSourceIds,
-    removedSourceIds,
-    beforeNativeInstanceCount: before.identities.length,
-    afterNativeInstanceCount: after.identities.length,
-    changedNativeInstanceCount,
-  };
 }

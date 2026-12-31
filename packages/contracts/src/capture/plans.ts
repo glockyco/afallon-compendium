@@ -1,4 +1,4 @@
-import { Type, type Static } from "typebox";
+import { Type } from "typebox";
 
 const reviewedCellOwner = Type.Object({
   minX: Type.Number(),
@@ -12,4 +12,3 @@ export const ReviewedCellOwnersSchema = Type.Object({
   mapSpaceId: Type.Literal("world-surface"),
   cells: Type.Array(reviewedCellOwner),
 }, { additionalProperties: false });
-export type ReviewedCellOwners = Static<typeof ReviewedCellOwnersSchema>;

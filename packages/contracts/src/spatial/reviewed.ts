@@ -52,7 +52,6 @@ export const SpatialSnapshotSchema = Type.Object({
 export type SpatialSnapshot = Static<typeof SpatialSnapshotSchema>;
 export type SpatialResolution = SpatialSnapshot["placements"][number]["resolution"];
 export type SpatialCandidate = SpatialResolution["candidates"][number];
-export type AuthoredRegionResolution = SpatialSnapshot["placements"][number]["regions"];
 
 export const WorldOffsetsSchema = Type.Object({
   schemaVersion: Type.Literal("compendium.world-offsets.v1"),

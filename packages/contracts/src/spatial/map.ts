@@ -68,7 +68,6 @@ export const NavigationGeometrySchema = Type.Object({
   scope: Type.Literal("all-loaded-navigation-data"), surfaceOwnership: Type.Literal("unresolved"),
   includesOffMeshLinks: Type.Literal(false), vertices: Type.Array(number), indices: Type.Array(count), areas: Type.Array(count),
 });
-export type NavigationGeometry = Static<typeof NavigationGeometrySchema>;
 
 export const SceneCatalogSchema = Type.Object({
   schemaVersion: Type.Literal("compendium.scene-catalog.v1"), buildId: Type.String({ minLength: 1 }),
@@ -87,13 +86,11 @@ export const NativeMapTransformSchema = Type.Object({
   inverse: Type.Object({ xx: number, xz: number, yx: number, yz: number }),
   maxWorldResidual: number, maxNormalizedResidual: number,
 });
-export type NativeMapTransform = Static<typeof NativeMapTransformSchema>;
 const registration = { scope: Type.Literal("native-coordinate-registration"), sourceComponentInstanceId: integer, zoneId: integer };
 export const NativeMapRegistrationSchema = Type.Union([
   Type.Object({ ...registration, state: Type.Literal("verified"), transform: NativeMapTransformSchema, issues: Type.Array(text, { maxItems: 0 }) }),
   Type.Object({ ...registration, state: Type.Literal("unresolved"), transform: Type.Null(), issues: Type.Array(text, { minItems: 1 }) }),
 ]);
-export type NativeMapRegistration = Static<typeof NativeMapRegistrationSchema>;
 export const NativeMapRegistrationSetSchema = Type.Object({
   schemaVersion: Type.Literal("compendium.native-map-registrations.v1"), buildId: Type.String({ minLength: 1 }),
   scene: MapGeometrySchema.properties.scene,
