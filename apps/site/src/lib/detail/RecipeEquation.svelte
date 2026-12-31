@@ -9,15 +9,14 @@
   export let registry: PublicKindEntry[];
   export let skill: Ref | undefined = undefined;
   export let requiredLevel: number | undefined = undefined;
-  export let station: string | undefined = undefined;
 </script>
 
 <div class="equation">
   <MaterialsList {materials} {registry} variant="equation" />
   {#if product}<span class="arrow" aria-label="Makes">→</span><div class="product"><EntityLink ref={product} {registry} />{#if yieldCount > 1}<span>×{yieldCount}</span>{/if}</div>{/if}
 </div>
-{#if skill || requiredLevel !== undefined || station}
-  <p class="recipe-meta">{#if skill}<EntityLink ref={skill} {registry} />{/if}{#if requiredLevel !== undefined}{#if skill}{' '}{/if}Level {requiredLevel}{/if}{#if station}{' '}· {station}{/if}</p>
+{#if skill || requiredLevel !== undefined}
+  <p class="recipe-meta">{#if skill}<EntityLink ref={skill} {registry} />{/if}{#if requiredLevel !== undefined}{#if skill}{' '}{/if}Level {requiredLevel}{/if}</p>
 {/if}
 
 <style>

@@ -1,4 +1,4 @@
-import { entityNames, normalize, search, searchIndex } from './discovery';
+import { entityNames, normalize } from './discovery';
 import type { PublicPlacement, PublicSearchEntry, PublicationData } from '@afallon/contracts/public';
 import type { ResultSummary } from './map-search-types';
 import { sourceKindLabel } from './format';
@@ -22,10 +22,6 @@ export function getCategoryCounts(placements: PublicPlacement[]): Record<MarkerI
 function nameRank(needle: string, name: string): number {
   const text = name.toLocaleLowerCase();
   return text === needle ? 0 : text.startsWith(needle) ? 1 : text.includes(needle) ? 2 : 3;
-}
-
-export function rankCompendiumEntries(query: string, entries: readonly PublicSearchEntry[]): PublicSearchEntry[] {
-  return search(query, searchIndex(entries, [])).flatMap((row) => 'entry' in row ? [row.entry] : []);
 }
 
 export function rankResults(needle: string, placements: readonly PublicPlacement[]): PublicPlacement[] {

@@ -117,9 +117,6 @@ export function transitionMapState(state: MapState, action: MapAction): MapState
   return freezeState(next, state);
 }
 
-export function selectedDetailKey(state: MapState): string | null { return state.itemKey ?? state.entityKey ?? state.placeKey; }
-export function activeCategorySet(state: MapState): ReadonlySet<string> { return new Set(state.categories); }
-
 function finiteNumber(value: string | null): number | null {
   if (value === null || value.trim() === "") return null;
   const parsed = Number(value);

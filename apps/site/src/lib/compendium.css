@@ -101,7 +101,7 @@ body { font-size: 1rem; line-height: 1.5; }
    Short introductions and supporting lines stay balanced in both browsers. */
 :where(p) { text-wrap: balance; }
 @supports (text-wrap: pretty) { :where(p) { text-wrap: pretty; } }
-:where(.intro > p, .section header > .line, .lead, .description, .table-intro, .tile-summary, .card-summary, .tile-meta, .place-meta, .hint-panel, .rule, .c-prose) { text-wrap: balance; }
+:where(.intro > p, .section header > .line, .lead, .description, .table-intro, .tile-meta, .place-meta, .hint-panel, .rule, .c-prose) { text-wrap: balance; }
 :where(h1, h2, h3, h4, .tile-name, .label) { text-wrap: balance; }
 
 /* Cards */

@@ -2,10 +2,9 @@
   // The opening of a mechanics page: what the mechanic is, then columns that say where a reader starts. Each child of
   // the default slot is one column, headed by an h2.
   export let overview: string;
-  export let label = 'Where to start';
 </script>
 
-<section class="start" aria-label={label}>
+<section class="start" aria-label="Where to start">
   <p class="overview">{overview}</p>
   {#if $$slots.default}<div class="columns"><slot /></div>{/if}
 </section>

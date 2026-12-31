@@ -11,14 +11,10 @@
   export let registry: PublicKindEntry[];
   /** Entity-specific plural headings leave other progression modes free to name their own categories. */
   export let groupTitles: Readonly<Record<string, string>> = {};
-  /** The same renderer can show a skill's gathering progression with its skill-level key. */
-  export let levelId = CHARACTER_LEVEL;
-  export let levelLabel = 'Your level';
-  export let description = 'Highlighted places include your level. Ranges can overlap.';
   /** The highest level a reader can choose, beyond the highest recorded range. Without it the axis end bounds the control. */
   export let levelCap: number | undefined = undefined;
 
-  $: selectedLevel = $readerLevels[levelId];
+  $: selectedLevel = $readerLevels[CHARACTER_LEVEL];
   $: axisEnd = progressionAxis(entries, selectedLevel);
   $: groups = progressionGroups(entries);
   $: placeNames = distinctPlaceListNames(entries.map(({ ref, range }) => ({ name: ref.name, range: range ? `${range.min}–${range.max}` : null })));
@@ -38,7 +34,7 @@
     const track = event.currentTarget as HTMLElement;
     const rect = track.getBoundingClientRect();
     const fraction = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
-    setReaderLevel(levelId, Math.max(1, Math.min(axisEnd, Math.ceil(fraction * axisEnd))));
+    setReaderLevel(CHARACTER_LEVEL, Math.max(1, Math.min(axisEnd, Math.ceil(fraction * axisEnd))));
   }
 
   function startDrag(event: PointerEvent): void {
@@ -64,15 +60,15 @@
       : event.key === 'Home' ? 1 : event.key === 'End' ? axisEnd : undefined;
     if (next !== undefined) {
       event.preventDefault();
-      setReaderLevel(levelId, Math.max(1, Math.min(axisEnd, next)));
+      setReaderLevel(CHARACTER_LEVEL, Math.max(1, Math.min(axisEnd, next)));
     }
   }
 </script>
 
 <div class="progression">
   <div class="intro">
-    <p>{description}{#if uncovered}{' '}No place covers level {formatNumber(selectedLevel ?? 0)}. Places go up to level {formatNumber(highestLevel)}.{/if}</p>
-    <LevelControl id={`progression-${levelId.replace(/[^a-zA-Z0-9-]/g, '-')}`} label={levelLabel} min={1} max={Math.max(axisEnd, levelCap ?? 0)} level={selectedLevel} readerId={levelId} optional compact slider={false} />
+    <p>Highlighted places include your level. Ranges can overlap.{#if uncovered}{' '}No place covers level {formatNumber(selectedLevel ?? 0)}. Places go up to level {formatNumber(highestLevel)}.{/if}</p>
+    <LevelControl id="progression-character" label="Your level" min={1} max={Math.max(axisEnd, levelCap ?? 0)} level={selectedLevel} readerId={CHARACTER_LEVEL} optional compact slider={false} />
   </div>
   {#if groups.length}
     {#each groups as group, index (group.label)}
@@ -93,7 +89,7 @@
                     <span class="flag-arrow" style:left={`${marker}%`} aria-hidden="true"></span>
                   {/if}
                 {/if}
-                {#if index === 0}<div class="axis-drag" role="slider" tabindex="0" aria-label={`${levelLabel} on level axis`} aria-valuemin="1" aria-valuemax={axisEnd} aria-valuenow={selectedLevel ?? 1} on:pointerdown={startDrag} on:pointermove={moveDrag} on:pointerup={stopDrag} on:pointercancel={stopDrag} on:keydown={moveMarker}></div>{/if}
+                {#if index === 0}<div class="axis-drag" role="slider" tabindex="0" aria-label="Your level on level axis" aria-valuemin="1" aria-valuemax={axisEnd} aria-valuenow={selectedLevel ?? 1} on:pointerdown={startDrag} on:pointermove={moveDrag} on:pointerup={stopDrag} on:pointercancel={stopDrag} on:keydown={moveMarker}></div>{/if}
               </div>
             </div>
           {/if}

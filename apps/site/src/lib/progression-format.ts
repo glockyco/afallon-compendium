@@ -1,14 +1,10 @@
 import type { StatRow, TalentPoints } from '@afallon/contracts/public';
-import { nameOf } from './format';
 
 const amountText = (amount: number) => Number.isInteger(amount) ? String(amount) : String(Number(amount.toFixed(2)));
 
-/** A stat change as the game writes it: "+2 Block Chance", "+10% Haste", "-5 Armor". */
+/** The amount of a stat change as the game writes it: "+2", "+10%", "-5". */
 export function statAmount(row: StatRow): string {
   return `${row.amount < 0 ? '-' : '+'}${amountText(Math.abs(row.amount))}${row.isPercent ? '%' : ''}`;
-}
-export function statChange(row: StatRow): string {
-  return `${statAmount(row)} ${nameOf(row.stat)}`;
 }
 
 const TRIGGERS: Record<TalentPoints['gains'][number]['trigger'], string> = {

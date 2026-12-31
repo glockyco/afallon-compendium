@@ -1,10 +1,11 @@
 import { expect, jest, test } from 'bun:test';
 import { STATIC_DOCUMENT_SCHEMA_IDS, type PublicSearchEntry, type StaticDocument, type StaticResourceReference, type StaticRootManifest } from '@afallon/contracts/public';
+import { search, searchIndex } from './discovery';
 import { MapDataLoader, type MapFetch } from './map-data';
 import { _loadGuideInlineItem } from '../routes/[kind]/[slug]/+page.server';
 import { MapController, type MapSnapshot } from './map-controller';
 import { readMapUrl, type MapState, type MapView } from './map-state';
-import { rankCompendiumEntries, selectionHighlightIds } from './map-search';
+import { selectionHighlightIds } from './map-search';
 
 function fixture() {
   const identity = { buildId: 'build', catalogId: 'c'.repeat(64) };
@@ -94,8 +95,9 @@ test('search finds a craft by its recipe alias without requiring a recipe page',
     ref: { key: 'skills:1', kind: 'skills', name: 'Smithing', slug: 'smithing' },
     aliases: ['Demonic Bulwark Looted'], hasPlacements: false, sourceKinds: [],
   };
-  expect(rankCompendiumEntries('ring of bleed damage', [product, skill])).toEqual([product]);
-  expect(rankCompendiumEntries('demonic bulwark looted', [product, skill])).toEqual([skill]);
+  const index = searchIndex([product, skill], []);
+  expect(search('ring of bleed damage', index)).toMatchObject([{ entry: product }]);
+  expect(search('demonic bulwark looted', index)).toMatchObject([{ entry: skill }]);
 });
 
 test('Recipes list rows resolve to item Crafting sections without recipe documents', async () => {

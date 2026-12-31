@@ -1,28 +1,13 @@
 <script lang="ts">
   import '../compendium.css';
-
-  /**
-   * The width of the view area: `wide` for a tooltip, a panel, or artwork, and `narrow` for a portrait. Without a view,
-   * the facts use the whole panel.
-   */
-  export let view: 'wide' | 'narrow' | undefined = undefined;
 </script>
 
-<section class="hero" class:with-view={view !== undefined} data-view={view} aria-label="Overview">
-  {#if view}<div class="view"><slot name="view" /></div>{/if}
+<section class="hero" aria-label="Overview">
   <div class="facts"><slot /></div>
 </section>
 
 <style>
   /* Line height adds leading above and below the text, so the box uses less vertical than horizontal padding to look even. */
-  .hero { display: grid; gap: 1.25rem; align-items: start; margin-bottom: 1.75rem; padding: .8rem 1.25rem; border: 1px solid var(--c-line); border-radius: var(--c-radius); background: var(--c-surface-1); }
-  .with-view { grid-template-columns: var(--view-width) minmax(0, 1fr); }
-  [data-view='wide'] { --view-width: 24rem; }
-  [data-view='narrow'] { --view-width: 12rem; }
-  .view, .facts { min-width: 0; }
+  .hero { margin-bottom: 1.75rem; padding: .8rem 1.25rem; border: 1px solid var(--c-line); border-radius: var(--c-radius); background: var(--c-surface-1); }
   .facts { display: grid; gap: 1rem; align-content: start; }
-  @media (max-width: 760px) {
-    .with-view { grid-template-columns: minmax(0, 1fr); }
-    [data-view='narrow'] .view { max-width: 12rem; }
-  }
 </style>

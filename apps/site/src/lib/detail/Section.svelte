@@ -12,8 +12,6 @@
   export let countUnit: string | undefined = undefined;
   /** One sentence that explains the values or states the values that all rows share. */
   export let line: string | undefined = undefined;
-  /** One optional action alongside the section heading. */
-  export let showAllHref: string | undefined = undefined;
   /** Whether a conditional heading action is available for this section. */
   export let actionVisible = true;
   /** The heading level: 2 for a section of the page, 3 for a section inside a titled part of the page. */
@@ -31,7 +29,6 @@
   <header>
     <div class="heading">
       <svelte:element this={`h${level}`} class="title" id={`${id}-title`}>{title}{#if count !== undefined}<span class="count">{count}{countUnit ? ` ${countUnit}` : ''}</span>{/if}</svelte:element>
-      {#if showAllHref}<a class="c-link" href={showAllHref}>Show All</a>{/if}
       {#if actionVisible && $$slots.action}<div class="heading-action"><slot name="action" /></div>{/if}
     </div>
     {#if line}<p class="line">{line}</p>{/if}

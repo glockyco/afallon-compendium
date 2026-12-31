@@ -1,4 +1,4 @@
-import { PUBLIC_MARKER_CATEGORY_LABELS, categoryLabel, type DropRow, type PublicLevel, type PublicMarkerCategory, type QuestObjective, type QuestStart, type Ref, type RequirementGroup } from '@afallon/contracts/public';
+import { PUBLIC_MARKER_CATEGORY_LABELS, categoryLabel, type DropRow, type PublicLevel, type PublicMarkerCategory, type QuestStart, type Ref, type RequirementGroup } from '@afallon/contracts/public';
 
 const RARITY_TONES: Record<string, true> = { common: true, uncommon: true, rare: true, gold: true, epic: true, legendary: true };
 // Rarity tiers from lowest to highest. Gold is the rarity of the Gold currency item alone, so it comes last.
@@ -210,17 +210,6 @@ export function rarityTone(rarity: string | undefined): string | undefined {
   if (!rarity) return undefined;
   const tone = rarity.toLocaleLowerCase();
   return RARITY_TONES[tone] ? tone : undefined;
-}
-
-type TargetedObjectiveType = Extract<QuestObjective, { target: unknown }>['type'];
-
-/** The action of an objective that names a target; the published union keeps the native task names. */
-const OBJECTIVE_LABELS: Record<TargetedObjectiveType, string> = {
-  killNpc: 'Defeat', getItem: 'Collect', talkToNpc: 'Talk to', useItem: 'Use', enterScene: 'Travel to', learnAbility: 'Learn',
-};
-
-export function objectiveLabel(type: TargetedObjectiveType): string {
-  return OBJECTIVE_LABELS[type];
 }
 
 /**

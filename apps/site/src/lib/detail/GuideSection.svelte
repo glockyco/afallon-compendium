@@ -7,8 +7,6 @@
   export let section: GuideSection;
   export let registry: PublicKindEntry[];
   export let rules: MechanicsRule[] = section.rules;
-  /** One sentence beside the heading that states a value that the whole section shares. */
-  export let line: string | undefined = undefined;
   /** The heading level, 3 when the section sits inside a titled part of its page. */
   export let level: 2 | 3 = 2;
   $: verified = rules.filter((rule) => rule.status === 'verified');
@@ -17,7 +15,7 @@
 
 <!-- The section reads as prose: the lead, its computed values, and then the verified rules. `top` holds data that readers
      need before the rules, and the default slot holds tables and examples. Unknown rules close the section as notes. -->
-<Section id={section.id} title={section.title} {line} {level}>
+<Section id={section.id} title={section.title} {level}>
   {#if section.lead || $$slots.lead}<p class="lead">{section.lead}<slot name="lead" /></p>{/if}
   <slot name="top" />
   {#each verified as rule (rule.id)}<div class="rule"><RulePhrase {rule} {registry} /></div>{/each}

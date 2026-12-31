@@ -77,12 +77,6 @@ export function effectivePlacementPosition(data: PublicationData, placement: Pub
   return [placement.position[0] + delta.worldX, placement.position[1] + delta.worldY];
 }
 
-export function placementInViewport(data: PublicationData, placement: PublicPlacement, overrides: WorldOffsetOverrides, bounds: readonly [number, number, number, number] | null): boolean {
-  if (!bounds) return true;
-  const [x, y] = effectivePlacementPosition(data, placement, overrides);
-  return x >= bounds[0] && x <= bounds[2] && y >= bounds[1] && y <= bounds[3];
-}
-
 export function exportWorldOffsets(
   publication: PublicationData,
   overrides: WorldOffsetOverrides,
@@ -95,10 +89,6 @@ export function exportWorldOffsets(
       return { mapSpaceId: offset.mapSpaceId, worldX: effective.worldX, worldY: effective.worldY };
     }),
   };
-}
-
-export async function copyWorldOffsets(overrides: WorldOffsetOverrides, publication: PublicationData): Promise<void> {
-  await navigator.clipboard.writeText(JSON.stringify(exportWorldOffsets(publication, overrides), null, 2));
 }
 
 export function downloadWorldOffsets(overrides: WorldOffsetOverrides, publication: PublicationData): void {

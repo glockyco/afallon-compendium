@@ -9,13 +9,12 @@
   export let afterLabel: string;
   export let beforeLevel = 0;
   export let afterLevel = 0;
-  export let beforeHeroic = false;
   export let afterHeroic = false;
   export let loading = false;
   export let error = '';
   export let tableLabel: string;
 
-  $: changes = item ? compareItems(itemDisplay(item.facts, beforeLevel, beforeHeroic), itemDisplay(item.facts, afterLevel, afterHeroic), beforeLevel, afterLevel) : [];
+  $: changes = item ? compareItems(itemDisplay(item.facts, beforeLevel, false), itemDisplay(item.facts, afterLevel, afterHeroic), beforeLevel, afterLevel) : [];
 </script>
 
 <div class="comparison-wrap">
@@ -32,7 +31,7 @@
     {#if item && !changes.length}<p>These versions show the same item values.</p>{:else if error}<p role="alert">{error}</p>{/if}
     <slot name="summary" />
   </div>
-  <div class="from-tip tooltip-frame c-game-frame" class:empty={!item && !error}>{#if item}<ItemTooltip document={item} {registry} corruptionLevel={beforeLevel} heroic={beforeHeroic} />{:else if !error}<p role="status">Loading Item…</p>{/if}</div>
+  <div class="from-tip tooltip-frame c-game-frame" class:empty={!item && !error}>{#if item}<ItemTooltip document={item} {registry} corruptionLevel={beforeLevel} />{:else if !error}<p role="status">Loading Item…</p>{/if}</div>
   <div class="to-tip tooltip-frame c-game-frame" class:empty={!item && !error}>{#if item}<ItemTooltip document={item} {registry} corruptionLevel={afterLevel} heroic={afterHeroic} />{:else if !error}<p role="status">Loading Item…</p>{/if}</div>
 </div>
 </div>
