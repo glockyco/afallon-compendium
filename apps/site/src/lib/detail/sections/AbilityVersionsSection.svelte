@@ -41,7 +41,7 @@
     <CompareTable items={rows} {facts} has={() => true} anchor={(row) => row.version.anchor} label="Versions" minColumn={190} align="start">
       <svelte:fragment slot="head" let:item>
         {@const art = item.version.icon ?? icon}
-        {#if icons && art}<img src={`${base}/data/${art.url}`} width={art.width} height={art.height} alt="" loading="lazy" />{/if}{#if item.version.learnedBy.length}{listText([...new Set(item.version.learnedBy.map((entry) => nameOf(entry.class)))])} version{:else}Version {item.index + 1}{/if}
+        {#if icons && art}<img src={`${base}/data/${art.url}`} width={art.width} height={art.height} alt="" loading="lazy" />{/if}{#if item.version.learnedBy.length}{listText([...new Set(item.version.learnedBy.map((entry) => nameOf(entry.class)))])} Version{:else}Version {item.index + 1}{/if}
       </svelte:fragment>
       <svelte:fragment slot="cell" let:item let:fact>
         {@const version = item.version}

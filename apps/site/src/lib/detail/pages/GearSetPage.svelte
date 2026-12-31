@@ -32,7 +32,7 @@
     { id: 'item', label: 'Piece', value: (row) => nameOf(row.item), sort: (row) => nameOf(row.item) },
     { id: 'type', label: 'Type', value: (row) => row.type, sort: (row) => row.type ?? '' },
     { id: 'price', label: 'Price', numeric: true, value: (row) => sourcesOf(row)?.price?.amount, sort: (row) => sourcesOf(row)?.price?.amount },
-    { id: 'source', label: 'How to get it', value: (row) => sourcesOf(row)?.routes.map(summaryText).join() || undefined },
+    { id: 'source', label: 'How to Get It', value: (row) => sourcesOf(row)?.routes.map(summaryText).join() || undefined },
   ] satisfies RelationColumn<GearSetPiece>[];
   $: plan = planColumns(columns, document.pieces);
 </script>
