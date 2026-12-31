@@ -28,7 +28,8 @@ export type MapQueryField = "query" | "itemSourceQuery" | "detailQuery";
 
 export type MapAction =
   | { type: "select-layers"; layerIds: readonly string[] }
-  | { type: "select-placement"; placementId: string }
+  /** `placeKey` keeps the place that the reader is looking at while they go through its spots. */
+  | { type: "select-placement"; placementId: string; placeKey?: string | null }
   | { type: "select-entity"; entityKey: string }
   | { type: "select-item"; itemKey: string }
   | { type: "select-place"; placeKey: string }
@@ -73,7 +74,7 @@ export function transitionMapState(state: MapState, action: MapAction): MapState
       next = { ...state, layerIds: action.layerIds };
       break;
     case "select-placement":
-      next = { ...state, selectedPlacementId: action.placementId, entityKey: null, nodePlace: null, placeKey: null,
+      next = { ...state, selectedPlacementId: action.placementId, entityKey: null, nodePlace: null, placeKey: action.placeKey ?? null,
         itemSourceQuery: state.itemKey ? state.itemSourceQuery : "", detailQuery: state.itemKey ? "" : state.detailQuery };
       break;
     case "select-entity":

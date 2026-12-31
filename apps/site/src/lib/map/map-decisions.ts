@@ -13,14 +13,7 @@ export function restoredLink(url: URL): { url: URL; state: MapState; repaired: b
   return { url: repairedUrl, state: readMapUrl(repairedUrl.search), repaired: repairedUrl.search !== url.search };
 }
 
-export function boundsView(bounds: PublicationData['world']['bounds'], width: number, height: number): { target: [number, number, number]; zoom: number } {
-  const x = (bounds.min.x + bounds.max.x) / 2;
-  const y = (bounds.min.y + bounds.max.y) / 2;
-  const scale = Math.min(width / Math.max(bounds.max.x - bounds.min.x, 1), height / Math.max(bounds.max.y - bounds.min.y, 1));
-  return { target: [x, y, 0], zoom: Math.log2(scale * 0.9) };
-}
-
-export function inboundCameraView(link: MapState, indexes: SearchIndexes, data: PublicationData, offsets: WorldOffsetOverrides, width: number, height: number, filters: { sourceIds?: ReadonlySet<string> | null; placeIds?: ReadonlySet<string> | null; nodeIds?: ReadonlySet<string> | null } = {}): MapView | null {
+export function inboundCameraView(link: MapState, indexes: SearchIndexes, data: PublicationData, offsets: WorldOffsetOverrides, width: number, height: number, filters: { sourceIds?: ReadonlySet<string> | null; nodeIds?: ReadonlySet<string> | null } = {}): MapView | null {
   return arrivalView(data, linkedPlacements(link, indexes, filters), offsets, width, height);
 }
 
@@ -37,16 +30,16 @@ export interface MapResultsOptions {
   nodePlacementIds: ReadonlySet<string>;
   nodePlace: string | null;
   nodePlaceIds: ReadonlySet<string> | null;
-  variantPlacementIds: ReadonlySet<string> | null;
+  placeIds: ReadonlySet<string> | null;
   searchLoaded: boolean;
   searchNeedle: string;
 }
 export function deriveMapResults(options: MapResultsOptions) {
-  const { placements, indexes, categories, entityKey, itemKey, itemPlacementIds, itemSource, sourcePlacementIds, nodeSelected, nodePlacementIds, nodePlace, nodePlaceIds, variantPlacementIds, searchLoaded, searchNeedle } = options;
+  const { placements, indexes, categories, entityKey, itemKey, itemPlacementIds, itemSource, sourcePlacementIds, nodeSelected, nodePlacementIds, nodePlace, nodePlaceIds, placeIds, searchLoaded, searchNeedle } = options;
   const match = matcher(searchNeedle);
   const queryPlacementIds = new Set(searchNeedle ? indexes.searchEntries.filter(({ text }) => Number.isFinite(match(text))).flatMap(({ entry }) => indexes.placementsByEntryKey.get(entry.ref.key)?.map((placement) => placement.placementId) ?? []) : []);
   const candidates = entityResults(placements.filter((placement) =>
-    (!variantPlacementIds || variantPlacementIds.has(placement.placementId))
+    (!placeIds || placeIds.has(placement.placementId))
     && (!itemKey || (searchLoaded && !indexes.entriesByKey.has(itemKey)) || itemPlacementIds.has(placement.placementId))
     && (!itemSource || sourcePlacementIds?.has(placement.placementId))
     && (!nodeSelected || nodePlacementIds.has(placement.placementId))

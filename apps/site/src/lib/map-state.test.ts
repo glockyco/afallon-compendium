@@ -86,6 +86,10 @@ test("place selection is canonical and exclusive", () => {
   expect(place).toEqual({ ...complete, placeKey: "places:9", itemKey: null, itemSource: null, entityKey: null, selectedPlacementId: null,
     query: "", itemSourceQuery: "", detailQuery: "", view: null });
   expect(readMapUrl(writeMapUrl(new URL("https://map.test/"), place).search)).toEqual(place);
+  const within = transitionMapState(place, { type: "select-placement", placementId: "boss", placeKey: "places:9" });
+  expect(within).toEqual({ ...place, selectedPlacementId: "boss" });
+  expect(readMapUrl(writeMapUrl(new URL("https://map.test/"), within).search)).toEqual(within);
+  expect(transitionMapState(within, { type: "select-placement", placementId: "elsewhere" }).placeKey).toBeNull();
 });
 
 test("focused filter and query actions preserve unrelated navigation fields", () => {

@@ -2,13 +2,14 @@ import { spawnerChances, spawnerWeight, type ArtRef, type ContainerRow, type Ent
 import type { SearchIndexes } from '../map-search';
 import { alternativeText, durationRangeText, eventChanceText, formatDuration, formatNumber, nameOf, npcLevelText, rangeText } from '../format';
 import { itemSourcePlacementIds } from '../map-state';
+import { derivePlaceFacts } from './place-facts';
 import { npcHealthText } from '../detail/npc-stats';
-import { markerFor } from './marker-registry';
 import { mapLabel, spotPlace, spotTitle } from './selection-context';
 import { resolveTravelDestination, type TravelDestinationContext } from './travel-destination';
 
 export type SelectionFactKind = 'creature' | 'boss' | 'merchant' | 'questGiver' | 'banker' | 'flightMaster' | 'container' | 'gatheringNode' | 'craftingStation' | 'travelPoint' | 'place' | 'altar' | 'challengeStone' | 'heroicConsole' | 'property' | 'itemSource' | 'object';
-export interface FactRow { label: string; value: string; ref?: EntityRef; art?: ArtRef }
+/** A row with `placementId` shows that spot on the map when the reader chooses its value. */
+export interface FactRow { label: string; value: string; ref?: EntityRef; art?: ArtRef; placementId?: string }
 export interface SelectionFacts {
   kind: SelectionFactKind;
   kindLabel: string;
@@ -352,15 +353,6 @@ export function deriveSelectionFacts({ selected, page, itemPage = null, itemSour
     for (const skill of station.skills) add('Skill', nameOf(skill), skill);
     for (const [index, recipe] of station.recipes.entries()) add(index < 3 ? 'Can Make' : 'More Recipes', `${recipe.product ? nameOf(recipe.product) : nameOf(recipe.recipe)}${recipe.requiredLevel !== undefined ? ` · Skill ${formatNumber(recipe.requiredLevel)}` : ''}`, recipe.product ?? recipe.recipe, recipe.product?.icon, index >= 3);
   }
-  if (entityPage?.kind === 'places' && kind === 'place') {
-    const place = entityPage.document;
-    result.placeName = place.ref.name;
-    const level = place.facts.levelRange;
-    if (level) add('Level', rangeText(level.min, level.max));
-    if (place.parent) add('Within', nameOf(place.parent), place.parent);
-    for (const [index, boss] of place.bosses.entries()) add('Boss', nameOf(boss), boss, boss.icon, index >= 3);
-    for (const service of place.services) add('Service', markerFor(service.category).label, undefined, undefined, true);
-  }
   if (entityPage?.kind === 'properties' && kind === 'property') {
     const property = entityPage.document;
     if (property.locations.some((spot) => spot.placementId === selected.placementId)) {
@@ -370,6 +362,21 @@ export function deriveSelectionFacts({ selected, page, itemPage = null, itemSour
       if (facts.price) add('Purchase', priced(facts.price.amount, facts.price.currency));
       if (facts.income) add('Income', `${priced(facts.income.amount, facts.income.currency)}${facts.incomeInterval ? ` every ${formatDuration(facts.incomeInterval)}` : ''}`);
       if (facts.sellPrice) add('Resale', priced(facts.sellPrice.amount, facts.sellPrice.currency), undefined, undefined, true);
+    }
+  }
+  if (kind === 'place' && selected.categories.includes('dungeonEntrance')) {
+    result.kindLabel = 'Dungeon Entrance';
+    const destination = data ? resolveTravelDestination(selected, data, indexes) : null;
+    const dungeon = destination?.placeRef ? documents.get(destination.placeRef.key) : undefined;
+    if (destination) {
+      result.travelTarget = destination;
+      add('Dungeon', destination.placeName ?? destination.mapName, destination.placeRef ?? undefined);
+    }
+    if (dungeon?.kind === 'places') {
+      const inside = derivePlaceFacts(dungeon.document, 1);
+      result.chips.push(...inside.chips);
+      result.answerHeading = inside.answerHeading;
+      result.answerRows.push(...inside.answerRows.filter((row) => row.label === 'Boss'));
     }
   }
   if (kind === 'travelPoint') {

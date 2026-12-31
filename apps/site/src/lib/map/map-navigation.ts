@@ -1,19 +1,18 @@
-import type { PublicPlacement, PublicationData } from '@afallon/contracts/public';
+import type { PlaceSpace, PublicPlacement, PublicationData } from '@afallon/contracts/public';
 import type { MapState, MapView } from '../map-state';
 import type { SearchIndexes } from '../map-search';
 import { effectiveMapDelta, type WorldOffsetOverrides } from './world-layout';
 
 export function linkedPlacements(
-  link: Pick<MapViewLink, 'selectedPlacementId' | 'entityKey' | 'view'> & Partial<Pick<MapState, 'itemKey' | 'itemSource' | 'placeKey' | 'nodePlace'>>,
+  link: Pick<MapViewLink, 'selectedPlacementId' | 'entityKey' | 'view'> & Partial<Pick<MapState, 'itemKey' | 'itemSource' | 'nodePlace'>>,
   indexes: SearchIndexes,
-  filters: { sourceIds?: ReadonlySet<string> | null; placeIds?: ReadonlySet<string> | null; nodeIds?: ReadonlySet<string> | null } = {},
+  filters: { sourceIds?: ReadonlySet<string> | null; nodeIds?: ReadonlySet<string> | null } = {},
 ): readonly PublicPlacement[] {
   if (link.view) return [];
   if (link.selectedPlacementId) {
     const placement = indexes.placementsById.get(link.selectedPlacementId);
     return placement ? [placement] : [];
   }
-  if (link.placeKey) return filters.placeIds ? [...filters.placeIds].flatMap((id) => indexes.placementsById.get(id) ?? []) : [];
   const key = link.itemKey ?? link.entityKey;
   const spots = key ? indexes.placementsByEntryKey.get(key) ?? [] : [];
   if ((link.itemSource && !filters.sourceIds) || (link.nodePlace && !filters.nodeIds)) return [];
@@ -62,6 +61,48 @@ export function framePlacements(
   return { target: [(minX + maxX) / 2, (minY + maxY) / 2, 0], zoom: Math.min(Math.log2(scale * 0.9), imageryZoom) };
 }
 
+/** The map of the overworld. Every other map is a cave, a dungeon or a building. */
+export const SURFACE_MAP = 'world-surface';
+// How close the map moves to a spot on its own. A reader sees the surroundings and can zoom in from there.
+const ARRIVAL_ZOOM = -1;
+
+export function boundsView(bounds: PublicationData['world']['bounds'], width: number, height: number): { target: [number, number, number]; zoom: number } {
+  const x = (bounds.min.x + bounds.max.x) / 2;
+  const y = (bounds.min.y + bounds.max.y) / 2;
+  const scale = Math.min(width / Math.max(bounds.max.x - bounds.min.x, 1), height / Math.max(bounds.max.y - bounds.min.y, 1));
+  return { target: [x, y, 0], zoom: Math.log2(scale * 0.9) };
+}
+
+/** A whole map in view. */
+export function mapView(data: PublicationData, mapSpaceId: string, offsets: WorldOffsetOverrides, width: number, height: number): ReturnType<typeof boundsView> | null {
+  const map = data.maps.find((candidate) => candidate.mapSpaceId === mapSpaceId);
+  if (!map) return null;
+  const delta = effectiveMapDelta(data, mapSpaceId, offsets);
+  return boundsView({
+    min: { x: map.bounds.min.x + delta.worldX, y: map.bounds.min.y + delta.worldY },
+    max: { x: map.bounds.max.x + delta.worldX, y: map.bounds.max.y + delta.worldY },
+  }, width, height);
+}
+
+/** A small map as a whole, when that is closer than the arrival zoom. At the arrival zoom it would be a tile in an empty view. */
+export function smallMapView(data: PublicationData, mapSpaceId: string, offsets: WorldOffsetOverrides, width: number, height: number): MapView | null {
+  const whole = mapSpaceId === SURFACE_MAP ? null : mapView(data, mapSpaceId, offsets, width, height);
+  return whole && whole.zoom > ARRIVAL_ZOOM ? whole : null;
+}
+
+/** A place on its own map shows that map. A place in the overworld shows its spots, or its outline when it has none. */
+export function placeView(data: PublicationData, space: PlaceSpace, spots: readonly PublicPlacement[], offsets: WorldOffsetOverrides, width: number, height: number): MapView | null {
+  const whole = () => mapView(data, space.mapSpaceId, offsets, width, height);
+  const far = (view: MapView | null) => view && { ...view, zoom: Math.min(view.zoom, ARRIVAL_ZOOM) };
+  if (space.mapSpaceId !== SURFACE_MAP) return smallMapView(data, space.mapSpaceId, offsets, width, height) ?? far(whole());
+  if (spots.length) return arrivalView(data, spots, offsets, width, height);
+  const outline = data.regions.filter((region) => space.regionIds.includes(region.id)).flatMap((region) => region.polygon);
+  if (!outline.length) return far(whole());
+  const delta = effectiveMapDelta(data, space.mapSpaceId, offsets);
+  const xs = outline.map(([x]) => x + delta.worldX), ys = outline.map(([, y]) => y + delta.worldY);
+  return far(boundsView({ min: { x: Math.min(...xs), y: Math.min(...ys) }, max: { x: Math.max(...xs), y: Math.max(...ys) } }, width, height));
+}
+
 export function arrivalView(
   data: PublicationData,
   placements: readonly PublicPlacement[],
@@ -70,5 +111,7 @@ export function arrivalView(
   height: number,
 ): MapView | null {
   const fitted = framePlacements(data, placements, offsets, width, height);
-  return fitted ? { ...fitted, zoom: Math.min(fitted.zoom, -1) } : null;
+  if (!fitted) return null;
+  const [mapSpaceId, ...others] = new Set(placements.map((placement) => placement.mapSpaceId));
+  return (others.length ? null : smallMapView(data, mapSpaceId!, offsets, width, height)) ?? { ...fitted, zoom: Math.min(fitted.zoom, ARRIVAL_ZOOM) };
 }

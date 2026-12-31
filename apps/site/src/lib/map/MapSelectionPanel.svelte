@@ -2,7 +2,7 @@
   import { base } from '$app/paths';
   import { dev } from '$app/environment';
   import { tick } from 'svelte';
-  import type { PublicKindEntry, PublicPlacement, StaticDocument } from '@afallon/contracts/public';
+  import type { PublicKindEntry, PublicPlace, PublicPlacement, StaticDocument } from '@afallon/contracts/public';
   import type { SearchIndexes } from '../map-search';
   import type { PublicationData } from '@afallon/contracts/public';
   import { formatNumber } from '../format';
@@ -11,12 +11,17 @@
   import EntityLink from '../EntityLink.svelte';
   import MapDevelopmentDetails from './MapDevelopmentDetails.svelte';
   import { deriveSelectionFacts, type FactRow } from './selection-facts';
+  import { derivePlaceFacts } from './place-facts';
   import { spotMemberLabel, type SelectionContext } from './selection-context';
   import { markerColorCss } from './marker-registry';
   import { markerGlyphSvg } from './icon-sheet';
 
   export let detailsPanel: HTMLElement;
   export let context: SelectionContext | null;
+  /** The place whose spots the map shows. It stays while the reader goes through those spots. */
+  export let place: PublicPlace | null;
+  export let placeSpotCount: number;
+  export let onShowPlace: () => void;
   export let page: StaticDocument | null;
   export let itemPage: StaticDocument | null;
   export let itemKey: string | null;
@@ -38,6 +43,8 @@
   export let onFrameDestination: (mapSpaceId: string, position: readonly [number, number]) => void;
   export let onFocusMarker: () => void;
 
+  // These rows stand above the answer, because they describe the selection and not what the reader finds there.
+  const STAT_LABELS = new Set(['Health', 'Respawn', 'Boss Of', 'Dungeon', 'Part of', 'Entrance', 'Start', 'Cost', 'Services']);
   type SheetState = 'peek' | 'half' | 'full';
   let sheet: SheetState = 'half';
   let content: HTMLDivElement;
@@ -46,16 +53,17 @@
   let lastSelection: string | null = null;
   let announced = '';
   $: selected = context?.selected ?? null;
-  $: if (selected?.placementId !== lastSelection) {
-    lastSelection = selected?.placementId ?? null;
-    announced = selected?.label ?? '';
-    if (selected) void tick().then(() => content?.scrollTo({ top: 0 }));
-    if (!selected) sheet = 'half';
+  $: selection = selected?.placementId ?? place?.ref.key ?? null;
+  $: if (selection !== lastSelection) {
+    lastSelection = selection;
+    announced = selected?.label ?? place?.ref.name ?? '';
+    if (selection) void tick().then(() => content?.scrollTo({ top: 0 }));
+    if (!selection) sheet = 'half';
   }
   $: facts = selected ? deriveSelectionFacts({
     selected, page: page?.kind === 'items' ? null : page, itemPage, itemSource,
     data, indexes, documents, coLocated: context?.members ?? [], readerLevels: $readerLevels,
-  }) : null;
+  }) : place ? derivePlaceFacts(place, placeSpotCount) : null;
   $: targetPage = itemKey ? itemPage : page;
   $: kind = targetPage ? registry.find((entry) => entry.kind === targetPage?.kind) : undefined;
   $: pageHref = targetPage && kind?.pages && targetPage.document.ref.slug ? `${base}/${kind.route}/${targetPage.document.ref.slug}/` : null;
@@ -65,7 +73,7 @@
   $: spotIndex = selected ? stepSpots.findIndex((spot) => spot.placementId === selected.placementId) : -1;
   $: previous = spotIndex >= 0 && stepSpots.length > 1 ? stepSpots[(spotIndex - 1 + stepSpots.length) % stepSpots.length] : null;
   $: next = spotIndex >= 0 && stepSpots.length > 1 ? stepSpots[(spotIndex + 1) % stepSpots.length] : null;
-  $: stats = facts?.answerRows.filter(row => ['Health', 'Respawn', 'Boss Of'].includes(row.label)) ?? [];
+  $: stats = facts?.answerRows.filter(row => STAT_LABELS.has(row.label)) ?? [];
   $: answers = facts?.answerRows.filter(row => !stats.includes(row)) ?? [];
   $: answerRows = answers.slice(0, 4);
   $: moreRows = [...answers.slice(4), ...(facts?.disclosureRows ?? [])];
@@ -73,14 +81,16 @@
     : facts?.kind === 'container' ? 'See all contents'
     : facts?.kind === 'merchant' ? 'See all goods'
     : facts?.kind === 'gatheringNode' ? 'See all possible spawns'
+    : facts?.kind === 'place' ? 'See all bosses'
     : 'More details';
   const proseLabels: Readonly<Record<string, true>> = {
     Starts: true, 'Turn In': true, To: true, From: true, Chance: true, Resource: true,
+    Dungeon: true, 'Part of': true, Entrance: true, Start: true, Cost: true, Services: true,
     Contents: true, Purpose: true, Action: true, Destination: true, Location: true, Banker: true, Property: true,
   };
 
   function displayRow(row: FactRow): { label: string; detail: string; value: string; nameIsRef: boolean } {
-    const itemFact = /^(Drop|More Drops|May Contain|More Contents|For Sale|More Goods|May Gather|More Materials|Possible Spawns|This Spot|Also Inside|Can Make|More Recipes)$/.test(row.label);
+    const itemFact = /^(Boss|Drop|More Drops|May Contain|More Contents|For Sale|More Goods|May Gather|More Materials|Possible Spawns|This Spot|Also Inside|Can Make|More Recipes)$/.test(row.label);
     if (!itemFact || !row.ref?.name || !row.value.startsWith(row.ref.name)) return { label: row.label, detail: '', value: row.value, nameIsRef: false };
     const remainder = row.value.slice(row.ref.name.length).trim().replace(/^·\s*/, '');
     const [detail, ...odds] = remainder.split(' · ');
@@ -135,12 +145,12 @@
         {:else if row.label === 'Possible Spawns' && context?.marker}<span class="selection-resource-icon" style:background={markerColorCss(context.marker)} aria-hidden="true">{@html markerGlyphSvg(context.marker)}</span>{/if}
       {/if}
       <span class="selection-row-label">{#if display.nameIsRef && row.ref}<EntityLink ref={factLinkRef(row)} {registry} />{:else}{display.label}{/if}{#if display.detail}<small>{display.detail}</small>{/if}</span>
-      <strong>{#if !display.nameIsRef && row.ref && display.value.startsWith(row.ref.name)}<EntityLink ref={factLinkRef(row)} {registry} plain />{display.value.slice(row.ref.name.length)}{:else}{display.value}{/if}</strong>
+      <strong>{#if row.placementId}<button type="button" class="text-button" on:click={(event) => onSelectPlacement(row.placementId!, event.currentTarget, event.detail === 0, false, true)}>{row.value}</button>{:else if !display.nameIsRef && row.ref && display.value.startsWith(row.ref.name)}<EntityLink ref={factLinkRef(row)} {registry} plain />{display.value.slice(row.ref.name.length)}{:else}{display.value}{/if}</strong>
     {/if}
   </div>
 {/snippet}
 
-<aside class="details-panel selection-panel" class:open={hasSelection} class:item-only={Boolean(itemKey && !context)} data-sheet={sheet} bind:this={detailsPanel} aria-label={itemKey && !context ? 'Item Sources' : 'Selected Map Spot'} on:touchstart={onTouchStart} on:touchend={onTouchEnd}>
+<aside class="details-panel selection-panel" class:open={hasSelection} class:item-only={Boolean(itemKey && !context)} data-sheet={sheet} bind:this={detailsPanel} aria-label={itemKey && !context ? 'Item Sources' : place && !context ? 'Selected Place' : 'Selected Map Spot'} on:touchstart={onTouchStart} on:touchend={onTouchEnd}>
   {#if hasSelection}
     <div class="sheet-grip">
       <button type="button" class="sheet-handle" aria-label={sheet === 'full' ? 'Show Half Sheet' : 'Expand Sheet'} on:click={() => changeSheet(sheet === 'full' ? 'half' : sheet === 'half' ? 'full' : 'half')}><span aria-hidden="true"></span></button>
@@ -157,6 +167,7 @@
       </div>
     </div>
     <div class="selection-content" bind:this={content} aria-busy={loading}>
+      {#if place && context}<button type="button" class="text-button selection-back" on:click={onShowPlace}>‹ {place.ref.name}</button>{/if}
       <div class="selection-heading">
         {#if facts?.art}<img src={`${base}/data/${facts.art.url}`} alt="" class="selection-art" />{/if}
         <div><h2 tabindex="-1" class:long-name={(facts?.title ?? page?.document.ref.name ?? '').length > 22}>{facts?.title ?? page?.document.ref.name ?? (itemKey ? 'Item Sources' : 'Selection')}</h2>

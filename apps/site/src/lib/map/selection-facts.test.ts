@@ -346,6 +346,24 @@ test('a disabled cave doorway still shows its resolved destination and destinati
   expect(facts.travelTarget?.placementId).toBe(arrival.placementId);
 });
 
+test('a dungeon entrance names the dungeon with its level and bosses', () => {
+  const entrance = placement('entrance', ['dungeonEntrance', 'travelPoint'], { label: 'Barrowdeep', mapSpaceId: 'world-surface',
+    travel: { enabled: true, transitionId: 'barrowdeep', destination: { status: 'resolved', mapSpaceId: 'barrowdeep', position: [10, 10] } } });
+  const published = { maps: [{ mapSpaceId: 'barrowdeep', label: 'Barrowdeep' }], placements: [entrance], regions: [] } as unknown as PublicationData;
+  const dungeonRef = { key: 'scenes:46', kind: 'places', name: 'Barrowdeep', slug: 'barrowdeep' } as const;
+  const bossRef = { key: 'npcs:389', kind: 'npcs', name: 'Gravemaw the Risen', slug: 'gravemaw-the-risen' } as const;
+  const known = { ...indexes, entriesByKey: new Map([['scenes:46', { ref: dungeonRef }]]) } as unknown as SearchIndexes;
+  const dungeon = { kind: 'places', document: { ref: dungeonRef, facts: { placeType: 'dungeon', levelRange: { min: 27, max: 31 } }, bosses: [bossRef], services: [], entrances: [],
+    creatures: [{ counterpart: bossRef, level: { min: 30, max: 30, scales: false }, roles: ['boss'], placementCount: 1 }] } } as unknown as StaticDocument;
+  const facts = deriveSelectionFacts({ ...input, selected: entrance, data: published, indexes: known, documents: new Map([['scenes:46', dungeon]]) });
+  expect(facts.kindLabel).toBe('Dungeon Entrance');
+  expect(facts.chips).toEqual(['Level 27–31']);
+  expect(facts.answerRows).toEqual([{ label: 'Dungeon', value: 'Barrowdeep', ref: dungeonRef }, { label: 'Boss', value: 'Gravemaw the Risen · Level 30', ref: bossRef }]);
+  expect(facts.travelTarget?.mapSpaceId).toBe('barrowdeep');
+  const pending = deriveSelectionFacts({ ...input, selected: entrance, data: published, indexes: known });
+  expect(pending.answerRows).toEqual([{ label: 'Dungeon', value: 'Barrowdeep', ref: dungeonRef }]);
+});
+
 test('altar and console show category-specific actions, but precise mechanic relations require an exact spot', () => {
   const altar = placement('altar-a', ['corruptionAltar'], { label: 'Altar of Corruption' });
   const consoleSpot = placement('0101f86a76bd53e2e31b12718a573147241c3edbbb4e619be4da95717a8e3305', ['heroicConsole'], { label: 'Heroic Console' });
@@ -447,20 +465,7 @@ test('specific gathering yields require a matching node spot, not just a matchin
   expect(another.answerRows).toEqual([{ label: 'Resource', value: 'The resource can vary here.' }]);
 });
 
-test('a place exposes its level and linked boss, while a station shows only its own recipes', () => {
-  const area = placement('place-entrance', ['dungeonEntrance'], { label: 'Duskfall Depths', entityKeys: ['scenes:10'] });
-  const placePage = { kind: 'places', document: {
-    ref: { key: 'scenes:10', kind: 'places', name: 'Duskfall Depths', slug: 'duskfall-depths' },
-    art: {}, description: null, facts: { levelRange: { min: 18, max: 20 } }, bosses: [
-      { key: 'npcs:286', kind: 'npcs', name: 'Kraath the Hivebreaker', slug: 'kraath-the-hivebreaker' },
-    ], services: [{ category: 'questGiver', placementCount: 1 }],
-  } } as unknown as Extract<StaticDocument, { kind: 'places' }>;
-  const areaFacts = deriveSelectionFacts({ ...input, selected: area, page: placePage });
-  expect(areaFacts.answerRows).toEqual(expect.arrayContaining([
-    { label: 'Level', value: '18–20' }, expect.objectContaining({ label: 'Boss', value: 'Kraath the Hivebreaker' }),
-  ]));
-  expect(areaFacts.disclosureRows).toEqual([{ label: 'Service', value: 'Quest Giver' }]);
-
+test('a station shows only its own recipes', () => {
   const station = placement('station-a', ['alchemyStation'], { label: 'Alchemy', entityKeys: ['craftingStations:0'] });
   const stationPage = { kind: 'craftingStations', document: {
     ref: { key: 'craftingStations:0', kind: 'craftingStations', name: 'Alchemy', slug: 'alchemy' },

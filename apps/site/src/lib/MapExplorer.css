@@ -20,6 +20,9 @@ button, select { cursor: pointer; }
   .selection-summary .details-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding-bottom: 0; }
   .selection-summary .details-header .eyebrow { margin: 0; color: var(--c-accent); letter-spacing: .08em; font-size: .75rem; font-weight: 700; text-transform: uppercase; }
   .selection-summary .close-button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--c-text); font-size: 1.5rem; line-height: 1; }
+  .details-header > div:first-child { margin-right: auto; }
+  .selection-back { margin-bottom: .6rem; min-height: 24px; text-decoration: none; }
+  .selection-back:hover { text-decoration: underline; }
   .selection-heading { display: flex; align-items: flex-start; gap: .75rem; margin-top: 0; }
   .selection-heading > div { min-width: 0; }
   .selection-heading h2 { margin: 0; color: var(--c-text-strong); font: 700 1.6rem/1.15 var(--c-serif); overflow-wrap: anywhere; }

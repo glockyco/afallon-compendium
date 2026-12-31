@@ -124,7 +124,47 @@ async function verifyOverlap(width, height, touch) {
   await page.close();
 }
 
+// "Show on Map" for a dungeon: its spots, its bosses, the way in, and back from a boss to the dungeon.
+async function verifyPlace(width, height) {
+  const page = await browser.newPage({ viewport: { width, height } });
+  page.setDefaultTimeout(15000);
+  page.on('pageerror', error => errors.push(error.message));
+  const param = name => new URL(page.url()).searchParams.get(name);
+  const panel = page.locator('.selection-panel.open');
+  const title = name => panel.getByRole('heading', { name, level: 2 }).waitFor();
+  await page.goto(origin + '/map/?place=scenes%3A46');
+  await page.locator('canvas.ready').waitFor({ timeout: 60000 });
+  await title('Barrowdeep');
+  await page.getByRole('heading', { name: /^Results in Barrowdeep/ }).waitFor();
+  const shown = Number((await page.locator('#results-heading span').innerText()).replaceAll(',', ''));
+  assert(shown > 4 && shown < 100, `Barrowdeep lists ${shown} spots`);
+  await page.waitForTimeout(600);
+  // The dungeon is about 310 units wide and has to fill most of a phone and at least half of a desktop map.
+  assert(310 * 2 ** Number(param('zoom')) > Math.min(width * .8, 600), `Barrowdeep opens at zoom ${param('zoom')}`);
+  if (captures) await page.screenshot({ path: captures + '/place' + width + '.png' });
+  const boss = page.locator('[data-result]').filter({ hasText: 'Gravemaw the Risen' });
+  await boss.evaluate(element => element.click());
+  await title('Gravemaw the Risen');
+  const health = panel.locator('.selection-row').filter({ hasText: 'Health' }).locator('strong');
+  const onMap = await health.innerText();
+  assert.equal(param('place'), 'scenes:46');
+  assert.equal(Number(await page.locator('#results-heading span').innerText()), shown, 'A boss of the place reset the list');
+  await panel.getByRole('button', { name: '‹ Barrowdeep' }).click();
+  await title('Barrowdeep');
+  await panel.getByRole('button', { name: 'Oakenvale Cemetary' }).click();
+  await page.waitForFunction(() => !new URL(location.href).searchParams.has('place'));
+  await page.getByLabel('Close Selection').click();
+  await panel.waitFor({ state: 'hidden' });
+  assert.equal(param('categories'), null, 'Closing the place keeps every category on');
+  await page.goto(origin + '/npcs/gravemaw-the-risen/');
+  assert.equal(await page.locator('.combat-stats dd').first().innerText(), onMap, 'The map and the page disagree about Health');
+  await page.close();
+  console.log('Passed place', width);
+}
+
 try {
+  await verifyPlace(390, 844);
+  await verifyPlace(1440, 900);
   await verifyOverlap(390, 844, true);
   await verifyOverlap(1440, 900, false);
   for (const [width, height] of [[390,844],[844,390],[320,568],[768,1024]]) await verify(width, height);

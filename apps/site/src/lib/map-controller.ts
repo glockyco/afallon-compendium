@@ -3,6 +3,7 @@ import { MapDataLoader, mapPublicationData, type MapIndexes, type LoadedMapData,
 import { DEFAULT_MAP_STATE, transitionMapState, type MapAction, type MapQueryField, type MapState, type MapView } from './map-state';
 import { buildSearchIndexes, emptySearchIndexes, type SearchIndexes } from './map-search';
 import { resolveLayerIds } from './map/layer-policy';
+import { resolveTravelDestination } from './map/travel-destination';
 
 export interface MapSnapshot {
   state: MapState;
@@ -200,6 +201,7 @@ export class MapController {
           ? ['game-maps'] : resolveLayerIds(this.#snapshot.state.layerIds, this.#base.tileLayers) }),
       };
       this.#compose();
+      this.#selectionEffects();
       if (this.#imageryBounds) this.ensureImagery(this.#imageryBounds);
     } catch (error) {
       if (!this.#disposed) this.#snapshot = { ...this.#snapshot, map: failed(error) };
@@ -246,17 +248,20 @@ export class MapController {
 
   #selectionEffects(): void {
     let { state } = this.#snapshot;
-    const { indexes } = this.#snapshot;
+    const { indexes, publication } = this.#snapshot;
     if (state.entityKey && state.itemKey && this.#search?.entriesByKey.has(state.entityKey)) {
       state = { ...state, itemKey: null };
       this.#snapshot = { ...this.#snapshot, state };
     }
-    const key = JSON.stringify([state.selectedPlacementId, state.entityKey, state.itemKey, state.placeKey]);
+    const placement = state.selectedPlacementId ? indexes.placementsById.get(state.selectedPlacementId) : undefined;
+    // The entrance of a dungeon says what waits inside. Its destination is known once the geometry has loaded.
+    const dungeonKey = placement?.categories.includes('dungeonEntrance') && publication
+      ? resolveTravelDestination(placement, publication, indexes)?.placeRef?.key ?? null : null;
+    const key = JSON.stringify([state.selectedPlacementId, state.entityKey, state.itemKey, state.placeKey, dungeonKey]);
     if (key === this.#selectionKey) return;
     this.#selectionKey = key;
     const generation = ++this.#selectionGeneration;
     let staleSelection = '';
-    const placement = state.selectedPlacementId ? indexes.placementsById.get(state.selectedPlacementId) : undefined;
     if (state.selectedPlacementId && this.#base && !placement) staleSelection = 'This map spot is no longer available.';
     if (this.#search && state.entityKey && !this.#search.entriesByKey.has(state.entityKey)) staleSelection = 'This map entry is no longer available.';
     if (this.#search && state.itemKey && !this.#search.entriesByKey.has(state.itemKey)) staleSelection = 'This item cannot be found on the map.';
@@ -271,6 +276,7 @@ export class MapController {
     if (state.entityKey) entryKeys.add(state.entityKey);
     if (state.itemKey) entryKeys.add(state.itemKey);
     if (state.placeKey) entryKeys.add(state.placeKey);
+    if (dungeonKey) entryKeys.add(dungeonKey);
     const genericResource = placement?.categories.some((category) => category === 'oreVein' || category === 'herb' || category === 'mushroom' || category === 'fishingSpot')
       && !placement.entityKeys.some((entryKey) => entryKey.startsWith('gatheringNodes:'));
     // Search entries have no marker category. Document place IDs, not names, identify

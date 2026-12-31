@@ -47,14 +47,10 @@ export function resolveTravelDestination(selected: PublicPlacement, data: Public
     const size = area(region);
     if (size < placeArea) { place = region; placeArea = size; }
   }
-  let placeRef: EntityRef | null = null;
-  if (place) {
-    for (const entry of indexes.entriesByKey.values()) {
-      if (entry.ref.kind !== 'places' || entry.ref.name !== place.name) continue;
-      if (placeRef) { placeRef = null; break; }
-      placeRef = entry.ref;
-    }
-  }
+  // A map without an outline of its own can still have a page with the same name.
+  const name = place?.name ?? mapName;
+  const named = [...indexes.entriesByKey.values()].filter((entry) => entry.ref.kind === 'places' && entry.ref.name === name);
+  const placeRef: EntityRef | null = named.length === 1 ? named[0]!.ref : null;
 
   const explicit = destination.placementId ? indexes.placementsById.get(destination.placementId) : null;
   let nearest = explicit?.mapSpaceId === mapSpaceId ? explicit : null;
@@ -67,5 +63,5 @@ export function resolveTravelDestination(selected: PublicPlacement, data: Public
       if (distance < bestDistance) { nearest = placement; bestDistance = distance; }
     }
   }
-  return { mapSpaceId, mapName, position, placeName: place?.name ?? null, placeRef, placementId: nearest?.placementId ?? null };
+  return { mapSpaceId, mapName, position, placeName: place?.name ?? placeRef?.name ?? null, placeRef, placementId: nearest?.placementId ?? null };
 }

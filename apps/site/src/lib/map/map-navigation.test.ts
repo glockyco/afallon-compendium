@@ -1,9 +1,14 @@
 import { expect, test } from 'bun:test';
 import type { PublicPlacement, PublicationData } from '@afallon/contracts/public';
 import { emptySearchIndexes } from '../map-search';
-import { arrivalView, entityResults, framePlacements, linkedPlacements } from './map-navigation';
+import { arrivalView, entityResults, framePlacements, linkedPlacements, placeView } from './map-navigation';
 
 const map = {
+  maps: [
+    { mapSpaceId: 'surface', bounds: { min: { x: -2000, y: -2000 }, max: { x: 2000, y: 2000 } } },
+    { mapSpaceId: 'dungeon', bounds: { min: { x: 900, y: 0 }, max: { x: 1200, y: 200 } } },
+  ],
+  regions: [],
   world: { offsets: [{ mapSpaceId: 'surface', worldX: 0, worldY: 0 }, { mapSpaceId: 'dungeon', worldX: 1000, worldY: 0 }] },
   tileLayers: [
     { mapSpaceId: 'surface', kind: 'game-map', maxZoom: 0 },
@@ -11,7 +16,7 @@ const map = {
     { mapSpaceId: 'dungeon', kind: 'game-map', maxZoom: 3 },
     { mapSpaceId: 'dungeon', kind: 'captured', maxZoom: 4 },
   ],
-} as PublicationData;
+} as unknown as PublicationData;
 const spot = (id: string, x: number, y: number, mapSpaceId = 'surface') => ({ placementId: id, position: [x, y], mapSpaceId, label: id }) as PublicPlacement;
 const bandits = [spot('bandit-a', -200, 100), spot('bandit-b', 250, -100), spot('bandit-c', 1050, 200, 'dungeon')];
 const unrelated = spot('unrelated', -700, 400);
@@ -59,13 +64,27 @@ test('entity spot framing includes translated distant spots in landscape and por
   expect(moved.target[0]).toBeGreaterThan(framePlacements(map, spots, {}, 1100, 650)!.target[0]);
 });
 
-test('automatic arrivals limit close-up zoom without changing manual placement fits', () => {
-  const lone = [bandits[2]!];
-  const manual = framePlacements(map, lone, {}, 1600, 1000)!;
-  const arrival = arrivalView(map, lone, {}, 1600, 1000)!;
-  expect(manual.zoom).toBe(4);
-  expect(arrival).toEqual({ target: manual.target, zoom: -1 });
+test('an arrival stays back in a large map and shows a small map as a whole', () => {
+  const surface = arrivalView(map, [bandits[0]!], {}, 1600, 1000)!;
+  expect(framePlacements(map, [bandits[0]!], {}, 1600, 1000)!.zoom).toBe(1);
+  expect(surface).toEqual({ target: [-200, 100, 0], zoom: -1 });
+  const dungeon = arrivalView(map, [bandits[2]!], {}, 1200, 1000)!;
+  expect(dungeon.target).toEqual([1050, 100, 0]);
+  // The 300 units of the map fill 90% of the 1,200 px.
+  expect(dungeon.zoom).toBeCloseTo(Math.log2(3.6));
+  // A map that is larger than the view at the arrival zoom keeps that zoom and the spot in its middle.
+  expect(arrivalView(map, [bandits[2]!], {}, 100, 80)).toEqual({ target: [1050, 200, 0], zoom: -1 });
   expect(arrivalView(map, [], {}, 1600, 1000)).toBeNull();
+});
+
+test('a place shows its own map, its spots in the overworld, or its outline when nothing is marked there', () => {
+  const overworld = { ...map, maps: map.maps.map((entry) => entry.mapSpaceId === 'surface' ? { ...entry, mapSpaceId: 'world-surface' } : entry),
+    regions: [{ id: 'gate', mapSpaceId: 'world-surface', name: 'Gate', shape: 'box', polygon: [[400, 400], [600, 400], [600, 500], [400, 500]] }] } as unknown as PublicationData;
+  expect(placeView(overworld, { mapSpaceId: 'dungeon', regionIds: [] }, [], {}, 1200, 1000)!.target).toEqual([1050, 100, 0]);
+  const camp = [spot('a', 0, 0, 'world-surface'), spot('b', 100, 0, 'world-surface')];
+  expect(placeView(overworld, { mapSpaceId: 'world-surface', regionIds: ['gate'] }, camp, {}, 1200, 1000)).toEqual({ target: [50, 0, 0], zoom: -1 });
+  expect(placeView(overworld, { mapSpaceId: 'world-surface', regionIds: ['gate'] }, [], {}, 1200, 1000)).toEqual({ target: [500, 450, 0], zoom: -1 });
+  expect(placeView(overworld, { mapSpaceId: 'world-surface', regionIds: [] }, [], {}, 1200, 1000)!.target).toEqual([0, 0, 0]);
 });
 
 test('distant arrival sources retain the wider fitted zoom and translated center', () => {
