@@ -58,9 +58,9 @@ test("emits documents, lists, and one page-indexing search corpus", async () => 
     expect(generated.documents.size).toBe(4);
     expect(entries).toHaveLength(4);
     const npcRows = generated.lists.get("npcs")?.flatMap((part) => part.value.rows) ?? [];
-    expect(npcRows.find((row) => row.ref.key === "npcs:2")?.values.place).toBe("Raven Camp");
-    expect(npcRows.find((row) => row.ref.key === "npcs:2")?.relations?.place?.[0]).toEqual({ key: null, label: "Raven Camp" });
-    expect(generated.documents.get("npcs:2")?.value.document).toMatchObject({ locations: [{ label: "Raven Camp" }] });
+    expect(npcRows.find((row) => row.ref.key === "npcs:2")?.values.place).toBe("Crypt");
+    expect(npcRows.find((row) => row.ref.key === "npcs:2")?.relations?.place?.[0]).toMatchObject({ key: "scenes:10", name: "Crypt" });
+    expect(generated.documents.get("npcs:2")?.value.document).toMatchObject({ locations: [{ label: "Crypt" }] });
     const documentPaths = new Set([...generated.documents.values()].map((resource) => resource.reference.path));
     for (const entry of entries) expect(entry.document && documentPaths.has(entry.document.path)).toBe(true);
     for (const lists of generated.lists.values()) for (const list of lists) for (const row of list.value.rows) {

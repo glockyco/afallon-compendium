@@ -225,7 +225,10 @@ export function projectPlace(entity: CatalogEntityRow, ref: EntityRef, input: Do
     const place = template.parentMajorRegionEntityKey === entity.entityKey ? publishedRegionRef(template.entityKey) : undefined;
     return place ? [place] : [];
   }).sort((a, b) => a.name.localeCompare(b.name)) : [];
-  const parent = region ? publishedRegionRef(region.parentMajorRegionEntityKey) : undefined;
+  // An area that covers one cave or dungeon belongs to it. The page of the cave or dungeon lists what is there.
+  const ownSpace = region && spaceIds.length === 1 && !input.overworldMapSpaceIds?.has(spaceIds[0]!) ? spaceIds[0] : undefined;
+  const hosts = ownSpace === undefined ? [] : input.facts.places.filter((place) => place.entityKey.startsWith("scenes:") && place.mapSpaceIds.includes(ownSpace));
+  const parent = region ? publishedRegionRef(region.parentMajorRegionEntityKey) ?? (hosts.length === 1 ? publishedRegionRef(hosts[0]!.entityKey) : undefined) : undefined;
   const variant = input.placeVariants?.get(entity.entityKey);
   // A placement whose published area exactly names an unmapped zone proves its inhabitants and quests are there.
   const namedArea = mapSpaceId === null && placeType === "zone" && (fact?.guideDescription?.trim() || entity.description?.trim())

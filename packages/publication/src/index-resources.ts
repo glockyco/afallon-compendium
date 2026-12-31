@@ -321,9 +321,10 @@ export async function generateIndexResources(
     const catalogPlacement = catalogPlacements.get(placementId), scene = catalogPlacement ? refs.get(catalogPlacement.sceneKey) : undefined;
     const area = catalogPlacement?.zone?.minorKey && excluded.has(catalogPlacement.zone.minorKey)
       || catalogPlacement?.zone?.majorKey && excluded.has(catalogPlacement.zone.majorKey) ? "" : displayName(catalogPlacement?.area ?? "");
-    // Several caves share the area name "Cave". Their place names tell them apart: "Cave (Coalway Woods 1)".
-    const place = scene?.kind === "places" && scene.key !== OVERWORLD_KEY && (area === "" || scene.name.startsWith(`${area} (`)) ? scene.name : area;
-    return [placementId, place ? { ...placement, label: place } : scene?.kind === "places" ? { ...placement, label: scene.name } : placement] as const;
+    // Outside the overworld, the place names the spot. Area names repeat: several caves are called "Cave", Castle Dungeons
+    // uses the area of Castle Ruins, and a challenge stone holds a copy of the overworld with all its area names.
+    const label = scene?.kind === "places" && scene.key !== OVERWORLD_KEY ? scene.name : area || (scene?.kind === "places" ? scene.name : placement.label);
+    return [placementId, { ...placement, label }] as const;
   }));
   const locationPlacements = placeLocationRefs(publishedPlacements, catalogPlacements, references, regionTemplates, excluded);
   const consoleLocations = heroicConsoleLocations(db, publishedPlacements, locationPlacements, refs);
