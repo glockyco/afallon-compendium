@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test";
-import { CapturePlanSchema } from "@afallon/contracts";
-import { assertFiniteScalars, assertSchema, captureNumbersMatch, readinessNumbersMatch } from "./capture-validation";
+import { assertFiniteScalars, captureNumbersMatch, readinessNumbersMatch } from "./capture-validation";
 
 test("readiness accepts a relative difference that capture rejects", () => {
   expect(captureNumbersMatch(1, 1.000005)).toBe(false);
@@ -30,13 +29,4 @@ test("finite-scalar checks reject cycles with their traversal context", () => {
   const cyclic: { rows: unknown[] } = { rows: [] };
   cyclic.rows.push(cyclic);
   expect(() => assertFiniteScalars(cyclic, "Capture plan")).toThrow(/Capture plan\.rows\[0\]/);
-});
-
-test("schema failures retain caller context and structured cause", () => {
-  let failure: unknown;
-  try { assertSchema(CapturePlanSchema, {}, "Capture checkpoint"); }
-  catch (error) { failure = error; }
-  expect(failure).toBeInstanceOf(TypeError);
-  expect((failure as TypeError).message).toContain("Capture checkpoint");
-  expect((failure as TypeError).cause).toBeDefined();
 });

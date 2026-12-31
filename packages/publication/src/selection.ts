@@ -1,10 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
 import { chmod, lstat, mkdir, open, readFile, rename, rm } from "node:fs/promises";
 import * as path from "node:path";
-import { Assert } from "typebox/value";
 import { ArtifactStore } from "@afallon/artifacts";
 import type { CatalogGateResult } from "@afallon/catalog";
-import { canonicalJson, type ContentIdentity } from "@afallon/contracts";
+import { assertSchema, canonicalJson, type ContentIdentity } from "@afallon/contracts";
 import { StaticRootManifestSchema, assertStaticResourceReference, assertStaticPublicationBudgets, assertStaticPublicationSemantics, staticResourceEdges, staticResourceSchema, type StaticResource, type StaticResourceReference, type VerifiedPublicationGraph } from "@afallon/contracts/public";
 
 export interface PublicationCandidateResource { reference: StaticResourceReference; identity: ContentIdentity }
@@ -28,7 +27,7 @@ export async function verifyPublicationGraph(
   if (rootResource.reference.schemaId !== "compendium.static-root.v9") throw new Error("Publication root reference has the wrong schema.");
   await store.verify(rootResource.identity);
   const root: unknown = JSON.parse(await readFile(store.objectPath(rootResource.identity.sha256), "utf8"));
-  Assert(StaticRootManifestSchema, root);
+  assertSchema(StaticRootManifestSchema, root, "publication.json");
   if (root.complete !== gate.complete) throw new Error("Publication root completeness does not match its catalog gate.");
   assertStaticPublicationBudgets(root, rootResource.identity.bytes);
   const byPath = new Map<string, PublicationCandidateResource>();
@@ -74,7 +73,7 @@ export async function verifyPublicationGraph(
     if (reference.schemaId !== resource.reference.schemaId) throw new Error(`Publication resource has the wrong schema from ${parent}: ${reference.path}.`);
     await store.verify(resource.identity);
     const value: unknown = JSON.parse(await readFile(store.objectPath(resource.identity.sha256), "utf8"));
-    Assert(staticResourceSchema(reference.schemaId), value);
+    assertSchema(staticResourceSchema(reference.schemaId), value, reference.path);
     const typed = value as StaticResource;
     values.set(reference.path, typed);
     for (const edge of staticResourceEdges(typed)) pending.push({ reference: edge, parent: reference.path });

@@ -4,8 +4,9 @@ import { createStreamVisitBundle } from "@afallon/scan/visits";
 import { mkdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import type { Static } from "typebox";
-import { assertSchema, assertFiniteScalars, readinessNumbersMatch } from "./capture-validation";
-import { CaptureGeometrySchema,
+import { assertFiniteScalars, readinessNumbersMatch } from "./capture-validation";
+import { assertSchema,
+CaptureGeometrySchema,
 CapturePlanSchema,
 CaptureReadinessSchema,
 type CaptureGeometry,

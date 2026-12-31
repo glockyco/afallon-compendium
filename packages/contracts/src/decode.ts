@@ -1,6 +1,6 @@
 import type { Static, TSchema } from "typebox";
 import { Compile, type Validator } from "typebox/compile";
-import { Assert } from "typebox/value";
+import { Assert, AssertError } from "typebox/value";
 import { schemaRegistry } from "./schema-registry";
 
 // A compiled validator is about a hundred times faster than `Assert` on large evidence documents. On 22 evidence schemas
@@ -17,6 +17,19 @@ function validator(schema: TSchema): Validator<{}, TSchema> | null {
 }
 function accepts<T extends TSchema>(schema: T, value: unknown): value is Static<T> {
   return validator(schema)?.Check(value) ?? false;
+}
+
+/** Asserts a contract. The error starts with the label and keeps the schema failures as its cause. */
+export function assertSchema<T extends TSchema>(schema: T, value: unknown, label: string): asserts value is Static<T> {
+  if (accepts(schema, value)) return;
+  try {
+    Assert(schema, value);
+  } catch (error) {
+    if (error instanceof AssertError) {
+      throw new TypeError(`${label} does not satisfy its contract: ${error.message}`, { cause: error.cause.errors });
+    }
+    throw error;
+  }
 }
 
 export interface ContractDecodeContext {

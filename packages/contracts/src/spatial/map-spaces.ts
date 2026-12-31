@@ -1,4 +1,4 @@
-import { Assert, AssertError } from "typebox/value";
+import { assertSchema } from "../decode";
 import type { MapSpaceProfile, SpatialBox, SpatialCandidate, SpatialPosition, SpatialResolution } from "./reviewed"
 import { MapSpaceProfileSchema } from "./reviewed"
 import type { SceneCatalog } from "./map"
@@ -16,17 +16,6 @@ type MutableCandidate = {
   mapPosition: { x: number; y: number };
   bindingIds: string[];
 };
-
-function assertContract(schema: typeof MapSpaceProfileSchema | typeof SceneCatalogSchema, value: unknown, label: string): void {
-  try {
-    Assert(schema, value);
-  } catch (error) {
-    if (error instanceof AssertError) {
-      throw new TypeError(`${label} does not satisfy its contract: ${error.message}`, { cause: error.cause.errors });
-    }
-    throw error;
-  }
-}
 
 function finite(value: number, label: string): void {
   if (!Number.isFinite(value)) throw new TypeError(`${label} must be finite.`);
@@ -152,8 +141,8 @@ export interface CompiledMapSpaces {
 }
 
 export function compileMapSpaces(profile: MapSpaceProfile, catalog: SceneCatalog): CompiledMapSpaces {
-  assertContract(MapSpaceProfileSchema, profile, "Map-space profile");
-  assertContract(SceneCatalogSchema, catalog, "Scene catalog");
+  assertSchema(MapSpaceProfileSchema, profile, "Map-space profile");
+  assertSchema(SceneCatalogSchema, catalog, "Scene catalog");
   if (profile.buildId !== catalog.buildId) {
     throw new Error(`Map-space profile build "${profile.buildId}" does not match scene catalog build "${catalog.buildId}".`);
   }

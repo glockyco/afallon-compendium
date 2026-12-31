@@ -7,13 +7,14 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdir, open, readFile, rm } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { assertSchema, assertFiniteScalars, captureNumbersMatch } from "./capture-validation";
+import { assertFiniteScalars, captureNumbersMatch } from "./capture-validation";
 import { tileBounds } from "./capture-geometry";
 import { isDeepStrictEqual } from "node:util";
 import type { CompendiumConfig } from "@afallon/contracts";
 import { ArtifactStore, createArtifactLease, selectLatestSuccess } from "@afallon/artifacts";
 import { toRuntimePath, type Runtime } from "@afallon/runtime";
-import { CaptureCleanupSchema,
+import { assertSchema,
+CaptureCleanupSchema,
 CapturePlanSchema,
 CaptureRasterSchema,
 type CaptureRaster,

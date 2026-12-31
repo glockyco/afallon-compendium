@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { Assert } from 'typebox/value';
+import { assertSchema } from '@afallon/contracts';
 import { isPublicationFile } from './deployment-files';
 import {
   PUBLICATION_ROOT_BUDGET, StaticRootManifestSchema, assertStaticResourceReference,
@@ -35,7 +35,7 @@ export function verifyPublicationGraph(directory: string, selected?: StaticResou
     if (selected.schemaId !== 'compendium.static-root.v9' || selected.sha256 !== sha256 || selected.bytes !== rootBytes.length) throw new Error('Selected publication root does not match its reference.');
   }
   const publication: unknown = JSON.parse(rootBytes.toString('utf8'));
-  Assert(StaticRootManifestSchema, publication);
+  assertSchema(StaticRootManifestSchema, publication, 'publication.json');
   assertStaticPublicationBudgets(publication, rootBytes.length);
   const pending = staticResourceEdges(publication).map((reference) => ({ reference, parent: 'publication.json' }));
   while (pending.length) {
@@ -55,7 +55,7 @@ export function verifyPublicationGraph(directory: string, selected?: StaticResou
       continue;
     }
     const value: unknown = JSON.parse(bytes.toString('utf8'));
-    Assert(staticResourceSchema(reference.schemaId), value);
+    assertSchema(staticResourceSchema(reference.schemaId), value, reference.path);
     const resource = value as StaticResource;
     resources.set(reference.path, resource);
     for (const edge of staticResourceEdges(resource)) pending.push({ reference: edge, parent: reference.path });

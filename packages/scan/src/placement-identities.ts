@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
-import { Assert } from "typebox/value";
-import type { TSchema } from "typebox";
-import { PlacementIdentityResultSchema,
+import { assertSchema,
+PlacementIdentityResultSchema,
 PlacementSnapshotSchema,
 SerializedAssetIndexSchema,
 type PlacementIdentityResult,
@@ -52,15 +51,6 @@ type ResolutionFailure = {
 type LoaderResolution =
   | { sourceId: string; serialized: SerializedObject; serializedComponent: SerializedComponent }
   | ResolutionFailure;
-
-function assertContract<T extends TSchema>(schema: T, value: unknown, label: string): void {
-  try {
-    Assert(schema, value);
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
-    throw new TypeError(`${label} does not satisfy its contract: ${detail}`);
-  }
-}
 
 function requireText(value: unknown, label: string): asserts value is string {
   if (typeof value !== "string" || value.length === 0) throw new TypeError(`${label} must be a non-empty string.`);
@@ -361,8 +351,8 @@ export function resolvePlacementIdentities(
   prefabs: ReadonlyMap<string, SerializedAssetIndex> = new Map(),
 ): PlacementIdentityResult {
   requireText(buildId, "buildId");
-  assertContract(PlacementSnapshotSchema, snapshot, "Placement snapshot");
-  assertContract(SerializedAssetIndexSchema, sceneIndex, "Scene serialized asset index");
+  assertSchema(PlacementSnapshotSchema, snapshot, "Placement snapshot");
+  assertSchema(SerializedAssetIndexSchema, sceneIndex, "Scene serialized asset index");
   if (!(prefabs instanceof Map) && (typeof prefabs !== "object" || prefabs === null || typeof (prefabs as ReadonlyMap<string, SerializedAssetIndex>).entries !== "function")) {
     throw new TypeError("Prefab indexes must be supplied as a map.");
   }
@@ -385,7 +375,7 @@ export function resolvePlacementIdentities(
   const prefabModels = new Map<string, SerializedModel>();
   for (const [guid, index] of prefabs.entries()) {
     requireText(guid, "Prefab asset GUID");
-    assertContract(SerializedAssetIndexSchema, index, `Prefab serialized asset index ${guid}`);
+    assertSchema(SerializedAssetIndexSchema, index, `Prefab serialized asset index ${guid}`);
     prefabModels.set(guid, serializedModel(index, `Prefab serialized asset index ${guid}`));
   }
 
@@ -572,6 +562,6 @@ export function resolvePlacementIdentities(
     identities,
     unresolved,
   };
-  assertContract(PlacementIdentityResultSchema, result, "Placement identity result");
+  assertSchema(PlacementIdentityResultSchema, result, "Placement identity result");
   return result;
 }

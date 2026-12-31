@@ -1,17 +1,3 @@
-import { Assert, AssertError } from "typebox/value";
-import type { Static, TSchema } from "typebox";
-
-export function assertSchema<T extends TSchema>(schema: T, value: unknown, label: string): asserts value is Static<T> {
-  try {
-    Assert(schema, value);
-  } catch (error) {
-    if (error instanceof AssertError) {
-      throw new TypeError(`${label} does not satisfy its contract: ${error.message}`, { cause: error.cause.errors });
-    }
-    throw error;
-  }
-}
-
 export function assertFiniteScalars(value: unknown, label: string, seen = new Set<object>()): void {
   if (typeof value === "number") {
     if (!Number.isFinite(value)) throw new TypeError(`${label} must be finite.`);

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { Type } from "typebox";
 import { CanonicalJsonError, canonicalJson, canonicalJsonSha256 } from "./canonical-json";
-import { ContractDecodeError, decodeContract } from "./decode";
+import { assertSchema, ContractDecodeError, decodeContract } from "./decode";
 import { SchemaRegistry, schemaRegistry } from "./schema-registry";
 
 test("canonical JSON is independent of object key order", () => {
@@ -32,6 +32,15 @@ test("schema registry produces stable immutable identities", () => {
   expect(firstRegistry.require(first.id)).toBe(first);
   expect(() => firstRegistry.register(first.id, first.schema)).toThrow("already registered");
   expect(() => firstRegistry.register("invalid", Type.Null())).toThrow("Invalid schema identity");
+});
+
+test("schema failures name the caller's label and keep the structured cause", () => {
+  let failure: unknown;
+  try { assertSchema(Type.Object({ name: Type.String() }), {}, "Capture checkpoint"); }
+  catch (error) { failure = error; }
+  expect(failure).toBeInstanceOf(TypeError);
+  expect((failure as TypeError).message).toContain("Capture checkpoint");
+  expect((failure as TypeError).cause).toBeDefined();
 });
 
 test("contract decoding identifies the artifact, schema, target, and JSON path", () => {
