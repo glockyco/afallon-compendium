@@ -6,26 +6,20 @@ This list holds only open work, in order. Start at the top. Change the order whe
 
 ## Next
 
-1. **Fix what the map says about bosses and places.**
-   - The map shows too little Health for bosses. Gravemaw the Risen has 125,150 on the map and 131,100 on his page. The map leaves out the starting value and the gain per level. Use `projectNpcStat` in both places.
-   - Show Health for ordinary creatures too, at the level of the selected spot.
-   - "Show on map" for a place, such as [Barrowdeep](https://afallon.compendiums.org/map/?place=scenes%3A46), opens a panel with only the name. Show the level range, the area around it, its bosses and its services. The results below should list that place's spots, not every spot on the map.
-   - A small dungeon arrives as a tile about 155 px wide in an empty map, on desktop and phone. Fit such a map to the screen. Keep the current zoom for the overworld.
-   - Let readers fold the panel away on desktop without losing the selected spot. Phones can already do that.
-2. **Finish the first hour.** On a real phone, follow the quarry photos through the two fires, the barrel, the flight and both camp directions. Check zoom, focus and the way back from map links. The free flight is confirmed. The walk past the graveyard killed a level 5 character.
-3. **Finish the profession checks in the game.** Take the free flight, walk from the square to a vein that can be mined and back to the furnace. Try another vein, the eastern Embercap and Lake Thaldrin. Follow the directions without coordinates, and fish with keyboard and controller.
-4. **Play the brewing quests.** The tutorial and the camp errands cover 80 gold for hops. Earn the other 140 for the 240 gold purchase before spending anything else. Follow all four Thorne quests to the hand-in. Confirm where things appear, the cask prompts, the rewards and what happens after a failure. Then check combat and dungeon objectives.
-5. **Find the missing sources.** Find out what makes Rowan and Varric appear, who sell 24 items each. Find out who teaches Slippers of Speed and who gives the seven items that appear only in loot lists. Check the open boss and challenge effects before linking them. The [Coverage page](https://afallon.compendiums.org/coverage/) lists all gaps, and the [field notes](apps/site/planning-evidence.md#station-and-source-checks) say what was already tried.
-6. **Check the map with a phone and a screen reader.** Repeat the browser checks on a real phone, with a screen reader and with enlarged text. `verify-map-interactions.mjs` runs only in Chromium, so check the same steps in Firefox.
-7. **Make large pages faster.** Start with Gold, where one task blocks the page for about half a second. Find out how much comes from scripts and how much from layout, then repeat on slow hardware. Links must work without JavaScript and tables with the keyboard. The [earlier measurements](apps/site/planning-evidence.md#reproducing-reader-checks) are the baseline.
-8. **Confirm the class advice in the game.** Talent points were checked for the Hunter at levels 4 and 5. For each class, check the starting gear, the first talent point, the party role and the first dungeon before recommending a build.
-9. **Correct place outlines.** Find out why two outlines overlap at Aradia's Camp. Check the 17 places without an outline and separate real destinations from triggers. Remove the fallback grouping only when the data and saved links agree.
+1. **Finish the first hour.** On a real phone, follow the quarry photos through the two fires, the barrel, the flight and both camp directions. Check zoom, focus and the way back from map links. The free flight is confirmed. The walk past the graveyard killed a level 5 character.
+2. **Finish the profession checks in the game.** Take the free flight, walk from the square to a vein that can be mined and back to the furnace. Try another vein, the eastern Embercap and Lake Thaldrin. Follow the directions without coordinates, and fish with keyboard and controller.
+3. **Play the brewing quests.** The tutorial and the camp errands cover 80 gold for hops. Earn the other 140 for the 240 gold purchase before spending anything else. Follow all four Thorne quests to the hand-in. Confirm where things appear, the cask prompts, the rewards and what happens after a failure. Then check combat and dungeon objectives.
+4. **Find the missing sources.** Find out what makes Rowan and Varric appear, who sell 24 items each. Find out who teaches Slippers of Speed and who gives the seven items that appear only in loot lists. Check the open boss and challenge effects before linking them. The [Coverage page](https://afallon.compendiums.org/coverage/) lists all gaps, and the [field notes](apps/site/planning-evidence.md#station-and-source-checks) say what was already tried.
+5. **Check the map with a phone and a screen reader.** Repeat the browser checks on a real phone, with a screen reader and with enlarged text. `verify-map-interactions.mjs` runs only in Chromium, so check the same steps in Firefox.
+6. **Make large pages faster.** Start with Gold, where one task blocks the page for about half a second. Find out how much comes from scripts and how much from layout, then repeat on slow hardware. Links must work without JavaScript and tables with the keyboard. The [earlier measurements](apps/site/planning-evidence.md#reproducing-reader-checks) are the baseline.
+7. **Confirm the class advice in the game.** Talent points were checked for the Hunter at levels 4 and 5. For each class, check the starting gear, the first talent point, the party role and the first dungeon before recommending a build.
+8. **Correct place outlines.** Find out why two outlines overlap at Aradia's Camp. Check the 17 places without an outline and separate real destinations from triggers. Remove the fallback grouping only when the data and saved links agree.
 
 ## Before the next game update
 
 The evidence store, the accepted catalog, the scan plans and the game configuration were deleted from the main checkout on 11 December 2026 to free space. The published data of build 27015156 is still there. The [update procedure](.agents/skills/game-update/SKILL.md) compares a new build with that catalog and copies those plans.
 
-Write a new configuration and new scan plans, and scan the current build again before a patch replaces it. If the patch comes first, decide how to accept a build without a catalog to compare it with. Entries 5 and 9 need this too when they change published data.
+Write a new configuration and new scan plans, and scan the current build again before a patch replaces it. If the patch comes first, decide how to accept a build without a catalog to compare it with. Entries 4 and 8 need this too when they change published data.
 
 ## Later
 
