@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "compendium.scan-plan.v2",
+  "targets": [
+    {
+      "kind": "streamed-source",
+      "sceneNativeId": 47,
+      "sourceKey": "302ff645a3a7e0141b3eb0f93cb507e5"
+    },
+    {
+      "kind": "streamed-source",
+      "sceneNativeId": 47,
+      "sourceKey": "4ac71ecfea2589d409d334829cf87279"
+    }
+  ],
+  "targetTimeoutMs": 900000
+}

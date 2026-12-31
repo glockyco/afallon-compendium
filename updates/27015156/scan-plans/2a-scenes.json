@@ -1,0 +1,58 @@
+{
+  "schemaVersion": "compendium.scan-plan.v2",
+  "targets": [
+    {
+      "kind": "build-scene",
+      "sceneNativeId": 10,
+      "streamedSources": "all",
+      "arrival": {
+        "transitionId": "1d179329c45b6f780dbf96fd0e3de71142b64ba74d36bc011c07d858d197c61b",
+        "position": {
+          "x": 1595.5,
+          "y": -813,
+          "z": -953
+        }
+      }
+    },
+    {
+      "kind": "build-scene",
+      "sceneNativeId": 14,
+      "streamedSources": "all",
+      "arrival": {
+        "transitionId": "42529d7f7b2d7540328f15fd1bc53e76299a15676e0182b4ed907dc2c9e91dbe",
+        "position": {
+          "x": 1150,
+          "y": 34,
+          "z": -651
+        }
+      }
+    },
+    {
+      "kind": "build-scene",
+      "sceneNativeId": 15,
+      "streamedSources": "all",
+      "arrival": {
+        "transitionId": "e3695eab2a61b3fd0f8bc0c3dfe8d25fdea18f824fa069dbd63c8e64821008e0",
+        "position": {
+          "x": 1150,
+          "y": 34,
+          "z": -651
+        }
+      }
+    },
+    {
+      "kind": "build-scene",
+      "sceneNativeId": 16,
+      "streamedSources": "all",
+      "arrival": {
+        "transitionId": "3dfda4c27b796f1fd7110333163eb249d04faef406de45297ed8be7dd59cc6d2",
+        "position": {
+          "x": 1150,
+          "y": 34,
+          "z": -651
+        }
+      }
+    }
+  ],
+  "targetTimeoutMs": 900000
+}

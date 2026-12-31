@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "compendium.scan-plan.v2",
+  "targets": [
+    {
+      "kind": "build-scene",
+      "sceneNativeId": 44,
+      "streamedSources": "all",
+      "arrival": {
+        "transitionId": "7dd7bc6b8460679677ccff432f1d10bf78b63e37dd4bd04344fede406f6d9e88",
+        "position": {
+          "x": 1321,
+          "y": 33.3,
+          "z": -655.9
+        }
+      }
+    },
+    {
+      "kind": "build-scene",
+      "sceneNativeId": 45,
+      "streamedSources": "all",
+      "arrival": {
+        "transitionId": "bc4d360bff690b41e0ef7e3266901c280035b21413b6e0549248b2b737cb3614",
+        "position": {
+          "x": 1261.6,
+          "y": 46.19,
+          "z": -612.23
+        }
+      }
+    },
+    {
+      "kind": "build-scene",
+      "sceneNativeId": 46,
+      "streamedSources": "all",
+      "arrival": {
+        "transitionId": "8a04daab84797adfa83a1733ecc7705cd9f87d2ab2cf2bf2087ce700f46b6d02",
+        "position": {
+          "x": 1159,
+          "y": 36,
+          "z": -814
+        }
+      }
+    }
+  ],
+  "targetTimeoutMs": 900000
+}

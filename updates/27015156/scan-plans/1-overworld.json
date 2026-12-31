@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "compendium.scan-plan.v2",
+  "artworkTarget": "build-scene:47",
+  "targets": [
+    {
+      "kind": "build-scene",
+      "sceneNativeId": 47,
+      "arrival": {
+        "transitionId": "00ec014e9fdfaa3e57c3b724425739a473eaf0f90a94ef4d907ee1d340cac20e",
+        "position": {
+          "x": 20.82,
+          "y": 1.85,
+          "z": -1406.35
+        }
+      }
+    }
+  ],
+  "targetTimeoutMs": 900000
+}

@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "compendium.scan-plan.v2",
+  "targets": [
+    {
+      "kind": "build-scene",
+      "sceneNativeId": 24,
+      "streamedSources": "all",
+      "arrival": {
+        "transitionId": "84b363d91a08faf2c51aafb9803178b44efba05c158a6e20aed3fbf10ce71d56",
+        "position": {
+          "x": 1249,
+          "y": 33,
+          "z": -630
+        }
+      }
+    },
+    {
+      "kind": "build-scene",
+      "sceneNativeId": 25,
+      "streamedSources": "all",
+      "arrival": {
+        "transitionId": "8487a83da31dcbc30bc414b9f426c804d0242f3a97f4937ef872fcca026b72aa",
+        "position": {
+          "x": 1128,
+          "y": 77,
+          "z": -956
+        }
+      }
+    }
+  ],
+  "targetTimeoutMs": 900000
+}
