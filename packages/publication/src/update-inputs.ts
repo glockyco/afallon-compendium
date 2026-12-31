@@ -6,7 +6,7 @@ import { Assert } from "typebox/value";
 import { assertArtifactRunManifest, type ArtifactStore } from "@afallon/artifacts";
 import { queryCatalogMaps } from "@afallon/catalog";
 import { AcceptedBuildDescriptorSchema, ComparisonSourcesSchema, canonicalJson, type AcceptedBuildDescriptor, type ArtifactRunManifest, type ComparisonCatalog, type ComparisonInput, type ComparisonSource, type ContentIdentity } from "@afallon/contracts";
-import { EntityRefSchema, PublicReleaseSchema, STATIC_DOCUMENT_SCHEMA_IDS, StaticExclusionsSchema, StaticResourceReferenceSchema, StaticRootManifestSchema, StaticSearchIndexSchema, StaticUpdateSchema, assertStaticResourceIdentity, assertStaticResourceReference, assertUpdateResourceIdentity, isPublicPageKind, resourceReference, type PublicationPlan, type PublicRelease, type StaticResourceReference } from "@afallon/contracts/public";
+import { EntityRefSchema, PublicReleaseSchema, STATIC_DOCUMENT_SCHEMA_IDS, StaticExclusionsSchema, StaticResourceReferenceSchema, StaticRootManifestSchema, StaticSearchIndexSchema, StaticUpdateSchema, type StaticUpdate, assertStaticResourceIdentity, assertStaticResourceReference, assertUpdateResourceIdentity, isPublicPageKind, resourceReference, type PublicationPlan, type PublicRelease, type StaticResourceReference } from "@afallon/contracts/public";
 import { queryCatalogSnapshot } from "./index-resources";
 import { comparisonPage, type ComparisonCohort } from "./update-comparison";
 
@@ -96,7 +96,7 @@ async function retainedPublication(store: ArtifactStore, input: ComparisonInput,
 
 export async function comparisonSourcesForPlan(store: ArtifactStore, plan: PublicationPlan, selected: AcceptedBuildDescriptor | null): Promise<ComparisonSource[]> {
   const sources: ComparisonSource[] = [];
-  const acceptedInput = selected && fromDescriptor(selected);
+  const acceptedInput = plan.publishedUpdates ? null : selected && fromDescriptor(selected);
   if (acceptedInput?.publication.root.schemaId === "compendium.static-root.v9") {
     const { run, root, read } = await retainedPublication(store, acceptedInput);
     const archive = root.schemaVersion === "compendium.static-root.v9" ? root.updates ?? [] : [];
@@ -155,6 +155,15 @@ export async function comparisonSourcesForPlan(store: ArtifactStore, plan: Publi
   if (!baseline || !same(fromDescriptor(baseline), supplied.previous)) throw new Error("Comparison baseline is not the previous accepted game build.");
   sources.push({ current: verifiedCurrent ?? { buildId: plan.buildId, catalog: plan.catalog }, previous: supplied.previous, releaseNotes: plan.release.releaseNotes });
   return sources;
+}
+
+/** The comparisons that the plan carries over from the accepted publication. */
+export async function publishedUpdates(store: ArtifactStore, plan: PublicationPlan): Promise<StaticUpdate[]> {
+  return Promise.all((plan.publishedUpdates ?? []).map(async (identity) => {
+    const value: unknown = JSON.parse((await store.readVerified(identity)).toString());
+    Assert(StaticUpdateSchema, value);
+    return value;
+  }));
 }
 
 async function openComparisonCatalog(store: ArtifactStore, input: ComparisonCatalog): Promise<Database> {

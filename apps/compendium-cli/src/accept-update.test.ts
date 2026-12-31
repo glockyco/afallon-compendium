@@ -386,8 +386,21 @@ test("accepts the bound reader comparison, rejects a different output, and retai
     for (const reference of [previous.catalog.manifest, previous.catalog.object, previous.publication.manifest, current.catalog.object, report.readerComparison.resource]) {
       expect(roots.roots.some(({ identity: entry, strict }) => entry.sha256 === reference.sha256 && strict)).toBe(true);
     }
+
+    // The same game version is published again and carries over the comparison that readers already see.
+    const { comparison: _comparison, ...samePlan } = plan;
+    const republish = async (updates: Array<{ sha256: string; bytes: number }>) => {
+      const output = await publishFromPlan(store, { ...samePlan, publishedUpdates: updates }, { ...next.options, select: false });
+      await writeFile(value.reportPath, canonicalJson({ ...oldReport, releaseVersion: plan.release.version, previous: report.current,
+        artifacts: { ...report.artifacts, publication: { buildId: BUILD_ID, content: output.manifestObject } } }));
+      return acceptUpdate({ ...value, stage: async () => successfulStage({ ...value, candidatePublicationId: output.root.identity.sha256 }) });
+    };
+    const shown = await Bun.file(store.objectPath(sha256)).json();
+    const foreign = await store.putBytes(bytes(canonicalJson({ ...shown, previous: { buildId: "25000000", catalogId: "e".repeat(64), version: "0.1" } })));
+    await expect(republish([{ sha256: foreign.sha256, bytes: foreign.bytes }])).rejects.toThrow("does not carry over exactly");
+    expect((await republish([{ sha256, bytes: resourceBytes }])).buildId).toBe(BUILD_ID);
   } finally { await rm(value.repositoryRoot, { recursive: true, force: true }); }
-}, 15_000);
+}, 30_000);
 
 test("rejects a publication whose release is not the release of the update report", async () => {
   const cases: Array<[FixtureOptions, string]> = [

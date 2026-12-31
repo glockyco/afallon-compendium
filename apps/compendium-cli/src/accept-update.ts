@@ -5,7 +5,7 @@ import { Assert } from "typebox/value";
 import { ArtifactStore, createArtifactLease, resolveArtifactRun, type ActiveArtifactLease, type RetentionRoot } from "@afallon/artifacts";
 import { AcceptedBuildDescriptorSchema, AcceptedBuildDescriptorV2Schema, ComparisonSourcesSchema, canonicalJson, validateUpdateReport, type AcceptedBuildDescriptor, type AcceptedBuildDescriptorV2, type ArtifactRunManifest, type ComparisonInput, type ContentIdentity, type UpdateReport } from "@afallon/contracts";
 import { PublicationPlanSchema, StaticResourceReferenceSchema, StaticRootManifestSchema, StaticUpdateSchema, assertUpdateResourceIdentity, staticResourceEdges, staticResourceSchema, type PublicationPlan, type StaticResource, type StaticRootManifest } from "@afallon/contracts/public";
-import { COMPARISON_INPUTS_ARTIFACT, comparisonPatchNotes, comparisonSourcesForPlan, materializePublication, publicationRelease, verifyComparisonInput, type PublicationCandidateAsset, type PublicationCandidateResource } from "@afallon/publication";
+import { COMPARISON_INPUTS_ARTIFACT, comparisonPatchNotes, comparisonSourcesForPlan, materializePublication, publishedUpdates, publicationRelease, verifyComparisonInput, type PublicationCandidateAsset, type PublicationCandidateResource } from "@afallon/publication";
 export interface DeploymentMetadata {
   schemaVersion: "afallon.deployment.v2";
   publicationId: string;
@@ -124,21 +124,41 @@ export async function acceptUpdate(options: AcceptUpdateOptions): Promise<Accept
   finally { await lease.release(); }
 }
 
+/** Requires that the publication shows the comparisons of the publication it replaces, unchanged. */
+async function verifyPublishedUpdates(store: ArtifactStore, plan: PublicationPlan, root: StaticRootManifest, priorDirectory: string | undefined): Promise<void> {
+  if (!priorDirectory) throw new Error("Published comparisons need the publication that shows them.");
+  const priorRoot: unknown = JSON.parse(await readFile(join(priorDirectory, "publication.json"), "utf8"));
+  Assert(StaticRootManifestSchema, priorRoot);
+  const shown = (priorRoot.updates ?? []).map(({ resource }) => resource.sha256).sort(), planned = plan.publishedUpdates!.map(({ sha256 }) => sha256).sort();
+  if (canonicalJson(shown) !== canonicalJson(planned)) throw new Error("The plan does not carry over exactly the comparisons of the accepted publication.");
+  for (const update of await publishedUpdates(store, plan)) {
+    const entry = root.updates?.find((row) => row.current.buildId === update.current.buildId);
+    if (!entry) throw new Error(`The publication lacks the comparison for build ${update.current.buildId}.`);
+    const value: unknown = JSON.parse((await store.readVerified(entry.resource)).toString());
+    Assert(StaticUpdateSchema, value);
+    assertUpdateResourceIdentity(root, entry, value);
+    if (canonicalJson(value) !== canonicalJson({ ...update, buildId: root.buildId, catalogId: root.catalogId })) throw new Error(`The comparison for build ${update.current.buildId} changed.`);
+  }
+}
+
 async function verifyReaderComparison(store: ArtifactStore, report: UpdateReport, plan: PublicationPlan, prior: AcceptedBuildDescriptor | null,
-  baselineBuildId: string | undefined, root: StaticRootManifest, run: ArtifactRunManifest, published: ComparisonInput["publication"], notes: unknown): Promise<void> {
+  priorDirectory: string | undefined, baselineBuildId: string | undefined, root: StaticRootManifest, run: ArtifactRunManifest, published: ComparisonInput["publication"], notes: unknown): Promise<void> {
   const entries = root.updates ?? [];
   const currentEntry = entries.find((entry) => entry.current.buildId === root.buildId);
   const newBuild = baselineBuildId !== undefined && baselineBuildId !== root.buildId;
-  if ((newBuild || currentEntry) && report.schemaVersion !== "compendium.update-report.v3") throw new Error("Acceptance requires a report with a reader comparison for the current build.");
+  if (plan.publishedUpdates) await verifyPublishedUpdates(store, plan, root, priorDirectory);
+  const carried = new Set((await publishedUpdates(store, plan)).map((update) => update.current.buildId));
+  if ((newBuild || (currentEntry && !carried.has(root.buildId))) && report.schemaVersion !== "compendium.update-report.v3") throw new Error("Acceptance requires a report with a reader comparison for the current build.");
   const expected = await comparisonSourcesForPlan(store, plan, prior);
-  if (entries.length !== expected.length) throw new Error("Accepted publication does not contain its required reader comparisons.");
+  const compared = entries.filter((entry) => !carried.has(entry.current.buildId));
+  if (compared.length !== expected.length) throw new Error("Accepted publication does not contain its required reader comparisons.");
   if (!expected.length && report.schemaVersion === "compendium.update-report.v2") return;
   const inputOutput = run.outputs.find((output) => output.name === COMPARISON_INPUTS_ARTIFACT);
   if (!inputOutput) throw new Error("Accepted publication has no sealed reader comparison inputs.");
   const inputs: unknown = JSON.parse((await store.readVerified(inputOutput.content)).toString());
   Assert(ComparisonSourcesSchema, inputs);
   if (canonicalJson(inputs) !== canonicalJson(expected)) throw new Error("Published comparison inputs do not match the previous accepted release.");
-  for (const entry of entries) {
+  for (const entry of compared) {
     const source = expected.find((row) => row.current.buildId === entry.current.buildId);
     if (!source) throw new Error("Publication contains an update from outside the accepted archive.");
     const value: unknown = JSON.parse((await store.readVerified(entry.resource)).toString());
@@ -204,7 +224,7 @@ async function accept(options: AcceptUpdateOptions, store: ArtifactStore, report
   const previousSelection = await optionalBytes(selectionPath);
   const rollback = await describeRollback(previousSelection ? await realpath(rootPath) : rootPath, previousSelection, previousDescriptorIdentity, priorValue);
   const candidateRoot = { path: `resources/${publicationOutput.content.sha256}.json`, ...publicationOutput.content, schemaId: rootValue.schemaVersion };
-  await verifyReaderComparison(store, report, plan, priorValue, rollback?.descriptor.buildId, rootValue, publicationRun,
+  await verifyReaderComparison(store, report, plan, priorValue, rollback?.directory, rollback?.descriptor.buildId, rootValue, publicationRun,
     { manifest: report.artifacts.publication.content, root: candidateRoot }, news);
   let expectedChanges: ContentIdentity | undefined;
   if (options.expectedChangesPath !== undefined) {

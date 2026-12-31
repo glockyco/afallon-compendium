@@ -9,13 +9,20 @@ import { comparePublishedCatalogs, comparisonPage } from "./update-comparison";
 import { loadComparisonCatalog, loadComparisonCohort, type RetainedComparisonCohort } from "./update-inputs";
 
 export async function generateUpdateResources(store: ArtifactStore, sources: readonly ComparisonSource[], catalog: CatalogSnapshot, indexes: GeneratedIndexResources,
-  excluded: ReadonlySet<string>, servingRelease: PublicRelease, protection?: ObjectWriteProtection) {
+  excluded: ReadonlySet<string>, servingRelease: PublicRelease, published: readonly StaticUpdate[] = [], protection?: ObjectWriteProtection) {
   const resources: GeneratedStaticResource<StaticUpdate>[] = [];
   const index: NonNullable<StaticRootManifest["updates"]> = [];
   const retained = new Map<string, ContentIdentity>();
-  if (!sources.length) return { resources, index, retained };
   const keep = ({ sha256, bytes }: ContentIdentity) => { retained.set(sha256, { sha256, bytes }); };
   const identity = { buildId: catalog.entities.buildId, catalogId: catalog.entities.catalogId };
+  const write = async (value: StaticUpdate) => {
+    if (index.some((entry) => entry.current.buildId === value.current.buildId)) throw new Error(`Duplicate update build: ${value.current.buildId}.`);
+    const resource = await writeStaticJson(store, value.schemaVersion, value, protection);
+    resources.push(resource);
+    index.push({ current: value.current, previous: value.previous, resource: resource.reference });
+  };
+  for (const update of published) await write({ ...update, ...identity });
+  if (!sources.length) return { resources, index, retained };
   const serving = { excluded, entities: catalog.entities.records, pages: indexes.search.flatMap(({ value }) => value.entries.flatMap((entry) => {
     if (!entry.document) return [];
     const document = indexes.documents.get(entry.ref.key);
@@ -53,9 +60,7 @@ export async function generateUpdateResources(store: ArtifactStore, sources: rea
       releaseNotes: source.releaseNotes, patchNotes, ...result,
     };
     Assert(StaticUpdateSchema, value);
-    const resource = await writeStaticJson(store, value.schemaVersion, value, protection);
-    resources.push(resource);
-    index.push({ current: value.current, previous: value.previous, resource: resource.reference });
+    await write(value);
   }
   return { resources, index, retained };
 }

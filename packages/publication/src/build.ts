@@ -19,7 +19,7 @@ import { StaticCoverageSchema,
   type PublicWorldOffset,
   type StaticCoverage,
   type StaticExclusions,
-  type StaticRootManifest, OVERWORLD_KEY } from "@afallon/contracts/public";
+  type StaticRootManifest, type StaticUpdate, OVERWORLD_KEY } from "@afallon/contracts/public";
 import { type PublishedPlacement } from "./documents/projection";
 import { pagesOfRecords } from "./grouping";
 import { generateImageryResources } from "./imagery";
@@ -65,6 +65,7 @@ export async function buildStaticPublication(
   unreleasedContent: readonly UnreleasedContentGroup[] = [],
   comparisonSources: readonly ComparisonSource[] = [],
   placeMerges: readonly PublicationPlaceMerge[] = [],
+  publishedUpdates: readonly StaticUpdate[] = [],
 ): Promise<StaticPublicationBuildResult> {
   if (!gate.accepted) throw new Error("Publication candidate failed its catalog gate.");
   const imagery = await generateImageryResources(db, store, protection);
@@ -160,7 +161,7 @@ export async function buildStaticPublication(
     min: { x: Math.min(bounds.min.x, map.bounds.min.x), y: Math.min(bounds.min.y, map.bounds.min.y) },
     max: { x: Math.max(bounds.max.x, map.bounds.max.x), y: Math.max(bounds.max.y, map.bounds.max.y) },
   }), structuredClone(maps[0]!.bounds));
-  const updates = await generateUpdateResources(store, comparisonSources, catalog, indexes, excluded, release, protection);
+  const updates = await generateUpdateResources(store, comparisonSources, catalog, indexes, excluded, release, publishedUpdates, protection);
   const manifest: StaticRootManifest = {
     schemaVersion: "compendium.static-root.v9", buildId: identity.buildId, catalogId: identity.catalogId, mode, complete: gate.complete, release,
     world: { mapSpaceId: "world", label: "Afallon", bounds: worldBounds, offsets: publishedOffsets, unplacedMapSpaceIds: [...allMapIds].filter((mapSpaceId) => !publishedMapIds.has(mapSpaceId)).sort() },

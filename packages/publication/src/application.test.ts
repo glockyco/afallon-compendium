@@ -282,6 +282,10 @@ test("publishes only accepted updates and recomputes retained visibility without
     const republished = await publishFromPlan(old.store, sameBuildPlan, { ...middle.options, select: false });
     expect(await updates(republished)).toMatchObject([{ buildId: "20", current: { buildId: "20" }, previous: { buildId: "10" },
       changes: [editedItem], coverage: { compared: [{ kind: "items", count: 1 }] } }]);
+    // A carried-over comparison keeps its facts and needs neither the accepted release nor the old catalogs.
+    const { sha256, bytes } = second.manifest.updates![0]!.resource;
+    const carried = await publishFromPlan(old.store, { ...middle.plan, publishedUpdates: [{ sha256, bytes }] }, { ...middle.options, select: false });
+    expect(await updates(carried)).toEqual((await updates(second)).map((update) => ({ ...update, buildId: carried.buildId, catalogId: carried.catalogId })));
     const nextPlan = await withPresentation(old.store, next.plan, (presentation) => { presentation.exclusions = [withheld]; });
     const later = await publishFromPlan(old.store, { ...nextPlan, comparison: { previous: input(middle.plan, second) } }, { ...next.options, select: false });
     expect(await updates(later)).toMatchObject([

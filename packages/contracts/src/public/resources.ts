@@ -387,6 +387,9 @@ export const PublicationPlanSchema = Type.Object({
   // `releaseNotes` is the registered Steam news item that the update report names as its release notes.
   release: Type.Object({ version: text, dataDate: calendarDate, releaseNotes: ContentIdentitySchema }, { additionalProperties: false }),
   comparison: Type.Optional(ComparisonPlanSchema),
+  // The comparisons that the accepted publication already shows, as registered `compendium.static-update.v1` files. They
+  // describe two finished game versions, so a later publication carries them over instead of comparing the old catalogs again.
+  publishedUpdates: Type.Optional(Type.Array(ContentIdentitySchema, { minItems: 1, uniqueItems: true })),
 }, { additionalProperties: false });
 export type PublicationPlan = Static<typeof PublicationPlanSchema>;
 

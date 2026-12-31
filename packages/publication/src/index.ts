@@ -12,4 +12,4 @@ export * from "./resources";
 export * from "./release";
 export * from "./selection";
 export { unreleasedSeedWarnings } from "./unreleased";
-export { COMPARISON_INPUTS_ARTIFACT, comparisonSourcesForPlan, verifyComparisonInput } from "./update-inputs";
+export { COMPARISON_INPUTS_ARTIFACT, comparisonSourcesForPlan, publishedUpdates, verifyComparisonInput } from "./update-inputs";
