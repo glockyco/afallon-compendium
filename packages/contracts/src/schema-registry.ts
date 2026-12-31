@@ -1,5 +1,5 @@
 import type { TSchema } from "typebox";
-import { canonicalJson, canonicalJsonSha256 } from "./canonical-json";
+import { assertCanonicalJson, canonicalJsonSha256 } from "./canonical-json";
 
 const SCHEMA_ID = /^[a-z][a-z0-9.-]*\.v[1-9][0-9]*$/;
 
@@ -15,6 +15,9 @@ export interface RegisteredSchema<T extends TSchema = TSchema> extends SchemaIde
 export class SchemaRegistry {
   readonly #schemas = new Map<string, RegisteredSchema>();
   readonly #identities = new WeakMap<TSchema, RegisteredSchema>();
+  // Large schemas contain many registered ones. A part that this registry has checked and frozen can't change any more,
+  // so it isn't checked again. Browsers register every public schema, and repeated checks took half of that time.
+  readonly #frozen = new WeakSet<object>();
 
   // The site imports every public schema, but only the pipeline reads a schema hash. Registration still rejects a schema
   // that is not canonical JSON before it freezes it, and the hash is computed on its first read and kept.
@@ -22,8 +25,8 @@ export class SchemaRegistry {
     if (!SCHEMA_ID.test(id)) throw new TypeError(`Invalid schema identity: ${JSON.stringify(id)}`);
     if (this.#schemas.has(id)) throw new Error(`Schema identity is already registered: ${id}`);
 
-    canonicalJson(schema);
-    const snapshot = deepFreeze(schema);
+    assertCanonicalJson(schema, this.#frozen);
+    const snapshot = deepFreeze(schema, this.#frozen);
     let sha256: string | undefined;
     const registered: RegisteredSchema<T> = Object.freeze({
       id,
@@ -72,10 +75,10 @@ function normalizeSchemaIdentity(value: unknown, parentKey = ""): unknown {
   return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, normalizeSchemaIdentity(item, key)]));
 }
 
-function deepFreeze<T>(value: T): T {
+function deepFreeze<T>(value: T, frozen: WeakSet<object>): T {
   if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
-    for (const child of Object.values(value)) deepFreeze(child);
-    Object.freeze(value);
+    for (const child of Object.values(value)) deepFreeze(child, frozen);
+    frozen.add(Object.freeze(value));
   }
   return value;
 }

@@ -18,6 +18,11 @@ export function canonicalJson(value: unknown): string {
   return serialize(value, "$", new WeakSet<object>());
 }
 
+/** Throws for the values that `canonicalJson` rejects, without building the text. It doesn't look into `verified` objects again. */
+export function assertCanonicalJson(value: unknown, verified: WeakSet<object>): void {
+  assertCanonical(value, "$", new WeakSet<object>(), verified);
+}
+
 export function canonicalJsonSha256(value: unknown): string {
   const bytes = UTF8_ENCODER.encode(canonicalJson(value));
   const paddedLength = Math.ceil((bytes.length + 9) / 64) * 64;
@@ -75,22 +80,40 @@ function serialize(value: unknown, path: string, ancestors: WeakSet<object>): st
       return `[${value.map((item, index) => serialize(item, `${path}[${index}]`, ancestors)).join(",")}]`;
     }
 
-    const prototype = Object.getPrototypeOf(value);
-    if (prototype !== Object.prototype && prototype !== null) {
-      throw new CanonicalJsonError(`${path} contains a non-plain object`);
-    }
-
-    const entries: Array<[string, unknown]> = [];
-    for (const key of Object.keys(value)) {
-      const descriptor = Object.getOwnPropertyDescriptor(value, key);
-      if (!descriptor || !("value" in descriptor)) {
-        throw new CanonicalJsonError(`${path}.${key} is not a data property`);
-      }
-      entries.push([key, descriptor.value]);
-    }
+    const entries = plainEntries(value, path);
     entries.sort(([left], [right]) => left.localeCompare(right));
     return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${serialize(item, `${path}.${key}`, ancestors)}`).join(",")}}`;
   } finally {
     ancestors.delete(value);
   }
+}
+
+function plainEntries(value: object, path: string): Array<[string, unknown]> {
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) {
+    throw new CanonicalJsonError(`${path} contains a non-plain object`);
+  }
+
+  const entries: Array<[string, unknown]> = [];
+  for (const key of Object.keys(value)) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || !("value" in descriptor)) {
+      throw new CanonicalJsonError(`${path}.${key} is not a data property`);
+    }
+    entries.push([key, descriptor.value]);
+  }
+  return entries;
+}
+
+function assertCanonical(value: unknown, path: string, ancestors: WeakSet<object>, verified: WeakSet<object>): void {
+  if (value === null || typeof value !== "object") {
+    serialize(value, path, ancestors);
+    return;
+  }
+  if (verified.has(value)) return;
+  if (ancestors.has(value)) throw new CanonicalJsonError(`${path} contains a cycle`);
+  ancestors.add(value);
+  if (Array.isArray(value)) value.forEach((item, index) => assertCanonical(item, `${path}[${index}]`, ancestors, verified));
+  else for (const [key, item] of plainEntries(value, path)) assertCanonical(item, `${path}.${key}`, ancestors, verified);
+  ancestors.delete(value);
 }
