@@ -281,22 +281,21 @@ test('selecting a loot source does not fetch every item it may give', async () =
   } finally { controller.dispose(); }
 });
 
-test('verified requests deduplicate failures and allow explicit retry without refetching successful resources', async () => {
+test('a failed request runs again on the next use without refetching successful resources', async () => {
   const data = fixture();
   const path = data.documents.get('item:a')!.path;
   data.overrides.set(path, async () => new Response('unavailable', { status: 503 }));
   const [first, second] = await Promise.all([data.loader.loadIndexes(), data.loader.loadIndexes()]);
   expect(first).toBe(second);
-  await expect(data.loader.loadDocument('items', 'a')).rejects.toThrow('503');
-  await expect(data.loader.loadDocument('items', 'a')).rejects.toThrow('503');
+  const failures = await Promise.allSettled([data.loader.loadDocument('items', 'a'), data.loader.loadDocument('items', 'a')]);
+  expect(failures.map((failure) => failure.status)).toEqual(['rejected', 'rejected']);
   expect(data.counts.get(path)).toBe(1);
-  expect(data.loader.state(path).status).toBe('error');
+  data.overrides.set(path, async () => new Response('missing', { status: 404 }));
+  await expect(data.loader.loadDocument('items', 'a')).rejects.toThrow('Reload the page');
   data.overrides.delete(path);
-  data.loader.retryFailed();
   const resource = await data.loader.loadDocument('items', 'a');
   expect(resource.document.ref.key).toBe('item:a');
-  expect(data.loader.state(path).status).toBe('loaded');
-  expect(data.counts.get(path)).toBe(2);
+  expect(data.counts.get(path)).toBe(3);
   expect(data.counts.get(data.search.path)).toBe(1);
   expect(data.counts.get('publication.json')).toBe(1);
 });

@@ -1,6 +1,5 @@
 <script lang="ts">
   import '../compendium.css';
-  import { afterNavigate } from '$app/navigation';
   import { followPageScroll } from './side-follow';
   /** Whether the page has an answer card. Without one, the side starts beside the sections. */
   export let answer = true;
@@ -10,16 +9,13 @@
   export let mobileSideFirst = false;
   /** On narrow screens, show the main sections before supporting side content. */
   export let mobileRestFirst = false;
-  // A navigation to another page returns the side column to its place at the top.
-  let navigation = 0;
-  afterNavigate(() => { navigation += 1; });
 </script>
 
 <!-- A page without side content gives its main column the full width instead of an empty column beside it. -->
 <div class="detail-frame" class:no-answer={!answer} class:no-side={!side || !$$slots.side} class:mobile-side-first={mobileSideFirst} class:mobile-rest-first={mobileRestFirst}>
   <div class="head"><slot name="head" /></div>
   {#if answer}<div class="answer"><slot name="answer" /></div>{/if}
-  {#if side && $$slots.side}<aside class="side" aria-label="Additional details"><div class="side-column" use:followPageScroll={navigation}><slot name="side" /></div></aside>{/if}
+  {#if side && $$slots.side}<aside class="side" aria-label="Additional details"><div class="side-column" use:followPageScroll><slot name="side" /></div></aside>{/if}
   <div class="rest"><slot /></div>
 </div>
 

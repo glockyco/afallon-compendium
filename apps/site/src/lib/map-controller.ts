@@ -142,7 +142,6 @@ export class MapController {
   }
 
   retry(feature: 'map' | 'search' | 'detail'): void {
-    this.#loader.retryFailed();
     if (feature === 'map') void this.#loadMap();
     if (feature === 'search') void this.#loadSearch();
     if (feature === 'detail') { this.#nodeDocumentsLoaded = false; this.#nodeDocumentsFailure = null; this.#selectionKey = ''; this.#selectionEffects(); }

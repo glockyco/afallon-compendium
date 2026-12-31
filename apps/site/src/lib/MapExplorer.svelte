@@ -13,6 +13,7 @@
   import type { MapState, MapView } from './map-state';
   import MapSelectionPanel from './map/MapSelectionPanel.svelte';
   import MapCanvasShell from './map/MapCanvasShell.svelte';
+  import { ICON_SHEET_FAILURE } from './map/icon-sheet';
   import MapSearchResults from './map/MapSearchResults.svelte';
   import { restoredLink, inboundCameraView, deriveMapResults } from './map/map-decisions';
   import { opensWithEverySpot, placeSpotIds } from './map/place-facts';
@@ -63,6 +64,7 @@
   let rendererModule: Promise<typeof import('./map-renderer')> | null = null;
   let mapUnavailable = false;
   let rendererError = '';
+  let unavailableReason = '';
   let canvasHoverId: string | null = null;
   let resultHoverId: string | null = null;
   $: hoveredId = resultHoverId ?? canvasHoverId;
@@ -221,6 +223,7 @@
   function handleMapError(message: string): void {
     if (WEBGL_STARTUP_FAILURE.test(message)) {
       mapUnavailable = true;
+      unavailableReason = message.includes(ICON_SHEET_FAILURE) ? ICON_SHEET_FAILURE : '';
       rendererError = '';
       return;
     }
@@ -247,7 +250,9 @@
     // startRenderer awaits the same import and reports its failure. This handler only keeps the early download from
     // reporting an unhandled rejection before the map data arrives.
     rendererModule.catch(() => undefined);
-    const onPopState = () => controller?.navigate(readAndRepairMapUrl(new URL(window.location.href)));
+    // Back can leave the map while the next page still loads. The address then belongs to that page.
+    const mapPath = window.location.pathname;
+    const onPopState = () => { if (window.location.pathname === mapPath) controller?.navigate(readAndRepairMapUrl(new URL(window.location.href))); };
     const onKeydown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLocaleLowerCase() === 'k') {
         event.preventDefault();
@@ -295,6 +300,7 @@
       controller = new MapController(loader, {
         onChange: acceptSnapshot,
         onNavigate(next, mode) {
+          if (window.location.pathname !== mapPath) return;
           const url = writeMapUrl(new URL(window.location.href), next);
           if (mode === 'push') pushState(url, {});
           else replaceState(url, {});
@@ -673,7 +679,7 @@
   {#if !mounted}
     <main class="initial-loading" role="status"><div class="loading-indicator"><div class="spinner" aria-hidden="true"></div><span>Loading map…</span></div></main>
   {:else if loadError && !publication}
-    <main class="state-card error" role="alert"><h1>Map unavailable</h1><p>{loadError}</p><p class="muted">Check your connection and try again.</p><button type="button" on:click={() => controller?.retry('map')}>Retry map data</button></main>
+    <main class="state-card error" role="alert"><h1>Map unavailable</h1><p>{loadError}</p><button type="button" on:click={() => controller?.retry('map')}>Retry map data</button></main>
   {:else}
     <main class="workspace" class:sidebar-collapsed={panelCollapsed}>
       <MapSidebar
@@ -693,7 +699,7 @@
       {#if !panelCollapsed}<button class="panel-backdrop" type="button" aria-label="Close Map Controls" on:click={togglePanel}></button>{/if}
 
       <section class:results-collapsed={resultsCollapsed} class="map-column" aria-label="Interactive Map">
-        <MapCanvasShell bind:canvas {mapReady} {mapUnavailable} dataFailed={mapState.status === 'error'} {previewPlacement} {previewMarker}
+        <MapCanvasShell bind:canvas {mapReady} {mapUnavailable} {unavailableReason} dataFailed={mapState.status === 'error'} {previewPlacement} {previewMarker}
           displayName={displaySpotName} displayPlace={spotPlace}
           onFilters={togglePanel} {panelCollapsed}
           onZoomIn={() => zoomBy(0.5)}

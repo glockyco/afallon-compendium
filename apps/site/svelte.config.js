@@ -34,6 +34,8 @@ export default {
     outDir: process.env.SVELTE_KIT_OUT_DIR ?? '.svelte-kit',
     adapter: production ? movingAdapter() : adapter({ strict: true }),
     ...(production ? { files: { assets: stage.staticDir } } : {}),
+    // An open page notices a new version and loads the next page in full (routes/+layout.svelte).
+    version: { pollInterval: 300_000 },
     paths: { base: process.env.BASE_PATH ?? '', relative: false },
   },
 };

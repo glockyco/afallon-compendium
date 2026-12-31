@@ -17,7 +17,7 @@ export function iconSheetMapping(): IconSheetResult['mapping'] { return mapping;
 async function loadIconSheet(): Promise<IconSheetResult> {
   const image = new Image();
   image.src = `${import.meta.env.BASE_URL}map-marker-icons.png`;
-  await image.decode();
+  await image.decode().catch((cause: unknown) => { throw new Error(ICON_SHEET_FAILURE, { cause }); });
   const canvas = document.createElement('canvas');
   canvas.width = image.naturalWidth;
   canvas.height = image.naturalHeight;
@@ -27,9 +27,14 @@ async function loadIconSheet(): Promise<IconSheetResult> {
   return { canvas, mapping };
 }
 
+export const ICON_SHEET_FAILURE = 'The map symbols could not be loaded. Check your connection and reload the page.';
+
 let sheetPromise: Promise<IconSheetResult> | null = null;
 
 export function createIconSheet(): Promise<IconSheetResult> {
-  sheetPromise ??= loadIconSheet();
+  sheetPromise ??= loadIconSheet().catch((error: unknown) => {
+    sheetPromise = null;
+    throw error;
+  });
   return sheetPromise;
 }

@@ -214,7 +214,6 @@ test('generic node pages load on selection, retain successes after one failure, 
       if (fail && ref.key === docs[1]!.document.ref.key) throw new Error('Document Unavailable');
       return docs.find((doc) => doc.document.ref.key === ref.key)!;
     },
-    retryFailed: () => { fail = false; },
   } as unknown as MapDataLoader;
   const controller = new MapController(loader, { onChange: () => {}, onNavigate: () => {}, onRestoreView: () => {} });
   controller.start(DEFAULT_MAP_STATE);
@@ -234,6 +233,7 @@ test('generic node pages load on selection, retain successes after one failure, 
   controller.dispatch({ type: 'select-placement', placementId: ore.placementId });
   expect(requests).toEqual(docs.map((doc) => doc.document.ref.key));
   expect(controller.snapshot.detail.status).toBe('error');
+  fail = false;
   controller.retry('detail');
   for (let tick = 0; tick < 20 && controller.snapshot.detail.status === 'loading'; tick++) await Promise.resolve();
   expect(controller.snapshot.detail.status).toBe('loaded');

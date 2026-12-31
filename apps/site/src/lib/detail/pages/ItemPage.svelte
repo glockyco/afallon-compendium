@@ -53,8 +53,7 @@
   let version: GearVersion = 'normal';
   let corruptedLevel = 1;
   $: versions = GEAR_VERSIONS.filter((option) => option.id === 'normal' || (option.id === 'heroic' ? Boolean(facts.heroic) : Boolean(facts.corruption)));
-  // Another item starts again as it usually drops, and a corrupted version starts at the highest corruption level.
-  $: document, version = 'normal';
+  // A corrupted version starts at the highest corruption level.
   $: corruptedLevel = facts.corruption?.maxLevel ?? 1;
   $: heroic = version === 'heroic';
   $: corruptionLevel = version === 'corrupted' ? corruptedLevel : 0;

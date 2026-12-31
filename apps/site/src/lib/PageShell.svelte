@@ -85,6 +85,7 @@
 <svelte:head>{@html breadcrumbData}</svelte:head>
 
 <div class="frame">
+  <a class="c-skip" href="#content">Skip to Content</a>
   <header class="bar">
     <div class="bar-inner">
       <a class="brand" href={`${base}/`}>
@@ -125,7 +126,7 @@
     </div>
   </header>
 
-  <main>
+  <main id="content" tabindex="-1">
     <!-- A page can open with a full-width band above its centered content. -->
     <slot name="hero" />
     <div class="c-page">
@@ -166,12 +167,7 @@
 </div>
 
 <style>
-  :global(*) { box-sizing: border-box; }
-  :global(body) { margin: 0; background: var(--c-surface-0); color: var(--c-text); font: 1rem/1.5 var(--c-sans); }
-  :global(button, input, select) { font: inherit; }
-  :global(button, select) { cursor: pointer; }
-  :global(a) { color: var(--c-accent); }
-
+  main:focus { outline: none; }
   .frame { display: flex; flex-direction: column; min-height: 100vh; }
   /* The bar is one row of the brand, the site links, search, and support. Its links fill the bar's height, so the current
      link's gold rule sits on the bar's lower edge, under a faint gold line that closes the bar. */

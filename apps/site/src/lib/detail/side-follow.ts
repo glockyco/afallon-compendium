@@ -63,11 +63,10 @@ export function sideStyles(position: SidePosition, height: number, viewport: num
 }
 
 /**
- * A Svelte action for the sticky element inside the side column's area. The parameter changes on navigation, which
- * returns the column to the top position. The action does nothing while the stylesheet does not make the element
- * sticky, as on narrow screens.
+ * A Svelte action for the sticky element inside the side column's area. The action does nothing while the stylesheet
+ * does not make the element sticky, as on narrow screens.
  */
-export function followPageScroll(node: HTMLElement, _navigation?: unknown) {
+export function followPageScroll(node: HTMLElement) {
   const area = node.parentElement;
   if (!area) return {};
   let position = SIDE_AT_TOP;
@@ -109,11 +108,6 @@ export function followPageScroll(node: HTMLElement, _navigation?: unknown) {
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onResize);
   return {
-    update() {
-      apply(SIDE_AT_TOP, 0, 0);
-      lastY = window.scrollY;
-      onResize();
-    },
     destroy() {
       cancelAnimationFrame(frame);
       observer.disconnect();

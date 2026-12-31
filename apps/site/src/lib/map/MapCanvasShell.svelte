@@ -8,6 +8,8 @@
   export let canvas: HTMLCanvasElement;
   export let mapReady: boolean;
   export let mapUnavailable: boolean;
+  /** Why the map could not start, when the browser is not the reason. */
+  export let unavailableReason = '';
   /** Map data failed after results appeared. The map area shows the error instead of a loading state. */
   export let dataFailed = false;
   export let previewPlacement: PublicPlacement | null;
@@ -27,7 +29,7 @@
 <div class="map-frame">
   <canvas tabindex="0" class:ready={mapReady} bind:this={canvas} aria-label="Afallon map. Use the results list for keyboard navigation."></canvas>
   {#if mapUnavailable}
-    <div class="map-unavailable" role="alert"><div><h2>Interactive Map Unavailable</h2><p>This browser could not start the map.</p><a href="https://get.webgl.org/webgl2/" target="_blank" rel="noreferrer">Check WebGL2 Support</a></div></div>
+    <div class="map-unavailable" role="alert"><div><h2>Interactive Map Unavailable</h2>{#if unavailableReason}<p>{unavailableReason}</p>{:else}<p>This browser could not start the map.</p><a href="https://get.webgl.org/webgl2/" target="_blank" rel="noreferrer">Check WebGL2 Support</a>{/if}</div></div>
   {:else}
     {#if !mapReady && !dataFailed}<div class="map-loading" role="status"><div class="loading-indicator"><div class="spinner" aria-hidden="true"></div><span>Loading map…</span></div></div>{/if}
   {/if}

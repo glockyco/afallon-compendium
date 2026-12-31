@@ -3,7 +3,12 @@
 
 html { font-size: 100%; }
 
-body { font-size: 1rem; line-height: 1.5; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--c-surface-0); color: var(--c-text); font: 1rem/1.5 var(--c-sans); }
+button, input, select { font: inherit; }
+button, select { cursor: pointer; }
+a { color: var(--c-accent); }
+::placeholder { color: var(--c-text-mute); opacity: 1; }
 
 :root {
   color-scheme: dark;
@@ -384,3 +389,7 @@ body { font-size: 1rem; line-height: 1.5; }
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
   gap: var(--c-space-block);
 }
+
+/* A link for the keyboard that shows only while it has focus. */
+.c-skip { position: absolute; z-index: 60; top: .5rem; left: .5rem; padding: .6rem 1rem; border: 1px solid var(--c-accent-line); border-radius: var(--c-radius-sm); background: var(--c-surface-2); color: var(--c-accent-strong); }
+.c-skip:not(:focus) { width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }

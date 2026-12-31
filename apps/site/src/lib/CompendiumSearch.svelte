@@ -50,14 +50,12 @@
   let requested = false;
   async function loadSearch(): Promise<void> {
     if (requested) return;
-    const retry = Boolean(error);
     error = '';
     requested = true;
     loading = true;
     try {
       const headingsRequest = fetch(base + '/discover.json').then((r) => r.ok ? r.json() : []).catch(() => []);
       const loader = await clientMapLoader();
-      if (retry) loader.retryFailed();
       const [indexes, loadedRegistry, headings] = await Promise.all([loader.loadIndexes(), registry.length ? registry : loader.loadRegistry(), headingsRequest]);
       sections = Array.isArray(headings) ? headings.filter((heading) => typeof heading?.title === 'string' &&
         typeof heading.detail === 'string' && typeof heading.href === 'string' && heading.href.startsWith('/mechanics/')) : [];

@@ -76,7 +76,6 @@ export function mapPublicationData(root: StaticRootManifest, maps: readonly Load
 export class MapDataLoader {
   readonly #requests = new Map<string, Promise<unknown>>();
   readonly #references = new Map<string, string>();
-  readonly #states = new Map<string, MapRequestState>();
   readonly #fetch: MapFetch;
   readonly #base: URL;
   #indexes: Promise<MapIndexes> | null = null;
@@ -84,17 +83,6 @@ export class MapDataLoader {
   constructor(fetchImplementation: MapFetch, baseUrl: string | URL) {
     this.#fetch = fetchImplementation;
     this.#base = new URL(baseUrl, "http://map.invalid/");
-  }
-
-  state(path: string): MapRequestState { return this.#states.get(path) ?? { status: "idle" }; }
-
-  retryFailed(): void {
-    for (const [path, state] of this.#states) {
-      if (state.status !== "error") continue;
-      this.#requests.delete(path);
-      this.#states.delete(path);
-    }
-    this.#indexes = null;
   }
 
   loadRoot(): Promise<StaticRootManifest> { return this.#loadPath("publication.json", StaticRootManifestSchema); }
@@ -207,7 +195,10 @@ export class MapDataLoader {
   }
 
   loadIndexes(): Promise<MapIndexes> {
-    this.#indexes ??= this.#readIndexes();
+    this.#indexes ??= this.#readIndexes().catch((error: unknown) => {
+      this.#indexes = null;
+      throw error;
+    });
     return this.#indexes;
   }
 
@@ -244,12 +235,9 @@ export class MapDataLoader {
     this.#references.set(path, identity);
     const existing = this.#requests.get(path);
     if (existing) return existing as Promise<Static<T>>;
-    this.#states.set(path, { status: "loading" });
-    const request = this.#request(path, schema, expected).then((value) => {
-      this.#states.set(path, { status: "loaded" });
-      return value;
-    }, (error: unknown) => {
-      this.#states.set(path, { status: "error", message: error instanceof Error ? error.message : String(error) });
+    // The next use of a failed file requests it again, for example after the connection returns.
+    const request = this.#request(path, schema, expected).catch((error: unknown) => {
+      this.#requests.delete(path);
       throw error;
     });
     this.#requests.set(path, request);
@@ -257,8 +245,11 @@ export class MapDataLoader {
   }
 
   async #request<T extends TSchema>(path: string, schema: T, expected?: StaticResourceReference): Promise<Static<T>> {
-    const response = await this.#fetch(new URL(path, this.#base));
-    if (!response.ok) throw new Error(`Map resource request failed (${response.status}): ${path}.`);
+    const url = new URL(path, this.#base);
+    const response = await this.#fetch(url).catch((cause: unknown) => { throw new Error("The data could not be loaded. Check your connection and try again.", { cause }); });
+    // Each version of the data has its own file names, so an open page asks for files that a newer version replaced.
+    if (response.status === 404 && expected) throw new Error("The Compendium has newer data. Reload the page to see it.", { cause: url.href });
+    if (!response.ok) throw new Error(`The data could not be loaded (error ${response.status}). Try again in a moment.`, { cause: url.href });
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (expected && bytes.byteLength !== expected.bytes) throw new Error(`Map resource size mismatch: ${path}.`);
     if (expected) {

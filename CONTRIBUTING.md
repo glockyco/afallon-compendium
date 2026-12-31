@@ -56,16 +56,20 @@ The preview command leaves its build in place. To build without serving, run `bu
 bun run --cwd apps/site assert:deployment
 ```
 
-For the browser checks, start `bun scripts/preview-production.ts` in `apps/site`. In a second terminal, run a check from the repository root with the preview address and the path to Chromium. Add a directory to keep screenshots:
+Then run the browser checks. The command serves the build, runs all of them and stops the server. Name one or more checks to run only those:
 
 ```sh
-node apps/site/scripts/verify-journeys.mjs http://127.0.0.1:4173 /path/to/chromium
+bun run --cwd apps/site verify:site /path/to/chromium
+bun run --cwd apps/site verify:site /path/to/chromium navigation reference
 ```
+
+To keep screenshots of one check, start `bun scripts/preview-production.ts` in `apps/site` and run the check with the preview address, the path to Chromium and a directory.
 
 | Check | Covers |
 | --- | --- |
 | `verify-journeys.mjs` | Search, crafting and map journeys |
 | `verify-map-interactions.mjs` | Markers, panel, filters and history on the map |
+| `verify-navigation.mjs` | Moving between pages, Back from the map and failed downloads |
 | `verify-onboarding.mjs` | The beginner guide |
 | `verify-professions.mjs`, `verify-tailoring.mjs` | The profession guides |
 | `verify-reference.mjs` | Tables, item comparison and links between guides and the map |
