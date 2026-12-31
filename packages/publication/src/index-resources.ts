@@ -222,6 +222,8 @@ export function searchAliases(document: PublicDocument): string[] {
   return document.ref.kind === "skills" ? (document as PublicSkill).recipes.filter((row) => !row.product || row.product.key === null || !row.product.slug).map((row) => row.recipe.name) : [];
 }
 
+// The game restricts classes only for weapons (WeaponEquipmentRules.CanUse), so every class is listed on all armor.
+// Weapon types are matched by name because every captured weapon type ID is -1.
 // The weapon types of a class come from its entity gameplay, as the game names them: "One handed sword" reads "One
 // Handed Sword".
 function classWeapons(details: readonly { entityKey: string; kind: string; publicData: { gameplay: unknown } }[]): ReadonlyMap<string, readonly string[]> {

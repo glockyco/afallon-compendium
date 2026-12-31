@@ -34,6 +34,7 @@ const AdventurerSpecializationSchema = Type.Union([
 ]);
 const AdventurerSchema = Type.Object({ authored: boolean, classId: integer, preferredTreeId: integer, keepPhaseAbilities: boolean, raceId: integer, specialization: AdventurerSpecializationSchema, aiLogicTemplateKey: nullableText });
 const Vector3Schema = Type.Object({ x: number, y: number, z: number });
+// The waypoints don't give a flight time. The game smooths the path at runtime, and the raw points miss its duration.
 const FlightNetworkSchema = Type.Union([
   Type.Object({ available: Type.Literal(false), reason: text }),
   Type.Object({

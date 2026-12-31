@@ -48,6 +48,8 @@ export function nativeRegionVolume(shape: NonNullable<Collider["shape"]>): Volum
 }
 
 const compareName = (a: string | null, b: string | null) => a === b ? 0 : a === null || (b !== null && a < b) ? -1 : 1;
+// The order in RegionManager.Outranks. The outlines drawn on the map ignore height, region type and active state, so the
+// smallest outline around a point can differ from the zone that the game picks.
 const ranks = (a: Candidate, b: Candidate) => a.volume.measure - b.volume.measure || compareName(a.name, b.name) || a.order - b.order;
 const parentMatches = (parent: Candidate["parent"], key: string | null) => parent === null || parent === key;
 
