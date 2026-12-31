@@ -1,3 +1,4 @@
+import { collectPlacementRefs } from '@afallon/contracts/public';
 import type { PublicKindEntry, PublicationData, StaticDocument, StaticGeometry, StaticRootManifest } from '@afallon/contracts/public';
 import { MapDataLoader, mapPublicationData, type MapIndexes, type LoadedMapData, type MapRequestState } from './map-data';
 import { DEFAULT_MAP_STATE, transitionMapState, type MapAction, type MapQueryField, type MapState, type MapView } from './map-state';
@@ -242,7 +243,8 @@ export class MapController {
       }),
     };
     const nodeSpots = new Map([...this.#snapshot.documents.values()].flatMap((page) => page.kind === 'gatheringNodes'
-      ? [[page.document.ref.key, page.document.places.flatMap((place) => place.placementIds)] as const] : []));
+      ? [[page.document.ref.key, page.document.places.flatMap((place) => place.placementIds)] as const]
+      : page.kind === 'quests' ? [[page.document.ref.key, collectPlacementRefs(page.document.objectives).map((spot) => spot.placementId)] as const] : []));
     this.#snapshot = { ...this.#snapshot, publication, indexes: buildSearchIndexes(publication, this.#search?.entries ?? [], nodeSpots) };
   }
 

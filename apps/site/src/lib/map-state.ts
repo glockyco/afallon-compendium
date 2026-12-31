@@ -1,3 +1,4 @@
+import { collectPlacementRefs, type PublicQuest } from "@afallon/contracts/public";
 import { DEFAULT_MARKER_IDS, MARKER_IDS, MARKER_SIZE_RANGE } from "./map/marker-registry";
 
 export interface MapView {
@@ -28,8 +29,8 @@ export type MapQueryField = "query" | "itemSourceQuery" | "detailQuery";
 
 export type MapAction =
   | { type: "select-layers"; layerIds: readonly string[] }
-  /** `placeKey` keeps the place that the reader is looking at while they go through its spots. */
-  | { type: "select-placement"; placementId: string; placeKey?: string | null }
+  /** `keep` keeps the creature, quest or place that the reader is looking at while they go through its spots. */
+  | { type: "select-placement"; placementId: string; keep?: boolean }
   | { type: "select-entity"; entityKey: string }
   | { type: "select-item"; itemKey: string }
   | { type: "select-place"; placeKey: string }
@@ -74,7 +75,7 @@ export function transitionMapState(state: MapState, action: MapAction): MapState
       next = { ...state, layerIds: action.layerIds };
       break;
     case "select-placement":
-      next = { ...state, selectedPlacementId: action.placementId, entityKey: null, nodePlace: null, placeKey: action.placeKey ?? null,
+      next = { ...state, selectedPlacementId: action.placementId, ...(action.keep ? {} : { entityKey: null, nodePlace: null, placeKey: null }),
         itemSourceQuery: state.itemKey ? state.itemSourceQuery : "", detailQuery: state.itemKey ? "" : state.detailQuery };
       break;
     case "select-entity":
@@ -220,19 +221,22 @@ export function writeMapUrl(url: URL, state: MapState): URL {
   return url;
 }
 
-/** Exact published spots of one item-source row; labels alone can name several distinct rows. */
+/** Exact published spots of one or more item-source rows, such as `inContainers:0.2`. Labels alone can name several distinct rows. */
 export function itemSourcePlacementIds(item: { gatheredFrom: readonly { places: readonly { placementIds: readonly string[] }[] }[]; inContainers: readonly { places: readonly { placementIds: readonly string[] }[] }[]; collectedFrom: readonly { places: readonly { placementIds: readonly string[] }[] }[] }, source: string): Set<string> {
-  const match = /^(gatheredFrom|inContainers|collectedFrom):([0-9]+)$/.exec(source);
+  const match = /^(gatheredFrom|inContainers|collectedFrom):([0-9]+(?:\.[0-9]+)*)$/.exec(source);
   if (!match) return new Set();
-  const index = Number(match[2]);
-  const row = match[1] === "gatheredFrom" ? item.gatheredFrom[index]
-    : match[1] === "inContainers" ? item.inContainers[index] : item.collectedFrom[index];
-  return new Set(row?.places.flatMap((place) => place.placementIds) ?? []);
+  const rows = item[match[1] as "gatheredFrom" | "inContainers" | "collectedFrom"];
+  return new Set(match[2]!.split(".").flatMap((index) => rows[Number(index)]?.places.flatMap((place) => place.placementIds) ?? []));
 }
 
 /** Stable published place identity, including distinct areas sharing one map space. */
 export function nodePlaceKey(place: { mapSpaceId: string; label: string }): string {
   return JSON.stringify([place.mapSpaceId, place.label]);
+}
+
+/** Spots of one quest objective: its creatures, and the objects that complete it. */
+export function objectivePlacementIds(quest: PublicQuest, index: string): Set<string> {
+  return new Set(collectPlacementRefs(quest.objectives.filter((objective) => String(objective.index) === index)).map((spot) => spot.placementId));
 }
 
 /** Spots of one gathering node or crafting station in one published place, not every spot in that place. */

@@ -9,7 +9,7 @@
   import { clientMapLoader } from './client-publication';
   import { MapController, type MapSnapshot } from './map-controller';
   import { emptySearchIndexes, getCategoryCounts, rankResults, selectionHighlightIds, summarizePlacements } from './map-search';
-  import { DEFAULT_MAP_STATE, itemSourcePlacementIds, nodePlacePlacementIds, writeMapUrl } from './map-state';
+  import { DEFAULT_MAP_STATE, itemSourcePlacementIds, nodePlacePlacementIds, objectivePlacementIds, writeMapUrl } from './map-state';
   import type { MapState, MapView } from './map-state';
   import MapSelectionPanel from './map/MapSelectionPanel.svelte';
   import MapCanvasShell from './map/MapCanvasShell.svelte';
@@ -139,7 +139,9 @@
   $: itemPlacementIds = new Set((itemKey ? searchIndexes.placementsByEntryKey.get(itemKey) ?? [] : []).map((placement) => placement.placementId));
   $: selectedNode = selectedEntityKey && entriesByKey.get(selectedEntityKey)?.ref.kind === 'gatheringNodes';
   $: nodePlacementIds = new Set((selectedNode ? searchIndexes.placementsByEntryKey.get(selectedEntityKey!) ?? [] : []).map((placement) => placement.placementId));
-  $: nodePlaceIds = nodePlace && (selectedPage?.kind === 'gatheringNodes' || selectedPage?.kind === 'craftingStations') ? nodePlacePlacementIds(
+  $: entityPage = selectedEntityKey ? documents.get(selectedEntityKey) : undefined;
+  $: quest = entityPage?.kind === 'quests' ? entityPage.document : null;
+  $: nodePlaceIds = nodePlace && quest ? objectivePlacementIds(quest, nodePlace) : nodePlace && (selectedPage?.kind === 'gatheringNodes' || selectedPage?.kind === 'craftingStations') ? nodePlacePlacementIds(
     selectedPage.document, nodePlace, publishedPage?.kind === 'craftingStations' ? publishedPage.document : undefined,
   ) : null;
   // Until the place has loaded, no spot is known to belong to it.
@@ -168,7 +170,8 @@
   $: previewPlacement = hoveredPlacement && hoveredPlacement.placementId !== selectedId ? hoveredPlacement : null;
   $: previewMarkerId = previewPlacement ? resolveMarker(previewPlacement) : null;
   $: previewMarker = previewMarkerId ? markerFor(previewMarkerId) : null;
-  $: selectedDocumentKey = itemKey ?? selectedEntityKey ?? (selectedPlacement ? selectedPlacement.entityKeys.find((key) => documents.has(key)) : placeKey) ?? null;
+  // A spot of a quest shows the creature or object there. The quest itself is only the reason to look at it.
+  $: selectedDocumentKey = itemKey ?? (quest && selectedPlacement ? null : selectedEntityKey) ?? (selectedPlacement ? selectedPlacement.entityKeys.find((key) => documents.has(key)) : placeKey) ?? null;
   $: publishedPage = selectedDocumentKey ? documents.get(selectedDocumentKey) ?? null : null;
   $: selectedPage = publishedPage && stationPage(publishedPage, stationAreas);
   $: selectedEntityPage = selectedPlacement?.entityKeys.map((key) => documents.get(key)).find((document) => document && document.kind !== 'items') ?? null;
@@ -189,7 +192,7 @@
   $: adapterPlacements = extraSelection || extraRelatedPlacements.length
     ? [...matchingPlacements, ...(extraSelection ? [extraSelection] : []), ...extraRelatedPlacements] : matchingPlacements;
   $: hoveredPlacementIds = hoveredId ? [hoveredId] : [];
-  $: resultsPending = !publication || Boolean((selectedEntityKey || searchNeedle) && searchState.status !== 'loaded') || Boolean(itemSource && selectedPage?.kind !== 'items') || Boolean(selectedNode && selectedPage?.kind !== 'gatheringNodes') || Boolean(placeKey && !selectedPlace && !detailError && !staleSelection);
+  $: resultsPending = !publication || Boolean((selectedEntityKey || searchNeedle) && searchState.status !== 'loaded') || Boolean(itemSource && selectedPage?.kind !== 'items') || Boolean(selectedNode && selectedPage?.kind !== 'gatheringNodes') || Boolean(nodePlace && !nodePlaceIds && !detailError) || Boolean(placeKey && !selectedPlace && !detailError && !staleSelection);
   $: resultsError = searchState.status === 'error' ? searchState.message : '';
   $: if ((mapReady || mapUnavailable) && searchState.status === 'loaded' && selectedEntityKey && !selectedId
     && !itemKey && !placeKey && !searchNeedle && resultPlacements.length) {
@@ -496,7 +499,7 @@
     resultHoverId = null;
     canvasHoverId = null;
     pendingSearchSelection = null;
-    controller?.dispatch({ type: 'select-placement', placementId, placeKey: placeIds?.has(placementId) ? placeKey : null }, 'push');
+    controller?.dispatch({ type: 'select-placement', placementId, keep: (nodePlaceIds ?? placeIds ?? new Set(highlightedPlacementIds)).has(placementId) }, 'push');
     if (keyboard && !step) void focusDetails(placementId);
     if (frame || (origin && resultList?.contains(origin))) frameSelected(placement);
     // A direct press inspects the current view. Only navigation moves it.

@@ -1,5 +1,8 @@
 import type { PlacementRef, Price, PublicQuest, PublicSkill, Ref } from '@afallon/contracts/public';
 import type { MapDataLoader } from '../map-data';
+import { groupStationPlaces, type StationAreas } from '../station-places';
+import { killChanceRangeText } from '../format';
+import { sortRows } from '../table';
 import { directShops } from './shops';
 import { stationView } from './tailoring';
 
@@ -51,18 +54,18 @@ const recipes: Record<string, StarterRecipe> = {
     source: { text: 'Each Small Iron Vein near Oakenvale yields 1 or 2 Iron Ore. You need to mine at least two veins.', href: '/skills/mining/#getting-started', label: 'Where to mine Iron Ore' },
   },
   alchemy: {
-    item: 'minor-health-potion', query: 'minor health', town: "Lily's Cabin", station: 'cauldron',
+    item: 'minor-health-potion', query: 'minor health', town: "Aradia's Camp", station: 'cauldron',
     placement: '46266513174b9959d64e95b2dc66f670a692a4e3dfc3fd57fb639ef42d453267',
-    directions: 'Lily\'s Cabin is northeast of Oakenvale. The black cauldron outside has white runes around the rim and bright green liquid inside.',
+    directions: 'The black cauldron stands beside the furnace in the camp. It has white runes around the rim and bright green liquid inside.',
     ingredient: 'mysticleaf', amount: 2, material: 'Mysticleaf',
-    source: { text: 'Gather Mysticleaf in Coalway Woods. You can pick it without a tool.', href: '/gathering-nodes/mysticleaf/', label: 'Find Mysticleaf' },
+    source: { text: 'Gather Mysticleaf in Coalway Swamp or Coalway Woods. You can pick it without a tool.', href: '/gathering-nodes/mysticleaf/', label: 'Find Mysticleaf' },
   },
   cooking: {
     item: 'spider-pie', query: 'spider', town: 'Oakenvale', station: 'cooking fire',
     placement: '0fdc14490d26970e8f36e0a3a172bb84bd3283cf2ab9b092583bc931512a5709',
     directions: 'The cooking fire is beside the statue in the town square. A metal spit hangs over the flames.',
     ingredient: 'spider-leg', amount: 2, material: 'Spider Legs',
-    source: { text: 'Coalway Broodspinners in Coalway Woods sometimes drop Spider Legs.', href: '/npcs/coalway-broodspinner/', label: 'Find Coalway Broodspinners' },
+    source: { text: 'Every Coalway Broodspinner drops 1 or 2 Spider Legs. They live in Coalway Woods.', href: '/npcs/coalway-broodspinner/', label: 'Find Coalway Broodspinners' },
   },
 };
 const gathering: Record<string, [string,string,string[]]> = {
@@ -107,7 +110,7 @@ export function guidePlacement(ids: string[], photographed?: string) {
   return id;
 }
 
-export async function walkthrough(skill: PublicSkill, reader: Reader): Promise<Walkthrough | undefined> {
+export async function walkthrough(skill: PublicSkill, reader: Reader, areas: StationAreas = {}): Promise<Walkthrough | undefined> {
   const slug = skill.ref.slug ?? '';
   const craft = recipes[slug], gather = gathering[slug];
   if (!craft && !gather) return;
@@ -122,7 +125,8 @@ export async function walkthrough(skill: PublicSkill, reader: Reader): Promise<W
   const destination = station?.key && station.slug ? await reader.loadDocument('craftingStations', station.slug) : page;
   if (destination.kind !== 'craftingStations' && destination.kind !== 'gatheringNodes') throw Error('Missing destination for ' + slug);
   const site = destination.document;
-  const place = site.places.find((row) => row.label === town && row.mapSpaceId === 'world-surface');
+  const places = destination.kind === 'craftingStations' ? groupStationPlaces(site.places, areas) : site.places;
+  const place = places.find((row) => row.label === town && row.mapSpaceId === 'world-surface');
   if (!place?.placementIds.length) throw Error('Check the starter location for ' + slug);
   if (craft) {
     const rank = recipe?.ranks[0];
@@ -134,7 +138,7 @@ export async function walkthrough(skill: PublicSkill, reader: Reader): Promise<W
         ingredient.counterpart.slug !== craft.ingredient || ingredient.count !== craft.amount ||
         !recipe.recipe.name.toLowerCase().includes(craft.query) || recipe.product.count !== 1) throw Error('Review starter materials for ' + slug);
     const amount = ingredient.count + ' ' + craft.material;
-    const location = (slug === 'alchemy' ? 'outside ' : 'in ') + town;
+    const location = (slug === 'alchemy' ? 'at ' : 'in ') + town;
     summary = 'At level 1, use ' + amount + ' at the ' + craft.station + ' ' + location + ' to make ' + product + ' for ' + rank.baseExperience + ' base XP.';
     steps.push(
       { stage: 'prepare', title: 'Collect ' + amount, text: craft.source.text, links: [{ ref: ingredient.counterpart }] },
@@ -211,8 +215,11 @@ export async function walkthrough(skill: PublicSkill, reader: Reader): Promise<W
 
 type ObjectiveRoute =
   | { kind: 'gather'; index: number; key: string; label: string; mapSpaceId: string; count: number }
+  | { kind: 'drop'; index: number; creatures: { ref: Ref; rate?: string }[]; more: number }
+  | { kind: 'search'; index: number; key: string; count: number }
   | { kind: 'purchase'; index: number; vendor: Ref; location: PlacementRef; unit: Price; total: Price };
 export type QuestRoutes = ObjectiveRoute[];
+const NAMED_CREATURES = 2;
 
 // Only suggest a specific shop when the listing and the placement are unconditional.
 // A merchant with several locations may be following a schedule.
@@ -241,6 +248,13 @@ export async function questRoutes(quest: PublicQuest, reader: Pick<Reader, 'load
         break nearby;
       }
     }
+    if (routes.some((route) => route.index === index)) continue;
+    const seen = new Set<string | null>();
+    const drops = sortRows(item.document.droppedBy, (row) => row.killChance ?? row.chance, { id: 'chance', dir: 'desc' })
+      .filter(({ counterpart: { key } }) => !seen.has(key) && Boolean(seen.add(key)));
+    if (drops.length) routes.push({ kind: 'drop', index, more: Math.max(0, drops.length - NAMED_CREATURES),
+      creatures: drops.slice(0, NAMED_CREATURES).map((row) => ({ ref: row.counterpart, ...(row.killChance === undefined ? {} : { rate: killChanceRangeText(row.killChance, row.killChance) }) })) });
+    else if (item.document.sourceSpotCount) routes.push({ kind: 'search', index, key: objective.target.key, count: item.document.sourceSpotCount });
   }
   return routes;
 }

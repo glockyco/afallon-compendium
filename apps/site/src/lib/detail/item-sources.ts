@@ -1,8 +1,9 @@
 import { categoryLabel, type ContainerRow, type Craft, type DropRow, type EntityRef, type FromItemRow, type GatherRow, type ItemWorldLoot, type LevelChance, type Price, type PublicItem, type PublicKindEntry, type Ref, type VendorRow } from '@afallon/contracts/public';
-import { formatNumber, nameOf, percentText } from '../format';
+import { formatNumber, listText, nameOf, percentText } from '../format';
 import { chanceRange } from './level-loot';
 import { sortRows, type SortValue } from '../table';
 import { itemQuestSourceRows } from './quest-rows';
+import { OVERWORLD_KEY } from '../place-destinations';
 
 export type SummaryName = { ref: Ref } | { text: string };
 
@@ -16,6 +17,8 @@ export interface SummaryLine {
   text?: string;
   section?: EntityRef;
   guaranteedYield?: number;
+  /** How many one quest gives: "up to 370 each". */
+  yields?: string;
   spotCount?: number;
   detail?: string;
   /** A creature item's rate, kept separate from the loot list roll. */
@@ -39,8 +42,17 @@ const byChance = <Row extends { chance?: number }>(rows: readonly Row[]) => sort
 const spotTotal = (rows: readonly { places: readonly { mapSpaceId: string; placementIds: readonly string[] }[] }[]) =>
   new Set(rows.flatMap((row) => row.places.flatMap((place) => place.placementIds.map((id) => `${place.mapSpaceId}:${id}`)))).size;
 
-function containerName(row: ContainerRow): SummaryName {
-  return { text: row.counterpart ? `${row.label} in ${nameOf(row.counterpart)}` : row.label };
+/** The game calls its overworld Afallon, which tells a reader nothing about where to look. */
+export const sceneName = (scene: Ref): string => scene.key === OVERWORLD_KEY ? 'the open world' : nameOf(scene);
+
+/** One kind of object names the places where it stands. Several kinds name only themselves, because the map link has all spots. */
+function containerNames(rows: readonly ContainerRow[]): SummaryName[] {
+  const labels = [...new Set(byChance(rows).map((row) => row.label))];
+  if (labels.length !== 1) return labels.map((text) => ({ text }));
+  const scenes = [...new Set([...rows].sort((a, b) => Number(b.counterpart?.key === OVERWORLD_KEY) - Number(a.counterpart?.key === OVERWORLD_KEY)).flatMap((row) => row.counterpart ? [sceneName(row.counterpart)] : []))];
+  if (!scenes.length) return [{ text: labels[0]! }];
+  const named = scenes.length > NAMED + 1 ? [...scenes.slice(0, NAMED), `${formatNumber(scenes.length - NAMED)} more places`] : scenes;
+  return [{ text: `${labels[0]} in ${listText(named)}` }];
 }
 function gatherName(row: GatherRow): SummaryName {
   return row.counterpart ? { ref: row.counterpart } : { text: row.label };
@@ -72,7 +84,7 @@ function worldLootLine(item: PublicItem): SummaryLine | undefined {
   const world = item.worldLoot;
   if (!world) return undefined;
   const chances = chanceRange(world.levels);
-  return { id: 'world-loot', label: 'World Loot', names: [], more: 0, text: `${worldLootSubject(world)} can drop it as World Loot.`,
+  return { id: 'world-loot', label: 'World Loot', names: [], more: 0, text: `${worldLootSubject(world)} can drop it`,
     ...(chances ? { killChances: chances } : {}) };
 }
 
@@ -110,7 +122,7 @@ export function levelRangeText(minLevel: number, maxLevel: number | undefined): 
 
 function fromItemsDetail(row: FromItemRow | undefined): string | undefined {
   if (!row) return undefined;
-  return row.kind === 'chest' ? `Chance per open: ${formatNumber(row.chance)}%.` : packBandText(row);
+  return row.kind === 'chest' ? `${formatNumber(row.chance)}% per open` : packBandText(row);
 }
 
 export function lineHref(entry: SummaryLine, registry: readonly PublicKindEntry[], base: string): string | undefined {
@@ -127,8 +139,10 @@ export function itemSourceLines(item: PublicItem, hasDirectShop = false): Summar
   const firstGather = byChance(item.gatheredFrom)[0];
   const vendors = sortRows(item.soldBy, (row): SortValue => row.price.amount, { id: 'price', dir: 'asc' });
   const quests = itemQuestSourceRows(item.rewardedBy, item.givenBy);
-  const objects = line('collected-from', 'Search', byChance(item.collectedFrom).map(containerName), { spotCount: spotTotal(item.collectedFrom) });
-  const containers = line('found-in-containers', 'Search', byChance(item.inContainers).map(containerName), { spotCount: spotTotal(item.inContainers) });
+  const questYields = [...item.givenBy.map((row) => row.count), ...item.rewardedBy.filter((row) => !row.choice).map((row) => row.count)];
+  const most = Math.max(0, ...questYields);
+  const objects = line('collected-from', 'Search', containerNames(item.collectedFrom), { spotCount: spotTotal(item.collectedFrom) });
+  const containers = line('found-in-containers', 'Search', containerNames(item.inContainers), { spotCount: spotTotal(item.inContainers) });
   const search = (objects?.spotCount ?? 0) >= (containers?.spotCount ?? 0) ? objects ?? containers : containers;
   const loot = line('dropped-by', 'Loot', byChance(creatureDrops).map((row) => ({ ref: row.counterpart })));
   const dungeonRewards = item.facts.dungeonRewards;
@@ -143,12 +157,12 @@ export function itemSourceLines(item: PublicItem, hasDirectShop = false): Summar
     dungeon,
     item.crafting && { id: 'crafting', label: 'Craft', names: [], more: 0, guaranteedYield: item.crafting.product?.count,
       text: [item.crafting.skill ? nameOf(item.crafting.skill) : undefined, item.crafting.ranks[0] ? `level ${item.crafting.ranks[0].requiredLevel}` : undefined, item.crafting.station ? `at ${nameOf(item.crafting.station)} station` : undefined].filter(Boolean).join(' ') || item.crafting.recipe.name },
-    line('gathered-from', firstGather?.skill && nameOf(firstGather.skill).toLowerCase() === 'mining' ? 'Mine' : 'Gather', byChance(item.gatheredFrom).map(gatherName), { spotCount: spotTotal(item.gatheredFrom), detail: firstGather?.chance !== undefined ? `Chance per use: ${formatNumber(firstGather.chance)}%.` : undefined }),
+    line('gathered-from', firstGather?.skill && nameOf(firstGather.skill).toLowerCase() === 'mining' ? 'Mine' : 'Gather', byChance(item.gatheredFrom).map(gatherName), { spotCount: spotTotal(item.gatheredFrom), detail: firstGather?.chance !== undefined ? `${formatNumber(firstGather.chance)}% per use` : undefined }),
     loot && { ...loot, ...(commonDropRate ? { drop: commonDropRate } : {}) },
     worldLootLine(item),
     search,
     line('sold-by', 'Buy', vendors.map((row) => ({ ref: row.counterpart })), { lowestPrice: lowestPrice(vendors) }),
-    line('from-quests', 'Quest reward', quests.map((row) => ({ ref: row.quest })), { guaranteedYield: Math.max(0, ...item.givenBy.map((row) => row.count), ...item.rewardedBy.filter((row) => !row.choice).map((row) => row.count)) || undefined }),
+    line('from-quests', 'Quest reward', quests.map((row) => ({ ref: row.quest })), { guaranteedYield: most || undefined, ...(quests.length > 1 && most > 1 ? { yields: `${questYields.every((count) => count === most) ? '' : 'up to '}${formatNumber(most)} each` } : {}) }),
     clothLootLine(item),
     line('quest-pickups', 'Quest pickup', item.questPickups.map((row): SummaryName => row.quest ? { ref: row.quest } : row.kind === 'creature' ? { ref: row.counterpart } : { text: 'Placed pickup' }),
       { detail: 'While the quest needs it' }),
@@ -161,6 +175,15 @@ export function itemSourceLines(item: PublicItem, hasDirectShop = false): Summar
   const direct = (route: SummaryLine) => Number(hasDirectShop && route.id === 'sold-by');
   return routes.filter((entry): entry is SummaryLine => entry !== undefined)
     .sort((a, b) => (b.guaranteedYield ?? 0) - (a.guaranteedYield ?? 0) || direct(b) - direct(a) || (b.spotCount ?? 0) - (a.spotCount ?? 0) || routes.indexOf(a) - routes.indexOf(b));
+}
+
+const PIECE_ROUTES = ['sold-by', 'crafting', 'dungeon-rewards', 'dropped-by', 'found-in-containers', 'collected-from', 'from-quests', 'world-loot', 'from-items'];
+
+/** The two surest ways to one piece of a gear set. A shop always works, so only dungeons and bosses are worth a second look beside it. */
+export function pieceSourceLines(item: PublicItem): SummaryLine[] {
+  const rank = (route: SummaryLine) => PIECE_ROUTES.indexOf(route.id);
+  const routes = itemSourceLines(item).filter((route) => rank(route) >= 0).sort((a, b) => rank(a) - rank(b));
+  return (routes[0]?.id === 'sold-by' ? routes.filter(({ id }) => id === 'sold-by' || id === 'dungeon-rewards') : routes).slice(0, 2);
 }
 
 /** An unbound loot list adds context only when the item has no published acquisition route. */

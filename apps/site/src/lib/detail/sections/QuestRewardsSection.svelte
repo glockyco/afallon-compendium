@@ -15,9 +15,9 @@
 
 {#if hasRewards}
   <Section id="rewards" title="Rewards">
-    {#if document.rewards.length}<ul class="reward-list">{#each document.rewards as reward}<li><EntityLink ref={reward.counterpart} {registry} /><span class="quantity">{formatNumber(reward.count)} ×</span></li>{/each}</ul>{/if}
-    {#if document.rewardChoices.length}<div class="group"><h3>Choose one</h3><ul class="reward-list">{#each document.rewardChoices as reward}<li><EntityLink ref={reward.counterpart} {registry} /><span class="quantity">{formatNumber(reward.count)} ×</span></li>{/each}</ul></div>{/if}
-    {#if document.itemsGiven.length}<div class="group"><h3>Given at the start</h3><ul class="reward-list">{#each document.itemsGiven as item}<li><EntityLink ref={item.counterpart} {registry} /><span class="quantity">{formatNumber(item.count)} ×</span></li>{/each}</ul></div>{/if}
+    {#if document.rewards.length}<ul class="reward-list">{#each document.rewards as reward}<li><EntityLink ref={reward.counterpart} {registry} /><span class="quantity">×{formatNumber(reward.count)}</span></li>{/each}</ul>{/if}
+    {#if document.rewardChoices.length}<div class="group"><h3>Choose one</h3><ul class="reward-list">{#each document.rewardChoices as reward}<li><EntityLink ref={reward.counterpart} {registry} /><span class="quantity">×{formatNumber(reward.count)}</span></li>{/each}</ul></div>{/if}
+    {#if document.itemsGiven.length}<div class="group"><h3>Given at the start</h3><ul class="reward-list">{#each document.itemsGiven as item}<li><EntityLink ref={item.counterpart} {registry} /><span class="quantity">×{formatNumber(item.count)}</span></li>{/each}</ul></div>{/if}
     {#if showExperience && document.facts.experience}
       <p class="experience">Experience: <strong>{formatNumber(document.facts.experience)}</strong>
         {#if experienceGuide}<HowItWorks guide={experienceGuide.guide} section={experienceGuide.section} />{/if}

@@ -99,13 +99,13 @@ test('World Loot names its whole level ranges and rank, and the range of its cha
   const gear = item([], []);
   gear.worldLoot = { minimumRank: 'Elite', levels: [{ minLevel: 21, maxLevel: 22, chance: 0.35 }, { minLevel: 23, maxLevel: 29, chance: 0.21 }] };
   const [route] = itemSourceLines(gear);
-  expect(route).toMatchObject({ id: 'world-loot', text: 'Elite or higher creatures of levels 21 to 29 can drop it as World Loot.', killChances: { low: 0.21, high: 0.35 } });
+  expect(route).toMatchObject({ id: 'world-loot', text: 'Elite or higher creatures of levels 21 to 29 can drop it', killChances: { low: 0.21, high: 0.35 } });
   gear.worldLoot = { levels: [{ minLevel: 7, maxLevel: 12, chance: 5 }, { minLevel: 15, maxLevel: 20, chance: 5 }] };
-  expect(itemSourceLines(gear)[0]?.text).toBe('Creatures of levels 7 to 12 or 15 to 20 can drop it as World Loot.');
+  expect(itemSourceLines(gear)[0]?.text).toBe('Creatures of levels 7 to 12 or 15 to 20 can drop it');
   gear.worldLoot = { levels: [{ minLevel: 1, chance: 0.24 }] };
-  expect(itemSourceLines(gear)[0]?.text).toBe('Creatures of any level can drop it as World Loot.');
+  expect(itemSourceLines(gear)[0]?.text).toBe('Creatures of any level can drop it');
   gear.worldLoot = { levels: [{ minLevel: 35 }], oddsUnavailable: 'A World Loot table roll rate is unavailable.' };
-  expect(itemSourceLines(gear)[0]).toMatchObject({ text: 'Creatures of levels 35 and higher can drop it as World Loot.' });
+  expect(itemSourceLines(gear)[0]).toMatchObject({ text: 'Creatures of levels 35 and higher can drop it' });
   expect(itemSourceLines(gear)[0]).not.toHaveProperty('killChances');
 });
 
@@ -114,8 +114,8 @@ test('chest and gathering summary chances name the triggering action', () => {
   ore.gatheredFrom = [{ label: 'Iron Vein', chance: 40, requirements: [], availability: [], placementCount: 1, places: [] }];
   ore.fromItems = [{ kind: 'chest', source: npc(1, 'Adventurer Chest'), min: 1, max: 1, chance: 20 }];
   const lines = itemSourceLines(ore);
-  expect(lines.find((entry) => entry.id === 'gathered-from')?.detail?.toLowerCase()).toContain('chance per use: 40%');
-  expect(lines.find((entry) => entry.id === 'from-items')?.detail?.toLowerCase()).toContain('chance per open: 20%');
+  expect(lines.find((entry) => entry.id === 'gathered-from')?.detail?.toLowerCase()).toContain('40% per use');
+  expect(lines.find((entry) => entry.id === 'from-items')?.detail?.toLowerCase()).toContain('20% per open');
 });
 
 test('cloth names its highest chance per kill and the creature level that gives it', () => {
@@ -134,4 +134,16 @@ test('a confirmed shop precedes a possible container without implying a guarante
   const ranked = itemSourceLines(tool, true);
   expect(ranked.map(line => line.id)).toEqual(['sold-by', 'found-in-containers']);
   expect(ranked[0]?.guaranteedYield).toBeUndefined();
+});
+
+test('chests of one kind name their places once, and several kinds name only themselves', () => {
+  const chest = (label: string, id: number, name: string) => ({ label, counterpart: { kind: 'places', key: `scenes:${id}`, name, slug: name.toLowerCase() }, min: 1, max: 1, availabilityIndex: 0, placementCount: 0, places: [] }) as unknown as PublicItem['inContainers'][number];
+  const gear = item([], []);
+  const text = () => summaryText(itemSourceLines(gear).find((entry) => entry.id === 'found-in-containers')!);
+  gear.inContainers = [chest('Chest', 47, 'Afallon'), chest('Chest', 2, 'Glacier Cave'), chest('Chest', 2, 'Glacier Cave')];
+  expect(text()).toBe('Chest in the open world and Glacier Cave');
+  gear.inContainers.push(chest('Chest', 3, 'Castle Ruins'), chest('Chest', 4, 'Lumberjack'));
+  expect(text()).toBe('Chest in the open world, Glacier Cave, and 2 more places');
+  gear.inContainers.push(chest('Backpack', 4, 'Lumberjack'));
+  expect(text()).toBe('Chest and Backpack');
 });

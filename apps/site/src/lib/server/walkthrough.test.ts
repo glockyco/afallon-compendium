@@ -24,7 +24,7 @@ test('a shop route keeps the objective index and currency and excludes condition
   const place = { availability: [], placements: [location] };
   const routes = (locations: unknown[], soldBy: VendorRow[] = [offer]) => questRoutes(quest, {
     loadDocument: async kind => (kind === 'items'
-      ? { kind, document: { soldBy, gatheredFrom: [] } }
+      ? { kind, document: { soldBy, gatheredFrom: [], droppedBy: [] } }
       : { kind, document: { ref: vendor, locations } }) as unknown as StaticDocument,
   });
   expect(await routes([place])).toEqual([{ kind: 'purchase', index: 4, vendor, location, unit: price, total: { ...price, amount: 80 } }]);
@@ -34,4 +34,13 @@ test('a shop route keeps the objective index and currency and excludes condition
   expect(await routes([{ ...place, placements: [location, location] }])).toEqual([]);
   expect(await routes([place], [offer, offer])).toEqual([]);
   expect(await routes([place], [{ ...offer, requirements: [{}] as VendorRow['requirements'] }])).toEqual([]);
+});
+
+test('an item without a shop route names the creatures that drop it most often, and then the spots to search', async () => {
+  const quest = { starts: [], objectives: [{ type: 'getItem', target: { key: 'items:1', slug: 'hide', kind: 'items', name: 'Hide' }, count: 3, index: 0 }] } as unknown as PublicQuest;
+  const drop = (id: number, killChance: number) => ({ counterpart: { kind: 'npcs', key: `npcs:${id}`, name: `Wolf ${id}` }, killChance });
+  const routes = (document: object) => questRoutes(quest, { loadDocument: async () => ({ kind: 'items', document: { soldBy: [], gatheredFrom: [], droppedBy: [], ...document } }) as unknown as StaticDocument });
+  const [route] = await routes({ droppedBy: [drop(1, 5), drop(2, 40), drop(1, 20), drop(3, 10)], sourceSpotCount: 9 });
+  expect(route).toMatchObject({ kind: 'drop', index: 0, more: 1, creatures: [{ ref: { name: 'Wolf 2' }, rate: '40% per kill' }, { ref: { name: 'Wolf 1' }, rate: '20% per kill' }] });
+  expect(await routes({ sourceSpotCount: 9 })).toEqual([{ kind: 'search', index: 0, key: 'items:1', count: 9 }]);
 });

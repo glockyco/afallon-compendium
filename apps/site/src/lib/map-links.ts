@@ -16,15 +16,18 @@ export const nodeOnMap = (key: string) => mapHref({ entity: key, categories: 'al
 export const entityPlaceOnMap = (key: string, place: { mapSpaceId: string; label: string }) =>
   mapHref({ entity: key, 'node-place': nodePlaceKey(place), categories: 'all' });
 
+/** Every spot where a quest objective can be done, in all of its areas. */
+export const questObjectiveOnMap = (questKey: string, index: number) => mapHref({ entity: questKey, 'node-place': String(index) });
+
 /**
  * Every resource, container, and object that gives an item. The item filters the map to its sources, and most sources
  * are in categories that the map hides by default, so the link shows all categories.
  */
 export const itemOnMap = (key: string) => mapHref({ item: key, categories: 'all' });
 
-/** All published spots of one item source row, distinguished even when source labels repeat. */
-export const itemSourceOnMap = (key: string, relation: 'gatheredFrom' | 'inContainers' | 'collectedFrom', index: number) =>
-  mapHref({ item: key, 'item-source': `${relation}:${index}`, categories: 'all' });
+/** All published spots of one item source, distinguished even when source labels repeat. Several rows can hold one source. */
+export const itemSourceOnMap = (key: string, relation: 'gatheredFrom' | 'inContainers' | 'collectedFrom', ...indices: number[]) =>
+  mapHref({ item: key, 'item-source': `${relation}:${indices.join('.')}`, categories: 'all' });
 
 /** The area of a place, optionally with only one category of markers. */
 export const placeOnMap = (key: string, category?: string) => mapHref(category ? { place: key, categories: category } : { place: key });

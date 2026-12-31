@@ -55,7 +55,7 @@
           <div class="c-stack"><h3>Before you start</h3><Requirements requirements={facts.requirements} {registry} /></div>
         {/if}
         <QuestStartSection {document} {registry} />
-        <QuestObjectivesSection {nearby} objectives={document.objectives} {registry} />
+        <QuestObjectivesSection {nearby} questKey={document.ref.key} objectives={document.objectives} {registry} />
       </AnswerCard>
     </div>
     <svelte:fragment slot="side">

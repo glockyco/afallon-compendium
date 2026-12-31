@@ -9,8 +9,9 @@ import type { EntryGenerator, PageServerLoad } from './$types';
 import { entityPageEntries } from '$lib/server/page-entries';
 import { serverMapLoader } from '$lib/server/publication';
 import { pageTitle } from '$lib/server/page-title';
-import { isEntityRef, isPublicPageKind, type StaticDocument } from '@afallon/contracts/public';
+import { isEntityRef, isPublicPageKind, type PublicGearSet, type StaticDocument } from '@afallon/contracts/public';
 import { heroicItemOption, sortHeroicItemOptions, type ItemPickerOption } from '$lib/detail/item-picker-options';
+import { pieceSourceLines, type SummaryLine } from '$lib/detail/item-sources';
 import { lootAtLevel, type LevelLoot } from '$lib/detail/level-loot';
 
 export const entries: EntryGenerator = entityPageEntries;
@@ -38,6 +39,11 @@ export async function _loadLevelLoot(page: StaticDocument, loader: Pick<ReturnTy
   const guide = await loader.loadDocument('mechanics', 'loot');
   if (guide.kind !== 'mechanics' || guide.document.topic !== 'loot') throw new Error('The Loot guide does not resolve to its published page.');
   return lootAtLevel(guide.document, page.document.facts.level.min);
+}
+
+async function loadPieceSources(set: PublicGearSet, loader: Pick<ReturnType<typeof serverMapLoader>, 'loadPageForRef'>): Promise<Record<string, SummaryLine[]>> {
+  const pieces = await Promise.all(set.pieces.flatMap(({ item }) => isEntityRef(item) && item.slug ? [loader.loadPageForRef(item)] : []));
+  return Object.fromEntries(pieces.flatMap((piece) => piece.kind === 'items' ? [[piece.document.ref.key, pieceSourceLines(piece.document)]] : []));
 }
 
 export const load: PageServerLoad = async ({ params, url }) => {
@@ -101,8 +107,9 @@ export const load: PageServerLoad = async ({ params, url }) => {
   })) : undefined;
   const tailoring = page.kind === 'skills' && page.document.ref.slug === 'tailoring'
     ? await loadTailoring(page.document, loader) : undefined;
-  const supplement = page.kind === 'skills' && !tailoring ? { starter: await walkthrough(page.document, loader) }
+  const supplement = page.kind === 'skills' && !tailoring ? { starter: await walkthrough(page.document, loader, await stationAreas(loader)) }
     : page.kind === 'items' && page.document.soldBy.length ? { shops: await directShops(page.document.soldBy, loader) }
-    : page.kind === 'quests' ? { guideRefs: questGuide(indexes.entries, params.slug), nearby: await questRoutes(page.document, loader) } : {};
+    : page.kind === 'quests' ? { guideRefs: questGuide(indexes.entries, params.slug), nearby: await questRoutes(page.document, loader) }
+    : page.kind === 'gearSets' ? { pieceSources: await loadPieceSources(page.document, loader) } : {};
   return { kind, page, ...supplement, tailoring, zones, inlineItem, heroicItems, corruptionItems, levelLoot, documentPath: entry.document.path, ...titleData };
 };

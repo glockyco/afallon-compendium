@@ -3,8 +3,10 @@
   import Availability from '../../Availability.svelte';
   import EntityLink from '../../EntityLink.svelte';
   import Hint from '../../Hint.svelte';
-  import { eventChanceText, formatNumber, OPEN_CHANCE_HINT, rangeText } from '../../format';
+  import { eventChanceText, formatNumber, listText, OPEN_CHANCE_HINT, rangeText } from '../../format';
   import { itemSourceOnMap } from '../../map-links';
+  import { containerGroups, type ContainerGroup } from '../container-rows';
+  import { sceneName } from '../item-sources';
   import { shownRowCount } from '../relation-table';
   import HowItWorks from '../HowItWorks.svelte';
   import StaticMore from '../StaticMore.svelte';
@@ -20,19 +22,25 @@
   export let guide: PlacedRule | undefined = undefined;
   export let guideLabel = 'How it works';
   let expanded = false;
-  $: ordered = [...rows].sort((a, b) => (b.openChance ?? b.chance ?? -1) - (a.openChance ?? a.chance ?? -1));
-  $: rowIndices = new Map(rows.map((row, index) => [row, index]));
-  $: shown = shownRowCount(rows.length, expanded);
+  $: groups = containerGroups(rows);
+  $: ordered = [...groups].sort((a, b) => (b.row.openChance ?? b.row.chance ?? -1) - (a.row.openChance ?? a.row.chance ?? -1));
+  $: shown = shownRowCount(ordered.length, expanded);
   $: hasOpen = rows.some((row) => id === 'collected-from' ? row.openChance !== undefined : row.chance !== undefined);
   $: hasListed = id === 'collected-from' && rows.some((row) => row.openChance === undefined && row.chance !== undefined);
   $: sharedOpenLevel = rows.length > 0 && rows.every((row) => row.openChance !== undefined && row.openChanceLevel === rows[0]?.openChanceLevel)
     ? rows[0]?.openChanceLevel : undefined;
+  const NAMED_AREAS = 3;
+  function areaText(group: ContainerGroup): string {
+    const names = group.areas.length ? group.areas : group.scenes.map(sceneName);
+    return names.length > NAMED_AREAS ? listText([...names.slice(0, NAMED_AREAS), `${formatNumber(names.length - NAMED_AREAS)} more places`]) : listText(names);
+  }
 </script>
 
-{#snippet sourceRow(row: ContainerRow)}
+{#snippet sourceRow(group: ContainerGroup)}
+  {@const row = group.row}
   <div class="source-row">
     <div class="source-main"><strong>{row.label}</strong><div class="source-sub">
-      {#if row.counterpart}<EntityLink ref={row.counterpart} {registry} />{:else if row.places[0]}{row.places[0].label}{/if}
+      <span>{areaText(group)}</span>
       {#if row.cost}<span>Pay {formatNumber(row.cost.amount)} <EntityLink ref={row.cost.currency} {registry} /></span>{:else if row.choiceLabel}<span>Choose {row.choiceLabel}</span>{/if}
       {#if row.prefabChoices}<span>Opens 1 of {formatNumber(row.prefabChoices)} {row.pickOne ? 'sets' : 'chests'} at random</span>{/if}
       {#if row.pickOne}<span>You pick 1 of {formatNumber(row.pickOne)} items</span>{/if}
@@ -49,12 +57,12 @@
         {:else}<span>{formatNumber(row.chance)}%</span>{/if}
       {/if}
     </div>
-    {#if row.placementCount > 0}<a class="c-link spots" href={itemSourceOnMap(itemKey, id === 'collected-from' ? 'collectedFrom' : 'inContainers', rowIndices.get(row) ?? 0)}>{formatNumber(row.placementCount)} {row.placementCount === 1 ? 'spot' : 'spots'}</a>{/if}
+    {#if group.spotCount > 0}<a class="c-link spots" href={itemSourceOnMap(itemKey, id === 'collected-from' ? 'collectedFrom' : 'inContainers', ...group.indices)}>{formatNumber(group.spotCount)} {group.spotCount === 1 ? 'spot' : 'spots'}</a>{/if}
   </div>
 {/snippet}
 
 {#if rows.length}
-  <Section {id} {title} count={rows.length}>
+  <Section {id} {title} count={groups.length}>
     <div class="source-list">
       {#if hasOpen || hasListed}
         <div class="source-heading">
@@ -62,13 +70,13 @@
           {#if hasListed}<Hint text="The object's loot list gives this item's listed rate. A per-open chance needs the object's action and its full loot list.">Listed rate</Hint>{/if}
         </div>
       {/if}
-      {#each ordered as row, index}
-        {#if index < shown}{@render sourceRow(row)}{/if}
+      {#each ordered as group, index}
+        {#if index < shown}{@render sourceRow(group)}{/if}
       {/each}
-      {#if shown < rows.length}
-        <StaticMore count={rows.length - shown}>
-          <button slot="control" type="button" class="c-action show-more" on:click={() => (expanded = true)}>Show {rows.length - shown} More</button>
-          {#each ordered as row, index}{#if index >= shown}{@render sourceRow(row)}{/if}{/each}
+      {#if shown < ordered.length}
+        <StaticMore count={ordered.length - shown}>
+          <button slot="control" type="button" class="c-action show-more" on:click={() => (expanded = true)}>Show {ordered.length - shown} More</button>
+          {#each ordered as group, index}{#if index >= shown}{@render sourceRow(group)}{/if}{/each}
         </StaticMore>
       {/if}
     </div>

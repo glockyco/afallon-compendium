@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { DEFAULT_MAP_STATE, itemSourcePlacementIds, nodePlaceKey, nodePlacePlacementIds, readMapUrl, repairMapUrl, transitionMapState, writeMapUrl, type MapState } from "./map-state";
+import type { PublicQuest } from "@afallon/contracts/public";
+import { DEFAULT_MAP_STATE, itemSourcePlacementIds, nodePlaceKey, nodePlacePlacementIds, objectivePlacementIds, readMapUrl, repairMapUrl, transitionMapState, writeMapUrl, type MapState } from "./map-state";
 
 const complete: MapState = {
   layerIds: ["game-coalway"], selectedPlacementId: "placement",
@@ -86,7 +87,7 @@ test("place selection is canonical and exclusive", () => {
   expect(place).toEqual({ ...complete, placeKey: "places:9", itemKey: null, itemSource: null, entityKey: null, selectedPlacementId: null,
     query: "", itemSourceQuery: "", detailQuery: "", view: null });
   expect(readMapUrl(writeMapUrl(new URL("https://map.test/"), place).search)).toEqual(place);
-  const within = transitionMapState(place, { type: "select-placement", placementId: "boss", placeKey: "places:9" });
+  const within = transitionMapState(place, { type: "select-placement", placementId: "boss", keep: true });
   expect(within).toEqual({ ...place, selectedPlacementId: "boss" });
   expect(readMapUrl(writeMapUrl(new URL("https://map.test/"), within).search)).toEqual(within);
   expect(transitionMapState(within, { type: "select-placement", placementId: "elsewhere" }).placeKey).toBeNull();
@@ -126,6 +127,20 @@ test("node-place addresses keep areas on one map separate and select only that n
   expect(readMapUrl(writeMapUrl(new URL("https://map.test/"), state).search)).toEqual(state);
   expect(readMapUrl(`?node-place=${encodeURIComponent(nodePlaceKey(woods))}`).nodePlace).toBeNull();
   expect(transitionMapState(state, { type: "select-entity", entityKey: "npcs:1" }).nodePlace).toBeNull();
+});
+
+test("going through the spots of a quest objective keeps the objective, and only its own spots belong to it", () => {
+  const spots = (ids: string[]) => ids.map((placementId) => ({ placementId, mapSpaceId: "world-surface", label: "Coalway Woods" }));
+  const quest = { objectives: [
+    { index: 0, locations: spots(["skeleton-1", "skeleton-2"]), completions: [] },
+    { index: 1, completions: [{ placements: spots(["grave"]) }] },
+  ] } as unknown as PublicQuest;
+  expect([...objectivePlacementIds(quest, "0")]).toEqual(["skeleton-1", "skeleton-2"]);
+  expect([...objectivePlacementIds(quest, "1")]).toEqual(["grave"]);
+  const objective = readMapUrl("?entity=quests%3A81&node-place=0");
+  const second = transitionMapState(objective, { type: "select-placement", placementId: "skeleton-2", keep: true });
+  expect(second).toMatchObject({ entityKey: "quests:81", nodePlace: "0", selectedPlacementId: "skeleton-2" });
+  expect(transitionMapState(second, { type: "select-placement", placementId: "elsewhere" })).toMatchObject({ entityKey: null, nodePlace: null });
 });
 
 test("all categories and an empty filter have distinct share links", () => {
