@@ -478,7 +478,7 @@ export function normalizeCatalog(admitted: AdmittedCatalog, planReference: Artif
   attachShapes(contexts, placements.sourceForComponent, placements.placements, blockers);
   const regionKeys = new Set(canonical.value.schemaVersion === "compendium.canonical.v8" ? canonical.value.regions.map(region => region.sourceKey) : []);
   const regions = collectRegions(contexts, plan.buildId, resolver, blockers, regionKeys);
-  assignOverworldZones(placements.placements, contexts, plan.buildId, canonical.value, canonical.reference);
+  assignOverworldZones(placements.placements, contexts, plan.buildId, admitted.overworldSceneId, canonical.value, canonical.reference);
   for (const placement of placements.placements) placement.buildId = plan.buildId;
   for (const source of placements.sources) source.buildId = plan.buildId;
   const entities = canonicalEntities(canonical.value, plan.buildId, canonical.reference);

@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
-import { regionEntityKey } from "@afallon/contracts/catalog";
-import { nativeRegionVolume, selectOverworldRegion } from "./overworld-zones";
+import type { Canonical } from "@afallon/contracts";
+import { type NormalizedPlacement, regionEntityKey } from "@afallon/contracts/catalog";
+import type { SceneContext } from "./context";
+import { assignOverworldZones, nativeRegionVolume, selectOverworldRegion } from "./overworld-zones";
 
 function box(x: number, y: number, z: number) {
   const size = { x, y, z }, center = { x: 0, y: 0, z: 0 };
@@ -35,4 +37,21 @@ test("sphere containment is inclusive in 3D and unverified majors cannot borrow 
   expect(selectOverworldRegion({ x: 0, y: 2.01, z: 0 }, candidates, [], null)).toMatchObject({ majorKey: null, minorKey: null, method: "unknown" });
   expect(selectOverworldRegion(origin, candidates, [{ type: 1, parent: null, provenance: [] }], fallback)).toMatchObject({ majorKey: null, minorKey: null, method: "unknown" });
   expect(selectOverworldRegion(origin, candidates, [{ type: 0, parent: "Sphere", provenance: [] }], fallback)).toMatchObject({ majorKey: regionEntityKey("Sphere"), minorKey: null });
+});
+
+test("any build and scene number gets zones from the scene's default region, and a build without zones fails", () => {
+  const reference = { path: "objects/a", sha256: "a".repeat(64), bytes: 1 };
+  const canonical = (defaultRegionName: string | null) => ({
+    schemaVersion: "compendium.canonical.v8",
+    scenes: [{ nativeId: 52, gameplay: { defaultRegionName } }],
+    regions: [{ sourceKey: "New woods", gameplay: { regionType: { value: 1, name: "MajorRegion" }, parentMajorRegion: null } }],
+  }) as unknown as Canonical;
+  const contexts = [{ sceneNativeId: 52, world: { schemaVersion: "compendium.world-sources.v12", regions: [] }, mapGeometry: { regions: [] },
+    worldReference: reference, mapGeometryReference: reference, sourceByComponent: new Map(), sourceById: new Map([["source", {}]]) }] as unknown as SceneContext[];
+  const placement = () => ({ sceneNativeId: 52, mapPosition: { x: 0, y: 0 }, worldPosition: origin, sourceIds: ["source"], provenance: [] }) as unknown as NormalizedPlacement;
+  const placed = placement();
+  assignOverworldZones([placed], contexts, "28000000", 52, canonical("New woods_REGION"), reference);
+  expect(placed.zone).toMatchObject({ majorKey: regionEntityKey("New woods"), method: "authored-fallback" });
+  expect(() => assignOverworldZones([placement()], contexts, "28000000", 52, canonical("Renamed_REGION"), reference)).toThrow("matches no region");
+  expect(() => assignOverworldZones([placement()], contexts, "28000000", 52, canonical(null), reference)).toThrow("lies in a zone");
 });

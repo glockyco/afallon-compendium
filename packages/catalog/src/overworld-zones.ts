@@ -2,10 +2,6 @@ import type { Canonical, MapGeometry } from "@afallon/contracts";
 import { regionEntityKey, type ArtifactReference, type NormalizedPlacement, type NormalizedPlacementZone, type ProvenanceReference } from "@afallon/contracts/catalog";
 import { jsonHash, pointer, type SceneContext } from "./context";
 
-const AFALLON = 47;
-// D09 read this authored default directly from the manager on build 27015156.
-const FALLBACK_KEY = "Coalway woods";
-
 type Point = NormalizedPlacement["worldPosition"];
 type Collider = MapGeometry["regions"][number]["colliders"][number];
 type TemplateRow = Extract<Canonical, { schemaVersion: "compendium.canonical.v8" }>["regions"][number];
@@ -104,14 +100,18 @@ function observe(context: SceneContext, buildId: string, templates: ReadonlyMap<
   return { candidates, gaps, provenance: [pointer(context.worldReference, "/regions"), pointer(context.mapGeometryReference, "/regions")] };
 }
 
-export function assignOverworldZones(placements: readonly NormalizedPlacement[], contexts: readonly SceneContext[], buildId: string, canonical: Canonical, reference: ArtifactReference): void {
-  if (buildId !== "27015156" || canonical.schemaVersion !== "compendium.canonical.v8") return;
+/** The zone of each overworld placement. A scene number can change between builds, so the caller names the overworld. */
+export function assignOverworldZones(placements: readonly NormalizedPlacement[], contexts: readonly SceneContext[], buildId: string, overworld: number, canonical: Canonical, reference: ArtifactReference): void {
+  if (canonical.schemaVersion !== "compendium.canonical.v8") return;
   const templates = new Map(canonical.regions.map((row, index) => [row.sourceKey, { row, provenance: pointer(reference, `/regions/${index}`) }]));
-  const fallbackTemplate = templates.get(FALLBACK_KEY);
-  const fallback = fallbackTemplate?.row.gameplay.regionType.value === 1 ? { key: FALLBACK_KEY, provenance: [fallbackTemplate.provenance] } : null;
+  // Outside every major region, the game uses the default region of the scene. It names the asset, which ends in "_REGION".
+  const defaultName = canonical.scenes.find((scene) => scene.nativeId === overworld)?.gameplay?.defaultRegionName;
+  const defaultTemplate = typeof defaultName === "string" ? [...templates].find(([key]) => `${key}_REGION` === defaultName) : undefined;
+  if (typeof defaultName === "string" && !defaultTemplate) throw new Error(`The overworld's default region ${defaultName} matches no region of the scan.`);
+  const fallback = defaultTemplate?.[1].row.gameplay.regionType.value === 1 ? { key: defaultTemplate[0], provenance: [defaultTemplate[1].provenance] } : null;
   const bySource = new Map<string, Observation[]>();
   for (const context of contexts) {
-    if (context.sceneNativeId !== AFALLON || context.world.schemaVersion !== "compendium.world-sources.v12") continue;
+    if (context.sceneNativeId !== overworld || context.world.schemaVersion !== "compendium.world-sources.v12") continue;
     const observation = observe(context, buildId, templates);
     for (const source of context.sourceById.keys()) {
       let observations = bySource.get(source);
@@ -119,8 +119,9 @@ export function assignOverworldZones(placements: readonly NormalizedPlacement[],
       observations.push(observation);
     }
   }
+  let placed = 0, zoned = 0;
   for (const placement of placements) {
-    if (placement.sceneNativeId !== AFALLON || placement.mapPosition === null) continue;
+    if (placement.sceneNativeId !== overworld || placement.mapPosition === null) continue;
     const observations = new Set(placement.sourceIds.flatMap(source => bySource.get(source) ?? []));
     let zone: NormalizedPlacementZone | undefined;
     for (const observation of observations) {
@@ -132,6 +133,10 @@ export function assignOverworldZones(placements: readonly NormalizedPlacement[],
         break;
       }
     }
+    placed++;
+    if (zone && zone.majorKey !== null) zoned++;
     placement.zone = zone ?? { majorKey: null, majorRegionId: null, minorKey: null, minorRegionId: null, method: "unknown", provenance: placement.provenance };
   }
+  // Without zones, every zone page would lose its creatures and quests.
+  if (placed > 0 && zoned === 0) throw new Error(`None of the ${placed} overworld placements lies in a zone. Check scene ${overworld} and its regions.`);
 }

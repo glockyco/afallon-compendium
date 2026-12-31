@@ -79,6 +79,8 @@ export interface AdmittedCatalog {
   sceneCatalog: AdmittedObject<Static<typeof SceneCatalogSchema>>;
   profile: Static<typeof MapSpaceProfileSchema>;
   contexts: SceneContext[];
+  /** The scene of the canonical target, which every plan points at the overworld. */
+  overworldSceneId: number;
   sources: SourceRecord[];
   imagery: Array<{ reference: ContentIdentity; document: CatalogImagery }>;
   inventories: CoverageAccountingInput["inventories"];
@@ -347,6 +349,8 @@ export async function admitCatalogPlan(store: ArtifactStore, input: CatalogPlan)
   }
   register("mechanics-rules", plan.mechanicsRules, rules, canonicalTarget.envelope.sourceRunId, "review");
   const mechanicsRules = { reference: evidenceReference(plan.mechanicsRules), document: rules };
-  return { plan, canonical, relationships, lootRules, support, artwork, localization, questLevels, sceneCatalog, profile, contexts, sources, imagery, inventories, evidence, review, policy, mechanicsRules };
+  const overworld = contexts.find((context) => context.snapshotRunId === canonicalTarget.envelope.sourceRunId && context.snapshotPrefix === canonicalTarget.envelope.targetIdentity);
+  if (!overworld) throw new Error("The canonical target has no scene observation.");
+  return { plan, canonical, relationships, lootRules, support, artwork, localization, questLevels, sceneCatalog, profile, contexts, overworldSceneId: overworld.sceneNativeId, sources, imagery, inventories, evidence, review, policy, mechanicsRules };
 }
 
