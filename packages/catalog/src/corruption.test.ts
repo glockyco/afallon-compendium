@@ -71,6 +71,8 @@ describe("build-specific corruption facts", () => {
     expect(() => normalize(invalid)).toThrow("missing stats:404");
     invalid.combat.gearStatBonuses![0]!.statId = 0; invalid.timer!.token = { id: 162, sourceFieldPath: "Timer.CorruptionTokenItem" };
     expect(() => normalize(invalid)).toThrow("non-token reward item");
+    const elsewhere = copy(); elsewhere.affixSettings.sourceFieldPath = "Another.Path";
+    expect(() => normalize(copy(), [source(elsewhere)])).not.toThrow("affix settings");
     const differing = copy(); differing.combat.gearAllStatsPercentPerLevel = 7;
     expect(() => normalize(copy(), [source(differing)])).toThrow("Conflicting corruption combat settings");
   });

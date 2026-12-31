@@ -10,8 +10,9 @@ type Capture = { value: CorruptionCapture; reference: ProvenanceReference; targe
 function unique<T>(rows: readonly T[], label: string, identity: (row: T) => unknown): T | null {
   const first = rows[0];
   if (!first) return null;
-  const expected = stableJson(identity(first));
-  if (rows.some(row => stableJson(identity(row)) !== expected)) throw new Error(`Conflicting corruption ${label} across admitted scan targets.`);
+  const facts = (row: T) => stableJson(JSON.parse(JSON.stringify(identity(row), (key, value: unknown) => key === "sourceFieldPath" ? undefined : value)));
+  const expected = facts(first);
+  if (rows.some(row => facts(row) !== expected)) throw new Error(`Conflicting corruption ${label} across admitted scan targets.`);
   return first;
 }
 
