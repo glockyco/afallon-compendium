@@ -710,7 +710,7 @@
         />
       </section>
 
-      <MapSelectionPanel bind:detailsPanel context={selectedContext} place={selectedPlace} placeSpotCount={placeIds?.size ?? 0} onShowPlace={showPlace} page={itemKey ? selectedEntityPage : selectedPage} itemPage={itemKey ? selectedPage : null} {itemKey} {itemSource}
+      <MapSelectionPanel bind:detailsPanel context={selectedContext} place={selectedPlace} placeSpotCount={placeIds?.size ?? 0} onShowPlace={showPlace} onFold={() => { if (selectedPlacement) { const spot = selectedPlacement; void tick().then(() => keepSelectionVisible(spot)); } }} page={itemKey ? selectedEntityPage : selectedPage} itemPage={itemKey ? selectedPage : null} {itemKey} {itemSource}
         data={publication} indexes={searchIndexes} {documents} sourceCount={resultPlacements.length} countsPending={resultsPending} {registry} {mapSpaceLabels}
         hasSelection={Boolean(selectedPlacement || selectedEntityKey || itemKey || placeKey || staleSelection)}
         loading={detailLoading} error={detailError} {staleSelection} onClose={closeDetails}

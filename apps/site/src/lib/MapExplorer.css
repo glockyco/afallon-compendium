@@ -3,8 +3,9 @@ body { margin: 0; background: var(--c-surface-0); color: var(--c-text); font: 1r
 button, input, select { font: inherit; }
 button, select { cursor: pointer; }
   .map-shell { min-height: 100vh; background: var(--c-surface-0); }
-  .workspace { display: grid; grid-template-columns: 260px minmax(0, 1fr) 390px; height: 100dvh; min-height: 0; }
-  .workspace.sidebar-collapsed { grid-template-columns: 56px minmax(0, 1fr) 390px; }
+  .workspace { --details-width: 390px; display: grid; grid-template-columns: 260px minmax(0, 1fr) var(--details-width); height: 100dvh; min-height: 0; }
+  .workspace.sidebar-collapsed { grid-template-columns: 56px minmax(0, 1fr) var(--details-width); }
+  .workspace:has(.selection-panel.folded) { --details-width: 44px; }
   .control-panel, .details-panel { background: var(--c-surface-1); overflow: auto; }
   .control-panel { display: flex; min-width: 0; flex-direction: column; overflow: hidden; border-right: 1px solid var(--c-line); }
   .panel-backdrop { display: none; }
@@ -21,6 +22,7 @@ button, select { cursor: pointer; }
   .selection-summary .details-header .eyebrow { margin: 0; color: var(--c-accent); letter-spacing: .08em; font-size: .75rem; font-weight: 700; text-transform: uppercase; }
   .selection-summary .close-button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--c-text); font-size: 1.5rem; line-height: 1; }
   .details-header > div:first-child { margin-right: auto; }
+  .details-toggle { flex: none; width: 28px; padding: 0; }
   .selection-back { margin-bottom: .6rem; min-height: 24px; text-decoration: none; }
   .selection-back:hover { text-decoration: underline; }
   .selection-heading { display: flex; align-items: flex-start; gap: .75rem; margin-top: 0; }
@@ -215,8 +217,8 @@ button, select { cursor: pointer; }
     .kofi-button span { display: none; }
   }
   @media (max-width: 1150px) {
-    .workspace { grid-template-columns: 220px minmax(0, 1fr) 390px; }
-    .workspace.sidebar-collapsed { grid-template-columns: 56px minmax(0, 1fr) 390px; }
+    .workspace { grid-template-columns: 220px minmax(0, 1fr) var(--details-width); }
+    .workspace.sidebar-collapsed { grid-template-columns: 56px minmax(0, 1fr) var(--details-width); }
     .map-column { grid-template-rows: minmax(0, 3fr) minmax(0, 1fr); }
   }
   .map-controls .map-filters { display: none; }
@@ -275,6 +277,16 @@ button, select { cursor: pointer; }
     .selection-panel[data-sheet='peek'] .selection-actions { display: block; }
     .selection-summary { padding-top: .5rem; }
     .workspace:has(.selection-panel.open) .results { padding-right: calc(min(350px, 46vw) + .75rem); }
+  }
+  /* Beside the map the panel folds to a strip with its toggle. Phones have the sheet handle. */
+  @media (min-width: 681px), (min-width: 520px) and (max-height: 480px) {
+    .selection-panel.folded .selection-content, .selection-panel.folded[data-sheet] .selection-actions,
+    .selection-panel.folded .details-header > :not(.details-toggle) { display: none; }
+    .selection-panel.folded .selection-summary { padding: .6rem .45rem; }
+    .workspace .selection-panel.open.folded[data-sheet] { min-width: 44px; width: 44px; bottom: auto; }
+  }
+  @media (max-width: 519px), (max-width: 680px) and (min-height: 481px) {
+    .details-toggle { display: none; }
   }
   @media (max-width: 360px) {
     .map-controls button { padding-inline: .35rem; }

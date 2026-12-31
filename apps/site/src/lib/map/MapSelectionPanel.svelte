@@ -22,6 +22,7 @@
   export let place: PublicPlace | null;
   export let placeSpotCount: number;
   export let onShowPlace: () => void;
+  export let onFold: () => void;
   export let page: StaticDocument | null;
   export let itemPage: StaticDocument | null;
   export let itemKey: string | null;
@@ -48,6 +49,8 @@
   type SheetState = 'peek' | 'half' | 'full';
   let sheet: SheetState = 'half';
   let content: HTMLDivElement;
+  // Beside the map the panel folds to a strip. On phones the sheet handle does that.
+  let folded = false;
   let touchStartY: number | null = null;
   let touchStartX: number | null = null;
   let lastSelection: string | null = null;
@@ -56,6 +59,7 @@
   $: selection = selected?.placementId ?? place?.ref.key ?? null;
   $: if (selection !== lastSelection) {
     lastSelection = selection;
+    folded = false;
     announced = selected?.label ?? place?.ref.name ?? '';
     if (selection) void tick().then(() => content?.scrollTo({ top: 0 }));
     if (!selection) sheet = 'half';
@@ -150,7 +154,7 @@
   </div>
 {/snippet}
 
-<aside class="details-panel selection-panel" class:open={hasSelection} class:item-only={Boolean(itemKey && !context)} data-sheet={sheet} bind:this={detailsPanel} aria-label={itemKey && !context ? 'Item Sources' : place && !context ? 'Selected Place' : 'Selected Map Spot'} on:touchstart={onTouchStart} on:touchend={onTouchEnd}>
+<aside class="details-panel selection-panel" class:open={hasSelection} class:folded class:item-only={Boolean(itemKey && !context)} data-sheet={sheet} bind:this={detailsPanel} aria-label={itemKey && !context ? 'Item Sources' : place && !context ? 'Selected Place' : 'Selected Map Spot'} on:touchstart={onTouchStart} on:touchend={onTouchEnd}>
   {#if hasSelection}
     <div class="sheet-grip">
       <button type="button" class="sheet-handle" aria-label={sheet === 'full' ? 'Show Half Sheet' : 'Expand Sheet'} on:click={() => changeSheet(sheet === 'full' ? 'half' : sheet === 'half' ? 'full' : 'half')}><span aria-hidden="true"></span></button>
@@ -163,6 +167,7 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg>
           </button>
         {/if}
+        <button type="button" class="panel-toggle details-toggle" aria-expanded={!folded} aria-label={folded ? 'Expand Details' : 'Collapse Details'} on:click={() => { folded = !folded; onFold(); }}>{folded ? '«' : '»'}</button>
         <button type="button" class="close-button" aria-label="Close Selection" on:click={onClose}>×</button>
       </div>
     </div>

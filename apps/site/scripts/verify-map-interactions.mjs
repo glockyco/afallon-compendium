@@ -149,6 +149,14 @@ async function verifyPlace(width, height) {
   const onMap = await health.innerText();
   assert.equal(param('place'), 'scenes:46');
   assert.equal(Number(await page.locator('#results-heading span').innerText()), shown, 'A boss of the place reset the list');
+  if (width > 1000) {
+    const wide = await page.locator('.map-frame').evaluate(element => element.clientWidth);
+    await page.getByLabel('Collapse Details').click();
+    assert(await page.locator('.map-frame').evaluate(element => element.clientWidth) > wide + 300);
+    assert(param('selected'));
+    await page.getByLabel('Expand Details').click();
+    await title('Gravemaw the Risen');
+  }
   await panel.getByRole('button', { name: '‹ Barrowdeep' }).click();
   await title('Barrowdeep');
   await panel.getByRole('button', { name: 'Oakenvale Cemetary' }).click();
