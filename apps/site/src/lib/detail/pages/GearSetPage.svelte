@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { base } from '$app/paths';
   import type { GearSetPiece, PublicGearSet, PublicKindEntry } from '@afallon/contracts/public';
   import EntityLink from '../../EntityLink.svelte';
   import Price from '../../Price.svelte';
@@ -6,7 +7,7 @@
   import AnswerCard from '../AnswerCard.svelte';
   import DetailFrame from '../DetailFrame.svelte';
   import FactsCard from '../FactsCard.svelte';
-  import { summaryText, type SummaryLine } from '../item-sources';
+  import { lineHref, summaryText, type SummaryLine } from '../item-sources';
   import { planColumns, type RelationColumn } from '../relation-table';
   import RelationTable from '../RelationTable.svelte';
   import Section from '../Section.svelte';
@@ -22,6 +23,11 @@
   $: pieceCount = document.pieces.length;
   $: sideFacts = document.tiers.length ? [{ label: 'Bonus tiers', value: formatNumber(document.tiers.length), href: '#set-bonuses' }] : [];
   const sourcesOf = (row: GearSetPiece) => pieceSources[row.item.key ?? ''] ?? [];
+  // The sections that a source line names are on the page of the piece.
+  function sourceHref(row: GearSetPiece, entry: SummaryLine): string | undefined {
+    const href = lineHref(entry, registry, base);
+    return href?.startsWith('#') && row.item.key !== null ? `${base}/items/${row.item.slug}/${href}` : href;
+  }
   // A merchant who sells every piece is named once above the table, which then needs only the prices.
   $: shops = document.pieces.map((row) => sourcesOf(row).find((entry) => entry.id === 'sold-by')?.names.flatMap((name) => 'ref' in name ? [name.ref] : []) ?? []);
   $: sellers = (shops[0] ?? []).filter((seller) => shops.every((names) => names.some((ref) => ref.key === seller.key)));
@@ -68,7 +74,7 @@
             {#if column === 'item'}<EntityLink ref={row.item} {registry} />
             {:else if column === 'type' && row.type}{row.type}
             {:else if column === 'price'}{@const price = priceOf(row)}{#if price}<Price {price} showName />{/if}
-            {:else if column === 'source'}{#each routesOf(row) as entry}<span class="source"><span class="route">{entry.label}:</span>{' '}<SummaryValue {entry} {registry} /></span>{/each}{/if}
+            {:else if column === 'source'}{#each routesOf(row) as entry}<span class="source"><span class="route">{entry.label}:</span>{' '}<SummaryValue {entry} {registry} href={sourceHref(row, entry)} /></span>{/each}{/if}
           </svelte:fragment>
         </RelationTable>
       </Section>
