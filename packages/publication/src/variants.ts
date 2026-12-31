@@ -37,7 +37,7 @@ function fieldValues(fact: CatalogNpcFacts, abilityVersion: (key: string | null)
     npcType: plainText(fact.npcType ?? "") || null, creatureType: plainText(fact.creatureType ?? "") || null,
     tameable: fact.npcType === "MOB" && fact.creatureType === "BEAST" && fact.hunterTamable,
     family: plainText(fact.family ?? "") || null,
-    faction: endpointKey(fact.faction), species: endpointKey(fact.species),
+    faction: endpointKey(fact.faction),
     respawn: [fact.minRespawn, fact.maxRespawn], experience: [fact.minExperience, fact.maxExperience],
     stats: unordered(shownNpcStats(recordStats(fact)).map((row) => [endpointKey(row.stat), row.amount, row.isPercent, row.startingValue, row.perLevel, row.minValue, row.maxValue, row.startPercentage])),
     immunities: [fact.immuneToStun, fact.immuneToSlow], aggroRange: fact.aggroRange, lootSpecialization: fact.lootSpecialization,

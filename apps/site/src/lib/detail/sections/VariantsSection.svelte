@@ -19,13 +19,13 @@
 
   type Field = Exclude<NpcVariantField, 'stats' | 'abilityPhases'>;
   const FIELD_LABELS: Record<Field, string> = {
-    npcType: 'Type', creatureType: 'Creature type', tameable: 'Hunter pet', family: 'Family', faction: 'Faction', species: 'Species', respawn: 'Respawn',
+    npcType: 'Type', creatureType: 'Creature type', tameable: 'Hunter pet', family: 'Family', faction: 'Faction', respawn: 'Respawn',
     experience: 'Experience', immunities: 'Immune to', aggroRange: 'Aggro range', lootSpecialization: 'Gear preference',
     factionRewards: 'Faction changes', linkedNpc: 'Linked NPC',
   };
   // Who it is first, then how it fights, then its stats, and its abilities last because they take the most room.
   const FIELD_ORDER: readonly Field[] = [
-    'npcType', 'creatureType', 'family', 'faction', 'species', 'tameable', 'respawn', 'experience', 'aggroRange', 'immunities',
+    'npcType', 'creatureType', 'family', 'faction', 'tameable', 'respawn', 'experience', 'aggroRange', 'immunities',
     'lootSpecialization', 'factionRewards', 'linkedNpc',
   ];
 
@@ -44,7 +44,6 @@
       case 'tameable': return facts.tameable ? 'Can be tamed' : 'Cannot be tamed';
       case 'family': return facts.family ? categoryLabel(facts.family) : undefined;
       case 'faction': return facts.faction ? nameOf(facts.faction) : undefined;
-      case 'species': return facts.species ? nameOf(facts.species) : undefined;
       case 'respawn': return facts.respawn ? durationRangeText(facts.respawn.min, facts.respawn.max) : undefined;
       case 'experience': return facts.experience ? killExperienceText(facts.experience, variant.level) : undefined;
       case 'immunities': return facts.immunities?.map(categoryLabel).join(', ') || undefined;
@@ -60,7 +59,7 @@
     }
   }
   const linkOf = (variant: NpcVariant, fact: string): Ref | undefined =>
-    fact === 'faction' ? variant.facts.faction : fact === 'species' ? variant.facts.species : fact === 'linkedNpc' ? variant.facts.linkedNpc : undefined;
+    fact === 'faction' ? variant.facts.faction : fact === 'linkedNpc' ? variant.facts.linkedNpc : undefined;
 
   $: variants = document.variants;
   $: fields = new Set(document.variantFields);

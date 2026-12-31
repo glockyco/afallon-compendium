@@ -303,7 +303,7 @@ export async function createMapAdapter(
       });
     }
     const imageLayers = imageryChanged ? createImagery(next, tileLayersForView) : imageryLayers;
-    const [backgroundLayer, boundsLayer, mapLabelLayer] = createWorldLayers(worldBounds, worldLabels, next.authoring, next.data.world.unplacedMapSpaceIds);
+    const [backgroundLayer, boundsLayer, mapLabelLayer] = createWorldLayers(worldBounds, worldLabels, next.authoring);
     const selectedRegionIds = new Set(next.selectedRegionIds);
     const visibleRegions = next.showZones ? baseRegions : baseRegions.filter((region) => selectedRegionIds.has(region.id));
     const regionLayers = visibleRegions.length ? createRegionLayers(visibleRegions) : [];

@@ -585,7 +585,7 @@ export type NpcStatRow = Static<typeof NpcStatRowSchema>;
 export const NpcFactsSchema = Type.Object({
   level: optional(PublicLevelSchema),
   npcType: optional(text), creatureType: optional(text), tameable: optional(Type.Boolean()), family: optional(text),
-  faction: optional(RefSchema), species: optional(RefSchema),
+  faction: optional(RefSchema),
   roles: Type.Array(markerCategory, { uniqueItems: true }),
   respawn: optional(Type.Object({ min: number, max: number }, { additionalProperties: false })),
   experience: optional(killExperience),
@@ -595,15 +595,15 @@ export const NpcFactsSchema = Type.Object({
 export type NpcFacts = Static<typeof NpcFactsSchema>;
 
 // The authored record facts that can differ between the variants of one page.
-export const NPC_VARIANT_FIELD_VALUES = ["npcType", "creatureType", "tameable", "family", "faction", "species", "respawn", "experience", "stats", "immunities", "aggroRange", "lootSpecialization", "abilityPhases", "factionRewards", "linkedNpc"] as const;
+export const NPC_VARIANT_FIELD_VALUES = ["npcType", "creatureType", "tameable", "family", "faction", "respawn", "experience", "stats", "immunities", "aggroRange", "lootSpecialization", "abilityPhases", "factionRewards", "linkedNpc"] as const;
 export type NpcVariantField = typeof NPC_VARIANT_FIELD_VALUES[number];
 const npcVariantField = Type.Union([
-  Type.Literal("npcType"), Type.Literal("creatureType"), Type.Literal("tameable"), Type.Literal("family"), Type.Literal("faction"), Type.Literal("species"), Type.Literal("respawn"), Type.Literal("experience"),
+  Type.Literal("npcType"), Type.Literal("creatureType"), Type.Literal("tameable"), Type.Literal("family"), Type.Literal("faction"), Type.Literal("respawn"), Type.Literal("experience"),
   Type.Literal("stats"), Type.Literal("immunities"), Type.Literal("aggroRange"), Type.Literal("lootSpecialization"), Type.Literal("abilityPhases"), Type.Literal("factionRewards"), Type.Literal("linkedNpc"),
 ]);
 
 export const NpcVariantFactsSchema = Type.Object({
-  npcType: optional(text), creatureType: optional(text), tameable: optional(Type.Boolean()), family: optional(text), faction: optional(RefSchema), species: optional(RefSchema),
+  npcType: optional(text), creatureType: optional(text), tameable: optional(Type.Boolean()), family: optional(text), faction: optional(RefSchema),
   respawn: optional(Type.Object({ min: number, max: number }, { additionalProperties: false })),
   experience: optional(killExperience),
   stats: optional(Type.Array(NpcStatRowSchema)), immunities: optional(Type.Array(text, { uniqueItems: true })), aggroRange: optional(number),

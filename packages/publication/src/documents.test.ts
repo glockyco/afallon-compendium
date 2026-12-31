@@ -480,7 +480,6 @@ test("projects one symmetric boss drop row and strips native rich text", () => {
   const itemList = buildKindLists({ buildId: "build", catalogId: "catalog" }, PUBLIC_KIND_REGISTRY, documents).get("items")?.[0];
   const itemRow = itemList?.rows.find((row) => row.ref.key === "items:1");
   expect(itemRow).toMatchObject({ values: { type: "One Handed Sword", itemPower: 99, levelRequirement: 27 }, facets: { slot: ["MAIN HAND"] } });
-  expect(npc.facts).not.toHaveProperty("species");
   expect(npc.facts.lootSpecialization).toEqual({ armorType: "PLATE", weaponTypes: ["AXE", "Shield"], stat: { key: "stats:5", kind: "stats", name: "Loot Stat", slug: "loot-stat" } });
   expect(item.droppedBy).toHaveLength(1);
   expect(npc.drops).toHaveLength(1);

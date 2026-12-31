@@ -95,7 +95,7 @@
   // the adventurer's Gear card it opens that card, and otherwise it is a fact of the side.
   $: preference = facts.lootSpecialization && (facts.lootSpecialization.armorType || facts.lootSpecialization.weaponTypes.length || facts.lootSpecialization.stat) ? facts.lootSpecialization : undefined;
   $: preferredGear = preference ? [...(preference.armorType ? [`${categoryLabel(preference.armorType)} armor`] : []), ...preference.weaponTypes.map(categoryLabel)] : [];
-  $: moreFacts = Boolean(facts.tameable || facts.faction && !showFactionInTitle || facts.species || facts.family || facts.aggroRange !== undefined && facts.aggroRange > 0 && combat && document.locations.length || facts.immunities.length && combat || preference && !gear || document.factionRewards.length || document.linkedNpc);
+  $: moreFacts = Boolean(facts.tameable || facts.faction && !showFactionInTitle || facts.family || facts.aggroRange !== undefined && facts.aggroRange > 0 && combat && document.locations.length || facts.immunities.length && combat || preference && !gear || document.factionRewards.length || document.linkedNpc);
   $: experienceGuide = document.placedRules.find((rule) => rule.target === 'experience');
   $: adventurerGuide = document.placedRules.find((rule) => rule.target === 'adventurers');
   $: gearGuide = document.placedRules.find((rule) => rule.target === 'adventurer-gear');
@@ -222,7 +222,6 @@
       <FactsCard facts={summaryFacts} title={adventurer ? 'Adventurer' : undefined}>
         {#if adventurer}<FactRow label="Class"><EntityLink ref={adventurer.class} {registry} /></FactRow>{/if}
           {#if facts.faction && !showFactionInTitle}<FactRow label="Faction"><EntityLink ref={facts.faction} {registry} /></FactRow>{/if}
-          {#if facts.species}<FactRow label="Species"><EntityLink ref={facts.species} {registry} /></FactRow>{/if}
           {#if facts.family}<FactRow label="Family">{categoryLabel(facts.family)}</FactRow>{/if}
           {#if facts.tameable}<FactRow label="Taming">{#if document.hunter}<EntityLink ref={document.hunter} {registry} />{:else}Hunter{/if} of its level or higher, with no pet, within&nbsp;30&nbsp;m</FactRow>{/if}
           {#if combat && document.locations.length && facts.aggroRange !== undefined && facts.aggroRange > 0}<FactRow label="Aggro range">{formatNumber(facts.aggroRange)}&nbsp;m</FactRow>{/if}

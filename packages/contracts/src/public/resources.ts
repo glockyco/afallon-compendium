@@ -106,9 +106,8 @@ export const PublicWorldOffsetSchema = Type.Object({
   mapSpaceId: text,
   worldX: number,
   worldY: number,
-  source: Type.Union([Type.Literal("native"), Type.Literal("reviewed"), Type.Literal("seed")]),
-  status: Type.Union([Type.Literal("placed"), Type.Literal("unplaced")]),
-  reason: Type.Optional(text),
+  source: Type.Union([Type.Literal("native"), Type.Literal("reviewed")]),
+  status: Type.Literal("placed"),
 }, { additionalProperties: false });
 export type PublicWorldOffset = Static<typeof PublicWorldOffsetSchema>;
 

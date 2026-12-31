@@ -33,7 +33,7 @@ function levelCapOf(input: DocumentProjectionInput): number | undefined {
 
 // Every record fact that the page can show, for one record.
 function npcRecordFacts(fact: CatalogNpcFacts, input: DocumentProjectionInput): Required<Pick<NpcVariantFacts, "stats" | "immunities" | "abilityPhases" | "factionRewards">> & NpcVariantFacts {
-  const faction = optionalFactRef(input.resolve, fact.faction), species = optionalFactRef(input.resolve, fact.species);
+  const faction = optionalFactRef(input.resolve, fact.faction);
   const linkedNpc = optionalFactRef(input.resolve, fact.linkedNpc), lootStat = optionalFactRef(input.resolve, fact.lootSpecialization?.stat);
   const roll = killExperience(fact), cap = levelCapOf(input);
   const experience = roll && {
@@ -44,7 +44,7 @@ function npcRecordFacts(fact: CatalogNpcFacts, input: DocumentProjectionInput): 
   return {
     ...(fact.npcType ? { npcType: plainText(fact.npcType) } : {}), ...(fact.creatureType ? { creatureType: plainText(fact.creatureType) } : {}),
     tameable: fact.npcType === "MOB" && fact.creatureType === "BEAST" && fact.hunterTamable,
-    ...(fact.family ? { family: plainText(fact.family) } : {}), ...(faction === undefined ? {} : { faction }), ...(species === undefined ? {} : { species }),
+    ...(fact.family ? { family: plainText(fact.family) } : {}), ...(faction === undefined ? {} : { faction }),
     // This time does not apply to a world adventurer, who returns when the scene's spawn pool picks them again.
     ...(fact.minRespawn === null || fact.maxRespawn === null ? {} : { respawn: { min: fact.minRespawn, max: fact.maxRespawn } }),
     ...(experience === null ? {} : { experience }),
@@ -219,7 +219,7 @@ export function projectNpcPage(page: PublishedPage, input: DocumentProjectionInp
     ...(has("npcType") && shared.npcType ? { npcType: shared.npcType } : {}), ...(has("creatureType") && shared.creatureType ? { creatureType: shared.creatureType } : {}),
     ...(has("tameable") ? { tameable: shared.tameable } : {}),
     ...(has("family") && shared.family ? { family: shared.family } : {}), ...(has("faction") && shared.faction ? { faction: shared.faction } : {}),
-    ...(has("species") && shared.species ? { species: shared.species } : {}), roles,
+    roles,
     ...(has("respawn") && shared.respawn ? { respawn: shared.respawn } : {}), ...(has("experience") && shared.experience ? { experience: shared.experience } : {}),
     stats: has("stats") ? shared.stats : [], immunities: has("immunities") ? shared.immunities : [],
     ...(has("aggroRange") && shared.aggroRange !== undefined ? { aggroRange: shared.aggroRange } : {}),

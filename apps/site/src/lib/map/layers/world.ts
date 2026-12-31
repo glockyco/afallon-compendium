@@ -2,7 +2,7 @@ import { COORDINATE_SYSTEM } from "@deck.gl/core";
 import { PolygonLayer, TextLayer } from "@deck.gl/layers";
 import type { Point, WorldMapBounds } from "../render-data";
 
-export function createWorldLayers(worldBounds: WorldMapBounds[], worldLabels: { label: string; position: Point }[], authoring: boolean, unplacedMapSpaceIds: readonly string[]) {
+export function createWorldLayers(worldBounds: WorldMapBounds[], worldLabels: { label: string; position: Point }[], authoring: boolean) {
   // Distinguish a map with missing imagery from the space outside all maps.
   const backgroundLayer = new PolygonLayer<WorldMapBounds>({
     id: "map-space-background",
@@ -23,9 +23,9 @@ export function createWorldLayers(worldBounds: WorldMapBounds[], worldLabels: { 
     // In authoring mode the whole rectangle is a drag surface, so a map can be grabbed
     // anywhere inside it; outside authoring only the outline draws.
     filled: authoring,
-    getFillColor: (map) => unplacedMapSpaceIds.includes(map.mapSpaceId) ? [220, 150, 50, 30] : [120, 180, 220, 20],
+    getFillColor: [120, 180, 220, 20],
     getPolygon: (map) => map.polygon,
-    getLineColor: (map) => unplacedMapSpaceIds.includes(map.mapSpaceId) ? [220, 150, 50, 220] : [120, 180, 220, 170],
+    getLineColor: [120, 180, 220, 170],
     getLineWidth: 2,
     lineWidthUnits: "pixels",
   });
