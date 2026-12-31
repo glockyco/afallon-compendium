@@ -15,6 +15,16 @@
       "allowedVersions": "<7.0.0 || >=7.1.0"
     },
     {
+      "description": "flake.nix supplies Python 3.13. Update both together by hand.",
+      "matchPackageNames": ["python"],
+      "enabled": false
+    },
+    {
+      "description": "Deck 9.3 needs math.gl 4.",
+      "matchPackageNames": ["@math.gl/**"],
+      "allowedVersions": "<5.0.0"
+    },
+    {
       "description": "Update Deck and its Luma overrides together so the renderer does not mix release families.",
       "matchPackageNames": ["@deck.gl/**", "@luma.gl/**"],
       "groupName": "deck.gl and luma.gl"
