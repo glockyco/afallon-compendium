@@ -284,28 +284,30 @@
     window.addEventListener('keydown', onCanvasZoom, true);
     window.addEventListener('popstate', onPopState);
     window.addEventListener('keydown', onKeydown);
-    const loader = clientMapLoader();
-    if (!loader) return;
-    controller = new MapController(loader, {
-      onChange: acceptSnapshot,
-      onNavigate(next, mode) {
-        const url = writeMapUrl(new URL(window.location.href), next);
-        if (mode === 'push') pushState(url, {});
-        else replaceState(url, {});
-      },
-      onRestoreView(next) {
-        if (!next && !publication) return;
-        const restored = next ? { target: [...next.target] as [number, number, number], zoom: next.zoom } : centerView(publication!);
-        view = restored;
-        adapter?.setView(restored);
-      },
-    });
     const initialLink = restoredLink(new URL(window.location.href));
     if (initialLink.repaired) window.history.replaceState(window.history.state, '', initialLink.url);
     // Kept from before the controller starts: it soon writes its own camera into the URL, and the link would then look
     // as if it had asked for that view.
-    inboundLink = initialLink.state;
-    controller.start(inboundLink);
+    const inbound = initialLink.state;
+    inboundLink = inbound;
+    void clientMapLoader().then((loader) => {
+      if (disposed) return;
+      controller = new MapController(loader, {
+        onChange: acceptSnapshot,
+        onNavigate(next, mode) {
+          const url = writeMapUrl(new URL(window.location.href), next);
+          if (mode === 'push') pushState(url, {});
+          else replaceState(url, {});
+        },
+        onRestoreView(next) {
+          if (!next && !publication) return;
+          const restored = next ? { target: [...next.target] as [number, number, number], zoom: next.zoom } : centerView(publication!);
+          view = restored;
+          adapter?.setView(restored);
+        },
+      });
+      controller.start(inbound);
+    });
     return () => {
       pendingFocusObserver?.disconnect();
       disposed = true;

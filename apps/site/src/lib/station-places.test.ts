@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { groupStationPlaces } from './station-places';
-import { nodePlaceKey, nodePlacePlacementIds } from './map-state';
+import { nodePlacePlacementIds } from './map-state';
+import { nodePlaceKey } from './node-place-key';
 
 test('a shared 2D outline does not move a camp furnace to a distant cabin', () => {
   const groups = [

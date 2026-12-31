@@ -53,7 +53,7 @@
     healthChoice = '';
     healthLoading = true;
     try {
-      const page = choice.entry.creature.slug ? await clientMapLoader()?.loadDocument('npcs', choice.entry.creature.slug) : undefined;
+      const page = choice.entry.creature.slug ? await (await clientMapLoader()).loadDocument('npcs', choice.entry.creature.slug) : undefined;
       if (selected === choice.id && page?.kind === 'npcs') {
         healthDocument = page.document;
         healthChoice = choice.id;
@@ -73,9 +73,9 @@
   onMount(() => {
     void (async () => {
       try {
-        const loader = clientMapLoader();
-        const [page, placeList] = await Promise.all([loader?.loadDocument('mechanics', 'character-progression'), loader?.loadList('places')]);
-        if (!page || page.kind !== 'mechanics' || page.document.topic !== 'character-progression' || !placeList) throw new Error('Creature experience is not available.');
+        const loader = await clientMapLoader();
+        const [page, placeList] = await Promise.all([loader.loadDocument('mechanics', 'character-progression'), loader.loadList('places')]);
+        if (page.kind !== 'mechanics' || page.document.topic !== 'character-progression') throw new Error('Creature experience is not available.');
         progression = page.document;
         const placesByName = new Map(placeList.rows.map((row) => [row.ref.name, row.ref]));
         choices = progression.killCalculator.groups.flatMap((group, index) => {

@@ -1,4 +1,5 @@
-import { isNamedEffect, type AbilityAppliedEffect, type PublicEffect, type Ref } from '@afallon/contracts/public';
+import { isNamedEffect } from '@afallon/contracts/public/helpers';
+import type { AbilityAppliedEffect, PublicEffect, Ref } from '@afallon/contracts/public';
 import { formatNumber, nameOf, signedAmount } from '../format';
 import { OVERWORLD_KEY } from '../place-destinations';
 

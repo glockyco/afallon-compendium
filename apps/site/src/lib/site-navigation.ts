@@ -1,4 +1,5 @@
-import { MECHANICS_TOPIC_DEFINITIONS, type PublicKindEntry } from '@afallon/contracts/public';
+import { MECHANICS_TOPIC_DEFINITIONS } from '@afallon/contracts/public/helpers';
+import type { PublicKindEntry } from '@afallon/contracts/public';
 
 /** A destination. `description` is the one line that the Browse panel shows under its label; `icon` names a kind glyph. */
 export interface NavigationLink { label: string; href: string; description?: string; icon?: string }

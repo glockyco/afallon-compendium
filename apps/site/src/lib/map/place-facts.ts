@@ -1,4 +1,5 @@
-import { categoryLabel, isEntityRef, type PublicPlace, type PublicPlacement } from '@afallon/contracts/public';
+import { categoryLabel, isEntityRef } from '@afallon/contracts/public/helpers';
+import type { PublicPlace, PublicPlacement } from '@afallon/contracts/public';
 import { placeCreatureRows } from '../detail/place-rows';
 import { formatNumber, levelText, listText, nameOf } from '../format';
 import { SURFACE_MAP } from './map-navigation';

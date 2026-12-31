@@ -1,6 +1,7 @@
 <script lang="ts">
   import { base } from '$app/paths';
-  import { isEntityRef, type CurrencyPropertyRow, type CurrencyRewardRow, type PublicCurrency, type PublicItem, type PublicKindEntry } from '@afallon/contracts/public';
+  import { isEntityRef } from '@afallon/contracts/public/helpers';
+  import type { CurrencyPropertyRow, CurrencyRewardRow, PublicCurrency, PublicItem, PublicKindEntry } from '@afallon/contracts/public';
   import EntityLink from '../../EntityLink.svelte';
   import { formatNumber, nameOf } from '../../format';
   import AnswerCard from '../AnswerCard.svelte';

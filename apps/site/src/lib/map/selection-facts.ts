@@ -1,4 +1,5 @@
-import { spawnerChances, spawnerWeight, type ArtRef, type ContainerRow, type EntityRef, type GatherRow, type PublicPlacement, type PublicationData, type Ref, type SpawnerGroup, type StaticDocument } from '@afallon/contracts/public';
+import { spawnerChances, spawnerWeight } from '@afallon/contracts/public/helpers';
+import type { ArtRef, ContainerRow, EntityRef, GatherRow, PublicPlacement, PublicationData, Ref, SpawnerGroup, StaticDocument } from '@afallon/contracts/public';
 import type { SearchIndexes } from '../map-search';
 import { alternativeText, durationRangeText, eventChanceText, formatDuration, formatNumber, nameOf, npcLevelText, rangeText } from '../format';
 import { itemSourcePlacementIds } from '../map-state';

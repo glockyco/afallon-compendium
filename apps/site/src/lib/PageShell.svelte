@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+  import { browser } from '$app/environment';
   import { afterNavigate } from '$app/navigation';
   import Feedback from './Feedback.svelte';
   import { base } from '$app/paths';
@@ -11,6 +12,7 @@
   import type { PublicKindEntry, PublicRelease } from '@afallon/contracts/public';
   import CompendiumSearch from './CompendiumSearch.svelte';
   import CompendiumSwitcher from './CompendiumSwitcher.svelte';
+  import { preloadHoverCards } from './client-publication';
   import { iconUrl, OTHER_COMPENDIUMS } from './compendiums';
   import { formatCalendarDate } from './format';
   import KofiGlyph from './KofiGlyph.svelte';
@@ -25,6 +27,8 @@
   export let release: PublicRelease | undefined = undefined;
   /** False on a page that shows its own search, so the page has one search field. */
   export let search = true;
+
+  if (browser) preloadHoverCards();
 
   $: navigationModel = siteNavigation(registry, base);
   // The footer repeats the bar's links, which a phone hides, with the pages about the Compendium itself.

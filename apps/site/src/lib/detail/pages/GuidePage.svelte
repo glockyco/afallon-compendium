@@ -1,6 +1,7 @@
 <script lang="ts">
   import { base } from '$app/paths';
-  import { MECHANICS_TOPIC_DETAILS, type AdventurersGuide, type FactionsGuide, type PublicKindEntry, type TravelGuide, type WorldQuestsGuide } from '@afallon/contracts/public';
+  import { MECHANICS_TOPIC_DETAILS } from '@afallon/contracts/public/helpers';
+  import type { AdventurersGuide, FactionsGuide, PublicKindEntry, TravelGuide, WorldQuestsGuide } from '@afallon/contracts/public';
   import EntityLink from '../../EntityLink.svelte';
   import { formatNumber } from '../../format';
   import GuideSection from '../GuideSection.svelte';

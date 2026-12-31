@@ -8,7 +8,8 @@ import {
   type StaticResourceReference,
   type StaticRootManifest,
 } from "./resources";
-import { collectPlacementRefs, collectRefs, isStaticDocument, isStaticDocumentSchemaId, type EntityRef, type PublicKindEntry } from "./documents";
+import { isStaticDocument, isStaticDocumentSchemaId, type EntityRef, type PublicKindEntry } from "./documents";
+import { collectPlacementRefs, collectRefs } from "./references";
 import type { StaticUpdate } from "./updates";
 
 export const PUBLICATION_ROOT_BUDGET = 65_536;

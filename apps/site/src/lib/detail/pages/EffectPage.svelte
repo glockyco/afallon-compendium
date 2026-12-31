@@ -1,6 +1,7 @@
 <script lang="ts">
   import { base } from '$app/paths';
-  import { categoryLabel, type PublicEffect, type PublicKindEntry, type Ref } from '@afallon/contracts/public';
+  import { categoryLabel } from '@afallon/contracts/public/helpers';
+  import type { PublicEffect, PublicKindEntry, Ref } from '@afallon/contracts/public';
   import EntityLink from '../../EntityLink.svelte';
   import { formatNumber } from '../../format';
   import AnswerCard from '../AnswerCard.svelte';

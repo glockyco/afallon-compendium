@@ -1,6 +1,7 @@
 <script lang="ts">
   import { base } from '$app/paths';
-  import { categoryLabel, type PublicItem, type PublicKindEntry } from '@afallon/contracts/public';
+  import { categoryLabel } from '@afallon/contracts/public/helpers';
+  import type { PublicItem, PublicKindEntry } from '@afallon/contracts/public';
   import EntityLink from '../../EntityLink.svelte';
   import ItemTooltip from '../../ItemTooltip.svelte';
   import ObjectiveText from '../../ObjectiveText.svelte';

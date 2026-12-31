@@ -1,4 +1,5 @@
-import { PUBLIC_MARKER_CATEGORY_LABELS, categoryLabel, type DropRow, type PublicLevel, type PublicMarkerCategory, type QuestStart, type Ref, type RequirementGroup } from '@afallon/contracts/public';
+import { PUBLIC_MARKER_CATEGORY_LABELS, categoryLabel } from '@afallon/contracts/public/helpers';
+import type { DropRow, PublicLevel, PublicMarkerCategory, QuestStart, Ref, RequirementGroup } from '@afallon/contracts/public';
 
 const RARITY_TONES: Record<string, true> = { common: true, uncommon: true, rare: true, gold: true, epic: true, legendary: true };
 // Rarity tiers from lowest to highest. Gold is the rarity of the Gold currency item alone, so it comes last.

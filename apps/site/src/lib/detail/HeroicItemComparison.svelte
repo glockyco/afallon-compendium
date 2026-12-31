@@ -23,9 +23,9 @@
     error = '';
     try {
       if (!option.ref.slug) throw new Error('This item page is unavailable.');
-      const page = await clientMapLoader()?.loadDocument('items', option.ref.slug);
+      const page = await (await clientMapLoader()).loadDocument('items', option.ref.slug);
       if (current !== request) return;
-      if (!page || page.kind !== 'items' || !page.document.facts.heroic) throw new Error('This item has no Heroic creature drop.');
+      if (page.kind !== 'items' || !page.document.facts.heroic) throw new Error('This item has no Heroic creature drop.');
       item = page.document;
     } catch (cause) {
       if (current === request) { item = undefined; error = cause instanceof Error ? cause.message : String(cause); }

@@ -32,9 +32,9 @@
     loading = true;
     error = '';
     try {
-      const page = await clientMapLoader()?.loadPageForRef(ref);
+      const page = await (await clientMapLoader()).loadPageForRef(ref);
       if (current !== request) return;
-      if (!page || page.kind !== 'items') throw new Error('The item could not be loaded.');
+      if (page.kind !== 'items') throw new Error('The item could not be loaded.');
       item = page.document;
     } catch (cause) {
       if (current === request) { error = cause instanceof Error ? cause.message : String(cause); selectedKey = item?.ref.key ?? guide.tryIt.defaultItem.key; }

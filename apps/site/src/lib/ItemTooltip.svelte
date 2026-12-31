@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { PublicItem, PublicKindEntry } from '@afallon/contracts/public';
-  import { categoryLabel } from '@afallon/contracts/public';
+  import { categoryLabel } from '@afallon/contracts/public/helpers';
   import { equipmentDisplay, tooltipStat } from './detail/corruption';
   import EntityHeader, { type HeaderFact } from './EntityHeader.svelte';
   import EntityReference from './EntityReference.svelte';

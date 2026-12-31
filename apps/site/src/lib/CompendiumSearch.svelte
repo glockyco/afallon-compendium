@@ -48,28 +48,30 @@
   // The search corpus is large, and parsing it holds the main thread. It loads when a reader first focuses or types in
   // the field, not with every page or on a passing pointer. The spinner shows in the field until it is ready.
   let requested = false;
-  function loadSearch(): void {
+  async function loadSearch(): Promise<void> {
     if (requested) return;
-    const loader = clientMapLoader();
-    if (!loader) return;
-    if (error) loader.retryFailed();
+    const retry = Boolean(error);
     error = '';
     requested = true;
     loading = true;
-    void Promise.all([loader.loadIndexes(), registry.length ? Promise.resolve(registry) : loader.loadRegistry(),
-      fetch(base + '/discover.json').then((r) => r.ok ? r.json() : []).catch(() => []),
-    ]).then(([indexes, loadedRegistry, headings]) => {
+    try {
+      const headingsRequest = fetch(base + '/discover.json').then((r) => r.ok ? r.json() : []).catch(() => []);
+      const loader = await clientMapLoader();
+      if (retry) loader.retryFailed();
+      const [indexes, loadedRegistry, headings] = await Promise.all([loader.loadIndexes(), registry.length ? registry : loader.loadRegistry(), headingsRequest]);
       sections = Array.isArray(headings) ? headings.filter((heading) => typeof heading?.title === 'string' &&
         typeof heading.detail === 'string' && typeof heading.href === 'string' && heading.href.startsWith('/mechanics/')) : [];
       entries = indexes.entries;
       registry = loadedRegistry;
-    }, (cause: unknown) => {
+    } catch (cause) {
       requested = false;
       error = cause instanceof Error ? cause.message : String(cause);
-    }).finally(() => { loading = false; });
+    } finally {
+      loading = false;
+    }
   }
   // A reader may type before hydration ends. The field then already has focus or text, so the corpus loads at once.
-  onMount(() => { if (query || document.activeElement?.id === 'compendium-search') loadSearch(); });
+  onMount(() => { if (query || document.activeElement?.id === 'compendium-search') void loadSearch(); });
   // A followed result or any other navigation ends the search, so the next page opens without stale results.
   afterNavigate((navigated) => { if (navigated.type === 'enter') return; open = false; active = -1; query = ''; });
 

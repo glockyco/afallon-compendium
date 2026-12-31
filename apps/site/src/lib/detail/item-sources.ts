@@ -1,4 +1,5 @@
-import { categoryLabel, type ContainerRow, type Craft, type DropRow, type EntityRef, type FromItemRow, type GatherRow, type ItemWorldLoot, type LevelChance, type Price, type PublicItem, type PublicKindEntry, type Ref, type RequirementGroup, type VendorRow } from '@afallon/contracts/public';
+import { categoryLabel } from '@afallon/contracts/public/helpers';
+import type { ContainerRow, Craft, DropRow, EntityRef, FromItemRow, GatherRow, ItemWorldLoot, LevelChance, Price, PublicItem, PublicKindEntry, Ref, RequirementGroup, VendorRow } from '@afallon/contracts/public';
 import { formatNumber, listText, nameOf, percentText } from '../format';
 import { chanceRange } from './level-loot';
 import { sortRows, type SortValue } from '../table';

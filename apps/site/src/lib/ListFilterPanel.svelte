@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { categoryLabel, type PublicKindEntry } from '@afallon/contracts/public';
+  import { categoryLabel } from '@afallon/contracts/public/helpers';
+  import type { PublicKindEntry } from '@afallon/contracts/public';
   import { formatNumber, readerNoun } from './format';
   import { facetValueLabel, statLabel, type FacetOption, type ListFilterState } from './list-filters';
 

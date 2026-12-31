@@ -1,4 +1,6 @@
-import { collectPlacementRefs, type PublicQuest } from "@afallon/contracts/public";
+import { collectPlacementRefs } from "@afallon/contracts/public/helpers";
+import type { PublicQuest } from "@afallon/contracts/public";
+import { nodePlaceKey } from "./node-place-key";
 import { DEFAULT_MARKER_IDS, MARKER_IDS, MARKER_SIZE_RANGE } from "./map/marker-registry";
 
 export interface MapView {
@@ -224,11 +226,6 @@ export function itemSourcePlacementIds(item: { gatheredFrom: readonly { places: 
   if (!match) return new Set();
   const rows = item[match[1] as "gatheredFrom" | "inContainers" | "collectedFrom"];
   return new Set(match[2]!.split(".").flatMap((index) => rows[Number(index)]?.places.flatMap((place) => place.placementIds) ?? []));
-}
-
-/** Stable published place identity, including distinct areas sharing one map space. */
-export function nodePlaceKey(place: { mapSpaceId: string; label: string }): string {
-  return JSON.stringify([place.mapSpaceId, place.label]);
 }
 
 /** Spots of one quest objective: its creatures, and the objects that complete it. */

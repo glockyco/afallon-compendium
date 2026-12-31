@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import type { PublicQuest } from "@afallon/contracts/public";
-import { DEFAULT_MAP_STATE, itemSourcePlacementIds, nodePlaceKey, nodePlacePlacementIds, objectivePlacementIds, readMapUrl, repairMapUrl, transitionMapState, writeMapUrl, type MapState } from "./map-state";
+import { DEFAULT_MAP_STATE, itemSourcePlacementIds, nodePlacePlacementIds, objectivePlacementIds, readMapUrl, repairMapUrl, transitionMapState, writeMapUrl, type MapState } from "./map-state";
+import { nodePlaceKey } from "./node-place-key";
 
 const complete: MapState = {
   layerIds: ["game-coalway"], selectedPlacementId: "placement",

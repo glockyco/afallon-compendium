@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { FlightNetwork, PublicKindEntry } from '@afallon/contracts/public';
-  import { categoryLabel } from '@afallon/contracts/public';
+  import { categoryLabel } from '@afallon/contracts/public/helpers';
   import { nameOf } from '../../format';
   import LinkGrid from '../LinkGrid.svelte';
   import { omitAlways, planColumns, type RelationColumn } from '../relation-table';

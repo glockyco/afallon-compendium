@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { spawnerChances, type PublicKindEntry, type SpawnerOption } from '@afallon/contracts/public';
+  import { spawnerChances } from '@afallon/contracts/public/helpers';
+  import type { PublicKindEntry, SpawnerOption } from '@afallon/contracts/public';
   import EntityLink from '../EntityLink.svelte';
   import { nameOf } from '../format';
   import RelationTable from './RelationTable.svelte';

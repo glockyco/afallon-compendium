@@ -2,7 +2,7 @@
   import { browser } from '$app/environment';
   import { base } from '$app/paths';
   import type { LootGuide, NpcStatRow, PublicKindEntry, PublicNpc } from '@afallon/contracts/public';
-  import { categoryLabel, onlyFriendlyRoles } from '@afallon/contracts/public';
+  import { categoryLabel, onlyFriendlyRoles } from '@afallon/contracts/public/helpers';
   import { clientMapLoader } from '../../client-publication';
   import EntityLink from '../../EntityLink.svelte';
   import { creatureTypeLabel, durationRangeText, formatNumber, killExperienceText, levelText, listText, nameOf, npcLevelText, npcTypeLabel, rangeText, roleLabel, signedAmount } from '../../format';
@@ -123,8 +123,8 @@
     if (lootRequested) return;
     lootRequested = true;
     try {
-      const page = await clientMapLoader()?.loadDocument('mechanics', 'loot');
-      if (page?.kind !== 'mechanics' || page.document.topic !== 'loot') throw new Error('The Loot guide is unavailable.');
+      const page = await (await clientMapLoader()).loadDocument('mechanics', 'loot');
+      if (page.kind !== 'mechanics' || page.document.topic !== 'loot') throw new Error('The Loot guide is unavailable.');
       lootGuide = page.document;
       lootError = undefined;
     } catch {

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { base } from '$app/paths';
-  import { spawnerChances, type NodeYieldRow, type PublicGatheringNode, type PublicKindEntry } from '@afallon/contracts/public';
+  import { spawnerChances } from '@afallon/contracts/public/helpers';
+  import type { NodeYieldRow, PublicGatheringNode, PublicKindEntry } from '@afallon/contracts/public';
   import EntityLink from '../../EntityLink.svelte';
   import MissingValue from '../../MissingValue.svelte';
   import Requirements from '../../Requirements.svelte';

@@ -1,5 +1,5 @@
 import type { ListRow, ListStat, PublicKindEntry } from '@afallon/contracts/public';
-import { categoryLabel } from '@afallon/contracts/public';
+import { categoryLabel } from '@afallon/contracts/public/helpers';
 import { compareFacetValues, questStartLabel, readerNoun, roleLabel, sourceKindLabel } from './format';
 
 /** A stat filter: the stat's key, and its inclusive bounds as typed. An empty bound is open. */

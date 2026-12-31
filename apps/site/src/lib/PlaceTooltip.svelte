@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { PublicPlace } from '@afallon/contracts/public';
-  import { categoryLabel } from '@afallon/contracts/public';
+  import { categoryLabel } from '@afallon/contracts/public/helpers';
   import EntityHeader, { type HeaderFact } from './EntityHeader.svelte';
   import { formatNumber, levelText, nameOf } from './format';
 

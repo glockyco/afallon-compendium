@@ -1,6 +1,7 @@
 <script lang="ts">
   import { base } from '$app/paths';
-  import { categoryLabel, type PlacementRef, type PublicKindEntry, type PublicPlace } from '@afallon/contracts/public';
+  import { categoryLabel } from '@afallon/contracts/public/helpers';
+  import type { PlacementRef, PublicKindEntry, PublicPlace } from '@afallon/contracts/public';
   import EntityLink from '../../EntityLink.svelte';
   import { formatNumber, listText, nameOf, roleLabel, timerText } from '../../format';
   import { placeOnMap, spotOnMap } from '../../map-links';

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { onlyFriendlyRoles, type PublicNpc } from '@afallon/contracts/public';
+  import { onlyFriendlyRoles } from '@afallon/contracts/public/helpers';
+  import type { PublicNpc } from '@afallon/contracts/public';
   import EntityHeader, { type HeaderFact } from './EntityHeader.svelte';
   import { npcHealthText } from './detail/npc-stats';
   import { creatureTypeLabel, nameOf, npcLevelText, npcTypeLabel, placesText, roleLabel } from './format';

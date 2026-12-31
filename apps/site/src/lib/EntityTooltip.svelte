@@ -1,10 +1,9 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import type { EntityRef, PublicKindEntry, StaticDocument } from '@afallon/contracts/public';
-  import { clientMapLoader } from './client-publication';
+  import { clientMapLoader, preloadHoverCards, tooltipPresenter } from './client-publication';
   import type { VirtualElement } from '@floating-ui/dom';
   import { FloatingController, placeBeside } from './floating';
-  import TooltipPresenter from './TooltipPresenter.svelte';
 
   export let ref: EntityRef;
   export let registry: PublicKindEntry[];
@@ -20,17 +19,16 @@
   let loading = false;
   let error = '';
   let page: StaticDocument | null = null;
+  let presenter: Awaited<ReturnType<typeof tooltipPresenter>> | undefined;
 
   const floating = new FloatingController(() => { open = true; void load(); }, () => { open = false; });
 
   async function load(): Promise<void> {
     if (page || loading) return;
-    const activeLoader = clientMapLoader();
-    if (!activeLoader) return;
     loading = true;
     error = '';
     try {
-      page = await activeLoader.loadPageForRef(ref);
+      [presenter, page] = await Promise.all([tooltipPresenter(), clientMapLoader().then((loader) => loader.loadPageForRef(ref))]);
     } catch (cause) {
       error = cause instanceof Error ? cause.message : String(cause);
     } finally {
@@ -45,6 +43,8 @@
   export function close(): void { floating.close(); }
   export function handleKeydown(event: KeyboardEvent): void { floating.handleKeydown(event, open); }
 
+  // The card mounts when the pointer reaches its link, a moment before it opens. The map has no page shell that loads this.
+  onMount(preloadHoverCards);
   onDestroy(() => floating.destroy());
 
   // A layout can stretch the anchor across its row, as in a list of materials. The card goes beside the visible link
@@ -84,7 +84,7 @@
   <span {id} class="entity-tooltip" role="tooltip" use:position>
     {#if loading}<span class="tooltip-status">Loading details…</span>
     {:else if error}<span class="tooltip-status error">Details are unavailable.</span>
-    {:else if page}<TooltipPresenter {page} {registry} {rankIndex} variant={ref.variant} />{/if}
+    {:else if page && presenter}<svelte:component this={presenter} {page} {registry} {rankIndex} variant={ref.variant} />{/if}
   </span>
 {/if}
 

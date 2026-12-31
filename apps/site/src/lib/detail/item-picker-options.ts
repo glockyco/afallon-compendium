@@ -1,4 +1,5 @@
-import { categoryLabel, type EntityRef, type PublicItem } from '@afallon/contracts/public';
+import { categoryLabel } from '@afallon/contracts/public/helpers';
+import type { EntityRef, PublicItem } from '@afallon/contracts/public';
 
 export interface ItemPickerOption {
   ref: EntityRef;

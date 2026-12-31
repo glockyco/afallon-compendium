@@ -1,4 +1,4 @@
-import { collectPlacementRefs } from '@afallon/contracts/public';
+import { collectPlacementRefs } from '@afallon/contracts/public/helpers';
 import type { PublicKindEntry, PublicationData, StaticDocument, StaticGeometry, StaticRootManifest } from '@afallon/contracts/public';
 import { MapDataLoader, mapPublicationData, type MapIndexes, type LoadedMapData, type MapRequestState } from './map-data';
 import { DEFAULT_MAP_STATE, transitionMapState, type MapAction, type MapQueryField, type MapState, type MapView } from './map-state';

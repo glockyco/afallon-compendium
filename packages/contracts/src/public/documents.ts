@@ -1,5 +1,5 @@
 import { Type, type Static, type TSchema, type TLiteral, type TObject } from "typebox";
-import { MECHANICS_TOPICS, type MechanicsTopic } from "../catalog/mechanics";
+import { MECHANICS_TOPICS, type MechanicsTopic } from "../catalog/mechanics-topics";
 import { count, hash, number, publicMarkerCategory, resourceReference, text, PublicAlternativeSchema, PublicLevelRangeSchema, PublicLevelSchema, StaticResourceIdentityFields } from "./primitives";
 
 const percent = Type.Number({ minimum: 0, maximum: 100 });
@@ -757,18 +757,6 @@ export const PublicPlaceSchema = Type.Object({
 }, { additionalProperties: false });
 export type PublicPlace = Static<typeof PublicPlaceSchema>;
 
-export function placeCoverageNotes(place: PublicPlace): string[] {
-  const notes: string[] = [];
-  if (!place.space) notes.push(place.ref.key.startsWith("regions:") ? "This place is not marked on the map." : "Map unavailable.");
-  if (!place.bosses.length && !place.creatures.length && !place.npcs.length && !place.services.length && !place.heroicConsoles?.length
-    && !place.resources.length && !place.containers.length && !place.lootObjects.length && !place.quests.length
-    && !place.questObjectives.length && !place.questTurnIns?.length && !place.properties.length && !place.entrances.length
-    && !place.placesToEnter.length && !place.regions.length && !place.startingRaces.length && !place.zones?.length) {
-    notes.push("We don't know of anything to find here.");
-  }
-  return notes;
-}
-
 // The authored RPGProperty record: House or Business, and the purchase price, the sell price, and the income in the
 // property's currency. The game pays the income of each owned property once every `incomeInterval` seconds of game
 // time, only while the game runs.
@@ -1359,8 +1347,6 @@ export function isStaticDocument(value: { schemaVersion: string }): value is Sta
   return isStaticDocumentSchemaId(value.schemaVersion);
 }
 
-export function isEntityRef(ref: Ref): ref is EntityRef { return ref.key !== null; }
-
 // Every artwork reference inside a document, wherever it sits, such as a reference's icon or a passive talent's icon. The
 // publication ships exactly these files, and the publication graph checks them, so no field of artwork can be left out.
 export function artEdges(document: unknown): ArtRef[] {
@@ -1376,31 +1362,6 @@ function collectArt(value: unknown, into: ArtRef[]): void {
   const record = value as Record<string, unknown>;
   if (typeof record.url === "string" && ART_URL.test(record.url)) { into.push(record as ArtRef); return; }
   for (const child of Object.values(record)) collectArt(child, into);
-}
-
-// Every `EntityRef` inside a document, wherever it sits. Documents are plain JSON: any object with
-// a string `key`, a `kind`, and a `name` is a reference.
-export function collectRefs(value: unknown, into: EntityRef[] = []): EntityRef[] {
-  if (Array.isArray(value)) { for (const item of value) collectRefs(item, into); return into; }
-  if (value === null || typeof value !== "object") return into;
-  const record = value as Record<string, unknown>;
-  if (typeof record.key === "string" && typeof record.kind === "string" && typeof record.name === "string") into.push(record as EntityRef);
-  for (const child of Object.values(record)) collectRefs(child, into);
-  return into;
-}
-
-// Full placement references and compact per-place IDs both select published map spots.
-// The publication graph validates each ID against its published placement set.
-export function collectPlacementRefs(value: unknown, into: PlacementRef[] = []): PlacementRef[] {
-  if (Array.isArray(value)) { for (const item of value) collectPlacementRefs(item, into); return into; }
-  if (value === null || typeof value !== "object") return into;
-  const record = value as Record<string, unknown>;
-  if (typeof record.placementId === "string" && typeof record.mapSpaceId === "string" && typeof record.label === "string") into.push(record as PlacementRef);
-  if (typeof record.mapSpaceId === "string" && typeof record.label === "string" && Array.isArray(record.placementIds))
-    for (const placementId of record.placementIds) if (typeof placementId === "string")
-      into.push({ placementId, mapSpaceId: record.mapSpaceId, label: record.label });
-  for (const child of Object.values(record)) collectPlacementRefs(child, into);
-  return into;
 }
 
 // The static resource schemas register with the rest of STATIC_RESOURCE_SCHEMAS in resources.ts.

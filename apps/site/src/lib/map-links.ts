@@ -1,6 +1,6 @@
 import { base } from '$app/paths';
 import type { PlacementRef } from '@afallon/contracts/public';
-import { nodePlaceKey } from './map-state';
+import { nodePlaceKey } from './node-place-key';
 
 // Pages open the map with one selection. The map reads these parameters in `readMapUrl`.
 function mapHref(parameters: Record<string, string>): string {

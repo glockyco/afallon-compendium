@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { phraseParts, type MechanicsRule, type PublicKindEntry, type Ref } from '@afallon/contracts/public';
+  import { phraseParts } from '@afallon/contracts/public/helpers';
+  import type { MechanicsRule, PublicKindEntry, Ref } from '@afallon/contracts/public';
   import EntityLink from '../../EntityLink.svelte';
   import { shownRowCount } from '../relation-table';
   import StaticMore from '../StaticMore.svelte';

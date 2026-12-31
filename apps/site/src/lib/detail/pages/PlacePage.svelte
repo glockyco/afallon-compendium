@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { PublicKindEntry, PublicPlace } from '@afallon/contracts/public';
-  import { categoryLabel, placeCoverageNotes } from '@afallon/contracts/public';
+  import { categoryLabel, placeCoverageNotes } from '@afallon/contracts/public/helpers';
   import { base } from '$app/paths';
   import EntityLink from '../../EntityLink.svelte';
   import { formatNumber, levelText, listText } from '../../format';

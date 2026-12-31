@@ -1,7 +1,7 @@
 <script lang="ts">
   import { base } from '$app/paths';
   import type { NpcVariant, NpcVariantField, PublicKindEntry, PublicNpc, Ref } from '@afallon/contracts/public';
-  import { categoryLabel } from '@afallon/contracts/public';
+  import { categoryLabel } from '@afallon/contracts/public/helpers';
   import EntityLink from '../../EntityLink.svelte';
   import NpcLevel from '../../NpcLevel.svelte';
   import { creatureTypeLabel, durationRangeText, formatNumber, killExperienceText, levelText, nameOf, npcTypeName } from '../../format';

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { categoryLabel, type ItemUsePack, type PublicKindEntry } from '@afallon/contracts/public';
+  import { categoryLabel } from '@afallon/contracts/public/helpers';
+  import type { ItemUsePack, PublicKindEntry } from '@afallon/contracts/public';
   import EntityLink from '../../EntityLink.svelte';
   import { formatNumber } from '../../format';
   import type { RelationColumn } from '../relation-table';
