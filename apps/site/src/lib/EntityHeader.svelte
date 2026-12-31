@@ -31,7 +31,7 @@
     <img class="art {artRole}" class:ringed={Boolean(rarity)} src={`${base}/data/${art.url}`} width={art.width} height={art.height} alt={`${name} ${artRole}`} />
   {/if}
   <div class="copy">
-    {#if compact}<h3 class:coloured={Boolean(rarity)}>{name}</h3>{:else}<h1 class:coloured={Boolean(rarity)}>{name}</h1>{/if}
+    {#if compact}<p class="name" class:coloured={Boolean(rarity)}>{name}</p>{:else}<h1 class:coloured={Boolean(rarity)}>{name}</h1>{/if}
     {#if plain.length}
       <ul class="facts">{#each plain as fact}<li>{#if fact.label}<span class="label">{fact.label}</span>{/if}{#if fact.href}<a class="value c-link" href={fact.href}>{fact.value}</a>{:else}<span class="value">{fact.value}</span>{/if}</li>{/each}</ul>
     {/if}
@@ -58,9 +58,9 @@
   .art.artwork { width: 8rem; object-fit: cover; }
   .art.ringed { border-color: color-mix(in srgb, var(--c-rarity) 70%, transparent); }
   .copy { min-width: 0; flex: 1; }
-  h1, h3 { margin: 0; color: var(--c-text-strong); font-family: var(--c-serif); font-weight: 600; line-height: 1.15; overflow-wrap: break-word; }
+  h1, .name { margin: 0; color: var(--c-text-strong); font-family: var(--c-serif); font-weight: 600; line-height: 1.15; overflow-wrap: break-word; }
   h1 { font-size: clamp(1.6rem, 3.5vw, 2.2rem); }
-  h3 { font-size: var(--c-text-lead); }
+  .name { font-size: var(--c-text-lead); }
   .coloured { color: var(--c-rarity); }
   .facts { display: flex; flex-wrap: wrap; gap: .2rem 0; margin: .45rem 0 0; padding: 0; list-style: none; font-size: var(--c-text-body); }
   .facts li { display: inline-flex; align-items: baseline; gap: .35rem; }

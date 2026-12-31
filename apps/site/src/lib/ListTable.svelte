@@ -368,12 +368,13 @@
 
 <div class="layout" class:with-panel={hasPanel}>
   {#if hasPanel}
+    <a class="c-skip" href="#results">Skip to Results</a>
     <aside class="sidebar" aria-label="Filters">
       <ListFilterPanel instance="side" openGroups={OPEN_GROUPS[kind.kind]} {groups} {ranges} {stats} state={filters} onFacet={setFacet} onRange={setRange} onAddStat={addStat} onStatBound={setStatBound} onRemoveStat={removeStat} />
     </aside>
   {/if}
 
-  <div class="results">
+  <div class="results" id="results" tabindex="-1">
     <ListSearchCount {kind} query={filters.q} count={filteredRows.length} total={list.rows.length} reserveReveal={hasPotentialHidden}
       onQuery={(value) => update({ ...filters, q: value }, 'replace')} bind:barHeight>
       <svelte:fragment slot="filter">{#if hasPanel}<button type="button" class="filters-button" on:click={openSheet}>Filters{#if activeCount}{` (${formatNumber(activeCount)})`}{/if}</button>{/if}</svelte:fragment>

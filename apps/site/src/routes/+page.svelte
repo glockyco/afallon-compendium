@@ -333,14 +333,14 @@
     .hero { min-height: 0; }
     .hero::before { background: linear-gradient(0deg, var(--c-surface-0) 0%, color-mix(in srgb, var(--c-surface-deep) 80%, transparent) 45%, color-mix(in srgb, var(--c-surface-deep) 40%, transparent) 100%); }
     .hero-inner { padding: 8rem 1rem 2rem; }
-    h1 { font-size: 2.4rem; }
+    h1 { font-size: min(2.4rem, 11vw); }
     .dungeons, .places { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
     .section { margin-top: 2.5rem; }
   }
 
   /* On a phone, classes become rows with the icon beside the name. */
   @media (max-width: 640px) {
-    .hero-caption { top: .85rem; right: 1rem; bottom: auto; }
+    .hero-caption { top: .85rem; right: 1rem; bottom: auto; padding: .15rem .55rem; border-radius: 999px; background: color-mix(in srgb, var(--c-surface-deep) 80%, transparent); color: var(--c-text); }
     .dungeon h3 { margin-inline: .7rem; font-size: var(--c-text-prose); }
     .bosses { margin-inline: .7rem; }
     .place h3 { margin-inline: .7rem; font-size: .9375rem; }

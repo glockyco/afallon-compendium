@@ -14,6 +14,7 @@
 <section class="map-context" aria-labelledby="map-heading">
   <h1 id="map-heading">Afallon Interactive Map</h1>
   <p>Explore places and find bosses, dungeons, merchants, quests, resources, and travel points. Use the map's search and filters to find locations and item sources.</p>
+  <noscript><p>The map needs JavaScript. <a href={`${base}/places/`}>All places</a> work without it.</p></noscript>
   <nav aria-label="Explore the map">
     <a href={`${base}/map/?categories=boss`}>Bosses</a>
     <a href={`${base}/map/?categories=dungeonEntrance`}>Dungeons</a>

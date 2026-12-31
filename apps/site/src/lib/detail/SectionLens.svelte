@@ -14,7 +14,8 @@
   let activeId: string | undefined;
   let root: HTMLDivElement | undefined;
   let pill: HTMLButtonElement | undefined;
-  // Below this width the page margin cannot hold the button, so it withdraws while the reader scrolls down.
+  // Below this width the page margin cannot hold the button. It is a bar across the bottom there, so it hides no part of
+  // a row, and it withdraws while the reader scrolls down.
   const MARGIN_FITS = '(min-width: 1280px)';
   let withdrawn = false;
   let lastY = 0;
@@ -144,6 +145,13 @@
     .section { animation: row-in .24s ease-out backwards; animation-delay: calc(40ms + var(--i) * 30ms); }
   }
   @media (prefers-reduced-motion: reduce) { .lens, .pill, .chevron { transition: none; } }
+  @media (max-width: 1279px) {
+    .lens { right: 0; bottom: 0; left: 0; align-items: stretch; gap: 0; max-width: none; }
+    .pill { justify-content: flex-start; width: 100%; height: auto; min-height: 2.75rem; padding: 0 1rem env(safe-area-inset-bottom); border-width: 1px 0 0; border-radius: 0; background: var(--c-surface-2); }
+    .current, .chevron { display: flex; }
+    .chevron { margin-left: auto; }
+    .menu { align-self: flex-end; margin: 0 .5rem .5rem; }
+  }
   @media (min-width: 1800px) {
     .pill { justify-content: flex-start; width: auto; height: auto; padding: .45rem .7rem; }
     .current, .chevron { display: flex; }

@@ -57,7 +57,7 @@
 </header>
 
 <style>
-  .title-block { display: grid; gap: .5rem; margin-bottom: 1.25rem; }
+  .title-block { container-type: inline-size; display: grid; gap: .5rem; margin-bottom: 1.25rem; }
   :global(.detail-frame) .title-block { margin-bottom: 0; }
   .heading { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1.1rem; align-items: center; }
   .heading.no-art { grid-template-columns: minmax(0, 1fr) auto; }
@@ -88,4 +88,6 @@
     .heading:has(.identity-art:not(.portrait)) h1 { font-size: 1.5rem; }
     .map { grid-column: 1 / -1; justify-self: start; }
   }
+  /* Enlarged text leaves too little width for a name beside its picture. */
+  @container (max-width: 15rem) { .heading { grid-template-columns: minmax(0, 1fr); } }
 </style>
