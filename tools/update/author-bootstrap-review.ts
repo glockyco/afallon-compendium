@@ -13,7 +13,9 @@ for (const manifestPath of manifests) {
   if (manifest.input.buildId !== policy.buildId) throw new Error(`${manifestPath} belongs to build ${manifest.input.buildId}, not ${policy.buildId}.`);
   const planning = manifest.outputs.filter((output) => output.name === "planning/inventory.json");
   if (planning.length !== 1) throw new Error(`${manifestPath} has ${planning.length} planning inventories.`);
-  inventories.push({ bytes: planning[0]!.content.bytes, sha256: planning[0]!.content.sha256 });
+  // Two games that start in the same scene can observe the same inventory.
+  const { bytes, sha256 } = planning[0]!.content;
+  if (!inventories.some((inventory) => inventory.sha256 === sha256)) inventories.push({ bytes, sha256 });
 }
 const review = {
   schemaVersion: "compendium.coverage-review.v1",
