@@ -1,6 +1,5 @@
 import { Type, type Static, type TSchema, type TLiteral, type TObject } from "typebox";
 import { MECHANICS_TOPICS, type MechanicsTopic } from "../catalog/mechanics";
-import { schemaRegistry } from "../schema-registry";
 import { count, hash, number, publicMarkerCategory, resourceReference, text, PublicAlternativeSchema, PublicLevelRangeSchema, PublicLevelSchema, StaticResourceIdentityFields } from "./primitives";
 
 const percent = Type.Number({ minimum: 0, maximum: 100 });
@@ -1405,56 +1404,3 @@ export function collectPlacementRefs(value: unknown, into: PlacementRef[] = []):
 }
 
 // The static resource schemas register with the rest of STATIC_RESOURCE_SCHEMAS in resources.ts.
-schemaRegistry.register("compendium.public-art-ref.v1", ArtRefSchema);
-schemaRegistry.register("compendium.public-entity-ref.v3", EntityRefSchema);
-schemaRegistry.register("compendium.public-unresolved-ref.v1", UnresolvedRefSchema);
-schemaRegistry.register("compendium.public-placement-ref.v1", PlacementRefSchema);
-schemaRegistry.register("compendium.public-native-text-span.v1", NativeTextSpanSchema);
-schemaRegistry.register("compendium.public-native-text-line.v1", NativeTextLineSchema);
-schemaRegistry.register("compendium.public-requirement-span.v1", RequirementSpanSchema);
-schemaRegistry.register("compendium.public-requirement-ref.v3", RequirementRefSchema);
-schemaRegistry.register("compendium.public-requirement-group.v3", RequirementGroupSchema);
-schemaRegistry.register("compendium.public-availability-rule.v1", AvailabilityRuleSchema);
-schemaRegistry.register("compendium.public-place-space.v1", PlaceSpaceSchema);
-schemaRegistry.register("compendium.public-gear-set-tier.v1", GearSetTierSchema);
-schemaRegistry.register("compendium.public-loot-specialization.v1", LootSpecializationSchema);
-schemaRegistry.register("compendium.public-random-stat-row.v1", RandomStatRowSchema);
-schemaRegistry.register("compendium.public-gem.v1", GemSchema);
-schemaRegistry.register("compendium.public-drop-row.v5", DropRowSchema);
-schemaRegistry.register("compendium.public-vendor-row.v3", VendorRowSchema);
-schemaRegistry.register("compendium.public-npc-drop-row.v2", NpcDropRowSchema);
-schemaRegistry.register("compendium.public-npc-vendor-row.v1", NpcVendorRowSchema);
-schemaRegistry.register("compendium.public-place-spots.v2", PlaceSpotsSchema);
-schemaRegistry.register("compendium.public-gather-row.v3", GatherRowSchema);
-schemaRegistry.register("compendium.public-container-row.v5", ContainerRowSchema);
-schemaRegistry.register("compendium.public-quest-given-row.v1", QuestGivenRowSchema);
-schemaRegistry.register("compendium.public-quest-reward-row.v1", QuestRewardRowSchema);
-schemaRegistry.register("compendium.public-quest-link-row.v1", QuestLinkRowSchema);
-schemaRegistry.register("compendium.public-objective-completion.v1", ObjectiveCompletionSchema);
-schemaRegistry.register("compendium.public-quest-objective.v2", QuestObjectiveSchema);
-schemaRegistry.register("compendium.public-quest-objective-row.v2", QuestObjectiveRowSchema);
-schemaRegistry.register("compendium.public-quest-start.v1", QuestStartSchema);
-schemaRegistry.register("compendium.public-quest-world-change.v1", QuestWorldChangeSchema);
-schemaRegistry.register("compendium.public-npc-location.v2", NpcLocationSchema);
-schemaRegistry.register("compendium.public-npc-variant.v1", NpcVariantSchema);
-schemaRegistry.register("compendium.public-world-quest-facts.v1", WorldQuestFactsSchema);
-schemaRegistry.register("compendium.public-recipe-row.v1", RecipeRowSchema);
-schemaRegistry.register("compendium.public-used-in-recipe-row.v1", UsedInRecipeRowSchema);
-schemaRegistry.register("compendium.public-craft.v1", CraftSchema);
-schemaRegistry.register("compendium.public-placed-rule.v3", PlacedRuleSchema);
-schemaRegistry.register("compendium.public-contextual-ability-ref.v1", ContextualAbilityRefSchema);
-schemaRegistry.register("compendium.public-ability-rank.v1", AbilityRankSchema);
-schemaRegistry.register("compendium.public-ability-version.v4", AbilityVersionSchema);
-schemaRegistry.register("compendium.public-ability-phase.v2", AbilityPhaseSchema);
-schemaRegistry.register("compendium.public-faction-reward-row.v1", FactionRewardRowSchema);
-schemaRegistry.register("compendium.public-creature-row.v1", CreatureRowSchema);
-schemaRegistry.register("compendium.public-placement-group.v1", PlacementGroupSchema);
-schemaRegistry.register("compendium.public-place-entrance.v1", PlaceEntranceSchema);
-schemaRegistry.register("compendium.public-place-to-enter.v1", PlaceToEnterSchema);
-schemaRegistry.register("compendium.public-place-starting-race.v1", PlaceStartingRaceSchema);
-schemaRegistry.register("compendium.public-timed-dungeon.v1", TimedDungeonSchema);
-schemaRegistry.register("compendium.public-kind-entry.v4", PublicKindEntrySchema);
-schemaRegistry.register("compendium.public-search-entry.v2", PublicSearchEntrySchema);
-// Schema ids are lower case with hyphens, so a camel-case kind becomes hyphenated. A public document schema
-// shares the version of its static document schema.
-for (const [kind, schema] of Object.entries(PUBLIC_DOCUMENT_SCHEMAS)) schemaRegistry.register(`compendium.public-${kind.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}-document.${STATIC_DOCUMENT_SCHEMA_IDS[kind as PublicPageKind].split(".").at(-1)!}`, schema);

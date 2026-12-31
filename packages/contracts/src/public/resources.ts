@@ -501,22 +501,4 @@ export function staticResourceEdges(value: StaticResource): StaticResourceRefere
 }
 
 for (const [schemaId, schema] of Object.entries(STATIC_RESOURCE_SCHEMAS)) schemaRegistry.register(schemaId, schema);
-schemaRegistry.register("compendium.public-level-range.v1", PublicLevelRangeSchema);
-schemaRegistry.register("compendium.public-release.v1", PublicReleaseSchema);
-schemaRegistry.register("compendium.public-level.v1", PublicLevelSchema);
-schemaRegistry.register("compendium.public-alternative.v1", PublicAlternativeSchema);
-schemaRegistry.register("compendium.public-affine.v1", PublicAffineSchema);
-schemaRegistry.register("compendium.public-travel-destination.v1", PublicTravelDestinationSchema);
-schemaRegistry.register("compendium.public-travel.v1", PublicTravelSchema);
-schemaRegistry.register("compendium.public-patrol-path.v1", PublicPatrolPathSchema);
-schemaRegistry.register("compendium.public-movement-owner.v1", PublicMovementOwnerSchema);
-schemaRegistry.register("compendium.public-roaming-movement.v1", PublicRoamingMovementSchema);
-schemaRegistry.register("compendium.public-patrol-movement.v1", PublicPatrolMovementSchema);
-schemaRegistry.register("compendium.public-movement.v1", PublicMovementSchema);
-schemaRegistry.register("compendium.public-placement.v2", PublicPlacementSchema);
-schemaRegistry.register("compendium.public-region.v1", PublicRegionSchema);
-schemaRegistry.register("compendium.public-world-offset.v1", PublicWorldOffsetSchema);
-schemaRegistry.register("compendium.public-world.v1", PublicWorldSchema);
-schemaRegistry.register("compendium.public-tile.v1", PublicTileSchema);
-schemaRegistry.register("compendium.public-tile-layer.v1", PublicTileLayerSchema);
 schemaRegistry.register(PUBLICATION_SCHEMA_VERSION, PublicationDataSchema);
