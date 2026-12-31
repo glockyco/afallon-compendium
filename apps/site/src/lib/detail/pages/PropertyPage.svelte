@@ -26,7 +26,7 @@
       <PropertyPanel {document}>
         {#if document.locations.length}
           <div class="where">
-            <p>{document.locations.length === 1 ? 'One for-sale sign marks this property.' : `${document.locations.length} for-sale signs mark this property.`}</p>
+            <p>Look for the for-sale {document.locations.length === 1 ? 'sign' : 'signs'}.</p>
             <ul class="signs">{#each document.locations as sign, index}
               <li><span>{#if document.place && nameOf(document.place) === sign.label}<EntityLink ref={document.place} {registry} />{:else}{sign.label}{/if}</span><a class="c-link" href={spotOnMap(sign.placementId)} aria-label={`${sign.label}, for-sale sign ${index + 1} on map`}>Show Sign on Map</a></li>
             {/each}</ul>

@@ -7,7 +7,6 @@
   import VariantLinks from '../VariantLinks.svelte';
   import { CLOTH_CHANCE_HINT, dropRateText, KILL_CHANCE_HINT, LISTED_RATE_HINT, nameOf, rangeText } from '../format';
   import type { DropTableRow } from './level-loot';
-  import LootChanceHint from './LootChanceHint.svelte';
   import { omitWhenShared, planColumns, type RelationColumn } from './relation-table';
   import RelationTable from './RelationTable.svelte';
 
@@ -35,11 +34,7 @@
 
 <div class="drop-table">
   {#if heading}<h3>{heading}</h3>{/if}
-  <p class="rate-line">
-    {#if rate === 'listed'}The game lists these rates before choosing how many items drop. They are not chances per kill.
-    {:else if rate === 'cloth'}Chance for each kill. <LootChanceHint cloth />
-    {:else}Chance for each kill, assuming no Loot Chance. <LootChanceHint />{/if}
-  </p>
+  {#if rate === 'listed'}<p class="rate-line">The game lists these rates before choosing how many items drop. They are not chances per kill.</p>{/if}
   <RelationTable {columns} {rows} {label} sort={{ id: 'rate', dir: 'desc' }} mobileAlignedNumbers>
     <svelte:fragment slot="cell" let:row let:column>
       {#if column === 'name'}<EntityLink ref={row.counterpart} {registry} />{#if row.questOnly}<small>Drops while a quest needs it</small>{/if}

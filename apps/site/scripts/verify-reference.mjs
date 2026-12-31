@@ -79,7 +79,7 @@ try {
       if (path === 'quests/a-taste-from-afar') assert.match(body, /Edric Waylan.*240.*3 at.*80/s);
       if (path === 'quests/a-bite-in-the-brew') assert.match(body, /A Frosty Brew.*turned in.*Gather in Oakenvale/s);
       if (path === 'items/pickaxe') assert.match(body, /Buy.*Grimforge.*50.*Search/s);
-      if (path.startsWith('npcs/quartermaster')) assert.match(body, /no confirmed location/);
+      if (path.startsWith('npcs/quartermaster')) assert.match(body, /know where this merchant is/);
       if (captures && width === 390) await page.screenshot({path: captures + '/' + path.split('/').at(-1) + '.png'});
       if (path === 'items/gold') {
         const first = main.locator('.relation-table').filter({ has: page.locator('button.show-all') }).first();

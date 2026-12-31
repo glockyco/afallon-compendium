@@ -10,7 +10,6 @@
   import AnswerCard from '../AnswerCard.svelte';
   import DetailFrame from '../DetailFrame.svelte';
   import HowItWorks from '../HowItWorks.svelte';
-  import LootChanceHint from '../LootChanceHint.svelte';
   import LevelControl from '../LevelControl.svelte';
   import RecipeEquation from '../RecipeEquation.svelte';
   import { itemSourceLines, levelRangeText, packBandText, unboundLootTableNames } from '../item-sources';
@@ -124,8 +123,8 @@
 
     <svelte:fragment slot="answer">
       {#if !hasSources && unboundLootTables.length}
-        <AnswerCard title="Where it appears">
-          <p>Listed in <a class="c-link" href="#loot-tables">{unboundLootTables.join(', ')}</a>. We have no confirmed source that awards this loot.</p>
+        <AnswerCard title="How to get it">
+          <p>Nothing in this version drops it. It is only on a <a class="c-link" href="#loot-tables">loot list</a> that nothing uses.</p>
           {#if document.description}<p class="description">{document.description}</p>{/if}
         </AnswerCard>
       {:else if hasSources}
@@ -293,7 +292,7 @@
     {#if document.adventurers.length}
       <Section id="adventurers" title="Adventurers">
         <div class="adventurer-gear">
-          {#if rewardRow}<p>After a job, an adventurer has a {formatNumber(rewardRow.chance)}% chance to take an upgrade from the reward gear list. This item is on it for {rewardLevel > 1 ? `adventurers of level ${formatNumber(rewardLevel)} or higher` : 'every adventurer'}.</p>{/if}
+          {#if rewardRow}<p>{rewardLevel > 1 ? `Adventurers of level ${formatNumber(rewardLevel)} or higher` : 'Adventurers'} can get this item after a job.</p>{/if}
           {#each kitRows as row}<p>Part of the gear kit of <EntityLink ref={row.adventurer} {registry} />.</p>{/each}
           {#if adventurerGuide}<HowItWorks guide={adventurerGuide.guide} section={adventurerGuide.section} label="How adventurer gear works" />{/if}
         </div>
@@ -308,7 +307,6 @@
         <div class="c-stack">
           <p>{formatNumber(document.clothDrop.chance)}% of kills of {document.clothDrop.creatureTypes.map(categoryLabel).join(' or ')} creatures give {document.clothDrop.min === document.clothDrop.max ? formatNumber(document.clothDrop.min) : `${formatNumber(document.clothDrop.min)} to ${formatNumber(document.clothDrop.max)}`} {document.clothDrop.max === 1 ? 'piece' : 'pieces'} of one cloth. The creature's level decides which cloth it is.</p>
           {#if clothGuide}<HowItWorks guide={clothGuide.guide} section={clothGuide.section} label="How cloth loot works" />{/if}
-          <p class="rate-line">Chance for each kill. <LootChanceHint cloth /></p>
           <RelationTable columns={clothColumns} rows={document.clothDrop.levels} label="Cloth chance per kill by creature level">
             <svelte:fragment slot="cell" let:row let:column>
               {#if column === 'level'}{levelRangeText(row.minLevel, row.maxLevel)}
@@ -362,7 +360,7 @@
       <Section id="loot-tables" title={unboundLootTables.length === 1 ? 'Loot List' : 'Loot Lists'} count={unboundLootTables.length}>
         <div class="c-stack">
           {#each unboundLootTables as name}
-            <p>It is in the {name} list, which nothing in this version drops.</p>
+            <p>{name}</p>
           {/each}
         </div>
       </Section>
@@ -397,7 +395,6 @@
   .enchant-stats :global(.fact-list) { margin-top: .6rem; }
   .used-recipes, .used-quests, .used-stones { display: grid; gap: .5rem; scroll-margin-top: 1rem; }
   .adventurer-gear { display: grid; gap: .5rem; line-height: 1.55; }
-  .rate-line { color: var(--c-text-dim); }
   .used-row, .used-quest { min-width: 0; padding: .55rem .7rem; border: 1px solid var(--c-line); border-radius: var(--c-radius); background: var(--c-surface-1); }
   .used-quest { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .75rem; }
 </style>

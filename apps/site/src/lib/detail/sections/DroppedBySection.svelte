@@ -5,10 +5,9 @@
   import Hint from '../../Hint.svelte';
   import HowItWorks from '../HowItWorks.svelte';
   import Requirements from '../../Requirements.svelte';
-  import { dropRateText, dropsPerKillText, KILL_CHANCE_HINT, LISTED_RATE_HINT, nameOf, rangeText } from '../../format';
-  import { omitWhenShared, planColumns, stateInHeading, type RelationColumn } from '../relation-table';
+  import { dropRateText, KILL_CHANCE_HINT, LISTED_RATE_HINT, nameOf, rangeText } from '../../format';
+  import { omitWhenShared, planColumns, type RelationColumn } from '../relation-table';
   import RelationTable from '../RelationTable.svelte';
-  import LootChanceHint from '../LootChanceHint.svelte';
   import Section from '../Section.svelte';
 
   /** The creatures whose own loot lists give the item, one row for each list. */
@@ -22,15 +21,11 @@
       value: (row) => rangeText(row.min, row.max) ?? undefined, sort: (row) => row.max ?? row.min, whenShared: omitWhenShared('1') },
     { id: 'rate', label: 'Listed Rate', hint: LISTED_RATE_HINT, numeric: true,
       value: (row) => row.killChance ?? row.chance ?? 'Unknown', sort: (row) => row.killChance ?? row.chance },
-    { id: 'perKill', label: 'Loot List Roll', hint: 'The chance that one kill rolls the loot list and the number of items that list can give.',
-      value: dropsPerKillText, whenShared: stateInHeading },
     { id: 'requirements', label: 'Requirement', value: (row) => row.requirements.length ? JSON.stringify(row.requirements) : undefined },
   ];
 
   $: calculated = rows.filter((row) => row.killChance !== undefined);
   $: listed = rows.filter((row) => row.killChance === undefined);
-  $: plan = planColumns(columns, rows);
-  $: line = plan.shared.some((shared) => shared.column.id === 'perKill') && rows[0] ? dropsPerKillText(rows[0]) : undefined;
   $: questOnly = rows.some((row) => row.questOnly);
   // A creature with the item in two of its loot lists has a row for each list, and counts once.
   $: creatures = new Set(rows.map((row) => row.counterpart.key ?? `label:${nameOf(row.counterpart)}`)).size;
@@ -49,19 +44,18 @@
         {#if value === undefined}<MissingValue explanation={row.oddsUnavailable ?? 'Listed rate unknown'} />
         {:else if row.oddsUnavailable}<Hint text={`${computed ? KILL_CHANCE_HINT : LISTED_RATE_HINT} ${row.oddsUnavailable}`}>{value}</Hint>
         {:else}{value}{/if}
-      {:else if column === 'perKill'}{dropsPerKillText(row)}
       {:else if column === 'requirements'}<Requirements requirements={row.requirements} {registry} />{/if}
     </svelte:fragment>
   </RelationTable>
 {/snippet}
 
 {#if rows.length}
-  <Section id="dropped-by" title="Dropped by" count={creatures} countUnit={creatures === 1 ? 'creature' : 'creatures'} {line}>
+  <Section id="dropped-by" title="Dropped by" count={creatures} countUnit={creatures === 1 ? 'creature' : 'creatures'}>
     <div class="rate-groups">
       {#if calculated.length}
         <div>
           {#if listed.length}<h3>Calculated chance per kill</h3>{/if}
-          <p>Chance for each eligible kill{questOnly ? ' while one of your quests needs this item' : ''}, assuming no Loot Chance. <LootChanceHint /></p>
+          {#if questOnly}<p>It only drops while one of your quests needs it.</p>{/if}
           {@render table(calculated, true)}
         </div>
       {/if}

@@ -51,7 +51,7 @@
       {#if document.description}<p class="description">{document.description}</p>{/if}
       {#if facts.autoAttack}<p>Auto attack: <EntityLink ref={facts.autoAttack} {registry} /></p>{/if}
       {#if facts.weapons.length}
-        <p>Weapons for {document.ref.name} characters include {facts.weapons.join(', ')}.
+        <p>{document.ref.name}s can use these weapons: {facts.weapons.join(', ')}.
           <a class="c-link" href={gearHref}>Browse compatible gear</a></p>
       {/if}
       <p><a class="c-link" href={base + '/mechanics/character-progression/#talent-points'}>When to spend talent points</a>

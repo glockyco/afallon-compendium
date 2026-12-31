@@ -51,7 +51,7 @@
   $: titleFacts = [
     ...(document.bossOf.length ? [{ label: 'Boss of', refs: document.bossOf }] : []),
     ...(showFactionInTitle && facts.faction ? [{ label: 'Faction', refs: [facts.faction] }] : []),
-    ...(facts.tameable ? [{ text: 'Hunter Pet' }, { text: 'Can be tamed' }] : []),
+    ...(facts.tameable ? [{ text: 'Hunters can tame it' }] : []),
   ] satisfies TitleFact[];
   const combatOrder = ['Health', 'Strength', 'Armor', 'Magic Armor', 'Movement Speed'];
   const primaryStatNames = ['Health', 'Strength', 'Armor', 'Magic Armor'] as const;
@@ -77,15 +77,17 @@
     return stat && (name !== 'Health' || (projectNpcStat(stat, statLevel) ?? 0) > 0) ? [stat] : [];
   });
   $: health = primaryStats.find((stat) => nameOf(stat.stat) === 'Health');
+  $: healthNote = statMax > statMin ? `At level ${formatNumber(statLevel)}` : undefined;
   $: hasCombatStats = combat && !adventurer && document.locations.length > 0 && primaryStats.length > 0;
   // Any creature whose level varies, a boss that scales with the player included, shows the level its stats are for.
   $: variableStatLevel = statSource?.level && statMax > statMin;
   $: hours = adventurer?.joinAfterHours ?? 0;
   $: summaryFacts = adventurer ? [
     ...(adventurer.race ? [{ label: 'Race', value: nameOf(adventurer.race) }] : []),
-    { label: 'Party role', value: adventurer.role, ...(adventurer.defaultRole ? { note: 'By default' } : {}), ...(rosterGuide ? { guide: rosterGuide } : {}) },
+    { label: 'Party role', value: adventurer.role, ...(adventurer.defaultRole ? { note: 'In the Dungeon Finder' } : {}), ...(rosterGuide ? { guide: rosterGuide } : {}) },
   ] : [
     ...(facts.level?.min ? [{ label: 'Level', value: levelText(facts.level), ...(facts.level.scales ? { note: 'Scales with the player' } : {}) }] : []),
+    ...(combat && document.locations.length && health ? [{ label: 'Health', value: npcStatDisplay(health, statLevel), ...(healthNote ? { note: healthNote } : {}) }] : []),
     ...(combat && document.locations.length && !kill && facts.experience && (facts.experience.max > 0 || facts.experience.perLevel > 0) ? [{ label: 'Experience', value: killExperienceText(facts.experience, facts.level), note: 'Per kill', ...(experienceGuide ? { guide: experienceGuide } : {}) }] : []),
     ...(combat && document.locations.length && !document.adventurerGear && facts.respawn && facts.respawn.max > 0 ? [{ label: 'Respawn', value: durationRangeText(facts.respawn.min, facts.respawn.max) }] : []),
   ];
@@ -136,8 +138,12 @@
   // An adventurer of the world roster: what the game sets up for it, with the guide's roster.
   $: adventurer = document.adventurer;
   $: rosterGuide = document.placedRules.find((rule) => rule.target === 'adventurer');
+  $: dropsGuide = document.placedRules.find((rule) => rule.target === 'drops');
+  $: sharedLootTitle = listText(document.sharedDrops.map((drop) => drop.roll === 'cloth' ? 'Cloth' : 'World Loot'));
   // Lead with the NPC's actual service or loot. Empty drops and absent placements are not primary answers.
-  $: answer = document.flights?.length ? 'flights' : document.drops.length || document.sharedDrops.length ? 'drops' : gear ? 'gear' : undefined;
+  $: answer = document.flights?.length ? 'flights' : combat && (document.drops.length || document.sharedDrops.length) ? 'drops' : gear ? 'gear' : undefined;
+  // World Loot can list over a hundred items. It follows the places when the creature has loot of its own.
+  $: lateLoot = answer === 'drops' ? document.drops.length > 0 && document.sharedDrops.length > 0 && document.locations.length > 0 : document.drops.length > 0;
   $: hasSide = Boolean(adventurer || kill || combat && summaryFacts.length > 1 || facts.level?.scales || (moreFacts && !document.flights?.length) || document.description && !document.flights?.length);
   $: identityLine = [typeLine, ...(!hasSide && summaryFacts.length === 1 ? [summaryFacts[0]!.label === 'Level' && facts.level ? `Level ${npcLevelText(facts.level)}` : `${summaryFacts[0]!.label} ${summaryFacts[0]!.value}`] : [])].filter(Boolean).join(' · ');
   const statColumns: RelationColumn<NpcStatRow>[] = [
@@ -152,12 +158,29 @@
   ];
 </script>
 
+{#snippet sharedLoot(rows: PublicNpc['drops'])}
+  <DropsSection {rows} shared={document.sharedDrops} loot={shownLoot} lootError={shownLootError} variants={document.variants} name={document.ref.name} guide={dropsGuide} {registry}>
+    <svelte:fragment slot="level">
+      {#if facts.level && lootMax !== undefined && lootMax > facts.level.min}
+        <div class="drops-level"><LevelControl id="npc-drops-creature-level" readerId={creatureLevelId} label="Creature level" min={facts.level.min} max={lootMax} fallback={spawnLevel ?? facts.level.min} compact slider={false} /></div>
+      {/if}
+    </svelte:fragment>
+  </DropsSection>
+{/snippet}
+
+{#snippet summonedBy()}
+  <Section id="summoned-by" title="Summoned By" count={document.summonedBy.length}>
+    <p>These effects summon {document.variants.length > 1 ? `one version of ${document.ref.name}` : document.ref.name}.</p>
+    <LinkGrid refs={document.summonedBy} {registry} />
+  </Section>
+{/snippet}
+
 <DetailFrame answer={answer !== undefined} side={hasSide} mobileSideFirst={Boolean(adventurer)}>
   <svelte:fragment slot="head">
     <TitleBlock name={document.ref.name} typeLine={identityLine} facts={titleFacts} imageUrl={titleArt ? `${base}/data/${titleArt.url}` : undefined} portrait={Boolean(portrait)} mapHref={document.spotCount ? entityOnMap(document.ref.key) : undefined} {registry} />
     {#if !adventurer && answer === 'drops' && combat && facts.level?.min}
       <div class="mobile-combat" aria-label={health ? 'Level and health' : 'Level'}>
-        <FactList><FactRow label="Level" note={facts.level.scales ? 'Scales with the player' : undefined}>{levelText(facts.level)}</FactRow>{#if health}<FactRow label="Health">{npcStatDisplay(health, statLevel)}</FactRow>{/if}</FactList>
+        <FactList><FactRow label="Level" note={facts.level.scales ? 'Scales with the player' : undefined}>{levelText(facts.level)}</FactRow>{#if health}<FactRow label="Health" note={healthNote}>{npcStatDisplay(health, statLevel)}</FactRow>{/if}</FactList>
       </div>
     {/if}
   </svelte:fragment>
@@ -172,19 +195,15 @@
         {#if !document.locations.length && !adventurer && !document.summonedBy.length && !document.spawnedBy.length && !document.recruitedByActions.length}
           <p>No known location for this creature.</p>
         {/if}
-        <DropsSection rows={document.drops} shared={document.sharedDrops} loot={shownLoot} lootError={shownLootError} variants={document.variants} name={document.ref.name} guide={document.placedRules.find((rule) => rule.target === 'drops')} {registry}>
-          <svelte:fragment slot="level">
-            {#if facts.level && lootMax !== undefined && lootMax > facts.level.min}
-              <div class="drops-level"><LevelControl id="npc-drops-creature-level" readerId={creatureLevelId} label="Creature level" min={facts.level.min} max={lootMax} fallback={spawnLevel ?? facts.level.min} compact slider={false} /></div>
-            {/if}
-          </svelte:fragment>
-        </DropsSection>
+        {#if lateLoot}<DropsSection rows={document.drops} variants={document.variants} name={document.ref.name} guide={dropsGuide} {registry} />
+          <a class="c-link more-loot" href="#shared-loot">{sharedLootTitle}</a>
+        {:else}{@render sharedLoot(document.drops)}{/if}
       </AnswerCard>
     {:else if answer === 'gear' && gear}
       <AnswerCard title="Gear" id="gear">
         <div class="c-stack">
           {#if preference}<p>{document.ref.name}{#if preferredGear.length}{' '}prefers {listText(preferredGear)}{/if}{#if preference.stat}{preferredGear.length ? ', and' : ''}{' '}favours <EntityLink ref={preference.stat} {registry} /> in gear{/if}.</p>{/if}
-          <p>After a job, {document.ref.name} has a {formatNumber(gear.rewardChance)}% chance to take an upgrade from the {#if gearGuide}<a class="c-link" href={`${base}/mechanics/${gearGuide.guide.slug}/#${gearGuide.section}`}>reward gear list</a>{:else}reward gear list{/if}.</p>
+          <p>After a job, {document.ref.name} has a {formatNumber(gear.rewardChance)}% chance to try for better gear from the {#if gearGuide}<a class="c-link" href={`${base}/mechanics/${gearGuide.guide.slug}/#${gearGuide.section}`}>reward gear list</a>{:else}reward gear list{/if}.</p>
           {#if gear.kit.length}
             <p>{document.ref.name} also wears this gear kit, except where {document.ref.name}'s own gear is better.</p>
             <RelationTable columns={kitColumns} rows={gear.kit} label={`Gear kit of ${document.ref.name}`}>
@@ -240,37 +259,39 @@
     {#if !answer && !document.summonedBy.length && !document.spawnedBy.length && !document.recruitedByActions.length && !document.appliedEffects.length && !document.sells.length && !document.quests.length && !document.usedInQuests.length && !document.abilityPhases.some((phase) => phase.abilities.length) && !document.locations.length && !adventurer && !variantTable}
       <p class="empty">No location or services are known for this NPC.</p>
     {/if}
-    {#if document.summonedBy.length}
-      <Section id="summoned-by" title="Summoned By" count={document.summonedBy.length}>
-        <p>These effects summon {document.variants.length > 1 ? `one version of ${document.ref.name}` : document.ref.name}.</p>
-        <LinkGrid refs={document.summonedBy} {registry} />
-      </Section>
+    {#if document.summonedBy.length && !adventurer && !document.locations.length}
+      {@render summonedBy()}
     {/if}
     {#if document.spawnedBy.length && !document.locations.length}
-      <Section id="spawned-by" title="Spawned By" count={document.spawnedBy.length}>
+      <Section id="spawned-by" title="Where to Find">
         {#each document.spawnedBy as spawner}
-          <p>A spawner in <EntityLink ref={spawner.place} {registry} /> can spawn {document.ref.name}. No map spot is available for this spawner.</p>
+          <p>{document.ref.name} can appear in <EntityLink ref={spawner.place} {registry} />, but we don't know where.</p>
         {/each}
       </Section>
     {/if}
     {#if document.recruitedByActions.length}
       <Section id="recruited-by" title="Recruitment">
         {#each document.recruitedByActions as action}
-          <p>A {action.label.toLowerCase()} action adds {document.ref.name} to the group{#if action.owner}{' '}in <EntityLink ref={action.owner} {registry} />{/if}.</p>
+          <p>{#if action.label === 'Dialogue'}Talk to {document.ref.name} to add them to your group{:else}{document.ref.name} can join your group{/if}{#if action.owner}{' '}in <EntityLink ref={action.owner} {registry} />{/if}.</p>
         {/each}
       </Section>
     {/if}
     {#if document.sells.length && !document.locations.length && !document.summonedBy.length && !document.spawnedBy.length && !document.recruitedByActions.length}
-      <p>This merchant has a shop inventory, but no confirmed location. Check other sellers before making a trip.</p>
+      <p>We don't know where this merchant is.</p>
     {/if}
     {#if document.sells.length}<VendorSection id="sells" title="Sells" counterpartLabel="Item" rows={document.sells} variants={document.variants} sort={{ id: 'name', dir: 'asc' }} {registry} />{/if}
     {#if !document.sells.length && !document.locations.length}<AbilitiesSection phases={document.abilityPhases} {registry} />{/if}
     {#if !document.sells.length && (document.quests.length || document.usedInQuests.length)}<QuestRowsSection id="quests" title="Quests" roleLabel="Role" rows={npcQuestRows(document.quests, document.usedInQuests)} {registry} />{/if}
-    {#if adventurer && document.appliedEffects.length}<NpcEffectsSection rows={document.appliedEffects} name={document.ref.name} {registry} />{/if}
     {#if document.locations.length || adventurer}
       <LocationsSection {document} {registry} {variantTable}
         emptyText={adventurerGuide ? `Once ${document.ref.name} has joined, find them with Find in the Friends panel.` : undefined} />
     {/if}
+    {#if lateLoot}
+      <Section id="shared-loot" title={answer === 'drops' ? sharedLootTitle : 'Drops'}>
+        {#if answer === 'drops'}{@render sharedLoot([])}{:else}<DropsSection rows={document.drops} variants={document.variants} name={document.ref.name} guide={dropsGuide} {registry} />{/if}
+      </Section>
+    {/if}
+    {#if document.summonedBy.length && !adventurer && document.locations.length}{@render summonedBy()}{/if}
     <!-- A reader finds the creature first, then learns how to fight it: combat stats sit with its abilities and effects. -->
     {#if hasCombatStats}
       <Section id="combat-stats" title="Combat Stats" line={statSource?.level ? `In ${statSource.label}, level ${npcLevelText({ ...statSource.level, scales: false })}` : undefined} actionVisible={Boolean(variableStatLevel)}>
@@ -286,7 +307,7 @@
         </dl>
         <details class="stat-method c-disclosure">
           <summary>How these are calculated</summary>
-          <p class="stat-formula">Each stat starts at a value that every creature shares. This creature adds its own bonus to that, and gains more with each level.</p>
+          <p class="stat-formula">Each stat is Start plus Bonus, plus Per Level for each level of the creature.</p>
           <RelationTable columns={statColumns} rows={primaryStats} label="How combat stats are calculated" mobileLabelNumbers>
             <svelte:fragment slot="cell" let:row let:column>
               {#if column === 'stat'}{statLabel(row)}
@@ -327,6 +348,7 @@
   .combat-stats dd { margin: 0; color: var(--c-text-strong); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .stat-formula, .stat-extra { margin: 0; color: var(--c-text-dim); }
   .stat-method .stat-formula { margin-bottom: .6rem; }
+  .more-loot { justify-self: start; font-size: var(--c-text-small); }
   .drops-level { display: flex; justify-content: flex-start; }
   .description { color: var(--c-text-dim); }
   .empty { color: var(--c-text-dim); }
@@ -344,6 +366,6 @@
     .mobile-combat { display: block; margin-top: 1rem; padding: .8rem 1rem; border: 1px solid var(--c-frame); border-radius: var(--c-radius); background: var(--c-surface-1); }
     .mobile-combat :global(.fact-list dl) { grid-template-columns: max-content minmax(0, 1fr); }
     .mobile-combat :global(dd) { text-align: right; }
-    .boss-facts :global(.fact-list dl > .fact-row:first-child) { display: none; }
+    .boss-facts :global(.fact-list dl > .fact-row:nth-child(-n + 2)) { display: none; }
   }
 </style>

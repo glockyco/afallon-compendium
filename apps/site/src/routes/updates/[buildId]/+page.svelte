@@ -40,9 +40,31 @@
       <p class="article"><a class="c-link" href={update.patchNotes.url} rel="external noopener noreferrer">Patch Notes</a></p>
     </EntityHeader>
 
+    {#if sections.length === 0}
+      <p class="panel">No changes were found in the published facts that could be compared.</p>
+    {/if}
+    {#each sections as { status, title, groups } (status)}
+      <section class="changes" aria-labelledby={`changes-${status}`}>
+        <h2 id={`changes-${status}`}>{title}</h2>
+        {#each groups as [kind, entries] (kind)}
+          <section class="panel kind" aria-label={`${title}: ${registry.get(kind)?.plural ?? kind}`}>
+            <h3>{registry.get(kind)?.plural} <span class="count">{formatNumber(entries.length)}</span></h3>
+            <ul class="entries">
+              {#each entries as entry (entry.id)}
+                <li id={`change-${entry.id}`} tabindex="-1">
+                  {#if entry.link}<EntityLink ref={{ ...entry.link, name: entry.name }} registry={data.registry} tooltip={false} />{:else}<span>{entry.name}</span>{/if}
+                  {#if entry.facts.length}<UpdateFacts facts={entry.facts} registry={data.registry} />{/if}
+                </li>
+              {/each}
+            </ul>
+          </section>
+        {/each}
+      </section>
+    {/each}
+
     <section class="panel" aria-labelledby="comparison-coverage">
-      <h2 id="comparison-coverage">Comparison coverage</h2>
-      <p>This comparison covers published game facts. See the patch notes for changes outside this comparison.</p>
+      <h2 id="comparison-coverage">What was compared</h2>
+      <p>The list above compares the facts on this site. The patch notes name other changes.</p>
       <details>
         <summary>Pages compared</summary>
         {#if update.coverage.compared.length}
@@ -66,28 +88,6 @@
         </details>
       {/if}
     </section>
-
-    {#if sections.length === 0}
-      <p class="panel">No changes were found in the published facts that could be compared.</p>
-    {/if}
-    {#each sections as { status, title, groups } (status)}
-      <section class="changes" aria-labelledby={`changes-${status}`}>
-        <h2 id={`changes-${status}`}>{title}</h2>
-        {#each groups as [kind, entries] (kind)}
-          <section class="panel kind" aria-label={`${title}: ${registry.get(kind)?.plural ?? kind}`}>
-            <h3>{registry.get(kind)?.plural} <span class="count">{formatNumber(entries.length)}</span></h3>
-            <ul class="entries">
-              {#each entries as entry (entry.id)}
-                <li id={`change-${entry.id}`} tabindex="-1">
-                  {#if entry.link}<EntityLink ref={{ ...entry.link, name: entry.name }} registry={data.registry} tooltip={false} />{:else}<span>{entry.name}</span>{/if}
-                  {#if entry.facts.length}<UpdateFacts facts={entry.facts} registry={data.registry} />{/if}
-                </li>
-              {/each}
-            </ul>
-          </section>
-        {/each}
-      </section>
-    {/each}
 
     <nav class="panel" aria-labelledby="update-history">
       <h2 id="update-history">Update history</h2>
@@ -120,7 +120,7 @@
   .panel > p { margin: .4rem 0 .65rem; color: var(--c-text-soft); }
   .changes { margin: 1.55rem 0; }
   .kind { margin-top: .65rem; }
-  .changes + nav, .panel + nav { margin-top: 1.4rem; }
+  .changes + .panel, .panel + nav { margin-top: 1.4rem; }
   summary { min-height: 1.75rem; color: var(--c-accent); cursor: pointer; }
   .gap-kind { color: var(--c-text-strong); }
   .coverage-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .45rem 1rem; margin: .3rem 0 .8rem; padding-left: 1.15rem; }

@@ -35,7 +35,7 @@
       {@const calculated = group.filter((row) => row.killChance !== undefined)}
       {@const listed = group.filter((row) => row.killChance === undefined)}
       {@const title = titled ? `Drop Group ${index + 1}` : undefined}
-      <LootGroup {title} line={dropGroupText(group[0]!, group.length, listed.length > 0)}>
+      <LootGroup {title} line={dropGroupText(group[0]!, group.length)}>
         {#if calculated.length}
           <DropTable rows={calculated} {variants} {registry} heading={listed.length ? 'Calculated chance per kill' : undefined}
             label={`${title ?? 'Drops'}${listed.length ? ': calculated chance per kill' : ''}`} />

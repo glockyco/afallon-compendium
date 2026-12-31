@@ -63,11 +63,10 @@
     {#if artwork || document.description || summary.length || document.variantOf || coverage.length || document.parent}
       <AnswerCard title="Explore this place">
         {#if artwork}<img class="artwork" src={`${base}/data/${artwork.url}`} width={artwork.width} height={artwork.height} alt={`${document.ref.name} artwork`} />{/if}
-        {#if document.variantOf}<p>A challenge version of <EntityLink ref={document.variantOf} {registry} />. It also contains copies of overworld content.</p>{/if}
+        {#if document.variantOf}<p>A challenge version of <EntityLink ref={document.variantOf} {registry} />.</p>{/if}
         {#if document.parent}<p>Part of <EntityLink ref={document.parent} {registry} />.</p>{/if}
         {#if summary.length}
           <div class="place-contents">
-            <p>Find {listText(summary)} here.</p>
             <nav class="answer-links" aria-label="Explore this place">
               {#if document.placesToEnter.length}<a class="c-link" href="#places-to-enter">Places to Enter</a>{/if}
               {#if !tabs.length && inhabitants.bosses.length}<a class="c-link" href="#bosses">Bosses</a>{/if}

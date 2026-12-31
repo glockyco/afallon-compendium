@@ -63,7 +63,7 @@
 
     <Sections>
       {#if document.relations.length}
-        <Section id="relations" title="Stance Toward Each Faction" count={document.relations.length} line={allStartingPointsZero ? `How ${document.ref.name} starts toward each faction, with no points toward the next stance.` : `How ${document.ref.name} starts toward each faction.`}>
+        <Section id="relations" title="Stance Toward Each Faction" count={document.relations.length} line={allStartingPointsZero ? `How ${document.ref.name} sees the other factions at the start.` : `How ${document.ref.name} sees the other factions at the start.`}>
           <RelationTable columns={relationPlan.columns} rows={document.relations} label="Stance toward each faction">
             <svelte:fragment slot="cell" let:row let:column>
               {#if column === 'faction'}<EntityLink ref={row.faction} {registry} />

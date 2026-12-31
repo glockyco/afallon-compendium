@@ -4,6 +4,7 @@
   import EntityLink from '../../EntityLink.svelte';
   import { formatNumber, listText, nameOf, roleLabel, timerText } from '../../format';
   import { placeOnMap, spotOnMap } from '../../map-links';
+  import { OVERWORLD_KEY } from '../../place-destinations';
   import FactList from '../FactList.svelte';
   import FactRow from '../FactRow.svelte';
   import HowItWorks from '../HowItWorks.svelte';
@@ -36,7 +37,7 @@
       {/if}
       {#if start}<li>Use <a class="c-link" href={spotOnMap(start.spot.placementId)}>{start.stoneName} in {start.regionName}</a> to start this challenge. This uses up {formatNumber(start.count)} <EntityLink ref={start.heart} {registry} />.</li>{/if}
       {#each document.entrances as entrance}
-        <li class="entrance"><span>{entrance.placements.length > 1 ? `${formatNumber(entrance.placements.length)} entrances` : 'Entrance'} in <EntityLink ref={entrance.place} {registry} /></span>{@render spotLinks(entrance.placements, nameOf(entrance.place))}</li>
+        <li class="entrance"><span>{entrance.placements.length > 1 ? `${formatNumber(entrance.placements.length)} entrances` : 'Entrance'} in {#if entrance.place.key === OVERWORLD_KEY && new Set(entrance.placements.map((spot) => spot.label)).size === 1}{entrance.placements[0]!.label}{:else}<EntityLink ref={entrance.place} {registry} />{/if}</span>{@render spotLinks(entrance.placements, nameOf(entrance.place))}</li>
       {/each}
       {#if document.dungeonFinder}
         <li>The Dungeon Finder can also send you here. Choose this dungeon, or queue for a Random run that can pick it.{#if document.dungeonFinder.supplyPack}{' '}Only a finished Random run gives an <EntityLink ref={document.dungeonFinder.supplyPack} {registry} />.{/if}</li>
@@ -52,7 +53,7 @@
       {#if timed.altars.length}<FactRow label="Altar of Corruption"><a class="c-link" href={spotOnMap(timed.altars[0]!.placementId)}>Show on Map</a></FactRow>{/if}
     </FactList>
     <ul>
-      {#each timed.thresholds as threshold}<li>Defeat the last boss with {timerText(threshold.remainingSeconds)} left and the reward token gains {levels(threshold.tokenLevels)}.</li>{/each}
+      {#each timed.thresholds as threshold}<li>If at least {timerText(threshold.remainingSeconds)} are left when the last boss dies, your token gains {levels(threshold.tokenLevels)}.</li>{/each}
       {#if timed.maxLootItems !== undefined}<li>The reward bag holds {#if timed.token}a <EntityLink ref={timed.token} {registry} /> and{/if} up to {formatNumber(timed.maxLootItems)} other {timed.maxLootItems === 1 ? 'item' : 'items'}.</li>{/if}
     </ul>
     <HowItWorks guide={timed.guide} section="timed-dungeons" label="How timed dungeons work" />

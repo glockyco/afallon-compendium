@@ -124,26 +124,10 @@ export function dropRateText(row: Pick<DropRow, 'chance' | 'killChance'>): strin
 }
 
 /** How many items one kill drops from one loot list: "up to 3", "2", "1 or 2", "at least 1", or none without a rule. */
-function itemCount({ tableMinimum: least, tableLimit: most }: LootRoll): { amount: string; plural: boolean } | undefined {
-  if (least === undefined) return most === undefined ? undefined : { amount: `up to ${formatNumber(most)}`, plural: most !== 1 };
-  if (most === undefined) return { amount: `at least ${formatNumber(least)}`, plural: least !== 1 };
-  if (least === most) return { amount: formatNumber(least), plural: least !== 1 };
-  return { amount: `${formatNumber(least)} ${most === least + 1 ? 'or' : 'to'} ${formatNumber(most)}`, plural: true };
-}
-
-/** The count with its noun: "up to 3 items", "1 item". */
-function itemCountText(roll: LootRoll): string | undefined {
-  const count = itemCount(roll);
-  return count && `${count.amount} ${count.plural ? 'items' : 'item'}`;
-}
-
-/** The list roll is a different event from an item's entry rate. */
-export function dropsPerKillText(roll: LootRoll): string {
-  const count = itemCountText(roll);
-  const action = roll.tableMinimum !== undefined && count ? `drop ${count} from this loot list` : count ? `roll this loot list for ${count}` : 'roll this loot list';
-  return roll.tableChance === undefined || roll.tableChance === 100
-    ? `Each kill can ${action}.`
-    : `Each kill has a ${formatNumber(roll.tableChance)}% chance to ${action}.`;
+function itemCount({ tableMinimum: least, tableLimit: most }: LootRoll): string | undefined {
+  if (least === undefined) return most === undefined ? undefined : `up to ${formatNumber(most)}`;
+  if (most === undefined) return `at least ${formatNumber(least)}`;
+  return least === most ? formatNumber(least) : `${formatNumber(least)} ${most === least + 1 ? 'or' : 'to'} ${formatNumber(most)}`;
 }
 
 /** "At creature level 27", or "At creature level 46 and higher" when every higher level gives the same. */
@@ -167,32 +151,15 @@ export function clothGroupText(level: number, cloth: { chance: number; min: numb
   return `${atCreatureLevel(level, orHigher)}, ${percentText(cloth.chance)} of kills give ${pieces} ${items === 1 ? 'of this cloth' : 'of one of these cloths'}.`;
 }
 
-/** The sentence above one NPC loot list, with the number of its actual published rows. */
-export function dropGroupText(roll: LootRoll, items: number, hasListedRates = true): string {
+/** The sentence above one NPC loot list: "Each kill drops up to 3 of these 18 items." */
+export function dropGroupText(roll: LootRoll, items: number): string {
   const count = itemCount(roll);
-  const set = items === 1 ? 'this item' : `these ${formatNumber(items)} items`;
   const guaranteed = roll.tableMinimum !== undefined && items <= roll.tableMinimum;
-  const action = guaranteed ? `drop ${items === 1 ? 'this item' : `all ${formatNumber(items)} items`}`
-    : count && roll.tableMinimum !== undefined ? `drop ${count.amount} of ${set}`
-    : count ? `roll for ${count.amount} from ${set}` : `roll for ${set}`;
-  const first = roll.tableChance === undefined || roll.tableChance === 100
-    ? `Each kill can ${action}.`
-    : `Each kill has a ${formatNumber(roll.tableChance)}% chance to ${action}.`;
-  if (guaranteed || items === 1 || !hasListedRates) return first;
-  return `${first} ${roll.tableMinimum !== undefined ? 'Items roll in order before a minimum fills missing drops.' : 'Each item rolls separately.'}`;
-}
-
-/** The shared loot-list rule above an item's creature sources. */
-export function itemDropText(roll: LootRoll): string {
-  const count = itemCountText(roll);
-  const action = count && roll.tableMinimum !== undefined ? `drop ${count} from the loot list that includes this item`
-    : count ? `roll the loot list that includes this item for ${count}`
-    : 'roll the loot list that includes this item';
-  const first = roll.tableChance === undefined || roll.tableChance === 100
-    ? `Each kill can ${action}.`
-    : `Each kill has a ${formatNumber(roll.tableChance)}% chance to ${action}.`;
-  if (roll.killChance !== undefined) return first;
-  return `${first} ${roll.tableMinimum === undefined ? 'The listed rate is not a chance per kill.' : 'A minimum may add items after their ordinary rolls.'}`;
+  const what = items === 1 ? 'this item'
+    : guaranteed ? `all ${formatNumber(items)} items`
+    : `${count ?? 'any'} of these ${formatNumber(items)} items`;
+  if (roll.tableChance !== undefined && roll.tableChance !== 100) return `${formatNumber(roll.tableChance)}% of kills ${guaranteed ? '' : 'can '}drop ${what}.`;
+  return guaranteed ? `Each kill drops ${what}.` : `Each kill can drop ${what}.`;
 }
 
 /** A random spawn: "One of 3 random spots, 66.7% chance". A certain choice leaves out the chance. */

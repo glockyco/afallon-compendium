@@ -66,8 +66,8 @@
     { label: 'Player Effects', refs: document.scalesWith.playerEffects },
     { label: 'Creature Abilities', refs: document.scalesWith.creatureAbilities },
     { label: 'Creature Effects', refs: document.scalesWith.creatureEffects },
-    { label: 'Unassigned Abilities', refs: document.scalesWith.otherAbilities },
-    { label: 'Unassigned Effects', refs: document.scalesWith.otherEffects },
+    { label: 'Abilities nobody is known to use', refs: document.scalesWith.otherAbilities },
+    { label: 'Effects nobody is known to use', refs: document.scalesWith.otherEffects },
   ].filter((group) => group.refs.length);
   $: scalingCount = new Set(scalingGroups.flatMap((group) => group.refs.map((ref) => ref.key === null ? `unresolved:${ref.label}` : ref.key))).size;
 </script>
@@ -79,15 +79,14 @@
       {#if document.description}<p class="description">{document.description}</p>{/if}
       {#if document.note}<p>{document.note}</p>{/if}
       {#if document.recovery.length}<p>Recovers {#each document.recovery as recovery, index}{index ? ', and ' : ''}{formatNumber(recovery.amount)} every {formatNumber(recovery.interval)} {recovery.interval === 1 ? 'second' : 'seconds'} {recovery.when === 'in-combat' ? 'in combat' : 'out of combat'}{/each}.</p>{/if}
-      {#if onHit}<p>On an eligible hit, this stat's current value is its trigger chance. When it triggers, {#each document.onHit as hit, index}{index ? ', ' : ''}<EntityLink ref={hit.effect} {registry} /> applies {formatNumber(hit.chance)}% of the time{/each}.</p>{/if}
+      {#if onHit}<p>Each point gives your hits a 1% chance to trigger it. When it triggers, it applies {#each document.onHit as hit, index}{index ? ', ' : ''}<EntityLink ref={hit.effect} {registry} />{#if hit.chance < 100}{' '}{formatNumber(hit.chance)}% of the time{/if}{/each}.</p>{/if}
       {#if !document.description && !document.note && !document.recovery.length && !onHit}<p>{document.ref.name} is a {document.category?.toLowerCase() ?? document.statCategory?.toLowerCase() ?? 'character'} stat.</p>{/if}
-      {#if itemCount > 0}<p><a class="c-link" href={itemsHref}>Browse items with {document.ref.name}</a>.{#if !document.itemListColumn}{' '}Fixed bonuses and possible rolls are listed below.{/if}</p>
-      {:else if totalSources > 0}<p>See the sources below for ways to gain this stat.</p>{/if}
+      {#if itemCount > 0}<p><a class="c-link" href={itemsHref}>Browse items with {document.ref.name}</a>.</p>{/if}
       <HowItWorks guide={combat} section={guideSection} label="How combat stats work" />
     </AnswerCard></div>
     <svelte:fragment slot="side"><FactsCard {facts} title="At a Glance" /></svelte:fragment>
     <Sections>
-      {#if scalingCount}<Section id="scales-with" title="What Scales With It" count={scalingCount} line="These effects use this stat in their damage or healing calculation. Unassigned sources have no confirmed player or creature user.">
+      {#if scalingCount}<Section id="scales-with" title="What Scales With It" count={scalingCount} line="The more of this stat the caster has, the more these deal or heal.">
         <div class="scaling-groups">{#each scalingGroups as group (group.label)}
           <div><h3>{group.label}</h3><LinkGrid refs={group.refs} {registry} /></div>
         {/each}</div>

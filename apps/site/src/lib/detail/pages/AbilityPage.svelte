@@ -1,7 +1,8 @@
 <script lang="ts">
   import { base } from '$app/paths';
-  import type { PublicAbility, PublicKindEntry } from '@afallon/contracts/public';
+  import type { AbilityVersion, PublicAbility, PublicKindEntry } from '@afallon/contracts/public';
   import EntityLink from '../../EntityLink.svelte';
+  import { listText, nameOf } from '../../format';
   import NativeText from '../../NativeText.svelte';
   import Requirements from '../../Requirements.svelte';
   import { isNamedAppliedEffect } from '../effect-outcome';
@@ -21,7 +22,11 @@
   export let document: PublicAbility;
   export let registry: PublicKindEntry[];
 
-  $: main = document.versions.reduce((chosen, version) => version.usedBy.length + version.usedByItems.length + version.unlockedByActions.length > chosen.usedBy.length + chosen.usedByItems.length + chosen.unlockedByActions.length ? version : chosen);
+  // A reader who can learn the ability wants the version that they learn. Creatures can use another one.
+  const uses = (version: AbilityVersion) => version.usedBy.length + version.usedByItems.length + version.unlockedByActions.length;
+  $: learned = document.versions.filter((version) => version.learnedBy.length);
+  $: main = (learned.length ? learned : document.versions).reduce((chosen, version) => uses(version) > uses(chosen) ? version : chosen);
+  $: learners = [...new Set(main.learnedBy.map((entry) => nameOf(entry.class)))];
   $: icon = main.icon ?? document.art.icon ?? document.ref.icon;
   $: firstRank = main.ranks[0];
   $: hasSources = document.versions.some((version) => version.learnedBy.length || version.usedBy.length || version.usedByItems.length || version.unlockedByActions.length);
@@ -33,7 +38,7 @@
   <DetailFrame side={main.useRequirements.length > 0}>
     <div slot="head"><TitleBlock name={document.ref.name} imageUrl={icon ? `${base}/data/${icon.url}` : undefined} {registry} /></div>
     <div slot="answer"><AnswerCard title="What it does">
-      {#if document.versions.length > 1}<p class="version">Version {document.versions.indexOf(main) + 1} of {document.versions.length}</p>{/if}
+      {#if document.versions.length > 1}<p class="version">{#if learners.length}{listText(learners)} version. <a class="c-link" href="#versions">Compare all {document.versions.length} versions</a>{:else}Version {document.versions.indexOf(main) + 1} of {document.versions.length}{/if}</p>{/if}
       {#if firstRank}
         {#if main.ranks.length > 1}<h3>Rank {firstRank.rankIndex + 1}</h3>{/if}
         <NativeText lines={firstRank.lines} />
@@ -41,7 +46,7 @@
         {#if stats}<p class="stats">{stats}</p>{/if}
       {/if}
       {#if main.appliedEffects.some(isNamedAppliedEffect)}<AppliedEffects rows={main.appliedEffects} {registry} heading={false} />{/if}
-      {#if !hasSources}<p class="source-note">No learner or user is listed for this ability.</p>{/if}
+      {#if !hasSources}<p class="source-note">We don't know of anyone who uses this ability.</p>{/if}
     </AnswerCard></div>
     <div slot="side"><SideCard title="Use requirements"><Requirements requirements={main.useRequirements} {registry} kindLabels={false} /></SideCard></div>
     <Sections>

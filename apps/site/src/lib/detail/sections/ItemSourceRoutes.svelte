@@ -5,7 +5,7 @@
   import Price from '../../Price.svelte';
   import { spotOnMap } from '../../map-links';
   import Hint from '../../Hint.svelte';
-  import { dropRateText, formatNumber, itemDropText, killChanceRangeText, LISTED_RATE_HINT } from '../../format';
+  import { dropRateText, formatNumber, killChanceRangeText, nameOf, LISTED_RATE_HINT } from '../../format';
   import CraftExperience from '../CraftExperience.svelte';
   import HowItWorks from '../HowItWorks.svelte';
   import LootChanceHint from '../LootChanceHint.svelte';
@@ -37,6 +37,8 @@
   $: singleDropInAnswer = Boolean(onlyDrop && !onlyDrop.requirements.length && (onlyDrop.min ?? 1) === 1 && (onlyDrop.max ?? 1) === 1 && (onlyDrop.chance !== undefined || onlyDrop.killChance !== undefined));
   $: questRows = itemQuestSourceRows(document.rewardedBy, document.givenBy);
   $: onlyQuest = questRows.length === 1 ? questRows[0] : undefined;
+  /** "at an Alchemy station", "at a furnace". */
+  const stationPhrase = (name: string) => name === 'Furnace' ? 'at a furnace' : `at ${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name} station`;
   function routeHref(entry: SummaryLine): string | undefined {
     const href = lineHref(entry, registry, base);
     return href?.startsWith('#') && itemHref ? `${itemHref}${href}` : href;
@@ -44,6 +46,7 @@
 </script>
 
 {#if sources.length}
+  {#if sources.every((entry) => entry.id === 'adventurer-starting-gear')}<p class="adventurer-only">We don't know of a way for players to get this item.</p>{/if}
   <ul class="routes">
     {#each routes as entry}
       {@const rate = entry.drop && dropRateText(entry.drop)}
@@ -58,14 +61,14 @@
             <a class="c-link route-more" href={routeHref(entry)}>All Sellers and Requirements ({document.soldBy.length})</a>
           {/if}
         {:else if entry.id === 'crafting' && craft}
-          <p class="craft-title">{#if craft.skill && firstRank}{#if uncertain}If you know this recipe, craft it with{:else}Craft it with{/if}{' '}<EntityLink ref={craft.skill} {registry} /> level {formatNumber(firstRank.requiredLevel)}{:else if craft.skill}{#if uncertain}If you know this recipe, craft it with{:else}Craft it with{/if}{' '}<EntityLink ref={craft.skill} {registry} />{:else}Craft it from the materials below{/if}{#if craft.station}{' at a '}{'name' in craft.station ? craft.station.name : craft.station.label} station{/if}.</p>
+          <p class="craft-title">{#if craft.skill && firstRank}{#if uncertain}If you know this recipe, craft it with{:else}Craft it with{/if}{' '}<EntityLink ref={craft.skill} {registry} /> level {formatNumber(firstRank.requiredLevel)}{:else if craft.skill}{#if uncertain}If you know this recipe, craft it with{:else}Craft it with{/if}{' '}<EntityLink ref={craft.skill} {registry} />{:else}Craft it from the materials below{/if}{#if craft.station}{' '}{stationPhrase(nameOf(craft.station))}{/if}.</p>
           {#if craft.recipe.name !== document.ref.name}<p class="recipe-name">Recipe: {craft.recipe.name}</p>{/if}
           {#if materials.length}<div class="materials"><span>Materials</span><MaterialsList {materials} {registry} /></div>{/if}
           {#if craft.product && craft.product.count > 1}<p>Makes {formatNumber(craft.product.count)} per craft.</p>{/if}
-          {#if craft.taughtBy.length}<p>Learn the recipe from {#each craft.taughtBy as teacher, index}{index > 0 ? ', ' : ''}<EntityLink ref={teacher} {registry} />{/each}.</p>{:else if craft.learnedByDefault}<p>The recipe is known by default.</p>{:else}<p>No teaching item is confirmed. Check your recipe list before gathering materials.</p>{/if}
+          {#if craft.taughtBy.length}<p>Learn the recipe from {#each craft.taughtBy as teacher, index}{index > 0 ? ', ' : ''}<EntityLink ref={teacher} {registry} />{/each}.</p>{:else if craft.learnedByDefault}<p>You know this recipe from the start.</p>{:else}<p>We don't know how you learn this recipe. Check your recipe list before you gather the materials.</p>{/if}
           <a class="c-link" href={base + '/plan/?item=' + document.ref.slug}>Plan quantities and materials</a>
           {#if firstRank?.bands.length}
-            <p>Base experience: {formatNumber(firstRank.baseExperience)} per craft before skill modifiers.</p>
+            <p>Base experience per craft: {formatNumber(firstRank.baseExperience)}</p>
             <details class="experience c-disclosure"><summary>Experience by Skill Level</summary><CraftExperience rank={firstRank} skill={craft.skill} id="crafting-level" />{#if craftGuide}<HowItWorks guide={craftGuide.guide} section={craftGuide.section} label={craftGuide.section === 'crafting-experience' ? 'How crafting experience works' : 'How crafting works'} />{/if}</details>
           {:else if craftGuide}<HowItWorks guide={craftGuide.guide} section={craftGuide.section} label="How crafting works" />{/if}
         {:else if entry.id === 'dungeon-rewards' && facts.dungeonRewards}
@@ -95,15 +98,14 @@
             {/if}
             {#if entry.killChances}
               {@const chances = killChanceRangeText(entry.killChances.low, entry.killChances.high)}
-              {' '}Chance per kill: {chances.startsWith('About ') ? `about ${chances.slice('About '.length)}` : chances}{' '}<LootChanceHint />
+              {' · '}{chances}{' '}<LootChanceHint />
             {/if}
             {#if entry.detail}
               {#if entry.id === 'from-items'}<span class="source-separator">{' · '}</span><span class="source-meta">{entry.detail.replace(' · ', ', ')}</span>
               {:else if entry.id === 'cloth-loot'}{' '}{entry.detail}{' '}<LootChanceHint cloth />
-              {:else}{entry.id === 'gathered-from' ? '. ' : ' · '}{entry.detail}{/if}
+              {:else}{' · '}{entry.detail}{/if}
             {/if}
-            {#if entry.id === 'dropped-by' && singleDropInAnswer && onlyDrop}<span class="drop-rule">{itemDropText(onlyDrop)}</span>{/if}
-            {#if entry.guaranteedYield}{' · '}{formatNumber(entry.guaranteedYield)} guaranteed{/if}
+            {#if entry.yields}{' · '}{entry.yields}{/if}
           </p>
           {#if entry.id === 'dropped-by' && singleDropInAnswer && dropGuide}<HowItWorks guide={dropGuide.guide} section={dropGuide.section} label="How creature drops work" />{/if}
           {#if (entry.id !== 'dropped-by' || !singleDropInAnswer) && (entry.id !== 'from-quests' || !onlyQuest)}{#if entry.id !== 'starting-gear-of'}<a class="c-link route-more" href={routeHref(entry)}>{entry.linkText ?? 'See full details'}</a>{/if}{/if}
@@ -115,6 +117,7 @@
 {:else}<p>No known way to get this item.</p>{/if}
 
 <style>
+  .adventurer-only { margin-bottom: .75rem; }
   .routes { display: grid; gap: 0; padding: 0; list-style: none; }
   .route { display: grid; gap: .6rem; min-width: 0; padding: .9rem 0; border-top: 1px solid var(--c-line); scroll-margin-top: 1rem; }
   .route:first-child { border-top: 0; padding-top: 0; }
@@ -131,7 +134,6 @@
   .experience :global(.craft-experience) { margin-top: .75rem; }
   .route-more { justify-self: start; font-size: var(--c-text-small); min-height: 1.5rem; }
   .route p { line-height: 1.5; }
-  .drop-rule { display: block; }
   .route :global(.tooltip-anchor), .route :global(.entity-link) { display: inline-block; max-width: 100%; vertical-align: middle; }
   @media (max-width: 640px) {
     .source-separator { display: none; }

@@ -50,7 +50,7 @@
     ...(document.facts.characterExperience ? [{ label: 'Character experience', value: formatNumber(document.facts.characterExperience), note: 'Per use' }] : []),
     ...(respawnValues.length ? [{ label: 'Respawn', value: respawnValues.length === 1 ? summaryDuration(respawnValues[0]!) : 'Varies', href: '#timers' }] : []),
     ...(spots ? [{ label: 'Spots', value: formatNumber(spots), href: '#locations' }] : []),
-    ...(!spawnerTotal && placedTotal && placedTotal !== spots ? [{ label: 'Placed nodes', value: formatNumber(placedTotal) }] : []),
+    ...(!spawnerTotal && placedTotal && placedTotal !== spots ? [{ label: 'Fixed spots', value: formatNumber(placedTotal) }] : []),
   ];
   $: places = document.places.map((place) => ({
     place: { key: null, label: place.label } as const,
@@ -98,7 +98,6 @@
     <div slot="answer">
       <AnswerCard title="Gives" id="yields">
         {#if document.yields.length}
-          <p class="intro">Each item has its own chance per use. Quantity is the count before any yield bonus.</p>
           <RelationTable columns={yieldPlan.columns} rows={document.yields} label="Items gathered" mobileLabelNumbers sort={{ id: 'chance', dir: 'desc' }}>
             <svelte:fragment slot="cell" let:row let:column>
               {#if column === 'item'}<EntityLink ref={row.counterpart} {registry} />
@@ -111,11 +110,11 @@
         {#if bonus?.levelChances}
           <p class="bonus">
             {#if document.facts.requiredLevel !== undefined && level < document.facts.requiredLevel}
-              At your selected {skillName ?? 'skill'} level {formatNumber(level)}, you cannot gather from this node yet.
+              You need {skillName ?? 'skill'} level {formatNumber(document.facts.requiredLevel)} to gather it.
             {:else if bonusAtLevel !== undefined}
-              At your selected {skillName ?? 'skill'} level {formatNumber(level)}, each item has a <strong>{bonusPercent.format(bonusAtLevel)}%</strong> chance to yield one extra.
+              At {skillName ?? 'skill'} level {formatNumber(level)}, you get one extra of each item <strong>{bonusPercent.format(bonusAtLevel)}%</strong> of the time.
             {/if}
-            The extra-item chance ranges from {#each bonus.levelChances as endpoint, index}{index ? (index === bonus.levelChances.length - 1 ? ' to ' : ', ') : ''}{bonusPercent.format(endpoint.chance)}% at level {formatNumber(endpoint.level)}{/each}. <HowItWorks guide={bonus.guide} section={bonus.section} label="How gathering works" />
+            The chance of an extra item is {#each bonus.levelChances as endpoint, index}{index ? (index === bonus.levelChances.length - 1 ? ' to ' : ', ') : ''}{bonusPercent.format(endpoint.chance)}% at level {formatNumber(endpoint.level)}{/each}. <HowItWorks guide={bonus.guide} section={bonus.section} label="How gathering works" />
           </p>
         {/if}
       </AnswerCard>
@@ -128,62 +127,62 @@
       </SideCard>{/if}
       {#if spawnerTotal}<SideCard title="Spawns">
         <dl class="spawn-facts">
-          {#if spawnerTotal}<div><dt>Spawners</dt><dd>{formatNumber(spawnerTotal)}</dd></div>{/if}
-          {#if placedTotal}<div><dt>Placed nodes</dt><dd>{formatNumber(placedTotal)}</dd></div>{/if}
+          {#if spawnerTotal}<div><dt>Possible spots</dt><dd>{formatNumber(spawnerTotal)}</dd></div>{/if}
+          {#if placedTotal}<div><dt>Fixed spots</dt><dd>{formatNumber(placedTotal)}</dd></div>{/if}
         </dl>
         {#if oddsGroups.length}
           <div class="odds">
             <LevelControl id="node-skill-level" readerId={skillLevelId(document.facts.skill ?? { key: null, label: 'gathering' })} label={`${skillName ?? 'Skill'} level`} min={1} max={skillCap} fallback={1} bind:level />
             <dl class="spawn-facts">
-              {#each groupChances as row, index}<div><dt>{groupChances.length > 1 ? `Chance in group ${index + 1}, ${formatNumber(row.group.spawners)} spawners` : 'Chance that a spawner picks it'}</dt><dd>{row.percent === undefined ? '' : `${bonusPercent.format(Math.round(row.percent * 10) / 10)}%`}</dd></div>{/each}
+              {#each groupChances as row, index}<div><dt>{groupChances.length > 1 ? `Chance in group ${index + 1}, ${formatNumber(row.group.spawners)} spots` : 'Chance to appear at a spot'}</dt><dd>{row.percent === undefined ? '' : `${bonusPercent.format(Math.round(row.percent * 10) / 10)}%`}</dd></div>{/each}
             </dl>
             <AttunementToggles attunements={document.attunements.filter((attunement) => attunement.nodes.some((node) => node.key === document.ref.key))} {registry} compact bind:active />
-            <a class="c-link" href="#spawn-odds">Every Node These Spawners Choose From</a>
+            <a class="c-link" href="#spawn-odds">What else can appear at these spots</a>
           </div>
         {:else if spawnerTotal}
-          <p class="explanation">The chance of choosing this node is unknown for these spawners.</p>
+          <p class="explanation">We don't know how often it appears at these spots.</p>
         {/if}
       </SideCard>{/if}
-      {#if document.facts.variant}<p class="explanation">Another node shares this name but has different requirements, experience, or yields.</p>{/if}
+      {#if document.facts.variant}<p class="explanation">Another node with this name needs a different level or gives different items.</p>{/if}
     </div>
 
     <Sections>
     <Section id="locations" title="Where to Find" count={document.places.length} countUnit={document.places.length === 1 ? 'place' : 'places'}>
       {#if document.places.length}<PlacesList {places} {registry} />{:else}<p>No known location for this node.</p>{/if}
-      {#if document.spawners.some((group) => group.unplaced) || document.placed.some((group) => group.unplaced)}<p class="footnote">Some spawners or placed nodes have no known location.</p>{/if}
+      {#if document.spawners.some((group) => group.unplaced) || document.placed.some((group) => group.unplaced)}<p class="footnote">Some spots are not on the map.</p>{/if}
     </Section>
 
     {#if document.spawners.length || document.placed.length}
     <div class="c-disclosures">
     {#if document.spawners.length}
-      <DetailsDisclosure title="Spawn Odds" id="spawn-odds" summary="Relative and Exact Chances by Skill Level">
-        <p class="intro">Each spawner picks one of its options. The relative and exact chances below use the {skillName ?? 'skill'} level and attunements that you chose{#if oddsGroups.length < document.spawners.length}. For some groups, the exact chance is unknown, so only their relative chance appears{/if}.</p>
+      <DetailsDisclosure title="What Else Can Appear Here" id="spawn-odds" summary="Chances by Skill Level">
+        <p class="intro">Only one of these appears at a spot at a time.{#if oddsGroups.length < document.spawners.length}{' '}For some spots we know only which one is more likely.{/if}</p>
         {#if oddsGroups.length}<LevelControl id="spawn-odds-level" readerId={skillLevelId(document.facts.skill ?? { key: null, label: 'gathering' })} label={`${skillName ?? 'Skill'} level`} min={1} max={skillCap} fallback={1} />{/if}
         <AttunementToggles attunements={document.attunements} {registry} bind:active />
-        {#if selectionGuide || attunementGuide}<div class="guides">{#if selectionGuide}<HowItWorks guide={selectionGuide.guide} section={selectionGuide.section} label="How spawners choose nodes" />{/if}{#if attunementGuide}<HowItWorks guide={attunementGuide.guide} section={attunementGuide.section} label="How attunement changes the odds" />{/if}</div>{/if}
+        {#if selectionGuide || attunementGuide}<div class="guides">{#if selectionGuide}<HowItWorks guide={selectionGuide.guide} section={selectionGuide.section} label="How the game picks a node" />{/if}{#if attunementGuide}<HowItWorks guide={attunementGuide.guide} section={attunementGuide.section} label="How attunement changes the odds" />{/if}</div>{/if}
         <div class="c-groups">
           {#each document.spawners as group, index}
             <div class="c-stack">
-              <h3>{group.skill ? nameOf(group.skill) : 'Spawner'}{document.spawners.length > 1 ? ` · Group ${index + 1}` : ''} · {formatNumber(group.spawners)} {group.spawners === 1 ? 'spawner' : 'spawners'}</h3>
+              <h3>{document.spawners.length > 1 ? `Group ${index + 1} · ` : ''}{formatNumber(group.spawners)} {group.spawners === 1 ? 'spot' : 'spots'}</h3>
               <SpawnerOdds options={group.options} skillCap={group.skillCap} {level} boosts={attunementBoosts(group.options, document.attunements, active)} oddsVerified={group.oddsVerified} current={document.ref.key} {registry} label={`Spawn odds, group ${index + 1}`} />
             </div>
           {/each}
         </div>
       </DetailsDisclosure>
     {/if}
-      <DetailsDisclosure title="Timers and Ranges" id="timers">
+      <DetailsDisclosure title="Timers" id="timers">
         {#if timerGuide}<HowItWorks guide={timerGuide.guide} section={timerGuide.section} label="How node timers work" />{/if}
         <div class="c-groups">
           {#each document.spawners as group, index}
             <div class="c-stack">
-              <h3>{document.spawners.length > 1 ? `Spawner Group ${index + 1}` : 'Spawners'}</h3>
-              <dl class="timer-facts"><div><dt>Respawn</dt><dd>{duration(group.respawnSeconds)}, plus or minus up to {duration(group.jitterSeconds)}</dd></div><div><dt>Removed after use</dt><dd>{duration(group.despawnSeconds)}</dd></div><div><dt>Player range</dt><dd>{formatNumber(group.playerRange)}</dd></div></dl>
+              <h3>{document.spawners.length > 1 ? `Group ${index + 1}` : 'Changing spots'}</h3>
+              <dl class="timer-facts"><div><dt>Respawn</dt><dd>{duration(group.respawnSeconds)}, plus or minus up to {duration(group.jitterSeconds)}</dd></div><div><dt>Removed after use</dt><dd>{duration(group.despawnSeconds)}</dd></div></dl>
             </div>
           {/each}
           {#each document.placed as group, index}
             <div class="c-stack">
-              <h3>{document.placed.length > 1 ? `Placed Node Group ${index + 1}` : 'Placed Nodes'}</h3>
-              <dl class="timer-facts"><div><dt>Objects</dt><dd>{formatNumber(group.objects)}</dd></div><div><dt>Ready again after</dt><dd>{duration(group.cooldownSeconds)}</dd></div></dl>
+              <h3>{document.placed.length > 1 ? `Fixed spots, group ${index + 1}` : 'Fixed spots'}</h3>
+              <dl class="timer-facts"><div><dt>Spots</dt><dd>{formatNumber(group.objects)}</dd></div><div><dt>Ready again after</dt><dd>{duration(group.cooldownSeconds)}</dd></div></dl>
             </div>
           {/each}
         </div>

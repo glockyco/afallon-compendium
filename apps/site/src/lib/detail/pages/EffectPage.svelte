@@ -129,7 +129,7 @@
     </AnswerCard></div>
     <svelte:fragment slot="side"><FactsCard {facts} title="At a Glance" /></svelte:fragment>
     <Sections>
-      {#if sourceRows.length}<Section id="applied-by" title="Sources" count={sourceRows.length} line="Abilities, items, and other sources that apply this effect.">
+      {#if sourceRows.length}<Section id="applied-by" title="Sources" count={sourceRows.length}>
         <RelationTable columns={sourcePlan.columns} rows={sourceRows} label="Effect sources"><svelte:fragment slot="cell" let:row let:column>
           {#if column === 'source'}<EntityLink ref={row.source} {registry} />
           {:else if column === 'via'}{row.via === 'Stat On Hit' ? 'On hit' : row.via === 'Item Use' ? 'Using item' : row.via === 'Item Ability' ? 'Item ability' : row.via === 'NPC Ability' ? 'Creature ability' : row.via === 'Caster Ability' ? 'Caster ability' : `${row.via.charAt(0)}${row.via.slice(1).toLowerCase()}`}
@@ -144,14 +144,14 @@
           {:else if column === 'family'}{row.family}{:else if column === 'count'}{formatNumber(row.sourceCount)}{/if}
         </svelte:fragment></RelationTable>
       </Section>{/if}
-      {#if document.checkedBy.length > 1 || (!condition && document.checkedBy.length > 0)}<Section id="checked-by" title="Requirements" count={document.checkedBy.length} line="These abilities check whether the effect is active or inactive.">
+      {#if document.checkedBy.length > 1 || (!condition && document.checkedBy.length > 0)}<Section id="checked-by" title="Requirements" count={document.checkedBy.length}>
         <RelationTable columns={checkPlan.columns} rows={document.checkedBy} label="Effect requirements"><svelte:fragment slot="cell" let:row let:column>
           {#if column === 'owner'}{#if row.owner}<EntityLink ref={row.owner} {registry} />{:else}{row.label}{/if}
           {:else if column === 'condition'}{row.state.toLowerCase()} on {row.target.toLowerCase()}
           {:else if column === 'count'}{row.count === undefined ? '' : formatNumber(row.count)}{/if}
         </svelte:fragment></RelationTable>
       </Section>{/if}
-      {#if hasRanks}<Section id="ranks" title="Ranks" count={document.ranks.length} line="How the outcome changes with rank.">
+      {#if hasRanks}<Section id="ranks" title="Ranks" count={document.ranks.length}>
         <table class="c-table c-table--compact" aria-label="Effect ranks"><thead><tr><th scope="col">Rank</th><th scope="col">Outcome</th></tr></thead><tbody>{#each document.ranks as rank}<tr><th scope="row">{formatNumber(rank.rank + 1)}</th><td>{rankOutcome(document, rank)}{#if rank.requiredEffect}{' '}Damage changes with <EntityLink ref={rank.requiredEffect} {registry} />.{/if}</td></tr>{/each}</tbody></table>
       </Section>{/if}
     </Sections>

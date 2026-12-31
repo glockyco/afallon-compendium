@@ -2,7 +2,7 @@
   import { base } from '$app/paths';
   import type { AbilityVersion, ArtRef, PublicKindEntry } from '@afallon/contracts/public';
   import EntityLink from '../../EntityLink.svelte';
-  import { formatNumber } from '../../format';
+  import { listText, nameOf } from '../../format';
   import NativeText from '../../NativeText.svelte';
   import Requirements from '../../Requirements.svelte';
   import { isNamedAppliedEffect } from '../effect-outcome';
@@ -37,11 +37,11 @@
 </script>
 
 {#if versions.length > 1}
-  <Section id="versions" title="Versions" count={versions.length} line={`The game has ${formatNumber(versions.length)} versions of this ability. They differ in these facts.`}>
+  <Section id="versions" title="Versions" count={versions.length}>
     <CompareTable items={rows} {facts} has={() => true} anchor={(row) => row.version.anchor} label="Versions" minColumn={190} align="start">
       <svelte:fragment slot="head" let:item>
         {@const art = item.version.icon ?? icon}
-        {#if icons && art}<img src={`${base}/data/${art.url}`} width={art.width} height={art.height} alt="" loading="lazy" />{/if}Version {item.index + 1}
+        {#if icons && art}<img src={`${base}/data/${art.url}`} width={art.width} height={art.height} alt="" loading="lazy" />{/if}{#if item.version.learnedBy.length}{listText([...new Set(item.version.learnedBy.map((entry) => nameOf(entry.class)))])} version{:else}Version {item.index + 1}{/if}
       </svelte:fragment>
       <svelte:fragment slot="cell" let:item let:fact>
         {@const version = item.version}

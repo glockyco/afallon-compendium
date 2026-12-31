@@ -3,8 +3,7 @@
   import MissingValue from '../../MissingValue.svelte';
   import { eventChanceText, KILL_CHANCE_HINT } from '../../format';
   import HowItWorks from '../HowItWorks.svelte';
-  import { levelRangeText, worldLootSubject } from '../item-sources';
-  import LootChanceHint from '../LootChanceHint.svelte';
+  import { levelRangeText } from '../item-sources';
   import type { RelationColumn } from '../relation-table';
   import RelationTable from '../RelationTable.svelte';
   import Section from '../Section.svelte';
@@ -19,8 +18,7 @@
   ];
 </script>
 
-<Section id="world-loot" title="World Loot" line={`${worldLootSubject(loot)} can drop it as World Loot.${loot.levels.length > 1 ? " The chance depends on the creature's level." : ''}`}>
-  <p class="rate-line">Chance for each kill, assuming no Loot Chance. <LootChanceHint /></p>
+<Section id="world-loot" title="World Loot">
   <RelationTable {columns} rows={loot.levels} label="World Loot chance per kill by creature level" mobileAlignedNumbers>
     <svelte:fragment slot="cell" let:row let:column>
       {#if column === 'level'}{levelRangeText(row.minLevel, row.maxLevel)}
@@ -30,7 +28,3 @@
   </RelationTable>
   {#if guide}<HowItWorks guide={guide.guide} section={guide.section} label="How creature drops work" />{/if}
 </Section>
-
-<style>
-  .rate-line { margin: 0; color: var(--c-text-dim); font-size: var(--c-text-body); line-height: 1.5; }
-</style>
