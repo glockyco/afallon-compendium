@@ -364,7 +364,40 @@ function within(bounds: { min: { x: number; y: number }; max: { x: number; y: nu
 // which is well under the size of a map marker.
 const PLACEMENT_CORRECTION_TOLERANCE = 2;
 
-export function assertCorrectedPublicationParity(candidate: PublicationSummary, baseline: PublicationSummary): void {
+/** The map spots of the baseline that the candidate drops although they lie on its map and no other spot stands in for them. */
+function removedPlacementEntries(candidate: PublicationSummary, baseline: PublicationSummary): [string, PublishedPlacementLocation][] {
+  return [...baseline.placementLocations].filter(([id, placement]) => {
+    if (candidate.placementIds.has(id)) return false;
+    const bounds = candidate.boundsByMap.get(placement.mapSpaceId);
+    const candidateOffset = candidate.offsets.get(placement.mapSpaceId), baselineOffset = baseline.offsets.get(placement.mapSpaceId);
+    if (!bounds || !candidateOffset || !baselineOffset) return true;
+    const translatedPosition = [
+      placement.position[0] - baselineOffset.worldX + candidateOffset.worldX,
+      placement.position[1] - baselineOffset.worldY + candidateOffset.worldY,
+    ] as const;
+    if (!within(bounds, translatedPosition)) return false;
+    const hostId = candidate.placementCopies.get(id);
+    if (hostId) {
+      const sameMarker = (replacement: PublishedPlacementLocation) =>
+        replacement.mapSpaceId === placement.mapSpaceId
+        && Math.abs(replacement.position[0] - translatedPosition[0]) < 0.05
+        && Math.abs(replacement.position[1] - translatedPosition[1]) < 0.05
+        && JSON.stringify(replacement.categories) === JSON.stringify(placement.categories)
+        && JSON.stringify(replacement.entityKeys ?? []) === JSON.stringify(placement.entityKeys ?? [])
+        && JSON.stringify(replacement.itemKeys ?? []) === JSON.stringify(placement.itemKeys ?? []);
+      const host = candidate.placementLocations.get(hostId);
+      if (host ? sameMarker(host) : [...candidate.placementLocations.values()].some(sameMarker)) return false;
+    }
+    const foldedIntoDungeon = placement.categories.length === 1 && placement.categories[0] === "travelPoint" && [...candidate.placementLocations.values()].some((replacement) => replacement.mapSpaceId === placement.mapSpaceId && replacement.categories.includes("dungeonEntrance") && replacement.categories.includes("travelPoint") && Math.hypot(replacement.position[0] - translatedPosition[0], replacement.position[1] - translatedPosition[1]) <= 6);
+    // Equal travel points at one spot fold into the one with the first placement ID, so a new equal travel point can take
+    // over the marker of a baseline one.
+    const foldedTravel = placement.categories.includes("travelPoint") && [...candidate.placementLocations.values()].some((replacement) => replacement.mapSpaceId === placement.mapSpaceId && replacement.categories.includes("travelPoint") && Math.hypot(replacement.position[0] - translatedPosition[0], replacement.position[1] - translatedPosition[1]) <= 0.1);
+    return !foldedIntoDungeon && !foldedTravel;
+  });
+}
+
+/** @param reviewedRemovals the IDs of removed map spots that the review report names */
+export function assertCorrectedPublicationParity(candidate: PublicationSummary, baseline: PublicationSummary, reviewedRemovals: ReadonlySet<string> = new Set()): void {
   const missingMaps = [...baseline.mapIds].filter((mapSpaceId) => !candidate.mapIds.has(mapSpaceId));
   if (missingMaps.length > 0) throw new Error(`Publication correction removes map spaces: ${missingMaps.join(", ")}.`);
   if ([...candidate.placementCopies].some(([id, hostId]) => !id || !hostId || id === hostId || candidate.placementIds.has(id))) {
@@ -393,34 +426,7 @@ export function assertCorrectedPublicationParity(candidate: PublicationSummary, 
       (placement.position[1] - candidateOffset.worldY) - (previous.position[1] - baselineOffset.worldY)) > PLACEMENT_CORRECTION_TOLERANCE;
   });
   if (changedLocalPlacements.length > 0) throw new Error(`Publication correction changes local placement coordinates: ${changedLocalPlacements.slice(0, 20).map(([id]) => id).join(", ")}.`);
-  const unexpectedRemovals = [...baseline.placementLocations].filter(([id, placement]) => {
-    if (candidate.placementIds.has(id)) return false;
-    const bounds = candidate.boundsByMap.get(placement.mapSpaceId);
-    const candidateOffset = candidate.offsets.get(placement.mapSpaceId), baselineOffset = baseline.offsets.get(placement.mapSpaceId);
-    if (!bounds || !candidateOffset || !baselineOffset) return true;
-    const translatedPosition = [
-      placement.position[0] - baselineOffset.worldX + candidateOffset.worldX,
-      placement.position[1] - baselineOffset.worldY + candidateOffset.worldY,
-    ] as const;
-    if (!within(bounds, translatedPosition)) return false;
-    const hostId = candidate.placementCopies.get(id);
-    if (hostId) {
-      const sameMarker = (replacement: PublishedPlacementLocation) =>
-        replacement.mapSpaceId === placement.mapSpaceId
-        && Math.abs(replacement.position[0] - translatedPosition[0]) < 0.05
-        && Math.abs(replacement.position[1] - translatedPosition[1]) < 0.05
-        && JSON.stringify(replacement.categories) === JSON.stringify(placement.categories)
-        && JSON.stringify(replacement.entityKeys ?? []) === JSON.stringify(placement.entityKeys ?? [])
-        && JSON.stringify(replacement.itemKeys ?? []) === JSON.stringify(placement.itemKeys ?? []);
-      const host = candidate.placementLocations.get(hostId);
-      if (host ? sameMarker(host) : [...candidate.placementLocations.values()].some(sameMarker)) return false;
-    }
-    const foldedIntoDungeon = placement.categories.length === 1 && placement.categories[0] === "travelPoint" && [...candidate.placementLocations.values()].some((replacement) => replacement.mapSpaceId === placement.mapSpaceId && replacement.categories.includes("dungeonEntrance") && replacement.categories.includes("travelPoint") && Math.hypot(replacement.position[0] - translatedPosition[0], replacement.position[1] - translatedPosition[1]) <= 6);
-    // Equal travel points at one spot fold into the one with the first placement ID, so a new equal travel point can take
-    // over the marker of a baseline one.
-    const foldedTravel = placement.categories.includes("travelPoint") && [...candidate.placementLocations.values()].some((replacement) => replacement.mapSpaceId === placement.mapSpaceId && replacement.categories.includes("travelPoint") && Math.hypot(replacement.position[0] - translatedPosition[0], replacement.position[1] - translatedPosition[1]) <= 0.1);
-    return !foldedIntoDungeon && !foldedTravel;
-  });
+  const unexpectedRemovals = removedPlacementEntries(candidate, baseline).filter(([id]) => !reviewedRemovals.has(id));
   if (unexpectedRemovals.length > 0) throw new Error(`Publication correction removes in-bounds placements: ${unexpectedRemovals.slice(0, 20).map(([id]) => id).join(", ")}.`);
   assertListedRemovals(candidate, baseline);
   assertRegions(candidate, baseline);
@@ -439,10 +445,19 @@ export function mergedEffectRedirectKeys(candidate: PublicationSummary, baseline
   return retained;
 }
 
-export function verifyUpdatePublicationParity(candidate: PublicationView, baselineInput: string | PublicationView, redirects?: ReadonlyMap<string, string>): void {
+export interface RemovedPlacement extends PublishedPlacementLocation { id: string }
+
+/** Two publications of one build describe the same world, so the review must explain every map spot that goes away. */
+export function removedPlacements(candidate: PublicationView, baseline: PublicationView): RemovedPlacement[] {
+  if (object(candidate.publication).buildId !== object(baseline.publication).buildId) return [];
+  return removedPlacementEntries(summarizePublication(candidate), summarizePublication(baseline))
+    .map(([id, placement]) => ({ id, ...placement })).sort((a, b) => a.id < b.id ? -1 : 1);
+}
+
+export function verifyUpdatePublicationParity(candidate: PublicationView, baselineInput: string | PublicationView, redirects?: ReadonlyMap<string, string>, reviewedRemovals?: ReadonlySet<string>): void {
   const baseline = typeof baselineInput === "string" ? readPublicationBaseline(baselineInput) : baselineInput;
   const candidateSummary = summarizePublication(candidate), baselineSummary = summarizeBaseline(baseline);
   if (redirects) candidateSummary.redirectedPageKeys = mergedEffectRedirectKeys(candidateSummary, baselineSummary, redirects);
-  if (object(candidate.publication).buildId === object(baseline.publication).buildId) assertCorrectedPublicationParity(candidateSummary, baselineSummary);
+  if (object(candidate.publication).buildId === object(baseline.publication).buildId) assertCorrectedPublicationParity(candidateSummary, baselineSummary, reviewedRemovals);
   else assertUpdatePublicationParity(candidateSummary, baselineSummary);
 }

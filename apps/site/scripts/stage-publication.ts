@@ -6,7 +6,7 @@ import { canonicalJson } from "@afallon/contracts";
 import type { PublicationPlaceMerge, StaticResourceReference } from "@afallon/contracts/public";
 import { listFiles } from "./deployment-files";
 import { readPublicationBaseline, verifyPublicationGraph } from "./publication-graph";
-import { verifyPublicationParity, verifyUpdatePublicationParity } from "./publication-parity";
+import { removedPlacements, verifyPublicationParity, verifyUpdatePublicationParity } from "./publication-parity";
 import { assertReviewedPublication, comparePublications, readExpectedChanges, type PublicationReaderSummary } from "./publication-diff";
 import { deploymentPaths } from "../deployment-paths.mjs";
 
@@ -69,12 +69,13 @@ export function stagePublication(
   const deployedBaseline = parity === "verified-update"
     ? JSON.parse(readFileSync(`${baselineDirectory}.reader.json`, "utf8")) as PublicationReaderSummary
     : undefined;
-  const report = comparePublications(baseline, baseline.sha256, graph, publicationSha256, { deployedBaseline });
+  const removed = parity === "verified-update" ? removedPlacements(graph, baseline) : [];
+  const report = comparePublications(baseline, baseline.sha256, graph, publicationSha256, { deployedBaseline, removedPlacements: removed });
   readExpectedChanges(report, options.expectedChangesPath);
   assertReviewedPublication(report, options.reportDir ?? paths.reportDir);
   const placeMerges = publication.placeMerges;
   const tracked = parity === "verified-update" || placeMerges ? readFileSync(join(siteDir, "static", "_redirects"), "utf8") : "";
-  if (parity === "verified-update") verifyUpdatePublicationParity(graph, baseline, trackedRedirects(tracked));
+  if (parity === "verified-update") verifyUpdatePublicationParity(graph, baseline, trackedRedirects(tracked), new Set(removed.map(({ id }) => id)));
   else verifyPublicationParity(graph, baseline);
   const redirects = placeMerges ? appendPlaceRedirects(tracked, placeMerges) : undefined;
 

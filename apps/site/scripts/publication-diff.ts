@@ -7,6 +7,7 @@ import { placeDestination } from "../src/lib/place-destinations";
 import { placeListName } from "../src/lib/place-list-name";
 import { GUIDE_TOPICS } from "../src/lib/site-navigation";
 import type { PublicationBaseline } from "./publication-graph";
+import type { RemovedPlacement } from "./publication-parity";
 
 interface Ref { key: string; kind: string; name: string; slug?: string; icon?: unknown; artwork?: unknown; portrait?: unknown }
 interface Path { path: string }
@@ -224,7 +225,7 @@ function snapshot(graph: Pick<PublicationBaseline, "publication" | "resources">,
 export function comparePublications(
   baselineGraph: Pick<PublicationBaseline, "publication" | "resources">, baselineId: string,
   candidateGraph: Pick<PublicationBaseline, "publication" | "resources">, candidateId: string,
-  { deployedBaseline }: { deployedBaseline?: PublicationReaderSummary } = {},
+  { deployedBaseline, removedPlacements = [] }: { deployedBaseline?: PublicationReaderSummary; removedPlacements?: readonly RemovedPlacement[] } = {},
 ): PublicationDiff {
   if (deployedBaseline && deployedBaseline.counts.publicationId !== baselineId) throw new Error("The deployed reader summary does not match the baseline publication.");
   const before = snapshot(baselineGraph, baselineId);
@@ -256,6 +257,8 @@ export function comparePublications(
   const mapLinks = after.placeSearchRoutes.filter((route) => retainedRoutes.has(route) && priorMapped.has(route) !== nextMapped.has(route))
     .map((route) => ({ route, before: priorMapped.has(route), after: nextMapped.has(route) }));
   if (mapLinks.length) difference("search map links:places", `${mapLinks.length} retained place search results changed map links`, mapLinks);
+  for (const [mapSpaceId, spots] of Map.groupBy(removedPlacements, (spot) => spot.mapSpaceId))
+    difference(`removed map spots:${mapSpaceId}`, `${mapSpaceId}: ${spots.length} map spots removed`, spots);
   const redirects = (publication: unknown) => ((publication as Root).placeMerges ?? [])
     .map(({ previousRegionSlug, canonicalSlug }) => ({ from: `/places/${previousRegionSlug}/`, to: `/places/${canonicalSlug}/` }))
     .sort((a, b) => sortText(a.from, b.from));

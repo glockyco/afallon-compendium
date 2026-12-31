@@ -120,6 +120,7 @@ test("same-build corrections only remove placements outside exact game-map bound
   });
   assertCorrectedPublicationParity(corrected, baseline);
   expect(() => assertCorrectedPublicationParity({ ...corrected, placementIds: new Set(), placementLocations: new Map() }, baseline)).toThrow("in-bounds placements");
+  assertCorrectedPublicationParity({ ...corrected, placementIds: new Set(), placementLocations: new Map() }, baseline, new Set(baseline.placementIds));
   expect(() => assertCorrectedPublicationParity({ ...corrected, placementLocations: new Map([["placement-1", { mapSpaceId: "world", position: [12, 2] as const, categories: ["enemy"] }]]) }, baseline)).toThrow("out-of-bounds placements");
   const travelBaseline = summary({ placementIds: new Set(["travel"]), placementLocations: new Map([["travel", { mapSpaceId: "world", position: [2, 2] as const, categories: ["travelPoint"] }]]) });
   const folded = summary({ placementIds: new Set(["dungeon"]), placementLocations: new Map([["dungeon", { mapSpaceId: "world", position: [3, 2] as const, categories: ["dungeonEntrance", "travelPoint"] }]]) });
