@@ -12,6 +12,7 @@ export function roundTooltipDamage(value: number): number {
   return lower % 2 === 0 ? lower : lower + 1;
 }
 
+/** Corruption scales only the fixed stats and the weapon damage. Random stats and gems kept their values in the game at levels 0, 5 and 30. */
 export function scaledTemplateStat(base: number, stat: Ref, level: number, settings: Preview): number {
   const extra = base * level * settings.allStatsPercentPerLevel / 100;
   return base + extra + settings.statBonuses.reduce((total, bonus) =>

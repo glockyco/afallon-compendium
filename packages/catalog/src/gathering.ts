@@ -26,6 +26,8 @@ interface NodeContent {
   lootTableId: number | null; template: unknown;
 }
 
+// Gathering runs on objects in the world. The game's own resource records are empty, and its gathering code doesn't read
+// their required skill level.
 // What the object gives: its loot table, its skill and character experience, and its requirements template. An object
 // that gives neither loot nor skill experience is not a gathering node.
 function nodeContent(object: NodeObject): NodeContent | null {

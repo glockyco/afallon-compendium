@@ -155,6 +155,8 @@ export class MapController {
     try {
       const root = await this.#loader.loadRoot();
       const state = this.#snapshot.state;
+      // A link that names single layers loads all imagery. Layer IDs are checked against the loaded imagery, so a layer
+      // outside the view would otherwise count as unknown and be dropped.
       const customLayers = state.layerIds.some((id) => !['game-maps', 'captured', 'none'].includes(id));
       const zoom = state.view?.zoom;
       const scale = zoom === undefined ? 1 : 2 ** zoom;

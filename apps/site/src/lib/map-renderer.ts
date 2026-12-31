@@ -59,6 +59,7 @@ function createMapView(dragPan = true): OrthographicView {
   return new OrthographicView({
     id: VIEW_ID,
     flipY: false,
+    // Inertia stays off so the map stops where the reader releases it, also after a touch or a drag in authoring mode.
     controller: { inertia: false, dragPan, dragRotate: false },
   });
 }
@@ -389,6 +390,8 @@ export async function createMapAdapter(
       return controlledView;
     },
     onWebGLInitialized: gl => {
+      // Drawing the layers in stages only helps when shaders compile in parallel. Firefox and software rendering lack
+      // the extension, so stages would delay their map without avoiding a stall.
       parallelShaderCompilation = Boolean(gl.getExtension("KHR_parallel_shader_compile"));
       if (!parallelShaderCompilation && current && startupPasses.length > 1) {
         startupPasses = [layers];

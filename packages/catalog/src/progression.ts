@@ -107,6 +107,7 @@ export function normalizeProgression(support: Support, reference: ArtifactRefere
   const ref = (kind: string, nativeId: number, path: string): NormalizedReference | null => {
     if (nativeId < 0) return null;
     const key = entityKey(kind, nativeId);
+    // The game's own data names some records that don't exist, such as effects 104 and 105 in build 25434619.
     if (!exists(key, kind)) { blockers.push({ kind: "missing-reference", key: `${path}:${key}`, detail: `Progression fact references missing ${key}.`, provenance: [pointer(reference, path)] }); return { entityKey: null, label: `${kind} ${nativeId}` }; }
     return { entityKey: key, label: labels.get(key) ?? internalNames.get(key) ?? key };
   };
@@ -254,6 +255,7 @@ export function normalizeProgression(support: Support, reference: ArtifactRefere
           scaling.push({ stat, coefficientPercent: bonus.modifyValue * 100, source: "globalHealing" });
         }
       }
+      // A flat rank skips only the bonuses that come from its damage type. Its explicit stat still counts.
       if (rank.damageStat !== null && rank.damageStatModifier > 0) scaling.push({ stat: rank.damageStat, coefficientPercent: rank.damageStatModifier, source: "explicit" });
     }
   }

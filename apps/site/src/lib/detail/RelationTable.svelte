@@ -60,6 +60,7 @@
     const index = id ? sorted.findIndex((row) => rowAnchors(row).includes(id)) : -1;
     if (index < 0 || index < $built) return;
     await buildThrough(index);
+    // On Back and Forward the router restores the old scroll position first, so the scroll waits for the next frame.
     requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'center' }));
   }
 

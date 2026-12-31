@@ -111,6 +111,8 @@ export function lootItemProbability(
   // [probability without target, probability with target], indexed by occupied world slots.
   let states = new Map<number, [number, number]>([[0, [1, 0]]]);
   for (const table of tables) {
+    // The game cuts the roll to a whole number for a creature's list but not for World Loot. A rate of 5 therefore
+    // passes on 6% of kills for a creature's list and on 5% for World Loot.
     const gate = clamp(table.mode === "npc" ? (Math.floor(table.gateRate) + 1) / 100 : table.gateRate / 100);
     if (gate === 0) continue;
     const entries = table.entries.every((entry) => entry.eligible !== false)

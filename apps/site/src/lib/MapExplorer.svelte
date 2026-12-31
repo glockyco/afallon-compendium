@@ -298,6 +298,8 @@
     });
     const initialLink = restoredLink(new URL(window.location.href));
     if (initialLink.repaired) window.history.replaceState(window.history.state, '', initialLink.url);
+    // Kept from before the controller starts: it soon writes its own camera into the URL, and the link would then look
+    // as if it had asked for that view.
     inboundLink = initialLink.state;
     controller.start(inboundLink);
     return () => {
@@ -666,8 +668,8 @@
         <!-- A renderer error, such as one tile that fails to decode, leaves the rest of the map usable, so a reader can
              dismiss it. A map-data error, such as failed geometry, leaves the results usable and can be retried. -->
         {#if loadError && publication && !mapUnavailable}<div class="inline-error" role="alert">{loadError}{#if loadError === rendererError} <button type="button" on:click={() => (rendererError = '')}>Dismiss</button>{:else} <button type="button" on:click={() => controller?.retry('map')}>Retry map data</button>{/if}</div>{/if}
-        <!-- Without a production details panel a stale or failed selection would be silent, and the
-             map spec requires a stale link to explain itself rather than select something else. -->
+        <!-- Without a production details panel a stale or failed selection would be silent, and a
+             stale link should explain itself rather than select something else. -->
         {#if staleSelection}<p class="inline-error" role="alert">{staleSelection} <button type="button" on:click={closeDetails}>Clear selection</button></p>{/if}
         {#if detailError}<p class="inline-error" role="alert">{detailError} <button type="button" on:click={() => controller?.retry('detail')}>Retry selection</button></p>{/if}
         <MapSearchResults bind:resultList collapsed={resultsCollapsed} {displayedResults} totalResults={rankedResults.length}

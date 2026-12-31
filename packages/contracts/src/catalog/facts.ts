@@ -69,6 +69,7 @@ export interface CatalogAdventurerWorldSettings {
   asset: string;
   jobRegionNames: Array<{ name: string; sourceFieldPath: string }> | null;
   maximumPresent: number; minimumJobSeconds: number; maximumJobSeconds: number;
+  // equipmentRewardChance is rolled once per finished job for one item from the whole list, not for each item.
   experienceBarPerJob: number; goldPerLevelPerJob: number; equipmentRewardChance: number;
   // The world roster in authored order. AdventurerWorldEngine starts an adventurer's save at startingLevel and lets them join
   // once the save's in-game play time reaches joinAfterHours hours.
@@ -172,6 +173,7 @@ export interface CatalogNpcFlightNetwork {
 }
 export interface CatalogNpcFacts {
   entityKey: string;
+  // The record's own levels. The spawner decides the real level: Fangchill's record says 1 to 3, but it spawns at 20 to 30.
   minLevel: number | null;
   maxLevel: number | null;
   scalesWithPlayer: boolean;

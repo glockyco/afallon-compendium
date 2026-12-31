@@ -379,6 +379,7 @@ export async function generateMapShards(db: Database, store: ArtifactStore, page
     const extent = publishedExtents?.get(map.mapSpaceId);
     const npcLevels = new Map<string, ReadonlyMap<string, PublicLevel>>();
     const merged = new Map<string, string>();
+    // Copies go before icons fold. A copy lies on its original, so folding could keep the copy and lose both.
     const unfoldedPlacements: ProjectedPlacement[] = foldMapIcons(queried.records.placements.filter((placement) => !copiedPlacementIds.has(placement.placementId)), merged).flatMap((placement) => {
       if (extent && outsideExtent(placement.position, extent)) return [];
       const recordKeys = [...new Set(placement.roles.flatMap((role) => role.npcEntityKey === null ? [] : [role.npcEntityKey]))].sort();

@@ -19,6 +19,7 @@
   onMount(() => {
     const follow = async () => {
       const anchor = fragmentId(window.location.hash);
+      // On Back and Forward the router restores the old scroll position first, so the scroll waits for the next frame.
       if (await reveal(anchor)) requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView({ block: 'center' }));
     };
     void follow();
