@@ -58,7 +58,7 @@ test("rejects rehashed semantic corruption at both readers without replacing sel
     const site = join(root, "site");
     await mkdir(join(site, "static"), { recursive: true });
     stagePublication(options.publicationRoot, site, selectedDirectory);
-    const stagedDirectory = join(site, ".stage", "production", "static", "data");
+    const stagedDirectory = join(site, ".stage", "production", "data");
     const stagedGraph = verifyFileGraph(stagedDirectory);
     const stagedBytes = new Map(await Promise.all([...stagedGraph.files].map(async (file) => [file, await readFile(join(stagedDirectory, file))] as const)));
     const selectedBytes = await readFile(join(options.publicationRoot, "selected.json"));

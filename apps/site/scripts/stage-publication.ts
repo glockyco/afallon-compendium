@@ -86,13 +86,12 @@ export function stagePublication(
   mkdirSync(paths.staticDir, { recursive: true });
   copyTrackedStatic(join(siteDir, "static"), paths.staticDir);
   if (redirects !== undefined) writeFileSync(join(paths.staticDir, "_redirects"), redirects);
-  const stagedPublication = join(paths.staticDir, "data");
-  cpSync(publicDir, stagedPublication, { recursive: true });
-  makeWritable(stagedPublication);
+  cpSync(publicDir, paths.dataDir, { recursive: true });
+  makeWritable(paths.dataDir);
   // The dev server reads apps/site/static. Its data is the staged publication, so it never serves an older one.
   const devData = join(siteDir, "static", "data");
   rmSync(devData, { recursive: true, force: true });
-  symlinkSync(relative(join(siteDir, "static"), stagedPublication), devData);
+  symlinkSync(relative(join(siteDir, "static"), paths.dataDir), devData);
 
   writeFileSync(join(paths.staticDir, "_deployment.json"), `${JSON.stringify(metadata)}\n`);
   writeFileSync(join(paths.root, "publication-counts.json"), `${JSON.stringify(report.candidate)}\n`);

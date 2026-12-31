@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { MapDataLoader, type MapFetch } from '../map-data';
 
-const dataRoot = resolve(process.cwd(), '.stage', 'production', 'static', 'data');
+const dataRoot = resolve(process.cwd(), '.stage', 'production', 'data');
 
 const fileFetch: MapFetch = async (input) => {
   const url = new URL(input instanceof Request ? input.url : input);
