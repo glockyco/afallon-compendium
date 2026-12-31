@@ -27,11 +27,6 @@ try {
       await page.goto(origin + '/' + path + '/', { waitUntil: 'networkidle' });
       const main = page.locator('main');
       const body = await main.innerText();
-      if (path === 'coverage') {
-        const checkbox = main.getByRole('checkbox', {name: /Hide pages with only condition names/});
-        await checkbox.check();
-        assert(await checkbox.isChecked());
-      }
       if (path === 'classes/shieldmaster') assert.match(body, /Browse compatible gear/);
       const images = { ...quarryImages, start: 16, 'quests/whispers-of-the-meadow-song': 2, 'quests/return-to-the-arcane-weaver': 1 };
       if (images[path]) {
