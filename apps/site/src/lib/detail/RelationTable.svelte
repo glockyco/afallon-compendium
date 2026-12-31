@@ -193,6 +193,8 @@
     thead { display: block; padding: .2rem .7rem; border-bottom: 1px solid var(--c-line-soft); }
     thead tr { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem; }
     thead th { border-bottom: 0; }
+    /* A detail value carries its own label, so its heading stays only when it sorts the table. */
+    thead th.detail:not(:has(:global(.c-sort))) { display: none; }
     thead.single { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
     tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0 .6rem; padding: .45rem .7rem; border-top: 1px solid var(--c-line-soft); }
     tbody tr:first-child { border-top: 0; }

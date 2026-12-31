@@ -395,7 +395,7 @@
       </svelte:fragment>
     </ListSearchCount>
 
-    <div class="list" class:property-list={kind.kind === 'properties'} class:quest-balanced={narrowQuests} style={`--bar-height: ${barHeight}px`} bind:this={listElement}>
+    <div class="list" class:property-list={kind.kind === 'properties'} class:long={list.rows.length > PANEL_MIN_ROWS} class:quest-balanced={narrowQuests} style={`--bar-height: ${barHeight}px`} bind:this={listElement}>
       <DataTable {columns} {widths} {sort} sticky {flowWide} onSort={(id, numeric) => { sort = toggleSort(sort, id, numeric); writeUrl('push'); }} label={kind.plural}>
         {#each shownRows as row (row.ref.key)}{@render listRow(row)}{/each}
       </DataTable>
@@ -519,6 +519,11 @@
     .list :global(tbody td.race-start .entity-link .name) { overflow: visible; text-overflow: clip; white-space: normal; }
     .list :global(tbody td:first-child) { grid-template-columns: 1fr; padding-bottom: .5rem; }
     .list :global(tbody td:first-child::before) { display: none; }
+    /* The facts of a long list flow in one or two lines, so a phone shows about twice as many entries. */
+    .list.long :global(tbody tr) { display: flex; flex-wrap: wrap; gap: .1rem 1rem; padding: .5rem .7rem; }
+    .list.long :global(tbody td) { display: inline-flex; align-items: baseline; gap: .35rem; max-width: 100%; padding: .1rem 0; }
+    .list.long :global(tbody td:first-child) { flex: 0 0 100%; padding-bottom: .15rem; }
+    .list.long :global(tbody td::before) { flex: none; font-weight: 400; }
     .list :global(tbody td.blank) { display: none; }
   }
 </style>
