@@ -45,13 +45,12 @@ Staging checks the publication for unexplained losses and copies it into this ch
 To build the production site and serve it with its production headers:
 
 ```sh
-bun run build:production
 bun run compendium preview
 ```
 
 ### Check the built site
 
-After the production build, check the search destinations, headings and internal links of the rendered pages:
+The preview command leaves its build in place. To build without serving, run `bun run build:production`. Then check the search destinations, headings and internal links of the rendered pages:
 
 ```sh
 bun run --cwd apps/site assert:deployment
