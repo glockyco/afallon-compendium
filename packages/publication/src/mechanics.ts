@@ -410,6 +410,8 @@ export function projectMechanicsDocuments(facts: CatalogFacts, published: Readon
   entityDocuments: ReadonlyMap<string, PublicDocument>, bossDropTables: ReadonlyMap<string, ReadonlySet<number>> = new Map(),
   rewards?: CorruptionRewards, consoles: readonly HeroicConsoleLocation[] = [], levelLoot: Pick<LootGuide, "worldLoot" | "cloth"> = {}): ReadonlyMap<string, PublicMechanics> {
   const topics = new Set(facts.progression.mechanicsRules.flatMap((rule) => rule.topic === null ? [] : [rule.topic]));
+  const located = new Set([...entityDocuments.values()].flatMap((document) => document.ref.kind === "npcs" && (document as PublicNpc).locations.length
+    ? [document.ref.key, ...(document as PublicNpc).variants.map((variant) => variant.key)] : []));
   const documents: PublicMechanics[] = [
     ...(topics.has("character-progression") ? [characterProgression(facts, published, spawned, resolve, entityDocuments)] : []),
     ...(topics.has("heroic-tier") ? [heroicTier(facts, resolve, consoles)] : []),
@@ -425,7 +427,7 @@ export function projectMechanicsDocuments(facts: CatalogFacts, published: Readon
     ...(topics.has("loot") ? [{ ref: topicRef("loot"), description: MECHANICS_TOPIC_DETAILS.loot.description, art: {}, topic: "loot", ...guide(facts, "loot", resolve),
       ...(levelLoot.worldLoot ? { worldLoot: levelLoot.worldLoot } : {}), ...(levelLoot.cloth ? { cloth: levelLoot.cloth } : {}) } satisfies LootGuide] : []),
     ...(topics.has("world-quests") ? [{ ref: topicRef("world-quests"), description: MECHANICS_TOPIC_DETAILS["world-quests"].description, art: {}, topic: "world-quests", ...guide(facts, "world-quests", resolve), seeAlso: worldQuestLinks(entityDocuments) } satisfies WorldQuestsGuide] : []),
-    ...(topics.has("travel") ? [{ ref: topicRef("travel"), description: MECHANICS_TOPIC_DETAILS.travel.description, art: {}, topic: "travel", ...guide(facts, "travel", resolve), networks: flightNetworks(facts, resolve) } satisfies TravelGuide] : []),
+    ...(topics.has("travel") ? [{ ref: topicRef("travel"), description: MECHANICS_TOPIC_DETAILS.travel.description, art: {}, topic: "travel", ...guide(facts, "travel", resolve), networks: flightNetworks(facts, resolve, (key) => located.has(key)) } satisfies TravelGuide] : []),
   ];
   return new Map(documents.map((document) => [document.ref.key, document]));
 }

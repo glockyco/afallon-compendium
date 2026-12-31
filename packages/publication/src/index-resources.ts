@@ -41,7 +41,7 @@ import { projectClothLoot } from "./documents/cloth";
 import { projectWorldLoot } from "./documents/world-loot-drops";
 import { mergeEquivalentEffects } from "./duplicate-effects";
 import { startingGearByItem } from "./documents/classes";
-import { conditionsById, type DocumentProjectionInput, type EffectWorldCheck, type EffectWorldSource, type PublishedPlacement, placeLocationRefs, requirementsFor } from "./documents/projection";
+import { conditionsById, type DocumentProjectionInput, type EffectWorldCheck, type EffectWorldSource, type PublishedPlacement, AFALLON_PLACE_KEY, placeLocationRefs, requirementsFor } from "./documents/projection";
 import { projectGatheringNodeDocuments } from "./gathering";
 import { projectChallengeStoneUses, projectMechanicsDocuments } from "./mechanics";
 import { assertExclusionEvidence, withoutExcludedRelations } from "./exclusions";
@@ -323,7 +323,9 @@ export async function generateIndexResources(
     const catalogPlacement = catalogPlacements.get(placementId), scene = catalogPlacement ? refs.get(catalogPlacement.sceneKey) : undefined;
     const area = catalogPlacement?.zone?.minorKey && excluded.has(catalogPlacement.zone.minorKey)
       || catalogPlacement?.zone?.majorKey && excluded.has(catalogPlacement.zone.majorKey) ? "" : displayName(catalogPlacement?.area ?? "");
-    return [placementId, area ? { ...placement, label: area } : scene?.kind === "places" ? { ...placement, label: scene.name } : placement] as const;
+    // Several caves share the area name "Cave". Their place names tell them apart: "Cave (Coalway Woods 1)".
+    const place = scene?.kind === "places" && scene.key !== AFALLON_PLACE_KEY && (area === "" || scene.name.startsWith(`${area} (`)) ? scene.name : area;
+    return [placementId, place ? { ...placement, label: place } : scene?.kind === "places" ? { ...placement, label: scene.name } : placement] as const;
   }));
   const locationPlacements = placeLocationRefs(publishedPlacements, catalogPlacements, references, regionTemplates, excluded);
   const consoleLocations = heroicConsoleLocations(db, publishedPlacements, locationPlacements, refs);

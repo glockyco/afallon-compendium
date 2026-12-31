@@ -206,6 +206,16 @@ function travelForPlacement(placement: CatalogMapPlacement, spatial: CatalogSpat
   return destination ? { transitionId, enabled, destination: { status: "resolved", ...destination } } : { transitionId, enabled, destination: { status: "unresolved", reason: "The destination has no known map position." } };
 }
 
+const AREA_MARKERS = ["town", "fort", "camp"] as const satisfies readonly PublicMarkerCategory[];
+
+/** The scene that a travel point leads to, unless it stays in its own scene. */
+function destinationScene(placement: CatalogMapPlacement): string | undefined {
+  if (!placement.roles.some((role) => role.role === "transition")) return undefined;
+  const source = placement.sourceDetails.find((detail) => Array.isArray(detail.data.actions));
+  const target = source ? findTravelTarget(source.data.actions, placement.sceneNativeId) : null;
+  return target && target.sceneNativeId !== placement.sceneNativeId ? `scenes:${target.sceneNativeId}` : undefined;
+}
+
 function offsetMovement(movements: readonly PublicMovement[], offset: { worldX: number; worldY: number }): PublicMovement[] {
   return movements.map((movement) => movement.kind === "roaming"
     ? { ...movement, ...(movement.poiPath ? { poiPath: offsetPath(movement.poiPath, offset) } : {}) }
@@ -353,6 +363,9 @@ export interface GeneratedMapShard {
 /** The page that shows a creature record, by record key. */
 export type PageOfRecord = ReadonlyMap<string, { key: string; name: string }>;
 
+/** The places that markers name: the published area page that holds a placement, and the published pages of scenes. */
+export interface PlaceKeysOfMarkers { areaOf: ReadonlyMap<string, string>; scenes: ReadonlySet<string> }
+
 /** The extent of the game map of a map space: minimum x, minimum y, maximum x, and maximum y, in map coordinates. */
 export type MapExtent = readonly [number, number, number, number];
 
@@ -361,7 +374,7 @@ export function outsideExtent(position: readonly [number, number], extent: MapEx
   return position[0] < extent[0] || position[1] < extent[1] || position[0] >= extent[2] || position[1] >= extent[3];
 }
 
-export async function generateMapShards(db: Database, store: ArtifactStore, pageOf: PageOfRecord, worldOffsets: readonly PublicWorldOffset[] = [], protection?: ObjectWriteProtection, publishedMapSpaceIds?: ReadonlySet<string>, publishedExtents?: ReadonlyMap<string, MapExtent>, copiedPlacementIds: ReadonlySet<string> = new Set(), excludedRegionIds: ReadonlySet<string> = new Set()): Promise<GeneratedMapShard[]> {
+export async function generateMapShards(db: Database, store: ArtifactStore, pageOf: PageOfRecord, worldOffsets: readonly PublicWorldOffset[] = [], protection?: ObjectWriteProtection, publishedMapSpaceIds?: ReadonlySet<string>, publishedExtents?: ReadonlyMap<string, MapExtent>, copiedPlacementIds: ReadonlySet<string> = new Set(), excludedRegionIds: ReadonlySet<string> = new Set(), placeKeys: PlaceKeysOfMarkers = { areaOf: new Map(), scenes: new Set() }): Promise<GeneratedMapShard[]> {
   const offsets = new Map(worldOffsets.map((offset) => [offset.mapSpaceId, { worldX: offset.worldX, worldY: offset.worldY }]));
   const maps = queryCatalogMaps(db);
   const spatial = queryCatalogSpatialContext(db).records;
@@ -386,7 +399,6 @@ export async function generateMapShards(db: Database, store: ArtifactStore, page
       // A crafting station's spot carries the station's key, so its page can show the station's spots on the map.
       const stationId = placement.roles.some((role) => role.role === "craftingService") ? craftingStationId(placement) : null;
       const stationKeys = stationId !== null && craftingStationNames.has(stationId) ? [`craftingStations:${stationId}`] : [];
-      const entityKeys = [...new Set([...recordKeys.map((key) => pageOf.get(key)?.key ?? key), ...propertiesSold(placement), ...stationKeys])].sort();
       const serviceData = recordKeys.map((key) => record(gameplayByEntity.get(key)));
       const foundCategories = new Set(markerCategories(placement.roles, serviceData.map(creatureServices)));
       // A typed console source identifies its map spot even when no player-facing placement role is present.
@@ -396,6 +408,11 @@ export async function generateMapShards(db: Database, store: ArtifactStore, page
       if (foundCategories.delete("craftingStation")) foundCategories.add(craftingStationCategory(stationId, craftingStationNames));
       const placementCategories = PUBLIC_MARKER_CATEGORY_VALUES.filter((category) => foundCategories.has(category));
       if (placementCategories.length === 0) return [];
+      // A town, fort or camp marker names its area, and an entrance names the place behind it.
+      const area = AREA_MARKERS.some((category) => foundCategories.has(category)) ? placeKeys.areaOf.get(placement.placementId) : undefined;
+      const behind = destinationScene(placement);
+      const entityKeys = [...new Set([...recordKeys.map((key) => pageOf.get(key)?.key ?? key), ...propertiesSold(placement), ...stationKeys,
+        ...(area ? [area] : []), ...(behind && placeKeys.scenes.has(behind) ? [behind] : [])])].sort();
       const serviceLabel = serviceData.map(flightPointLabel).find((value): value is string => value !== null);
       const pageNames = [...new Set(recordKeys.map((key) => pageOf.get(key)?.name).filter((name): name is string => Boolean(name)))];
       const label = foundCategories.has("heroicConsole") ? CATEGORY_LABELS.heroicConsole

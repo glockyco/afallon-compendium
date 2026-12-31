@@ -14,7 +14,7 @@ export const GUIDES: Record<MechanicsTopic, GuideText> = {
   "character-progression": {
     overview: "You earn character levels with experience, mostly from kills and quests. Each skill also has its own level, which rises as you use it.",
     sections: [
-      { id: "level-curve", title: "Level Curve", lead: "Pick a level to see how much experience it takes and how far it is from the level cap." },
+      { id: "level-curve", title: "Level Curve", lead: "Pick a level to see how much experience it takes and how far you are from the level cap." },
       { id: "kill-experience", title: "Kill Experience", lead: "Creatures give experience when you kill them, based on their level and yours." },
       { id: "quest-experience", title: "Quest Experience", lead: "Quests give experience as a reward, and some quest steps give experience along the way." },
       { id: "all-experience", title: "Experience Bonuses", lead: "These bonuses apply to all character experience, from kills and quests alike." },
@@ -40,7 +40,7 @@ export const GUIDES: Record<MechanicsTopic, GuideText> = {
       { id: "crafting", title: "Recipes", lead: "A recipe can have several ranks, each with its own materials and products." },
       { id: "enchanting", title: "Enchanting", lead: "Apply an enchanting item to matching gear to add its stats." },
       { id: "crafting-experience", title: "Crafting Experience", lead: "Crafting is how you level up a crafting skill." },
-      { id: "node-selection", title: "Node Selection", lead: "Many gathering nodes appear at spawners, which can produce a different node each time. The tables show the most common spawners for each gathering skill." },
+      { id: "node-selection", title: "Node Selection", lead: "At most spots, a different kind of node can appear each time. The tables show the most common spots for each gathering skill." },
       { id: "node-availability", title: "Node Availability", lead: "Nodes come back some time after you gather them." },
       { id: "node-rewards", title: "Node Rewards", lead: "Gathering a node gives items, skill experience, and character experience." },
       { id: "attunement", title: "Attunement", lead: "Attunements make certain nodes appear more often while they are active." },
@@ -60,9 +60,9 @@ export const GUIDES: Record<MechanicsTopic, GuideText> = {
   loot: {
     overview: "Loot comes from creatures, quests, vendors, crafting, containers, and other objects in the world. See an item's page for its rewards and sources.",
     sections: [
-      { id: "creature-drops", title: "Creature Drops", lead: "Only a player or party that earns a creature's kill rewards can get items from its own tables and eligible World Loot tables." },
+      { id: "creature-drops", title: "Creature Drops", lead: "Creatures have drops of their own, and many also give World Loot and cloth." },
       { id: "chests", title: "Items that open a chest", lead: "Use a bag to open its chest of possible loot. The item's page shows what can be inside." },
-      { id: "supply-packs", title: "Supply Packs", lead: "Open a supply pack to get items from the table for your class and level. The pack's page shows what you can get and how to obtain the pack. The details of each pick are below." },
+      { id: "supply-packs", title: "Supply Packs", lead: "Open a supply pack to get items from the table for your class and level. The pack's page shows what you can get and how to obtain the pack." },
       { id: "cloth", title: "Cloth from Kills", lead: "Some creatures drop cloth on top of their other loot." },
       { id: "world-objects", title: "World Objects", lead: "Some objects in the world hold loot, such as graves and sacrificial altars." },
       { id: "quest-items", title: "Quest Items", lead: "Some items only drop or appear while a quest needs them." },
@@ -70,7 +70,7 @@ export const GUIDES: Record<MechanicsTopic, GuideText> = {
     ],
   },
   adventurers: {
-    overview: "Adventurers can join your party or pursue their own progress while away. This guide covers meeting them, their roles, and their gear.",
+    overview: "Adventurers are characters who level up on their own and can join your party.",
     sections: [
       // The first two sections stay together, because both are ways to fill a party.
       // Verify a hire price, a job failure or a reward for the player before you describe one. An adventurer's own payout
@@ -83,17 +83,17 @@ export const GUIDES: Record<MechanicsTopic, GuideText> = {
     ],
   },
   factions: {
-    overview: "Your faction standing affects how NPCs treat you. This guide covers stances and ways to change your standing.",
+    overview: "Your standing with a faction decides whether its NPCs are allies, neutral or enemies. No creature, quest or item in this version is known to change it.",
     sections: [
       { id: "standing-and-stances", title: "Standing and stances", lead: "" },
       { id: "new-character-standing", title: "Standing of a new character", lead: "The table shows the stance and points that a new character starts with toward each faction." },
       { id: "combat-relations", title: "Factions in combat", lead: "Your stance with a faction decides whether its NPCs count as allies, neutral, or enemies in combat." },
-      { id: "changing-standing", title: "Changing standing", lead: "Creature kills, quests, and items can be set up to change your standing." },
-      { id: "reputation-display", title: "Reputation panel", lead: "The Reputation panel of the character window lists the factions that are marked to appear there." },
+      { id: "changing-standing", title: "Changing standing", lead: "" },
+      { id: "reputation-display", title: "Reputation panel", lead: "" },
     ],
   },
   "world-quests": {
-    overview: "World Quests offer time-limited objectives and rewards in zones across the map.",
+    overview: "World Quests appear in zones across the map for a limited time. You get one by being in its zone.",
     sections: [
       { id: "availability", title: "Where and when they appear", lead: "Quest pages show each World Quest's zone and duration." },
       { id: "participation", title: "Joining and completing", lead: "" },
@@ -101,22 +101,22 @@ export const GUIDES: Record<MechanicsTopic, GuideText> = {
     ],
   },
   travel: {
-    overview: "Flight masters connect stops across the map. Use the networks below to plan a journey.",
+    overview: "Flight masters fly you across the map. All flights are free, and you know every stop from the start.",
     sections: [
       { id: "finding-flights", title: "Finding flights", lead: "" },
       { id: "taking-flight", title: "Taking a flight", lead: "" },
-      { id: "network", title: "Flight Network", lead: "Each stop has a flight master. Direct routes show where flights can connect." },
+      { id: "network", title: "Flight Network", lead: "Each stop has a flight master." },
     ],
   },
   combat: {
-    overview: "Your stats shape your attacks, defenses, and recovery. Abilities and equipment can also apply effects that deal damage, restore health, or change stats.",
+    overview: "Strength raises your physical damage, and Intellect raises your magical damage and healing. Stamina gives you Health, and Critical Hit Chance gives you more critical hits.",
     sections: [
-      { id: "building-stats", title: "Building your stats", lead: "Equipment, gems, talents, and gear set bonuses can raise your stats. Flat and percentage bonuses combine differently, and gear sets unlock tiers when you equip distinct pieces." },
-      { id: "recovery", title: "Health and Resource Recovery", lead: "Health, Mana, Energy, and Endurance each have their own recovery amounts and intervals, in or out of combat. See the values below for each resource." },
+      { id: "building-stats", title: "Building your stats", lead: "Your race, class, level, gear, gems, talents and gear sets all add to your stats." },
+      { id: "recovery", title: "Health and Resource Recovery", lead: "Health, Mana, Energy, and Endurance each have their own recovery amounts and intervals, in or out of combat." },
       { id: "damage-and-defense", title: "Damage and Defense", lead: "Armor and matching resistance reduce damage. Armor penetration and matching resistance penetration weaken those defenses.", how: "How damage and healing scale" },
-      { id: "critical-hits", title: "Critical Hits", lead: "Critical Hit Chance is a rating, not a flat percentage. Your level and the target's defense and level affect the chance to land a critical hit." },
-      { id: "on-hit-effects", title: "On-Hit Effects", lead: "Eligible hits can trigger effects from on-hit stats. Each stat has a chance and cooldown, and its linked effects may also have their own chance." },
-      { id: "effects", title: "Effects", lead: "Timed effects can change stats or deal damage and healing in pulses. Requirements can check whether an effect is active." },
+      { id: "critical-hits", title: "Critical Hits", lead: "Critical Hit Chance is a rating, not a percentage." },
+      { id: "on-hit-effects", title: "On-Hit Effects", lead: "Some stats give your hits a chance to trigger an effect." },
+      { id: "effects", title: "Effects", lead: "Effects can change stats or deal damage and healing over time." },
     ],
   },
 };

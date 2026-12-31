@@ -14,7 +14,7 @@ export interface SummaryLine {
   names: SummaryName[];
   more: number;
   lowestPrice?: Price;
-  /** What the cheapest seller asks for before they sell it, such as an Item Power. */
+  /** What the cheapest seller or the best node asks for, such as an Item Power or a skill level and a tool. */
   requirements?: RequirementGroup[];
   text?: string;
   section?: EntityRef;
@@ -159,7 +159,7 @@ export function itemSourceLines(item: PublicItem): SummaryLine[] {
     dungeon,
     item.crafting && { id: 'crafting', label: 'Craft', names: [], more: 0, guaranteedYield: item.crafting.product?.count,
       text: [item.crafting.skill ? nameOf(item.crafting.skill) : undefined, item.crafting.ranks[0] ? `level ${item.crafting.ranks[0].requiredLevel}` : undefined, item.crafting.station ? `at ${nameOf(item.crafting.station)} station` : undefined].filter(Boolean).join(' ') || item.crafting.recipe.name },
-    line('gathered-from', firstGather?.skill && nameOf(firstGather.skill).toLowerCase() === 'mining' ? 'Mine' : 'Gather', byChance(item.gatheredFrom).map(gatherName), { spotCount: spotTotal(item.gatheredFrom), detail: firstGather?.chance !== undefined ? `${formatNumber(firstGather.chance)}% per use` : undefined }),
+    line('gathered-from', firstGather?.skill && nameOf(firstGather.skill).toLowerCase() === 'mining' ? 'Mine' : 'Gather', byChance(item.gatheredFrom).map(gatherName), { spotCount: spotTotal(item.gatheredFrom), detail: firstGather?.chance !== undefined ? `${formatNumber(firstGather.chance)}% per use` : undefined, ...(firstGather?.requirements.length ? { requirements: firstGather.requirements } : {}) }),
     loot && { ...loot, ...(commonDropRate ? { drop: commonDropRate } : {}) },
     worldLootLine(item),
     search,

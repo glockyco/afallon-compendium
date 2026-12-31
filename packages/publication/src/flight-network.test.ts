@@ -22,7 +22,7 @@ test("flight networks keep scenes distinct and only offer routes in their author
   const resolve = (endpoint: { entityKey: string | null; label: string | null }) => endpoint.entityKey
     ? { key: endpoint.entityKey, kind: "npcs" as const, name: "Skywarden", slug: "skywarden", variant: `stop-${endpoint.entityKey.split(":")[1]}` }
     : { key: null, label: endpoint.label ?? "Unknown" };
-  const networks = flightNetworks(facts, resolve);
+  const networks = flightNetworks(facts, resolve, () => true);
   expect(networks).toHaveLength(2);
   expect(networks.map((entry) => entry.scene)).toEqual(["Overworld", "Test Area"]);
   expect(networks[0]!.stops[0]!.master).toMatchObject({ key: "npcs:1", variant: "stop-1" });
@@ -33,5 +33,6 @@ test("flight networks keep scenes distinct and only offer routes in their author
   expect(npcFlights(facts, new Set(["npcs:2"]), networks)[0]!.destinations.map((row) => row.destination.id)).toEqual(["third"]);
   expect(npcFlights(facts, new Set(["npcs:3"]), networks)[0]!.destinations.map((row) => [row.destination.id, row.fare])).toEqual([["second", 3]]);
   const zeroFareFacts = { ...facts, npcs: facts.npcs.map((npc) => ({ ...npc, flightNetwork: npc.flightNetwork && { ...npc.flightNetwork, routes: npc.flightNetwork.routes.map((route) => ({ ...route, fare: 0 })) } })) };
-  expect(npcFlights(zeroFareFacts, new Set(["npcs:1"]), flightNetworks(zeroFareFacts, resolve))[0]!.destinations.map((row) => row.fare)).toEqual([0, 0]);
+  expect(npcFlights(zeroFareFacts, new Set(["npcs:1"]), flightNetworks(zeroFareFacts, resolve, () => true))[0]!.destinations.map((row) => row.fare)).toEqual([0, 0]);
+  expect(flightNetworks(facts, resolve, (key) => key !== "npcs:4").map((entry) => entry.scene)).toEqual(["Overworld"]);
 });

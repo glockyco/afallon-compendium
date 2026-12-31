@@ -273,7 +273,7 @@ export function projectNpcPage(page: PublishedPage, input: DocumentProjectionInp
       const type = itemTypeLabel(itemKind(input.facts.items.find((item) => item.entityKey === key)));
       return { item: input.resolve({ entityKey: key, label: key }), ...(type ? { type } : {}) };
     });
-  const flights = records.some(({ fact }) => fact.flightNetwork?.stopId) ? npcFlights(input.facts, memberKeys, flightNetworks(input.facts, input.resolve)) : [];
+  const flights = records.some(({ fact }) => fact.flightNetwork?.stopId) ? npcFlights(input.facts, memberKeys, flightNetworks(input.facts, input.resolve, (key) => (indexes.placementsByNpc.get(key) ?? []).some((placement) => input.placements.has(placement.placementId)))) : [];
   const effects = appliedEffects(page, input, records, adventurers);
   const summonedBy = summoningEffects(memberKeys, input);
   const spawnedBy = [...new Set([...memberKeys].flatMap((key) => input.npcSpawnerScenes?.get(key) ?? []))]

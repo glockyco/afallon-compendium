@@ -273,7 +273,7 @@ export function projectPlace(entity: CatalogEntityRow, ref: EntityRef, input: Do
     space: mapSpaceId === null ? null : {
       mapSpaceId,
       regionIds: variant ? [] : region ? region.instances.flatMap(instance => instance.mapSpaceId === mapSpaceId && input.regionIdsByMapSpace.get(mapSpaceId)?.includes(instance.regionId) ? [instance.regionId] : []) : [...(input.regionIdsByMapSpace.get(mapSpaceId) ?? [])],
-      ...(variant || region ? { placementIds: [...new Set([...here].map((id) => input.placements.get(id)!.placementId))].sort() } : {}),
+      ...(variant || region || (mapSpaceId !== null && entity.entityKey !== AFALLON_PLACE_KEY && input.overworldMapSpaceIds?.has(mapSpaceId)) ? { placementIds: [...new Set([...here].map((id) => input.placements.get(id)!.placementId))].sort() } : {}),
     },
     ...(zones.length ? { zones } : {}),
     ...(variant ? { variantOf: input.resolve({ entityKey: variant.hostKey, label: variant.hostKey }) } : {}),

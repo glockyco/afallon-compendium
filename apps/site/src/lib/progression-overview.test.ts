@@ -7,12 +7,12 @@ const entry = (name: string, group: string, range: ProgressionEntry['range']): P
 });
 
 test('known types order by earliest range, overlaps remain separate, and missing ranges have their own final group', () => {
-  const entries = [entry('Stone', 'Challenge Stone', null), entry('Late', 'Dungeon', { min: 20, max: 30 }),
+  const entries = [{ ...entry('Stone', 'Challenge Stone', null), unrangedGroup: 'Challenge Stones' }, entry('Late', 'Dungeon', { min: 20, max: 30 }),
     entry('Early', 'Zone', { min: 1, max: 10 }), entry('Overlap', 'Zone', { min: 8, max: 25 }),
     entry('Cave', 'Dungeon', { min: 12, max: 20 }), entry('Unknown', 'Zone', null)];
   expect(progressionGroups(entries).map((group) => [group.label, group.unknown, group.entries.map((row) => row.ref.name)])).toEqual([
     ['Zone', false, ['Early', 'Overlap']], ['Dungeon', false, ['Cave', 'Late']],
-    ['Level Range Unknown', true, ['Stone', 'Unknown']],
+    ['Challenge Stones', true, ['Stone']], ['Level Range Unknown', true, ['Unknown']],
   ]);
   expect(entries[0]?.range).toBeNull();
 });

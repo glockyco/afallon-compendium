@@ -3,17 +3,21 @@ import type { FlightNetwork, FlightStop, NpcFlights } from "@afallon/contracts/p
 import type { ReferenceResolver } from "./documents/projection";
 import { plainText } from "./text";
 
-/** One network is repeated on every flight master record. Keep its authored routes once. */
-export function flightNetworks(facts: CatalogFacts, resolve: ReferenceResolver): FlightNetwork[] {
+/**
+ * One network is repeated on every flight master record. Keep its authored routes once. A network whose flight masters
+ * all stand nowhere, such as the one of the test area, is left out, because a player cannot use it.
+ */
+export function flightNetworks(facts: CatalogFacts, resolve: ReferenceResolver, placed: (npcKey: string) => boolean): FlightNetwork[] {
   const masters = new Map<string, string>();
   for (const npc of facts.npcs) if (npc.flightNetwork?.stopId)
     masters.set(JSON.stringify([npc.flightNetwork.networkId, npc.flightNetwork.sceneName, npc.flightNetwork.stopId]), npc.entityKey);
+  const reachable = new Set(facts.npcs.flatMap((npc) => npc.flightNetwork?.stopId && placed(npc.entityKey) ? [JSON.stringify([npc.flightNetwork.networkId, npc.flightNetwork.sceneName])] : []));
   const networks = new Map<string, FlightNetwork>();
   for (const npc of facts.npcs) {
     const flight = npc.flightNetwork;
     if (!flight) continue;
     const key = JSON.stringify([flight.networkId, flight.sceneName]);
-    if (!networks.has(key)) networks.set(key, {
+    if (reachable.has(key) && !networks.has(key)) networks.set(key, {
       id: flight.networkId, scene: plainText(flight.sceneName),
       stops: flight.stops.map((stop): FlightStop => {
         const master = masters.get(JSON.stringify([flight.networkId, flight.sceneName, stop.id]));

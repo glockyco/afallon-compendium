@@ -28,8 +28,6 @@
     { id: 'inside', label: 'In Combat', value: (row) => recoveryText(row, 'in-combat') },
   ];
   const gearRule = (rule: MechanicsRule) => rule.id.startsWith('combat-gear-set-');
-  const persistenceRule = (rule: MechanicsRule) => rule.id === 'effect-persistent-save';
-  const requirementRule = (rule: MechanicsRule) => rule.id === 'effect-requirement-presence';
   const scalingRule = (rule: MechanicsRule) => rule.id.startsWith('combat-scaling-example-') ||
     ['combat-damage-stat-scaling', 'combat-explicit-stat-scaling', 'combat-weapon-scaling'].includes(rule.id);
   const specialized = ['building-stats', 'damage-and-defense', 'on-hit-effects', 'effects'];
@@ -45,7 +43,7 @@
           <div class="rule-group"><h3>Stat Bonuses</h3>
             {#each section.rules.filter((rule) => rule.status === 'verified' && !gearRule(rule)) as rule (rule.id)}<div class="rule-line"><RulePhrase {rule} {registry} /></div>{/each}
           </div>
-          <div class="rule-group"><h3>Gear Set Bonuses</h3>
+          <div class="rule-group"><h3>Gear Sets</h3>
             {#each section.rules.filter((rule) => rule.status === 'verified' && gearRule(rule)) as rule (rule.id)}<div class="rule-line"><RulePhrase {rule} {registry} /></div>{/each}
           </div>
         {:else if section.id === 'recovery'}
@@ -75,10 +73,7 @@
           {/each}
         {:else if section.id === 'effects'}
           <div class="rule-group"><h3>Timed Effects</h3>
-            {#each section.rules.filter((rule) => rule.status === 'verified' && !persistenceRule(rule) && !requirementRule(rule)) as rule (rule.id)}<div class="rule-line"><RulePhrase {rule} {registry} /></div>{/each}
-          </div>
-          <div class="rule-group"><h3>Requirement Checks</h3>
-            {#each section.rules.filter(requirementRule) as rule (rule.id)}<div class="rule-line"><RulePhrase {rule} {registry} /></div>{/each}
+            {#each section.rules.filter((rule) => rule.status === 'verified') as rule (rule.id)}<div class="rule-line"><RulePhrase {rule} {registry} /></div>{/each}
           </div>
           <nav class="effect-links" aria-label="Other Effect Types">
             <h3>Other Effect Types</h3>
@@ -86,11 +81,6 @@
             <a class="c-link" href={`${base}/effects/?type=Instant+Heal`}>Instant Healing</a>
             <a class="c-link" href={`${base}/effects/?type=Teleport`}>Teleports</a>
           </nav>
-          {#if section.rules.some(persistenceRule)}
-            <details class="rule-details c-disclosure"><summary>Character Persistence</summary>
-              {#each section.rules.filter(persistenceRule) as rule (rule.id)}<div class="rule-line"><RulePhrase {rule} {registry} /></div>{/each}
-            </details>
-          {/if}
         {/if}
       </GuideSection>
     {/each}
@@ -105,8 +95,6 @@
   .examples { display: grid; gap: .5rem; margin-top: .65rem; }
   .effect-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem 1rem; padding-top: .8rem; border-top: 1px solid var(--c-line-soft); }
   .effect-links h3 { width: 100%; }
-  .rule-details { border-top: 1px solid var(--c-line-soft); padding-top: .8rem; }
-  .rule-details .rule-line { margin: .6rem 0 0; line-height: 1.55; }
   .rule-line { text-wrap: balance; }
   @supports (text-wrap: pretty) { .rule-line { text-wrap: pretty; } }
 </style>

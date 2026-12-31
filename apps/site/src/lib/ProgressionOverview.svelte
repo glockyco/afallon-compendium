@@ -103,8 +103,8 @@
                   {@const position = rangePosition(entry.range, axisEnd)}
                   <div class="track" aria-hidden="true">{#each ticks as tick (tick)}<span class="tick-line" style:left={`${levelPoint(tick, axisEnd)}%`}></span>{/each}<span class="fill" style:left={`${position.left}%`} style:width={`${position.width}%`}></span>{#if marker !== null}<span class="marker" style:left={`${marker}%`}></span>{/if}</div>
                   <span class="range-text">{formatNumber(entry.range.min)}–{formatNumber(entry.range.max)}</span>
-                {:else}<span class="unknown">Level Range Unknown</span>{/if}
-                {#if entry.detail}<div class="detail">{entry.detail}</div>{/if}
+                {:else}<span class="unknown">{entry.unrangedGroup ? entry.detail : 'Level Range Unknown'}</span>{/if}
+                {#if entry.detail && !entry.unrangedGroup}<div class="detail">{entry.detail}</div>{/if}
                 {#if entry.mapHref}<a class="map-link" href={entry.mapHref} aria-label={`Show ${entry.ref.name} on Map`}><span class="map-long">Show on Map</span><span class="map-short">Map</span></a>{/if}
               </li>
             {/each}

@@ -33,7 +33,7 @@
           {#if row.counterpart}<EntityLink ref={row.counterpart} {registry} />{:else}{row.label}{/if}
           {#if row.skill || row.requirements.length || row.availability.length}
             <div class="source-sub">
-              {#if row.skill}<EntityLink ref={row.skill} {registry} />{#if row.rank !== undefined}{' '}{formatNumber(row.rank)}{/if}{/if}
+              {#if row.skill && !row.requirements.length}<EntityLink ref={row.skill} {registry} />{#if row.rank !== undefined}{' '}{formatNumber(row.rank)}{/if}{/if}
               {#if row.requirements.length}<Requirements requirements={row.requirements} {registry} />{/if}
               {#if row.availability.length}<Availability rules={row.availability} {registry} />{/if}
             </div>

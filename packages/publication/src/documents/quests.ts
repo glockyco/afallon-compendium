@@ -40,7 +40,7 @@ export function objectiveForRow(row: CatalogQuestRow, input: DocumentProjectionI
   })));
   const objective = projectQuestObjective(task, input.resolve, row.index, text, completions);
   if ((objective.type === "killNpc" || objective.type === "talkToNpc") && task.target?.entityKey && input.locationPlacements) {
-    const locations = recordLocations(task.target.entityKey, indexes, input.locationPlacements).filter(spot => spot.zone !== undefined);
+    const locations = recordLocations(task.target.entityKey, indexes, input.locationPlacements);
     if (locations.length) objective.locations = locations;
   }
   return objective;

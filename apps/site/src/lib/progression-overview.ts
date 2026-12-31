@@ -8,6 +8,8 @@ export type ProgressionEntry = {
   artwork?: ArtRef | null;
   detail?: string;
   mapHref?: string;
+  /** The heading of an entry without a level range that belongs to a known group, such as a challenge stone. */
+  unrangedGroup?: string;
   coverage?: string[];
 };
 
@@ -26,7 +28,8 @@ export function progressionGroups<T extends ProgressionEntry>(entries: readonly 
   const compare = (a: T, b: T) => a.range!.min - b.range!.min || a.range!.max - b.range!.max || a.ref.name.localeCompare(b.ref.name);
   const known = [...groups].map(([label, rows]) => ({ label, entries: rows.sort(compare), unknown: false }));
   known.sort((a, b) => a.entries[0]!.range!.min - b.entries[0]!.range!.min || a.label.localeCompare(b.label));
-  if (unknown.length) known.push({ label: 'Level Range Unknown', entries: unknown.sort((a, b) => a.ref.name.localeCompare(b.ref.name)), unknown: true });
+  for (const [label, rows] of Map.groupBy(unknown, (entry) => entry.unrangedGroup ?? 'Level Range Unknown'))
+    known.push({ label, entries: rows.sort((a, b) => a.ref.name.localeCompare(b.ref.name)), unknown: true });
   return known;
 }
 

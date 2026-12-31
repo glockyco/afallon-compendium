@@ -26,12 +26,16 @@ const FAMILY_ORDER: Readonly<Record<PublicStat["grants"][number]["family"], numb
   fixedItems: 0, randomItems: 1, gems: 2, sets: 3, talents: 4, effects: 5, enchantments: 6,
 };
 
+// The game subtracts the bonus where it should add it. The rule "creature-loot-chance-inversion" holds the evidence.
+const LOOT_CHANCE_NOTE = "In this version, more Loot Chance makes ordinary creature drops rarer.";
+
 // Electricity Resistance's authored description names Fire damage, contradicting its own name.
 // No verified damage rule resolves which damage it reduces.
 // Item Power comes from the stats:53 fixed item stat and is also published as the item's itemPower fact.
 const STAT_NOTES: Readonly<Record<string, { text: string; replaceDescription?: true }>> = {
-  "stats:98": { text: "Its in-game description refers to Fire damage, so it does not establish which damage this resistance reduces.", replaceDescription: true },
-  "stats:53": { text: "Item Power is an equipment rating shown in item tooltips." },
+  "stats:98": { text: "Its description in the game names Fire damage. We don't know which damage it really reduces.", replaceDescription: true },
+  "stats:32": { text: LOOT_CHANCE_NOTE }, "stats:139": { text: LOOT_CHANCE_NOTE },
+  "stats:53": { text: "Item Power rates how strong a piece of gear is. Some shops only sell to you once your gear reaches a certain total." },
 };
 // The item list's itemPower column is projected from the same stats:53 item stat.
 const ITEM_LIST_COLUMNS: Readonly<Record<string, string>> = { "stats:53": "itemPower" };

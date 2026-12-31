@@ -329,7 +329,7 @@ export function projectItem(entity: CatalogEntityRow, ref: EntityRef, input: Doc
     counterpart: input.resolve({ entityKey: node.entityKey, label: node.name }), label: displayName(node.name),
     ...(node.skill?.entityKey ? { skill: input.resolve(node.skill) } : {}),
     ...(optionalCount(row.min) === undefined ? {} : { min: optionalCount(row.min) }), ...(optionalCount(row.max) === undefined ? {} : { max: optionalCount(row.max) }),
-    ...(optionalChance(row.rawRate) === undefined ? {} : { chance: optionalChance(row.rawRate) }), requirements: requirementsFor(row.conditionIds ?? [], conditions, input.resolve),
+    ...(optionalChance(row.rawRate) === undefined ? {} : { chance: optionalChance(row.rawRate) }), requirements: requirementsFor([...(node.conditionId === null ? [] : [node.conditionId]), ...row.conditionIds ?? []], conditions, input.resolve),
     availability: projectAvailability(row.availability ?? [], conditions, input.resolve), placements: publishedPlacements(row.placementIds, input.placements),
   });
   const gatheredFrom = groupPlacementCounts([
