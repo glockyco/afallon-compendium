@@ -121,6 +121,8 @@ try {
       assert.match(await page.locator('#npc-character-level').locator('xpath=ancestor::section[1]').innerText(), /11 experience/);
     }
     if (width === 1440) {
+      // Showing every category blocks the page for several seconds per frame in software rendering on a busy machine.
+      page.setDefaultTimeout(60000);
       await visit('/map/');
       const go = page.getByLabel('Go to map');
       await page.locator('canvas.ready').waitFor({timeout:60000});
