@@ -3,6 +3,7 @@
 // plan at most four scenes. A guard ends the game when it uses too much memory. Every finished plan stays stored, so a
 // failed one costs only itself, and the tool prints the plans that are still missing.
 // usage: bun tools/update/scan-plans.ts CONFIG PLAN...
+import { openSync } from "node:fs";
 import { access, mkdir } from "node:fs/promises";
 import { connect } from "node:net";
 import { basename, dirname, join, resolve } from "node:path";
@@ -43,7 +44,7 @@ async function gameGigabytes(pid: string): Promise<number> {
   return parseFloat(size) / (size.includes("G") ? 1 : 1024);
 }
 async function run(...args: string[]): Promise<number> {
-  return Bun.spawn(["bun", ...args], { cwd: process.cwd(), stdout: Bun.file(join(config.outputRoot, ".work", "scan-plans.log")), stderr: "inherit" }).exited;
+  return Bun.spawn(["bun", ...args], { cwd: process.cwd(), stdout: log, stderr: "inherit" }).exited;
 }
 async function quit(): Promise<void> {
   if (await listening()) await run(join(repository, "tools/update/quit-game.ts"), resolve(configPath!));
@@ -51,6 +52,7 @@ async function quit(): Promise<void> {
 }
 
 await mkdir(join(config.outputRoot, ".work"), { recursive: true });
+const log = openSync(join(config.outputRoot, ".work", "scan-plans.log"), "w");
 const appLocalRuntime = await access(join(config.gamePath, "msvcp140.dll")).then(() => ";msvcp140=n,b;vcruntime140=n,b;vcruntime140_1=n,b", () => "");
 for (const [index, plan] of plans.entries()) {
   await quit();

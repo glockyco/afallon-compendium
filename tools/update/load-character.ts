@@ -10,7 +10,7 @@ if (!Bun.argv[2]) throw new Error("usage: load-character CONFIG");
 const config = await loadConfig(Bun.argv[2]);
 const loadSource = await Bun.file(resolve(import.meta.dir, "load-character.csx")).text();
 const stateSource = `return new { scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, loaded = Il2Cpp.GameState.playerEntity != null, menu = Il2CppBLINK.RPGBuilder.Managers.MainMenuManager.Instance != null };`;
-const output = resolve("artifacts/.work/load-character");
+const output = resolve(config.outputRoot, ".work", "load-character");
 await mkdir(output, { recursive: true });
 
 await withRuntime(config, async (runtime) => {
