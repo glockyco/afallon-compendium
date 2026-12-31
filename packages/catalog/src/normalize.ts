@@ -1,6 +1,6 @@
 import { CoverageLedgerSchema, ScanCoverageSchema, ScanTargetEnvelopeSchema, decodeContract, type Canonical, type CorruptionCapture } from "@afallon/contracts";
 import { compileMapSpaces } from "@afallon/contracts/spatial";
-import { entityKey, regionEntityKey, publicEntityDetails, stableJson, type ArtifactReference, type NormalizedDatabaseInput, type NormalizedEntity, type ItemSource, type NormalizedSceneSpawn, type NormalizedRaceStart, type ProvenanceReference, type CatalogDerivation, type CatalogEndpoint, type NormalizedReference } from "@afallon/contracts/catalog";
+import { entityKey, regionEntityKey, publicEntityDetails, stableJson, type ArtifactReference, type NormalizedDatabaseInput, type NormalizedEntity, type ItemSource, type NormalizedSceneSpawn, type NormalizedRaceStart, type ProvenanceReference, type CatalogEndpoint, type NormalizedReference } from "@afallon/contracts/catalog";
 import { collectPlacements, collectRegions, attachShapes } from "./placements";
 import { collectPatrolPaths, collectWorldConditions, conditionRowsFor, withoutProvenance, classifyItemCondition, producerRows } from "./conditions";
 import { addSourceIndex, relationRows } from "./relations";
@@ -737,8 +737,18 @@ export function normalizeCatalog(admitted: AdmittedCatalog, planReference: Artif
   for (const scene of canonical.value.scenes) if (scene.internalName || scene.name) sceneRows.set(scene.nativeId, { nativeId: scene.nativeId, path: scene.internalName || scene.name!, name: scene.name });
   for (const binding of bindings) sceneRows.set(binding.sceneNativeId, { nativeId: binding.sceneNativeId, path: binding.scenePath, name: canonical.value.scenes.find((row) => row.nativeId === binding.sceneNativeId)?.name ?? null });
   for (const context of contexts) sceneRows.set(context.sceneNativeId, { nativeId: context.sceneNativeId, path: context.scenePath, name: sceneRows.get(context.sceneNativeId)?.name ?? null });
-  const derivations: CatalogDerivation[] = [];
-  const add = (factKind: string, factKey: string, inputs: ProvenanceReference[]) => derivations.push({ factKind, factKey, rule: `afallon.${factKind}`, version: 1, inputs: [...new Map(inputs.map((row) => [`${row.sha256}:${row.pointer ?? ""}`, row])).values()] });
+  // Every fact names its evidence by file and pointer. Each pointer must lead to a value in an admitted file.
+  const documents = new Map(admitted.sources.filter((source) => source.value !== null).map((source) => [source.reference.sha256, source.value]));
+  const checkedPointers = new Set<string>();
+  const add = (factKind: string, factKey: string, inputs: readonly ProvenanceReference[]) => {
+    for (const reference of inputs) {
+      const key = `${reference.sha256}:${reference.pointer ?? ""}`;
+      if (checkedPointers.has(key)) continue;
+      if (!documents.has(reference.sha256)) throw new Error(`${factKind}:${factKey} references unadmitted evidence ${reference.sha256}.`);
+      assertEvidencePointer(documents.get(reference.sha256), reference.pointer ?? "", key);
+      checkedPointers.add(key);
+    }
+  };
   for (const entity of entities) add("canonical-entity", entity.entityKey, entity.provenance);
   for (const placement of placements.placements) add("placement", placement.placementId, placement.provenance);
   for (const placement of placements.placements) if (placement.zone) add("placement-zone", placement.placementId, placement.zone.provenance);
@@ -752,8 +762,7 @@ export function normalizeCatalog(admitted: AdmittedCatalog, planReference: Artif
   for (const row of worlds.worldQuestFacts) add("world-quest-fact", row.entityKey, row.provenance);
   for (const row of sourceGates) add("source-gate", row.gateId, row.provenance);
   for (const row of placementAreas) add("placement-area", row.placementId, [...placements.placements.find((placement) => placement.placementId === row.placementId)!.provenance, ...regions.find((region) => region.regionId === row.regionId)!.provenance]);
-  for (const item of itemSources) for (const row of item.sources) add("item-source", `${item.itemKey}:${row.sourceKind}:${row.sourceKey}`, [canonical.reference, relationships.reference, lootRules.reference, ...contexts.flatMap((context) => [context.identityReference, context.roleReference, context.npcReference, context.worldReference])]);
-  for (const row of details) add("entity-detail", row.entityKey, [canonical.reference, relationships.reference, lootRules.reference, ...contexts.map((context) => context.roleReference)]);
+  add("item-source", "all", [canonical.reference, relationships.reference, lootRules.reference, ...contexts.flatMap((context) => [context.identityReference, context.roleReference, context.npcReference, context.worldReference])]);
   for (const row of worlds.transitions) add("transition", row.transitionId, row.provenance);
   for (const row of questAssociations) add("quest-association", row.associationId, row.provenance);
   for (const row of resourceYields) add("resource-yield", row.yieldId, row.provenance);
@@ -768,26 +777,10 @@ export function normalizeCatalog(admitted: AdmittedCatalog, planReference: Artif
     for (const dungeon of corruption.dungeons) add("corruption-dungeon", dungeon.scene.entityKey!, dungeon.provenance);
     for (const requirement of corruption.heartRequirements ?? []) add("corruption-heart-requirement", requirement.sourceId, requirement.provenance);
   }
-  const derivationIndex = new Map<string, CatalogDerivation>();
-  for (const derivation of derivations) {
-    const key = `${derivation.factKind}:${derivation.factKey}`;
-    const previous = derivationIndex.get(key);
-    if (previous) previous.inputs = [...new Map([...previous.inputs, ...derivation.inputs].map((reference) => [`${reference.sha256}:${reference.pointer ?? ""}`, reference])).values()];
-    else derivationIndex.set(key, derivation);
-  }
-  const documents = new Map(admitted.sources.filter((source) => source.value !== null).map((source) => [source.reference.sha256, source.value]));
-  const checkedPointers = new Set<string>();
-  for (const derivation of derivationIndex.values()) for (const reference of derivation.inputs) {
-    const key = `${reference.sha256}:${reference.pointer ?? ""}`;
-    if (checkedPointers.has(key)) continue;
-    if (!documents.has(reference.sha256)) throw new Error(`Derivation ${derivation.factKind}:${derivation.factKey} references unadmitted evidence ${reference.sha256}.`);
-    assertEvidencePointer(documents.get(reference.sha256), reference.pointer ?? "", key);
-    checkedPointers.add(key);
-  }
   const fallbackEvidence = [canonical.reference, relationships.reference, profileReference, ...contexts.map((context) => context.roleReference)];
   for (const blocker of blockers) if (blocker.provenance.length === 0) blocker.provenance = fallbackEvidence;
   const sourceRunIds = Object.fromEntries(admitted.sources.map((source) => [source.reference.sha256, [...new Set(source.origins.map((origin) => origin.runId))]]));
   const sourceRunId = contexts[0]?.snapshotRunId;
   if (!sourceRunId) throw new Error("Catalog has no admitted observation context.");
-  return { buildId: plan.buildId, sourceRunId, sourceRunIds, derivations: [...derivationIndex.values()], imagery: admitted.imagery.map(({ reference, document }) => ({ assetId: `${document.layer.mapSpaceId}:${document.layer.id}`, mapSpaceId: document.layer.mapSpaceId, kind: document.layer.kind, sha256: reference.sha256, bytes: reference.bytes, metadata: document.layer, provenance: [evidenceReference(reference)] })), ...factRows, corruption, questPickups, dungeonFinder, progressionFacts: progression.progressionFacts, progressionLinks: progression.progressionLinks, talentNodes: progression.talentNodes, spellbookNodes: progression.spellbookNodes, mechanicsRules, gatheringNodes: gathering.gatheringNodes, gatheringNodeSources: gathering.gatheringNodeSources, worldQuestFacts: worlds.worldQuestFacts, identityResults: contexts.map((context) => ({ runId: context.snapshotRunId, snapshotId: context.snapshotId, snapshotPrefix: context.snapshotPrefix, snapshotSha256: context.snapshotReference.sha256, character: context.character, sceneHandle: context.sceneHandle, result: context.identityResult })), entities, scenes: [...sceneRows.values()], mapSpaces: profile.mapSpaces, bindings, placements: placements.placements, sources: placements.sources, roles, regions, conditions: uniqueConditions, spawnCandidates: mergeEvidence(spawn.candidates, (row) => `${row.sourceId}:${row.candidateIndex}`), sourceGates, randomChoices: choices, placementAreas, merchantTables: relations.merchantTables, merchantBindings: relations.merchantBindings, merchantStock: relations.merchantStock, lootTables: relations.lootTables, lootBindings: relations.lootBindings, lootEntries: relations.lootEntries, linkedNpcRules: relations.linkedNpcRules, resourceYields, questAssociations, transitions: worlds.transitions, itemSources, entityDetails: details, sourceDetails: sourceDetails(contexts, placements.sourcePlacement), patrolPaths, sceneSpawns, blockers: [...new Map(blockers.map((row) => [`${row.kind}:${row.key}`, row])).values()], coverageOccurrences, exclusions: [...new Map(exclusions.map((row) => [row.key, row])).values()], inputCoverage: null, provenance: { plan: planReference, profile: profileReference, sources: admitted.sources.map((source) => source.reference) } };
+  return { buildId: plan.buildId, sourceRunId, sourceRunIds, imagery: admitted.imagery.map(({ reference, document }) => ({ assetId: `${document.layer.mapSpaceId}:${document.layer.id}`, mapSpaceId: document.layer.mapSpaceId, kind: document.layer.kind, sha256: reference.sha256, bytes: reference.bytes, metadata: document.layer, provenance: [evidenceReference(reference)] })), ...factRows, corruption, questPickups, dungeonFinder, progressionFacts: progression.progressionFacts, progressionLinks: progression.progressionLinks, talentNodes: progression.talentNodes, spellbookNodes: progression.spellbookNodes, mechanicsRules, gatheringNodes: gathering.gatheringNodes, gatheringNodeSources: gathering.gatheringNodeSources, worldQuestFacts: worlds.worldQuestFacts, identityResults: contexts.map((context) => ({ runId: context.snapshotRunId, snapshotId: context.snapshotId, snapshotPrefix: context.snapshotPrefix, snapshotSha256: context.snapshotReference.sha256, character: context.character, sceneHandle: context.sceneHandle, result: context.identityResult })), entities, scenes: [...sceneRows.values()], mapSpaces: profile.mapSpaces, bindings, placements: placements.placements, sources: placements.sources, roles, regions, conditions: uniqueConditions, spawnCandidates: mergeEvidence(spawn.candidates, (row) => `${row.sourceId}:${row.candidateIndex}`), sourceGates, randomChoices: choices, placementAreas, merchantTables: relations.merchantTables, merchantBindings: relations.merchantBindings, merchantStock: relations.merchantStock, lootTables: relations.lootTables, lootBindings: relations.lootBindings, lootEntries: relations.lootEntries, linkedNpcRules: relations.linkedNpcRules, resourceYields, questAssociations, transitions: worlds.transitions, itemSources, entityDetails: details, sourceDetails: sourceDetails(contexts, placements.sourcePlacement), patrolPaths, sceneSpawns, blockers: [...new Map(blockers.map((row) => [`${row.kind}:${row.key}`, row])).values()], coverageOccurrences, exclusions: [...new Map(exclusions.map((row) => [row.key, row])).values()], inputCoverage: null, provenance: { plan: planReference, profile: profileReference, sources: admitted.sources.map((source) => source.reference) } };
 }

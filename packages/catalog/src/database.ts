@@ -613,14 +613,6 @@ export function openNormalizedDatabase(path: string): Database {
         run_id TEXT NOT NULL,
         PRIMARY KEY(occurrence_id, run_id)
       ) STRICT;
-      CREATE TABLE IF NOT EXISTS fact_derivations (
-        fact_kind TEXT NOT NULL,
-        fact_key TEXT NOT NULL,
-        rule TEXT NOT NULL,
-        version INTEGER NOT NULL CHECK(version > 0),
-        inputs_json TEXT NOT NULL,
-        PRIMARY KEY(fact_kind, fact_key)
-      ) STRICT;
       CREATE INDEX IF NOT EXISTS placements_map_idx ON placements(build_id, map_space_id);
       CREATE INDEX IF NOT EXISTS placement_roles_role_idx ON placement_roles(role, placement_id);
       CREATE INDEX IF NOT EXISTS item_sources_item_idx ON item_sources(item_entity_key);
@@ -884,7 +876,6 @@ export function populateNormalizedDatabase(db: Database, input: NormalizedDataba
       [hash([input.buildId, exclusion.kind, exclusion.key]), input.buildId, exclusion.kind, exclusion.key, exclusion.detail, json([...exclusion.mapSpaceIds].sort()), json(exclusion.provenance)],
     );
     for (const row of input.imagery ?? []) insertChecked(db, "imagery_assets", ["asset_id"], ["asset_id", "build_id", "map_space_id", "kind", "sha256", "bytes", "metadata_json", "provenance_json"], [row.assetId, input.buildId, row.mapSpaceId, row.kind, row.sha256, row.bytes, json(row.metadata), json(row.provenance)]);
-    for (const row of input.derivations ?? []) insertChecked(db, "fact_derivations", ["fact_kind", "fact_key"], ["fact_kind", "fact_key", "rule", "version", "inputs_json"], [row.factKind, row.factKey, row.rule, row.version, json(row.inputs)]);
     const occurrenceIssues = new Set(input.coverageOccurrences.map((occurrence) => `${occurrence.kind}\0${occurrence.subjectKey}\0${occurrence.semanticDiscriminator}`));
     for (const occurrence of input.coverageOccurrences) recordCoverageIssue(db, {
       buildId: input.buildId,

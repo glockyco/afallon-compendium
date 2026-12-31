@@ -43,14 +43,6 @@ export const NormalizationPlanSchema = Type.Object({
 export type CanonicalKind = "items" | "npcs" | "quests" | "lootTables" | "scenes" | "resources" | string;
 export type ProvenanceReference = ArtifactReference & { pointer?: string };
 
-export interface CatalogDerivation {
-  factKind: string;
-  factKey: string;
-  rule: string;
-  version: number;
-  inputs: ProvenanceReference[];
-}
-
 export interface CatalogImageryRow {
   assetId: string;
   mapSpaceId: string;
@@ -406,7 +398,6 @@ export interface NormalizedDatabaseInput {
   buildId: string;
   sourceRunId?: string;
   sourceRunIds?: Record<string, string[]>;
-  derivations?: CatalogDerivation[];
   imagery?: CatalogImageryRow[];
   itemFacts?: NormalizedItemFact[];
   adventurerWorld?: NormalizedAdventurerWorld;
