@@ -45,7 +45,7 @@
   $: hasSide = document.startingRaces.length > 0 || document.challengeStoneStart !== undefined || document.entrances.length > 0
     || document.dungeonFinder !== undefined || document.timedDungeon !== undefined || document.services.length > 0 || Boolean(document.heroicConsoles?.length);
   $: identity = [
-    ...(facts.levelRange ? [{ label: facts.placeType === 'dungeon' ? 'For levels' : 'Levels', text: levelText(facts.levelRange) }] : []),
+    ...(facts.levelRange ? [{ label: facts.placeType === 'dungeon' ? 'For Levels' : 'Levels', text: levelText(facts.levelRange) }] : []),
     ...(facts.guideIncluded ? [{ text: 'In the Adventure Guide' }] : []),
   ];
   $: summary = [
