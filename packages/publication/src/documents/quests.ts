@@ -2,7 +2,8 @@ import type { CatalogCondition, CatalogEntityRow, CatalogGatedSourceRow, Catalog
 import type { EntityRef, PlacementRef, PublicQuest, QuestObjective, QuestStart, QuestTurnIn, QuestWorldChange, Ref } from "@afallon/contracts/public";
 import { placedRules } from "../placed-rules";
 import { displayName, plainText } from "../text";
-import { baseDocument, description, type DocumentProjectionInput, endpointOrUnknown, groupPlacedRows, mergeRefs, optionalCount, pageOrVariant, placementLocationKey, projectAvailability, publishedPlacements, recordLocations, type ReferenceResolver, refKey, type RelationIndexes, requirementsFor } from "./projection";
+import { optionalCount } from "../json";
+import { baseDocument, description, type DocumentProjectionInput, endpointOrUnknown, groupPlacedRows, mergeRefs, pageOrVariant, placementLocationKey, projectAvailability, publishedPlacements, recordLocations, type ReferenceResolver, refKey, type RelationIndexes, requirementsFor } from "./projection";
 
 const TASK_TYPE: Readonly<Record<string, QuestObjective["type"]>> = {
   killNPC: "killNpc", getItem: "getItem", talkToNPC: "talkToNpc", useItem: "useItem",

@@ -1,8 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import '../compendium.css';
-  import { detailNavigation } from './detail-navigation';
-  import { fragmentId } from './tab-state';
+  import { detailNavigation, followFragment } from './detail-navigation';
   export let title: string;
   export let id: string | undefined = undefined;
   export let summary: string | undefined = undefined;
@@ -16,22 +15,7 @@
     return true;
   }
 
-  onMount(() => {
-    const follow = async () => {
-      const anchor = fragmentId(window.location.hash);
-      // On Back and Forward the router restores the old scroll position first, so the scroll waits for the next frame.
-      if (await reveal(anchor)) requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView({ block: 'center' }));
-    };
-    void follow();
-    window.addEventListener('hashchange', follow);
-    window.addEventListener('popstate', follow);
-    const removeRevealer = navigation?.addRevealer(reveal);
-    return () => {
-      window.removeEventListener('hashchange', follow);
-      window.removeEventListener('popstate', follow);
-      removeRevealer?.();
-    };
-  });
+  onMount(() => followFragment(reveal, navigation));
 </script>
 
 <details bind:this={element} {id} class="details-disclosure">

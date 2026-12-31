@@ -313,14 +313,6 @@ export function recordLocations(key: string, indexes: RelationIndexes, placement
   return publishedPlacements((indexes.placementsByNpc.get(key) ?? []).map((placement) => placement.placementId), placements);
 }
 
-export function optionalCount(value: number | null): number | undefined {
-  return value !== null && Number.isInteger(value) && value >= 0 ? value : undefined;
-}
-
-export function optionalChance(value: number | null): number | undefined {
-  return value !== null && Number.isFinite(value) && value >= 0 && value <= 100 ? value : undefined;
-}
-
 /** The page reference for a record reference: no variant, and the page's own name. */
 function pageRef(ref: EntityRef, input: DocumentProjectionInput): EntityRef {
   return input.references.pages.get(ref.key)?.ref ?? ref;

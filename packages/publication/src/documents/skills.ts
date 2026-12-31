@@ -6,7 +6,8 @@ import { placedRules } from "../placed-rules";
 import { recipeAnchor } from "../references";
 import { displayName } from "../text";
 import { projectCraft } from "./items";
-import { baseDocument, conditionsById, type DocumentProjectionInput, optionalCount, refName, type RelationIndexes, requirementsFor } from "./projection";
+import { optionalCount } from "../json";
+import { baseDocument, conditionsById, type DocumentProjectionInput, refName, type RelationIndexes, requirementsFor } from "./projection";
 
 export function projectSkill(entity: CatalogEntityRow, ref: EntityRef, input: DocumentProjectionInput, indexes: RelationIndexes): PublicSkill {
   const fact = input.facts.progression.facts.find((candidate) => candidate.entityKey === entity.entityKey), details = fact?.kind === "skills" ? fact.details : undefined;

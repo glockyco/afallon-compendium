@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { CharacterProgression, PublicKindEntry } from '@afallon/contracts/public';
   import EntityLink from '../EntityLink.svelte';
-  import { formatNumber, npcLevelText, signedAmount } from '../format';
+  import { experienceModifierText, formatNumber, npcLevelText } from '../format';
   import DetailsDisclosure from './DetailsDisclosure.svelte';
   import { calculateKillAward, creatureLevels, killsToNextLevel, nearestCreatureLevel } from './kill-calculator';
   import LevelControl from './LevelControl.svelte';
@@ -41,7 +41,6 @@
   // The bonus stage keeps fractions, because the game converts the award to a whole number only after world modifiers.
   const format = (value: number): string => Number(value.toPrecision(12)).toLocaleString('en-US', { maximumFractionDigits: 4 });
   const range = (low: number, high: number): string => low === high ? format(low) : `${format(low)}–${format(high)}`;
-  const modifierText = (value: number): string => value === 0 ? 'No change' : signedAmount(value, true);
   $: killCount = kills === null ? '' : kills.high === null ? `At least ${format(kills.low)}` : kills.low === kills.high ? format(kills.low) : `${format(kills.low)}–${format(kills.high)}`;
 </script>
 
@@ -99,8 +98,8 @@
         <div><dt>Level</dt><dd>{npcLevelText(entry.level)}</dd></div>
         <div><dt>Base roll</dt><dd>{range(entry.minExperience, entry.maxExperience)}</dd></div>
         <div><dt>Experience per level</dt><dd>{entry.experiencePerLevel === 0 ? 'None' : `+${format(entry.experiencePerLevel)}`}</dd></div>
-        <div><dt>Creature above the player</dt><dd>{modifierText(entry.higherModifier)}</dd></div>
-        <div><dt>Creature below the player</dt><dd>{modifierText(entry.lowerModifier)}</dd></div>
+        <div><dt>Creature above the player</dt><dd>{experienceModifierText(entry.higherModifier)}</dd></div>
+        <div><dt>Creature below the player</dt><dd>{experienceModifierText(entry.lowerModifier)}</dd></div>
       </dl>
     </DetailsDisclosure>
   </div>

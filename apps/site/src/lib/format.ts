@@ -74,6 +74,11 @@ export function signedAmount(amount: number, isPercent = false, exact = false): 
   return `${sign}${formatNumber(Math.abs(amount), exact)}${isPercent ? '%' : ''}`;
 }
 
+/** The change that a creature's level difference makes to its experience: "+10%", or "No change". */
+export function experienceModifierText(percent: number): string {
+  return percent === 0 ? 'No change' : signedAmount(percent, true);
+}
+
 export function rangeText(min: number | undefined, max: number | undefined, exact = false): string | null {
   if (min === undefined && max === undefined) return null;
   if (max === undefined || min === max) return formatNumber(min ?? 0, exact);

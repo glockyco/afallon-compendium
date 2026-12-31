@@ -2,6 +2,7 @@ import type { CatalogCondition, CatalogEndpoint, CatalogFacts, CatalogGatheringN
 import type { NodeYieldRow, PlacedNodeGroup, PlacementRef, PublicGatheringNode, Ref, SpawnerExample, SpawnerGroup } from "@afallon/contracts/public";
 import { attunements } from "./attunements";
 import type { ReferenceResolver } from "./documents/projection";
+import { optionalChance, optionalCount } from "./json";
 import { displayName } from "./text";
 import { placedRules } from "./placed-rules";
 import { placeSpots } from "./place-spots";
@@ -106,7 +107,7 @@ export function projectGatheringNodeDocuments(facts: CatalogFacts, relations: Ca
   const placedBySource = placedNodeBySource(facts.gatheringNodes);
   const yields = new Map<string, Map<string, NodeYieldRow>>();
   const addYield = (nodeKey: string, row: { item: CatalogEndpoint; min: number | null; max: number | null; rawRate: number | null }) => {
-    const value: NodeYieldRow = { counterpart: input.resolve(row.item), ...(countOf(row.min) === undefined ? {} : { min: countOf(row.min) }), ...(countOf(row.max) === undefined ? {} : { max: countOf(row.max) }), ...(chanceOf(row.rawRate) === undefined ? {} : { chance: chanceOf(row.rawRate) }) };
+    const value: NodeYieldRow = { counterpart: input.resolve(row.item), ...(optionalCount(row.min) === undefined ? {} : { min: optionalCount(row.min) }), ...(optionalCount(row.max) === undefined ? {} : { max: optionalCount(row.max) }), ...(optionalChance(row.rawRate) === undefined ? {} : { chance: optionalChance(row.rawRate) }) };
     const rows = yields.get(nodeKey) ?? new Map<string, NodeYieldRow>();
     rows.set(JSON.stringify(value), value);
     yields.set(nodeKey, rows);
@@ -130,8 +131,8 @@ export function projectGatheringNodeDocuments(facts: CatalogFacts, relations: Ca
       facts: {
         ...(node.skill?.entityKey ? { skill: input.resolve(node.skill) } : {}),
         ...(requiredLevel(node, input.conditions) === undefined ? {} : { requiredLevel: requiredLevel(node, input.conditions) }),
-        ...(countOf(node.skillExperience) === undefined ? {} : { skillExperience: countOf(node.skillExperience) }),
-        ...(countOf(node.characterExperience) === undefined ? {} : { characterExperience: countOf(node.characterExperience) }),
+        ...(optionalCount(node.skillExperience) === undefined ? {} : { skillExperience: optionalCount(node.skillExperience) }),
+        ...(optionalCount(node.characterExperience) === undefined ? {} : { characterExperience: optionalCount(node.characterExperience) }),
         requirements: node.conditionId === null ? [] : input.requirements([node.conditionId]), variant: node.variant,
       },
       yields: [...(yields.get(node.entityKey)?.values() ?? [])].sort((left, right) => refName(left.counterpart).localeCompare(refName(right.counterpart))),
@@ -162,18 +163,9 @@ export function requiredLevel(node: CatalogGatheringNode, conditions: ReadonlyMa
   const condition = conditions.get(node.conditionId);
   if (!condition) throw new Error(`Missing catalog condition ${node.conditionId}.`);
   const levels = condition.requirements.flatMap((group) => group.requirements).filter((requirement) => requirement.type.name === "Skill" && requirement.references.skill?.entityKey === node.skill!.entityKey).map((requirement) => requirement.amounts.primary);
-  return levels.length === 1 ? countOf(levels[0]!) : undefined;
+  return levels.length === 1 ? optionalCount(levels[0]!) : undefined;
 }
 
 function refName(ref: Ref | undefined): string {
   return ref === undefined ? "" : ref.key === null ? ref.label : ref.name;
 }
-
-function countOf(value: number | null): number | undefined {
-  return value !== null && Number.isInteger(value) && value >= 0 ? value : undefined;
-}
-
-function chanceOf(value: number | null): number | undefined {
-  return value !== null && Number.isFinite(value) && value >= 0 && value <= 100 ? value : undefined;
-}
-

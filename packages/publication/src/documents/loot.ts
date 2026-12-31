@@ -1,6 +1,7 @@
 import type { CatalogCondition, CatalogDropRow } from "@afallon/contracts/catalog";
 import { creatureDropOdds, questOnlyItem } from "./loot-chances";
-import { type DocumentProjectionInput, optionalChance, optionalCount, requirementsFor } from "./projection";
+import { optionalChance, optionalCount } from "../json";
+import { type DocumentProjectionInput, requirementsFor } from "./projection";
 
 // A value of 100 always passes. A creature's binding truncates the random draw before comparing, so 5 at its gate means
 // 6% with neutral modifiers.

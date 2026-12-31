@@ -6,10 +6,9 @@
   import { onMount, tick } from 'svelte';
   import type { PublicKindEntry } from '@afallon/contracts/public';
   import EntityLink from '../EntityLink.svelte';
-  import { detailNavigation } from './detail-navigation';
+  import { detailNavigation, followFragment } from './detail-navigation';
   import StaticMore from './StaticMore.svelte';
   import { shownRowCount } from './relation-table';
-  import { fragmentId } from './tab-state';
   export let places: PlaceCount[];
   export let registry: PublicKindEntry[];
   let expanded = false;
@@ -28,22 +27,7 @@
     return true;
   }
 
-  onMount(() => {
-    const follow = async () => {
-      const anchor = fragmentId(window.location.hash);
-      // On Back and Forward the router restores the old scroll position first, so the scroll waits for the next frame.
-      if (await reveal(anchor)) requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView({ block: 'center' }));
-    };
-    void follow();
-    window.addEventListener('hashchange', follow);
-    window.addEventListener('popstate', follow);
-    const removeRevealer = navigation?.addRevealer(reveal);
-    return () => {
-      window.removeEventListener('hashchange', follow);
-      window.removeEventListener('popstate', follow);
-      removeRevealer?.();
-    };
-  });
+  onMount(() => followFragment(reveal, navigation));
 </script>
 
 <ul class="places">

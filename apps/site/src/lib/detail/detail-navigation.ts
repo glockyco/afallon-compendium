@@ -1,5 +1,6 @@
 import { getContext, setContext } from 'svelte';
 import { writable, type Readable, type Writable } from 'svelte/store';
+import { fragmentId } from './tab-state';
 
 /** A page lists its sections when at least this many render. */
 export const SECTION_LIST_MINIMUM = 4;
@@ -119,6 +120,27 @@ export function scrollToAnchor(id: string): void {
   const frame = target?.closest('[data-anchor-frame]');
   if (frame) frame.scrollIntoView({ block: 'nearest' });
   else target?.scrollIntoView({ block: 'center' });
+}
+
+/**
+ * Reveals and shows the part of a view that the address fragment names, now and whenever the fragment changes. Returns
+ * the cleanup for `onMount`.
+ */
+export function followFragment(reveal: AnchorRevealer, navigation: DetailNavigation | undefined): () => void {
+  const follow = async () => {
+    const anchor = fragmentId(window.location.hash);
+    // On Back and Forward the router restores the old scroll position first, so the scroll waits for the next frame.
+    if (await reveal(anchor)) requestAnimationFrame(() => scrollToAnchor(anchor));
+  };
+  void follow();
+  window.addEventListener('hashchange', follow);
+  window.addEventListener('popstate', follow);
+  const removeRevealer = navigation?.addRevealer(reveal);
+  return () => {
+    window.removeEventListener('hashchange', follow);
+    window.removeEventListener('popstate', follow);
+    removeRevealer?.();
+  };
 }
 
 /**

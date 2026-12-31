@@ -3,6 +3,7 @@ import { categoryLabel, type AvailabilityRule, type Craft, type DungeonFinderRew
 import { isCorruptibleEquipment } from "../corruption-rewards";
 import { recipeRank, verifiedRule } from "../crafting";
 import { requiredLevel } from "../gathering";
+import { optionalChance, optionalCount } from "../json";
 import { chancePercent } from "../levels";
 import { placedRules, topicRef } from "../placed-rules";
 import { displayName, plainText } from "../text";
@@ -13,7 +14,7 @@ import { projectClothDrop } from "./cloth";
 import { objectDropOdds } from "./loot-chances";
 import { lootFields } from "./loot";
 import { projectItemWorldLoot } from "./world-loot-drops";
-import { baseDocument, interactionLabel, type DocumentProjectionInput, endpointOrUnknown, groupPlacementCounts, mergeCounterpartRows, optionalChance, optionalCount, optionalFactRef, projectAvailability, projectRequirementGroups, publishedPlacements, refName, type ReferenceResolver, type RelationIndexes, requirementsFor, skillHighestLevel } from "./projection";
+import { baseDocument, interactionLabel, type DocumentProjectionInput, endpointOrUnknown, groupPlacementCounts, mergeCounterpartRows, optionalFactRef, projectAvailability, projectRequirementGroups, publishedPlacements, refName, type ReferenceResolver, type RelationIndexes, requirementsFor, skillHighestLevel } from "./projection";
 import { objectiveForRow } from "./quests";
 import { currencyPurchases } from "./currencies";
 import { projectItemGearSet } from "./gear-sets";

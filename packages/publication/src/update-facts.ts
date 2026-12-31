@@ -5,7 +5,8 @@ import { appliedEffectContext, appliedRankEffects, rankDamageLabels, rankScaling
 import { gearSetTiers } from "./documents/gear-sets";
 import { craftRecipeRows, itemCoreFacts, itemVendorOffer } from "./documents/items";
 import { lootQuantity, tableChanceOf } from "./documents/loot";
-import { conditionsById, description, optionalChance, optionalCount, pushIndex, type ReferenceResolver, requirementsFor } from "./documents/projection";
+import { optionalChance, optionalCount } from "./json";
+import { conditionsById, description, pushIndex, type ReferenceResolver, requirementsFor } from "./documents/projection";
 import { propertyFacts } from "./documents/properties";
 import { questReward } from "./documents/quests";
 import { selectedRaceStats, statContributionValues } from "./documents/stat-contributions";

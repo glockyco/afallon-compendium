@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { CharacterProgression, PublicKindEntry, TalentPoints } from '@afallon/contracts/public';
   import EntityLink from '../../EntityLink.svelte';
-  import { formatNumber, npcLevelText, signedAmount } from '../../format';
+  import { experienceModifierText, formatNumber, npcLevelText } from '../../format';
   import DetailsDisclosure from '../DetailsDisclosure.svelte';
   import GuideSection from '../GuideSection.svelte';
   import Hero from '../Hero.svelte';
@@ -24,7 +24,6 @@
   $: cap = document.curve.cap;
   // The level modifier rows count the same creatures as the sources, so the rest have no modifier.
   $: withoutModifier = sources.fixedCreatures.count + sources.scalingCreatures.count - sources.levelModifiers.reduce((sum, row) => sum + row.creatures, 0);
-  const modifierText = (value: number) => value === 0 ? 'No change' : signedAmount(value, true);
 
   function pointText(points: TalentPoints, single: boolean, selectedLevel: number): string {
     const name = single ? points.name.toLocaleLowerCase('en-US') : points.name;
@@ -78,7 +77,7 @@
           <div class="c-table-scroll"><table class="c-table c-table--reference" aria-label="Level difference modifiers">
             <thead><tr><th scope="col">Creatures</th><th scope="col">Creature above the player</th><th scope="col">Creature below the player</th></tr></thead>
             <tbody>
-              {#each sources.levelModifiers as row}<tr><td>{formatNumber(row.creatures)}</td><td>{modifierText(row.higher)}</td><td>{modifierText(row.lower)}</td></tr>{/each}
+              {#each sources.levelModifiers as row}<tr><td>{formatNumber(row.creatures)}</td><td>{experienceModifierText(row.higher)}</td><td>{experienceModifierText(row.lower)}</td></tr>{/each}
               {#if withoutModifier > 0}<tr><td>{formatNumber(withoutModifier)}</td><td>No change</td><td>No change</td></tr>{/if}
             </tbody>
           </table></div>
