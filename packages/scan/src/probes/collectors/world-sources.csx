@@ -1543,6 +1543,14 @@ for (var index = 0; index < worldInteractableCount; index++)
     }
     var sourceEvidence = worldSource(interactable, "Il2CppBLINK.RPGBuilder.World.InteractableObject", index);
     var sourcePath = "Il2CppBLINK.RPGBuilder.World.InteractableObject[" + index.ToString(System.Globalization.CultureInfo.InvariantCulture) + "]";
+    // The game deletes these objects a few seconds after they appear, so no player can count on them, and whether the
+    // scan still sees them depends on its timing. Leave them out every time.
+    var countdown = interactable.gameObject.GetComponentInParent<Il2Cpp.CountdownDestroyer>(true);
+    if (countdown != null)
+    {
+        unresolved.Add(new { kind = "temporaryInteraction", source = sourceEvidence, sourceFieldPath = sourcePath, detail = "A CountdownDestroyer deletes this object a few seconds after it appears." });
+        continue;
+    }
     var actions = new System.Collections.Generic.List<object>();
     var nativeActions = interactable.Actions;
     var actionCount = nativeActions == null ? 0 : nativeActions.Count;
