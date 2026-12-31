@@ -2,8 +2,7 @@ import type { Database } from "bun:sqlite";
 import { Assert, AssertError } from "typebox/value";
 import { ArtifactStore, type ObjectWriteProtection } from "@afallon/artifacts";
 import { queryCatalogEntities, queryCatalogFacts, queryCatalogFullEntities, queryCatalogRegionTemplates, queryCatalogRelations, queryChallengeStoneRoutes, queryQuestRewardTypes, querySpawnCandidateNpcs, queryWorldLootTables, type CatalogQueryResult, type CatalogRegionTemplate } from "@afallon/catalog";
-import {
-  PUBLICATION_DOCUMENT_BUDGET,
+import { PUBLICATION_DOCUMENT_BUDGET,
   STATIC_DOCUMENT_SCHEMA_IDS,
   STATIC_DOCUMENT_SCHEMAS,
   StaticKindListSchema,
@@ -28,8 +27,7 @@ import {
   type PublicationEffectDisplayName,
   type StaticKindList,
   type StaticCoverage,
-  type StaticSearchIndex,
-} from "@afallon/contracts/public";
+  type StaticSearchIndex, OVERWORLD_KEY } from "@afallon/contracts/public";
 import type { CatalogEntityRow, CatalogFacts, CatalogRelations } from "@afallon/contracts/catalog";
 import { generateArtworkResources } from "./artwork";
 import { corruptionRewards } from "./corruption-rewards";
@@ -41,7 +39,7 @@ import { projectClothLoot } from "./documents/cloth";
 import { projectWorldLoot } from "./documents/world-loot-drops";
 import { mergeEquivalentEffects } from "./duplicate-effects";
 import { startingGearByItem } from "./documents/classes";
-import { conditionsById, type DocumentProjectionInput, type EffectWorldCheck, type EffectWorldSource, type PublishedPlacement, AFALLON_PLACE_KEY, placeLocationRefs, requirementsFor } from "./documents/projection";
+import { conditionsById, type DocumentProjectionInput, type EffectWorldCheck, type EffectWorldSource, type PublishedPlacement, placeLocationRefs, requirementsFor } from "./documents/projection";
 import { projectGatheringNodeDocuments } from "./gathering";
 import { projectChallengeStoneUses, projectMechanicsDocuments } from "./mechanics";
 import { assertExclusionEvidence, withoutExcludedRelations } from "./exclusions";
@@ -324,7 +322,7 @@ export async function generateIndexResources(
     const area = catalogPlacement?.zone?.minorKey && excluded.has(catalogPlacement.zone.minorKey)
       || catalogPlacement?.zone?.majorKey && excluded.has(catalogPlacement.zone.majorKey) ? "" : displayName(catalogPlacement?.area ?? "");
     // Several caves share the area name "Cave". Their place names tell them apart: "Cave (Coalway Woods 1)".
-    const place = scene?.kind === "places" && scene.key !== AFALLON_PLACE_KEY && (area === "" || scene.name.startsWith(`${area} (`)) ? scene.name : area;
+    const place = scene?.kind === "places" && scene.key !== OVERWORLD_KEY && (area === "" || scene.name.startsWith(`${area} (`)) ? scene.name : area;
     return [placementId, place ? { ...placement, label: place } : scene?.kind === "places" ? { ...placement, label: scene.name } : placement] as const;
   }));
   const locationPlacements = placeLocationRefs(publishedPlacements, catalogPlacements, references, regionTemplates, excluded);

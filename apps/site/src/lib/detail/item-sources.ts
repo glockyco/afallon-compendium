@@ -4,7 +4,7 @@ import { formatNumber, listText, nameOf, percentText } from '../format';
 import { chanceRange } from './level-loot';
 import { sortRows, type SortValue } from '../table';
 import { itemQuestSourceRows } from './quest-rows';
-import { OVERWORLD_KEY } from '../place-destinations';
+import { OVERWORLD_KEY } from '@afallon/contracts/public/helpers';
 
 export type SummaryName = { ref: Ref } | { text: string };
 

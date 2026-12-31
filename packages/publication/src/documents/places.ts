@@ -1,10 +1,10 @@
 import type { CatalogCondition, CatalogEntityRow, CatalogPlacementRow, CatalogQuestRow } from "@afallon/contracts/catalog";
-import { type CreatureRow, type EntityRef, isEntityRef, type PlaceEntrance, type PlaceLootObject, type PlacementGroup, type PlacementRef, type PlaceToEnter, type PublicLevel, type PublicMarkerCategory, type PublicPlace, type Ref, type TimedDungeon } from "@afallon/contracts/public";
+import { type CreatureRow, type EntityRef, isEntityRef, type PlaceEntrance, type PlaceLootObject, type PlacementGroup, type PlacementRef, type PlaceToEnter, type PublicLevel, type PublicMarkerCategory, type PublicPlace, type Ref, type TimedDungeon, OVERWORLD_KEY } from "@afallon/contracts/public";
 import { CORRUPTION_NATIVE_RULES } from "../corruption-rules";
 import { markerCategories } from "../categories";
 import { levelUnion } from "../levels";
 import { npcFact } from "./npcs";
-import { AFALLON_PLACE_KEY, baseDocument, description, type DocumentProjectionInput, interactionLabel, mergeRefs, pageOrVariant, projectAvailability, publishedPlacements, refKey, type RelationIndexes } from "./projection";
+import { baseDocument, description, type DocumentProjectionInput, interactionLabel, mergeRefs, pageOrVariant, projectAvailability, publishedPlacements, refKey, type RelationIndexes } from "./projection";
 import { topicRef } from "../placed-rules";
 import { propertySceneKey } from "./properties";
 import { displayName } from "../text";
@@ -217,7 +217,7 @@ export function projectPlace(entity: CatalogEntityRow, ref: EntityRef, input: Do
     const ref = key ? input.references.pages.get(key)?.ref : undefined;
     return ref?.kind === "places" && ref.slug ? ref : undefined;
   };
-  const zones = entity.entityKey === AFALLON_PLACE_KEY ? [...input.regionTemplates?.values() ?? []].flatMap(template => {
+  const zones = entity.entityKey === OVERWORLD_KEY ? [...input.regionTemplates?.values() ?? []].flatMap(template => {
     const place = publishedRegionRef(template.entityKey);
     return template.gameplay.regionType.value === 1 && place ? [{ place, label: displayName(template.name ?? "") || place.name }] : [];
   }).sort((a, b) => a.label.localeCompare(b.label)) : [];
@@ -231,7 +231,7 @@ export function projectPlace(entity: CatalogEntityRow, ref: EntityRef, input: Do
   const namedArea = mapSpaceId === null && placeType === "zone" && (fact?.guideDescription?.trim() || entity.description?.trim())
     ? displayName(entity.name ?? "") : "";
   const placePlacements = (region
-    ? (indexes.placementsByScene.get(AFALLON_PLACE_KEY) ?? []).filter(placement => {
+    ? (indexes.placementsByScene.get(OVERWORLD_KEY) ?? []).filter(placement => {
       const location = input.locationPlacements?.get(placement.placementId);
       return placeType === "zone" ? location?.zone?.tab.key === entity.entityKey : location?.area?.key === entity.entityKey;
     })
@@ -273,14 +273,14 @@ export function projectPlace(entity: CatalogEntityRow, ref: EntityRef, input: Do
     space: mapSpaceId === null ? null : {
       mapSpaceId,
       regionIds: variant ? [] : region ? region.instances.flatMap(instance => instance.mapSpaceId === mapSpaceId && input.regionIdsByMapSpace.get(mapSpaceId)?.includes(instance.regionId) ? [instance.regionId] : []) : [...(input.regionIdsByMapSpace.get(mapSpaceId) ?? [])],
-      ...(variant || region || (mapSpaceId !== null && entity.entityKey !== AFALLON_PLACE_KEY && input.overworldMapSpaceIds?.has(mapSpaceId)) ? { placementIds: [...new Set([...here].map((id) => input.placements.get(id)!.placementId))].sort() } : {}),
+      ...(variant || region || (mapSpaceId !== null && entity.entityKey !== OVERWORLD_KEY && input.overworldMapSpaceIds?.has(mapSpaceId)) ? { placementIds: [...new Set([...here].map((id) => input.placements.get(id)!.placementId))].sort() } : {}),
     },
     ...(zones.length ? { zones } : {}),
     ...(variant ? { variantOf: input.resolve({ entityKey: variant.hostKey, label: variant.hostKey }) } : {}),
     bosses: mergeRefs((fact?.bosses ?? []).filter((boss) => !variant || npcPlacedHere(boss.entityKey)).map((boss) => input.resolve(boss)), input), creatures: creaturesForPlace(placePlacements, input, indexes, true), npcs: creaturesForPlace(placePlacements, input, indexes, false),
     services: placementGroups(placePlacements, SERVICE_CATEGORIES, input), resources: placementGroups(placePlacements, resourceCategories, input), containers: placementGroups(placePlacements, containerCategories, input),
     ...(consoles?.length ? { heroicConsoles: [...consoles] } : {}),
-    lootObjects: lootObjects(entity.entityKey, variant ? { key: variant.hostKey, here } : region ? { key: AFALLON_PLACE_KEY, here } : undefined, input, indexes, conditions),
+    lootObjects: lootObjects(entity.entityKey, variant ? { key: variant.hostKey, here } : region ? { key: OVERWORLD_KEY, here } : undefined, input, indexes, conditions),
     quests: questRefs(startsHere), questObjectives: questRefs(objectiveHere), ...(turnIns.length ? { questTurnIns: turnIns } : {}),
     properties: input.facts.properties.filter(property => region ? placedHere(input.placementIdsByKey.get(property.entityKey) ?? []) : propertySceneKey(property.entityKey, input) === entity.entityKey)
       .map(property => input.resolve({ entityKey: property.entityKey, label: property.entityKey })),

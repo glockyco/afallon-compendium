@@ -1,7 +1,7 @@
 import { isNamedEffect } from '@afallon/contracts/public/helpers';
 import type { AbilityAppliedEffect, PublicEffect, Ref } from '@afallon/contracts/public';
 import { formatNumber, nameOf, signedAmount } from '../format';
-import { OVERWORLD_KEY } from '../place-destinations';
+import { OVERWORLD_KEY } from '@afallon/contracts/public/helpers';
 
 type Action = PublicEffect['ranks'][number]['actions'][number];
 /** Publication gives effects without authored names the title "Unnamed <effect type> Effect". */

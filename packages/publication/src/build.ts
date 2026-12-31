@@ -7,8 +7,7 @@ import { Assert } from "typebox/value";
 import { ArtifactStore, type ObjectWriteProtection } from "@afallon/artifacts";
 import { queryCatalogMaps, type CatalogGateResult } from "@afallon/catalog";
 import type { ComparisonSource, ContentIdentity } from "@afallon/contracts";
-import {
-  StaticCoverageSchema,
+import { StaticCoverageSchema,
   StaticExclusionsSchema,
   StaticRootManifestSchema,
   type PublicationExclusion,
@@ -20,9 +19,8 @@ import {
   type PublicWorldOffset,
   type StaticCoverage,
   type StaticExclusions,
-  type StaticRootManifest,
-} from "@afallon/contracts/public";
-import { AFALLON_PLACE_KEY, type PublishedPlacement } from "./documents/projection";
+  type StaticRootManifest, OVERWORLD_KEY } from "@afallon/contracts/public";
+import { type PublishedPlacement } from "./documents/projection";
 import { pagesOfRecords } from "./grouping";
 import { generateImageryResources } from "./imagery";
 import { generateIndexResources, queryCatalogSnapshot } from "./index-resources";
@@ -101,7 +99,7 @@ export async function buildStaticPublication(
   const mapShards = await generateMapShards(db, store, pageOf, publishedOffsets, protection, publishedMapIds, publishedExtents, variants.copiedPlacementIds, excludedRegionIds, {
     areaOf: new Map(catalog.relations.records.placements.flatMap((placement) => placement.zone?.minorKey && !excluded.has(placement.zone.minorKey) ? [[placement.placementId, placement.zone.minorKey] as const] : [])),
     // The overworld is behind almost every exit, so its page would say nothing about the marker.
-    scenes: new Set(catalog.entities.records.flatMap((entity) => entity.kind === "places" && entity.entityKey.startsWith("scenes:") && entity.entityKey !== AFALLON_PLACE_KEY && !excluded.has(entity.entityKey) ? [entity.entityKey] : [])),
+    scenes: new Set(catalog.entities.records.flatMap((entity) => entity.kind === "places" && entity.entityKey.startsWith("scenes:") && entity.entityKey !== OVERWORLD_KEY && !excluded.has(entity.entityKey) ? [entity.entityKey] : [])),
   });
   const npcLevels = new Map(mapShards.flatMap((entry) => [...entry.npcLevels]));
   const imageryByMap = new Map(imagery.map((entry) => [entry.mapSpaceId, entry.resource]));

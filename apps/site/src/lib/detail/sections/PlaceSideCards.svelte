@@ -5,7 +5,7 @@
   import EntityLink from '../../EntityLink.svelte';
   import { formatNumber, listText, nameOf, roleLabel, timerText } from '../../format';
   import { placeOnMap, spotOnMap } from '../../map-links';
-  import { OVERWORLD_KEY } from '../../place-destinations';
+  import { OVERWORLD_KEY } from '@afallon/contracts/public/helpers';
   import FactList from '../FactList.svelte';
   import FactRow from '../FactRow.svelte';
   import HowItWorks from '../HowItWorks.svelte';

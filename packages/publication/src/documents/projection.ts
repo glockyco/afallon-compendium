@@ -1,5 +1,5 @@
 import type { CatalogAvailabilityRule, CatalogCondition, CatalogEndpoint, CatalogEntityRow, CatalogFacts, CatalogGatedSourceRow, CatalogGatheringNode, CatalogNpcFacts, CatalogPlacementRow, CatalogRelations, CatalogRequirement, CatalogRequirementGroup } from "@afallon/contracts/catalog";
-import { type Art, type AvailabilityRule, type EntityRef, isEntityRef, isPublicPageKind, type PlacementRef, type PlaceSpots, type PublicLevel, type PublicMarkerCategory, type Ref, type RequirementGroup, type RequirementRef, type SourceAction } from "@afallon/contracts/public";
+import { type Art, type AvailabilityRule, type EntityRef, isEntityRef, isPublicPageKind, OVERWORLD_KEY, type PlacementRef, type PlaceSpots, type PublicLevel, type PublicMarkerCategory, type Ref, type RequirementGroup, type RequirementRef, type SourceAction } from "@afallon/contracts/public";
 import type { CatalogRegionTemplate, CatalogWorldLootTable } from "@afallon/catalog";
 import type { CorruptionRewards } from "../corruption-rewards";
 import { type CraftingRule, craftingRule, recipeTeachings } from "../crafting";
@@ -11,14 +11,13 @@ import { displayName, plainText, withoutMarkup } from "../text";
 
 export type ReferenceResolver = (endpoint: CatalogEndpoint) => Ref;
 
-export const AFALLON_PLACE_KEY = "scenes:47";
-
 export function placeLocationRefs(
   placements: ReadonlyMap<string, PublishedPlacement>, catalog: ReadonlyMap<string, CatalogPlacementRow>,
   references: EntityReferences, templates: ReadonlyMap<string, CatalogRegionTemplate>, excluded: ReadonlySet<string>,
 ): ReadonlyMap<string, PlacementRef> {
-  const host = references.pages.get(AFALLON_PLACE_KEY)?.ref;
-  if (!host?.slug || !templates.size) return placements;
+  const host = references.pages.get(OVERWORLD_KEY)?.ref;
+  if (!templates.size) return placements;
+  if (!host?.slug) throw new Error(`The overworld page ${OVERWORLD_KEY} is not published. Its scene number may have changed with the build.`);
   const locations = new Map<string, PlacementRef>(placements);
   for (const [id, spot] of placements) {
     const selection = catalog.get(id)?.zone;

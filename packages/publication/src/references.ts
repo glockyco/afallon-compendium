@@ -8,7 +8,8 @@ import { displayName, plainText } from "./text";
 import { gatheringNodeNames } from "./gathering";
 import { abilityVersions, npcVariantFields } from "./variants";
 import { isPlayerStat } from "./documents/stats";
-import { AFALLON_PLACE_KEY, type EffectWorldSource } from "./documents/projection";
+import { OVERWORLD_KEY } from "@afallon/contracts/public";
+import type { EffectWorldSource } from "./documents/projection";
 import type { CatalogRegionTemplate } from "@afallon/catalog";
 import { effectPageKeys, effectFallbackName } from "./documents/effects";
 import { unreleasedName } from "./unreleased";
@@ -278,7 +279,7 @@ export function buildEntityReferences(entities: readonly CatalogEntityRow[], con
     const template = context.regionTemplates?.get(regionKey), fact = sceneFacts.get(sceneKey);
     if (excluded.has(sceneKey) || excluded.has(regionKey)) throw new Error(`Reviewed place merge names an excluded record: ${sceneKey} and ${regionKey}.`);
     if (scene?.kind !== "scenes" || region?.kind !== "regions" || fact?.placeType !== "zone" || fact.mapSpaceIds.length || independentlyPlaced.has(sceneKey)
-      || template?.gameplay.regionType.value !== 1 || !template.instances.some(instance => `scenes:${instance.sceneNativeId}` === AFALLON_PLACE_KEY && instance.mapSpaceId !== null)
+      || template?.gameplay.regionType.value !== 1 || !template.instances.some(instance => `scenes:${instance.sceneNativeId}` === OVERWORLD_KEY && instance.mapSpaceId !== null)
       || !scene.name || nameKey(scene.name) !== nameKey(region.name ?? "")) {
       throw new Error(`Reviewed place merge no longer matches an unmapped scene and an observed major overworld region: ${sceneKey} and ${regionKey}.`);
     }
