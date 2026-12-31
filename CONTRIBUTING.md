@@ -83,7 +83,7 @@ Behavior that must keep working belongs in a test, and the reason for it in a co
 
 ## Write page text
 
-Start from what a player wants to find out or do. The site check covers casing. Check the rest yourself:
+Start from what a player wants to find out or do. `assert:deployment` checks the casing of a built site. Check the rest yourself:
 
 - Use the game's own words. Leave out record IDs, internal type names and words of the pipeline, such as captured, authored or source row. Say plainly when something is unknown.
 - Write sentences in sentence case with straight quotes and without semicolons or em dashes. Keep quoted game text as the game has it.

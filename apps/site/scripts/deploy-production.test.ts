@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { expect, test } from "bun:test";
 import { ArtifactStore } from "@afallon/artifacts";
 import type { AcceptedBuildDescriptorV2 } from "@afallon/contracts";
-import { resolveDeploymentArgs } from "./deploy-production";
+import { releasableCommit, resolveDeploymentArgs } from "./deploy-production";
 import { appendPlaceRedirects, stagePublication } from "./stage-publication";
 
 test("deploy uses the recorded rollback selection and rejects an unaccepted selection", async () => {
@@ -47,6 +47,27 @@ test("deploy uses the recorded rollback selection and rejects an unaccepted sele
     await writeFile(descriptorPath, JSON.stringify({ ...priorDescriptor, rollback: null }));
     expect(await resolveDeploymentArgs(repositoryRoot)).toEqual({ publicationRoot, baselineRoot: acceptedDirectory, parity: "strict", expected: descriptor.stage });
   } finally { await rm(repositoryRoot, { recursive: true, force: true }); }
+});
+
+test("deploy needs a clean checkout of a pushed commit and the pinned Bun version", async () => {
+  const root = await mkdtemp(join(await realpath(tmpdir()), "afallon-commit-"));
+  const git = (...args: string[]) => {
+    const result = Bun.spawnSync(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], { cwd: root });
+    if (!result.success) throw new Error(result.stderr.toString());
+    return result.stdout.toString().trim();
+  };
+  try {
+    git("init", "-q");
+    await writeFile(join(root, "package.json"), JSON.stringify({ packageManager: `bun@${Bun.version}` }));
+    expect(() => releasableCommit(root)).toThrow("clean checkout");
+    git("add", "."); git("commit", "-qm", "one");
+    expect(() => releasableCommit(root)).toThrow("Push it first");
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    expect(releasableCommit(root)).toBe(git("rev-parse", "HEAD"));
+    await writeFile(join(root, "package.json"), JSON.stringify({ packageManager: "bun@0.0.1" }));
+    git("add", "."); git("commit", "-qm", "two"); git("update-ref", "refs/remotes/origin/main", "HEAD");
+    expect(() => releasableCommit(root)).toThrow("needs bun@0.0.1");
+  } finally { await rm(root, { recursive: true, force: true }); }
 });
 
 test("reviewed canonical place redirects preserve tracked rules and reject overlapping sources", () => {

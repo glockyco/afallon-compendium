@@ -1,2 +1,6 @@
 [install]
 minimumReleaseAge = 259200 # 3 days in seconds
+
+[test]
+# Without a leading "./" a path is only a filter, and Bun searches the whole checkout. A Wine bottle links to the whole disk.
+pathIgnorePatterns = ["local/**", "artifacts/**", "research/**", ".recovered/**", "**/.stage/**"]

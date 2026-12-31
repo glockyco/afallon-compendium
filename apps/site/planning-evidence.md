@@ -105,7 +105,7 @@ The 23 pages left after excluding pure condition references break down as follow
 
 ### Reproducing reader checks
 
-From the site directory run `bun run check`, `bun test src` and `node scripts/verify-fixtures.mjs /path/to/chromium`. The latter mounts the same guide viewer and level controls used on production pages without the publication. CI installs the matching Playwright Chromium shell.
+From the site directory run `bun run check`, `bun test ./src` and `node scripts/verify-fixtures.mjs /path/to/chromium`. The latter mounts the same guide viewer and level controls used on production pages without the publication. CI installs the matching Playwright Chromium shell.
 
 With the accepted production stage, run `bun run build:production` and `bun run assert:deployment`. Serve that output locally. Pass the origin and Chromium executable to each of `scripts/verify-onboarding.mjs`, `scripts/verify-reference.mjs`, `scripts/verify-journeys.mjs`, `scripts/verify-map-interactions.mjs`, `scripts/verify-professions.mjs` and `scripts/verify-tailoring.mjs` using Node. The optional third argument is an existing screenshot directory.
 

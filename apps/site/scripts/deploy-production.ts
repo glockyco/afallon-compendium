@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { Resolver } from "node:dns/promises";
-import { copyFileSync, readFileSync, readdirSync, realpathSync, renameSync } from "node:fs";
+import { copyFileSync, readFileSync, readdirSync, realpathSync, renameSync, writeFileSync } from "node:fs";
 import { request } from "node:https";
 import { join, resolve } from "node:path";
 import { Assert } from "typebox/value";
@@ -10,6 +10,8 @@ import { StaticResourceReferenceSchema } from "@afallon/contracts/public";
 import { deploymentPaths } from "../deployment-paths.mjs";
 import { hashFile, parseJson } from "./deployment-files";
 import { selectedPublicationDirectory, stagePublication, type DeploymentMetadata } from "./stage-publication.ts";
+
+type LiveDeployment = DeploymentMetadata & { commit: string };
 
 export async function resolveDeploymentArgs(repositoryRoot: string) {
   const store = new ArtifactStore(join(repositoryRoot, "artifacts"));
@@ -31,15 +33,34 @@ export async function resolveDeploymentArgs(repositoryRoot: string) {
   return { publicationRoot, baselineRoot, parity: "verified-update" as const, expected: descriptor.stage, ...review };
 }
 
+/** The commit to deploy. A deployment must be a commit that GitHub has, so that the live version can be found and repeated. */
+export function releasableCommit(repositoryRoot: string): string {
+  const git = (...args: string[]) => {
+    const result = spawnSync("git", args, { cwd: repositoryRoot, encoding: "utf8" });
+    if (result.error) throw result.error;
+    return { ok: result.status === 0, text: result.stdout.trim() };
+  };
+  const changes = git("status", "--porcelain");
+  if (!changes.ok) throw new Error("Deployment needs a Git checkout.");
+  if (changes.text) throw new Error(`Deployment needs a clean checkout. Commit or remove these files first:\n${changes.text}`);
+  if (!git("merge-base", "--is-ancestor", "HEAD", "origin/main").ok) throw new Error("Deployment needs a commit of origin/main. Push it first.");
+  const pinned = parseJson<{ packageManager: string }>(join(repositoryRoot, "package.json")).packageManager;
+  if (pinned !== `bun@${Bun.version}`) throw new Error(`Deployment needs ${pinned}, but this is bun@${Bun.version}.`);
+  return git("rev-parse", "HEAD").text;
+}
+
 if (import.meta.main) {
   if (Bun.argv.length !== 2) throw new Error("usage: deploy-production");
   const siteDir = resolve(import.meta.dirname, "..");
-  const { publicationRoot, baselineRoot, parity, expected, expectedChangesPath } = await resolveDeploymentArgs(resolve(siteDir, "../.."));
-  const metadata = stagePublication(publicationRoot, siteDir, baselineRoot, parity, expected, { expectedChangesPath });
+  const repositoryRoot = resolve(siteDir, "../..");
+  const commit = releasableCommit(repositoryRoot);
+  const { publicationRoot, baselineRoot, parity, expected, expectedChangesPath } = await resolveDeploymentArgs(repositoryRoot);
+  const metadata = { ...stagePublication(publicationRoot, siteDir, baselineRoot, parity, expected, { expectedChangesPath }), commit };
+  writeFileSync(join(deploymentPaths(siteDir).staticDir, "_deployment.json"), `${JSON.stringify(metadata)}\n`);
   run("bun", ["run", "build:production"], siteDir);
-  run("bun", ["run", "assert:deployment"], siteDir);
+  // Wrangler runs assert:deployment before it uploads (wrangler.toml).
   // Static files are served directly. The Worker in wrangler.toml runs only for addresses with no file.
-  run("bun", ["run", "wrangler", "deploy"], siteDir);
+  run("bun", ["run", "wrangler", "deploy", "--message", commit], siteDir);
   await smokeProduction("https://afallon.compendiums.org", metadata, siteDir);
   const summary = join(publicationRoot, "publications", `${metadata.publicationId}.reader.json`);
   copyFileSync(join(deploymentPaths(siteDir).root, "publication-reader.json"), `${summary}.next`);
@@ -57,7 +78,7 @@ function run(command: string, args: string[], siteDir: string): void {
   if (result.status !== 0) throw new Error(`${command} ${args.join(" ")} failed with exit ${result.status}.`);
 }
 
-async function smokeProduction(origin: string, expected: DeploymentMetadata, siteDir: string): Promise<void> {
+async function smokeProduction(origin: string, expected: LiveDeployment, siteDir: string): Promise<void> {
   const imagery = readdirSync(join(deploymentPaths(siteDir).outputDir, "data", "assets"))
     .filter((name) => name.endsWith(".webp"))
     .sort()[0];
@@ -81,13 +102,14 @@ async function smokeProduction(origin: string, expected: DeploymentMetadata, sit
   throw lastError;
 }
 
-async function smokeOnce(origin: string, expected: DeploymentMetadata, imagery: string, artwork: string): Promise<void> {
+async function smokeOnce(origin: string, expected: LiveDeployment, imagery: string, artwork: string): Promise<void> {
   const deploymentResponse = await freshFetch(`${origin}/_deployment.json`);
   if (!deploymentResponse.ok) throw new Error(`/_deployment.json returned ${deploymentResponse.status}.`);
-  const deployed = await deploymentResponse.json() as DeploymentMetadata;
+  const deployed = await deploymentResponse.json() as LiveDeployment;
   if (deployed.publicationId !== expected.publicationId || deployed.publicationSha256 !== expected.publicationSha256) {
     throw new Error(`Production still serves publication ${deployed.publicationId ?? "unknown"}.`);
   }
+  if (deployed.commit !== expected.commit) throw new Error(`Production still serves commit ${deployed.commit ?? "unknown"}.`);
 
   const rootResponse = await freshFetch(`${origin}/`);
   const rootHtml = await rootResponse.text();

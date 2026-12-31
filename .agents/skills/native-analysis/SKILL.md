@@ -23,7 +23,7 @@ Run this owned, read-only example from the main checkout, which holds the ignore
 bun -e '
 import { loadConfig } from "./apps/compendium-cli/src/config.ts";
 import { withRuntime } from "@afallon/runtime";
-const config = await loadConfig("local/config-capture-current.json"); // a configuration with every field of config.example.json
+const config = await loadConfig("local/<config>.json"); // a configuration with every field of config.example.json
 const body = await Bun.file("tools/probes/native-methods.csx").text();
 const output = "research/ghidra/25434619/native-methods-new.json";
 if (await Bun.file(output).exists()) throw new Error("Choose a new output path.");
@@ -38,7 +38,7 @@ await Bun.write(output, JSON.stringify(value, null, 2) + "\n");
 
 Read the `unavailable` array and verify each required method field has one valid RVA. The probe does not supply a function's exclusive end. In the analysis shell, run `llvm-readobj --unwind "<gamePath>/GameAssembly.dll"` and find the matching PE function start and end. Compare the start with the live RVA and inspect adjacent instructions for range ambiguity. Convert decimal RVAs to hexadecimal strings without a `0x` prefix. Do not invent a range from a neighboring method name.
 
-Create a local targets JSON with the binary's SHA-256 and a nonempty `functions` array. Each function has a unique `name`, hexadecimal `rva`, and exclusive hexadecimal `endRva`. Optional `signature` and `types` entries require reviewed C declarations and the correct Windows x64 ABI. The ignored `local/level-targets.json` in the main checkout is an example for build 25434619. Recovered declarations and generated bodies are not native implementation evidence.
+Create a local targets JSON with the binary's SHA-256 and a nonempty `functions` array. Each function has a unique `name`, hexadecimal `rva`, and exclusive hexadecimal `endRva`. Optional `signature` and `types` entries require reviewed C declarations and the correct Windows x64 ABI. Recovered declarations and generated bodies are not native implementation evidence.
 
 ## Decompile the explicit targets
 
@@ -49,7 +49,7 @@ nix develop .#analysis --no-write-lock-file --command ghidra-analyzeHeadless \
   research/ghidra/25434619 NpcLevels \
   -process GameAssembly.dll -noanalysis \
   -scriptPath tools/ghidra \
-  -postScript DecompileTargets.java local/level-targets.json research/ghidra/25434619/npc-level-functions-new.json
+  -postScript DecompileTargets.java local/<targets>.json research/ghidra/25434619/npc-level-functions-new.json
 ```
 
 For a new build, import its verified binary into a new Ghidra project under `research/ghidra/<build>/` before `-process`. Never overwrite an earlier output. `DecompileTargets.java` checks the imported SHA-256, target names, executable ranges, and decompilation results. It writes the output atomically only after all targets complete. The script can disassemble selected ranges and apply reviewed signatures and types.
@@ -61,7 +61,7 @@ A successful headless Ghidra process can still report a script failure. Require 
 For the example targets and output, this check covers identity and basic completeness:
 
 ```sh
-jq -e --slurpfile targets local/level-targets.json '
+jq -e --slurpfile targets local/<targets>.json '
   .schemaVersion == "compendium.native-analysis.v1" and
   .sha256 == $targets[0].sha256 and
   ([.functions[] | [.name, .rva, .endRva]] | sort) ==
