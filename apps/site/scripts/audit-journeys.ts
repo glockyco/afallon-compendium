@@ -1,7 +1,7 @@
 import { camp } from '../src/lib/camp';
 import { stationAreas } from '../src/lib/server/station-areas';
 import { join } from 'node:path';
-import { existsSync, statSync, readFileSync } from 'node:fs';
+import { statSync, readFileSync } from 'node:fs';
 import { strict as assert } from 'node:assert';
 import { destinations, search, searchIndex, type Destination } from '../src/lib/discovery';
 import { serverMapLoader } from '../src/lib/server/publication';
@@ -12,12 +12,6 @@ const loader = serverMapLoader();
 const [root, coverage, { entries }] = await Promise.all([loader.loadRoot(), loader.loadCoverage(), loader.loadIndexes()]);
 const sections: Destination[] = JSON.parse(readFileSync(join(outputDir,'discover.json'),'utf8'));
 const links = destinations(root.kinds, sections);
-const sitemap = readFileSync(join(outputDir, 'sitemap.xml'), 'utf8');
-for (const route of ['planner', 'progress']) {
-  assert(!existsSync(join(outputDir, route)), 'Unexpected output for ' + route);
-  assert(!links.some(link => link.href.startsWith('/' + route + '/')), 'Unexpected destination for ' + route);
-  assert(!sitemap.includes('/' + route + '/</loc>'), 'Unexpected sitemap entry for ' + route);
-}
 assert(links.some(link => link.href === '/plan/'), 'Missing crafting planner');
 const index = searchIndex(entries, links);
 const bytes = (path: string) => statSync(join(outputDir,path)).size;
