@@ -11,8 +11,25 @@ export interface StepFingerprintInput {
   readonly inputs: Readonly<Record<string, ContentIdentity>>;
 }
 
-export async function fingerprintStep(input: StepFingerprintInput): Promise<StepFingerprint> {
-  const entrypoint = await realpath(path.resolve(input.entrypoint));
+/** The hashes of every module that a step entry point loads. */
+export interface ModuleClosure {
+  readonly implementation: string;
+  readonly moduleCount: number;
+  readonly probeHashes: Record<string, string>;
+}
+
+// A process keeps running the modules it loaded, so one closure per entry point stays valid until it exits.
+const closures = new Map<string, Promise<ModuleClosure>>();
+function loadedClosure(entrypoint: string): Promise<ModuleClosure> {
+  const key = path.resolve(entrypoint);
+  let closure = closures.get(key);
+  if (closure === undefined) closures.set(key, closure = readModuleClosure(key));
+  return closure;
+}
+
+/** Bundles the entry point and hashes its modules as they are on disk now. */
+export async function readModuleClosure(entrypointPath: string): Promise<ModuleClosure> {
+  const entrypoint = await realpath(path.resolve(entrypointPath));
   const build = await Bun.build({
     entrypoints: [entrypoint],
     target: "bun",
@@ -55,7 +72,11 @@ export async function fingerprintStep(input: StepFingerprintInput): Promise<Step
     runtime: Bun.version,
     modules,
   })).digest("hex");
+  return { implementation, moduleCount: modulePaths.length, probeHashes };
+}
 
+export async function fingerprintStep(input: StepFingerprintInput, closure?: ModuleClosure): Promise<StepFingerprint> {
+  const { implementation, moduleCount, probeHashes } = closure ?? await loadedClosure(input.entrypoint);
   const schemas = [...input.schemas].sort((left, right) => left.id.localeCompare(right.id));
   if (new Set(schemas.map((schema) => schema.id)).size !== schemas.length) throw new TypeError("Step fingerprint schemas must have unique identities.");
   const cacheKey = createHash("sha256").update(canonicalJson({
@@ -66,5 +87,5 @@ export async function fingerprintStep(input: StepFingerprintInput): Promise<Step
     inputs: input.inputs,
     probeHashes,
   })).digest("hex");
-  return { implementation, cacheKey, transitiveModuleCount: modulePaths.length, probeHashes };
+  return { implementation, cacheKey, transitiveModuleCount: moduleCount, probeHashes: { ...probeHashes } };
 }
