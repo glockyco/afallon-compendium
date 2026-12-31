@@ -28,7 +28,7 @@
   export let registry: PublicKindEntry[];
 
   // Level bands summarize the published gate, never infer a required level for a recipe without one.
-  const recipeBand = (row: SkillRecipeRow) => !row.product ? 'Unconfirmed output' : row.requiredLevel === undefined ? 'Level Unknown' : row.requiredLevel < 1 ? 'No level requirement' : `Levels ${Math.floor((row.requiredLevel - 1) / 50) * 50 + 1}–${(Math.floor((row.requiredLevel - 1) / 50) + 1) * 50}`;
+  const recipeBand = (row: SkillRecipeRow) => !row.product ? 'Unknown product' : row.requiredLevel === undefined ? 'Level Unknown' : row.requiredLevel < 1 ? 'No level requirement' : `Levels ${Math.floor((row.requiredLevel - 1) / 50) * 50 + 1}–${(Math.floor((row.requiredLevel - 1) / 50) + 1) * 50}`;
   const recipeOrder = (row: SkillRecipeRow) => row.requiredLevel === undefined ? Number.MAX_SAFE_INTEGER : row.requiredLevel;
   $: sortedRecipes = [...document.recipes].sort((a, b) => Number(!a.product) - Number(!b.product) || recipeOrder(a) - recipeOrder(b) || a.recipe.name.localeCompare(b.recipe.name));
   $: recipeBands = [...new Set(sortedRecipes.map(recipeBand))].map((label) => ({ label, rows: sortedRecipes.filter((row) => recipeBand(row) === label) }));
@@ -173,7 +173,7 @@
               <div class="c-stack"><h3>{band.label} <span>{formatNumber(band.rows.length)}</span></h3>
                 <RelationTable columns={recipePlan.columns} rows={band.rows} label={`Recipes: ${band.label}`} rowAnchors={(row) => [row.anchor]}>
                   <svelte:fragment slot="cell" let:row let:column>
-                    {#if column === 'recipe'}{#if row.product}<EntityLink ref={row.product} {registry} />{:else}{row.recipe.name}<small class="exception">No confirmed product</small>{/if}{#if stationShared && !row.station}<small class="exception">Station not listed</small>{/if}
+                    {#if column === 'recipe'}{#if row.product}<EntityLink ref={row.product} {registry} />{:else}{row.recipe.name}<small class="exception">We don't know what it makes</small>{/if}{#if stationShared && !row.station}<small class="exception">Station not listed</small>{/if}
                     {:else if column === 'level' && row.requiredLevel !== undefined}{formatNumber(row.requiredLevel)}
                     {:else if column === 'station' && row.station}<EntityLink ref={row.station} {registry} />{/if}
                   </svelte:fragment>

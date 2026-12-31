@@ -139,7 +139,7 @@
                   {:else if index >= 0}{exact.format(row.essence[index] ?? 0)}{/if}
                 </svelte:fragment>
               </RelationTable>
-              {#if settings}<p class="note">Essence per kill at a health factor of 1. The health baseline is {exact.format(settings.essenceHealthBaseline)}, and the health factor stays between {exact.format(settings.essenceHealthFactorMin)} and {exact.format(settings.essenceHealthFactorMax)}.</p>{/if}
+              {#if settings}<p class="note">Essence for a creature with as much maximum health as you. One with less health gives as little as {exact.format(settings.essenceHealthFactorMin)} times that, and one with more gives up to {exact.format(settings.essenceHealthFactorMax)} times.</p>{/if}
             {/if}
           </GuideSection>
         {/each}

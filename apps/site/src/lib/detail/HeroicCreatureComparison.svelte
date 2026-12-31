@@ -127,9 +127,9 @@
           <tr><th scope="row">Damage</th><td class="c-num">—</td><td class="c-num">{formatNumber(strength.damage)}×</td></tr>
         </tbody>
       </table></div>
-      <p>Heroic health and damage are relative to the normal creature. <a class="c-link" href="#affixes">Affixes</a> may further change combat. Rare and Boss creatures always get at least one. With Essence points, Heroic kills add <a class="c-link" href="#essence">Heroic Essence</a> toward your Heroic Ascension talents. If this creature drops eligible equipment, it may be <a class="c-link" href="#heroic-gear">Heroic gear</a>. No particular item is guaranteed.</p>
+      <p>Rare and Boss creatures always have at least one <a class="c-link" href="#affixes">affix</a>, which makes them stronger still. Heroic kills also give <a class="c-link" href="#essence">Heroic Essence</a> for your Heroic Ascension talents, and equipment that drops can be <a class="c-link" href="#heroic-gear">Heroic gear</a>.</p>
     </div>
-    <p class="note">Experience assumes no living followers or Experience Bonus and excludes world and other game modifiers. Quest experience does not gain the kill multiplier. The tier pauses in {#each excluded as place, index}{index ? ', ' : ''}<EntityLink ref={place} {registry} />{/each} and in dungeons with a timer or corruption, then resumes when you leave.</p>
+    <p class="note">The experience is for a kill on your own without an Experience Bonus. Quests give no extra experience. The tier pauses in {#each excluded as place, index}{index ? ', ' : ''}<EntityLink ref={place} {registry} />{/each} and in dungeons with a timer or corruption, then resumes when you leave.</p>
   {/if}
 </div>
 
