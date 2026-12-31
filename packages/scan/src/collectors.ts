@@ -13,6 +13,7 @@ import {
   MapGeometrySchema,
   NavigationGeometrySchema,
   NpcProducersSchema,
+  type NpcProducers,
   ObservationContextSchema,
   PlacementSnapshotSchema,
   PlacementIdentityResultSchema,
@@ -150,6 +151,14 @@ export type ScanEvidenceRegistrar = (file: string, name: string, schemaId: strin
 
 export const DERIVED_SCAN_SCHEMAS = [PlacementIdentityResultSchema, PlacementRolesSchema, SceneSourceIssuesSchema, SerializedAssetIndexSchema, SceneCatalogSchema, ScanCoverageSchema] as const;
 
+/** A probe that loses rows still returns a valid list, so compare the lists with the counts that the game reports. */
+function assertCompleteProducers(npc: NpcProducers): void {
+  if (npc.sourceTotals.producers >= 0 && npc.producers.length !== npc.sourceTotals.producers)
+    throw new Error(`The scene has ${npc.sourceTotals.producers} creature spawners, but the probe returned ${npc.producers.length}.`);
+  for (const row of npc.producers) if ("candidateCount" in row && row.candidateCount >= 0 && row.candidates.length !== row.candidateCount)
+    throw new Error(`The creature spawner ${row.sourcePath} has ${row.candidateCount} creatures, but the probe returned ${row.candidates.length}.`);
+}
+
 export class ScanCollectorSuite {
   constructor(
     private readonly runtime: Runtime,
@@ -239,6 +248,7 @@ export class ScanCollectorSuite {
       const relationships = required("relationships").value;
       const faction = required("faction-roles").value;
       Assert(NpcProducersSchema, npc);
+      assertCompleteProducers(npc);
       Assert(WorldSourcesSchema, world);
       Assert(CanonicalSchema, canonical);
       validateCanonicalIdentityAndCounts(canonical);

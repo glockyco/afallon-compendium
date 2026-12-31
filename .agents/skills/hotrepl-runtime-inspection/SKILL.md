@@ -79,7 +79,7 @@ Verified on Afallon build 27015156 under CrossOver with Direct3D 11. Keep the sa
 
 ## Capture and cleanup receipts
 
-Use a reviewed capture plan. Do not treat a PNG, a `MapZone` texture, or an inactive loader as proof of complete imagery. Wait for source readiness, stable frame evidence, visual restoration, and stream cleanup. The world-surface readiness limit is 900,000 ms in `packages/capture/src/capture-planner.ts`. A timed-out load is a failure, not an empty tile.
+Use a reviewed capture plan. Do not treat a PNG, a `MapZone` texture, or an inactive loader as proof of complete imagery. Wait for source readiness, stable frame evidence, visual restoration, and stream cleanup. The world-surface readiness limit is 900,000 ms in `tools/update/author-capture-plans.ts`. A timed-out load is a failure, not an empty tile.
 
 Call `runtime.complete()` before publishing the result of an owned research operation. The operation confirms a `clean` native receipt with no errors or remaining callbacks. Failed or missing receipts do not permit reuse of the affected state. Do not clear an unknown failed-owner record to force a new claim. Evidence: `packages/runtime/src/runtime.ts:191-239` and `packages/runtime/src/probes/runtime-owner.csx`.
 
