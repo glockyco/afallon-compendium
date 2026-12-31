@@ -15,6 +15,18 @@ export async function entityPageEntries(): Promise<Array<{ kind: string; slug: s
     .map((entry) => ({ kind: routeByKind.get(entry.ref.kind)!, slug: entry.ref.slug! }));
 }
 
+// The kinds with the largest page components. Each has a route of its own, so its pages load only the code of that kind.
+const OWN_ROUTES = ['items', 'npcs', 'quests', 'places'] as const;
+
+export async function pageEntriesOf(kind: (typeof OWN_ROUTES)[number]): Promise<Array<{ slug: string }>> {
+  return (await entityPageEntries()).filter((entry) => entry.kind === kind).map(({ slug }) => ({ slug }));
+}
+
+/** The entity pages of the kinds that share the route `[kind]/[slug]`. */
+export async function otherPageEntries(): Promise<Array<{ kind: string; slug: string }>> {
+  return (await entityPageEntries()).filter((entry) => !(OWN_ROUTES as readonly string[]).includes(entry.kind));
+}
+
 export async function updatePageEntries(): Promise<Array<{ buildId: string }>> {
   const root = await serverMapLoader().loadRoot();
   return (root.updates ?? []).map(({ current }) => ({ buildId: current.buildId }));

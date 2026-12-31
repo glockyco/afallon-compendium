@@ -2,7 +2,7 @@ import { expect, jest, test } from 'bun:test';
 import { STATIC_DOCUMENT_SCHEMA_IDS, type PublicSearchEntry, type StaticDocument, type StaticResourceReference, type StaticRootManifest } from '@afallon/contracts/public';
 import { search, searchIndex } from './discovery';
 import { MapDataLoader, type MapFetch } from './map-data';
-import { _loadGuideInlineItem } from '../routes/[kind]/[slug]/+page.server';
+import { loadGuideInlineItem } from './server/entity-page';
 import { MapController, type MapSnapshot } from './map-controller';
 import { readMapUrl, type MapState, type MapView } from './map-state';
 import { selectionHighlightIds } from './map-search';
@@ -116,7 +116,7 @@ test('corruption guide preloads the item page named by its published default ref
   const data = fixture();
   const ref = { key: 'item:b', kind: 'items' as const, name: 'b', slug: 'b' };
   const guide = { kind: 'mechanics', document: { topic: 'corruption', tryIt: { defaultItem: ref } } } as StaticDocument;
-  const item = await _loadGuideInlineItem(guide, data.loader);
+  const item = await loadGuideInlineItem(guide, data.loader);
   expect(item?.ref).toEqual(ref);
   expect(data.counts.get(data.documents.get(ref.key)!.path)).toBe(1);
   expect(data.counts.get(data.documents.get('item:a')!.path)).toBeUndefined();
