@@ -28,7 +28,7 @@ export class ObjectIntegrityError extends Error {
 // The file that a verified object was read from. The same values later mean the same, unchanged file, provided that the
 // file last changed well before the hash started: a write in the same timestamp tick as an earlier change would
 // otherwise keep the change time (the "racy" case that git also guards against).
-const RACY_MARGIN_MS = 2000;
+const UNCHANGED_AGE_MS = 2000;
 interface FileIdentity { dev: number; ino: number; size: number; mtimeMs: number; ctimeMs: number }
 function fileIdentity(metadata: FileIdentity): FileIdentity {
   return { dev: metadata.dev, ino: metadata.ino, size: metadata.size, mtimeMs: metadata.mtimeMs, ctimeMs: metadata.ctimeMs };
@@ -44,6 +44,8 @@ export interface StoredObject extends ContentIdentity {
 export interface ArtifactStoreOptions {
   /** How long store commands wait for a running clean. Tests shorten it. */
   readonly maintenanceWaitMs?: number;
+  /** How long a file must be unchanged before its hash is trusted again. Tests shorten it. */
+  readonly unchangedAgeMs?: number;
 }
 
 export class ArtifactStore {
@@ -51,6 +53,7 @@ export class ArtifactStore {
   readonly objectsRoot: string;
   readonly temporaryRoot: string;
   readonly maintenanceWaitMs: number;
+  readonly #unchangedAgeMs: number;
 
   constructor(root: string, options: ArtifactStoreOptions = {}) {
     if (typeof root !== "string" || root.length === 0) throw new TypeError("The artifact store root must be a non-empty path.");
@@ -58,6 +61,7 @@ export class ArtifactStore {
     this.objectsRoot = path.join(this.root, "objects", "sha256");
     this.temporaryRoot = path.join(this.objectsRoot, ".tmp");
     this.maintenanceWaitMs = options.maintenanceWaitMs ?? STORE_MAINTENANCE_WAIT_MS;
+    this.#unchangedAgeMs = options.unchangedAgeMs ?? UNCHANGED_AGE_MS;
   }
 
   objectPath(sha256: string): string {
@@ -211,7 +215,7 @@ export class ArtifactStore {
           observedSha256,
         );
       }
-      if (file.ctimeMs < hashStarted - RACY_MARGIN_MS && file.mtimeMs < hashStarted - RACY_MARGIN_MS) this.#verified.set(identity.sha256, file);
+      if (Math.max(file.ctimeMs, file.mtimeMs) < hashStarted - this.#unchangedAgeMs) this.#verified.set(identity.sha256, file);
       else this.#verified.delete(identity.sha256);
       return kept;
     } catch (error) {

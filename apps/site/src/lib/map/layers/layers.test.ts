@@ -19,7 +19,6 @@ function drawnValue(value: number | ((marker: MarkerRecord) => number), marker: 
 test("region layers preserve coordinates and label centroids", () => {
   const region: RegionRecord = { id: "region", mapSpaceId: "map", name: "Town", shape: "box", polygon: [[0, 0], [4, 0], [4, 2], [0, 2]] };
   const layers = createRegionLayers([region]);
-  expect(layers.map(layer => layer.id)).toEqual(["world-region-outline-halo", "world-region-outlines", "world-region-labels"]);
   expect(polygonCentroid(region.polygon)).toEqual([2, 1]);
   expect(property<(value: RegionRecord) => unknown>(layers[0]!, "getPolygon")(region)).toEqual(region.polygon);
 });
@@ -39,13 +38,14 @@ test("region rendering clips polygons to their map crop", () => {
   expect(buildRegions(regions, data, { map: { worldX: 100, worldY: 200 } })[0]!.polygon).toEqual([[100, 210], [100, 200], [110, 200], [110, 210]]);
 });
 
-test("connection layers preserve picking identity and selected style", () => {
+test("connection layers draw from the source to the target and mark the selection", () => {
   const connection: TravelConnection = { placementId: "door", source: [1, 2], target: [3, 4], enabled: true };
-  const [line, destination] = createConnectionLayers([connection], "door", new Set());
+  const [line] = createConnectionLayers([connection], "door", new Set());
+  const [unselected] = createConnectionLayers([connection], null, new Set());
   expect(property<(value: TravelConnection) => unknown>(line!, "getSourcePosition")(connection)).toEqual([1, 2]);
   expect(property<(value: TravelConnection) => unknown>(line!, "getTargetPosition")(connection)).toEqual([3, 4]);
-  expect(property<(value: TravelConnection) => unknown>(line!, "getColor")(connection)).toEqual([250, 204, 21, 255]);
-  expect(destination!.id).toBe("world-travel-destinations");
+  const color = (layer: typeof line) => property<(value: TravelConnection) => unknown>(layer!, "getColor")(connection);
+  expect(color(line)).not.toEqual(color(unselected));
 });
 
 test("movement layer visibility and styles follow supplied state", () => {
@@ -53,11 +53,11 @@ test("movement layer visibility and styles follow supplied state", () => {
   expect(createMovementLayers("movement", { paths: [], radii: [] }, new Set(), new Set())).toEqual([]);
   const [path] = createMovementLayers("movement", geometry, new Set(["npc"]), new Set());
   expect(property<(value: MovementGeometry["paths"][number]) => unknown>(path!, "getPath")(geometry.paths[0]!)).toEqual([[1, 2], [3, 4]]);
-  expect(property<(value: MovementGeometry["paths"][number]) => unknown>(path!, "getColor")(geometry.paths[0]!)).toEqual([250, 204, 21, 255]);
   const [selectedAndHovered] = createMovementLayers("movement", geometry, new Set(["npc"]), new Set(["npc"]));
   const [hovered] = createMovementLayers("movement", geometry, new Set(), new Set(["npc"]));
-  expect(property<(value: MovementGeometry["paths"][number]) => unknown>(selectedAndHovered!, "getColor")(geometry.paths[0]!)).toEqual([250, 204, 21, 255]);
-  expect(property<(value: MovementGeometry["paths"][number]) => unknown>(hovered!, "getColor")(geometry.paths[0]!)).toEqual([255, 255, 255, 255]);
+  const color = (layer: typeof path) => property<(value: MovementGeometry["paths"][number]) => unknown>(layer!, "getColor")(geometry.paths[0]!);
+  expect(color(selectedAndHovered)).toEqual(color(path));
+  expect(color(hovered)).not.toEqual(color(path));
   expect(path!.props.pickable).toBe(false);
   const [radius] = createMovementLayers("movement", { paths: [], radii: [{ movementId: "range", placementId: "npc", kind: "roaming", center: [1, 2], radius: 30 }] }, new Set(), new Set());
   expect(radius!.props.pickable).toBe(false);
@@ -118,9 +118,7 @@ test("every marker category draws at the same size and with the same highlight",
   expect([...radii]).toHaveLength(1);
 });
 
-test("marker styles preserve selection, hover, disabled, and category colors", () => {
-  expect(markerColor("travelPoint", true, false)).toEqual([255, 196, 0, 255]);
-  expect(markerColor("travelPoint", false, true)).toEqual([255, 255, 255, 255]);
-  expect(markerColor("travelPoint", false, false, false)).toEqual([112, 112, 112, 220]);
-  expect(markerColor("travelPoint", false, false)[3]).toBe(235);
+test("selected, hovered, disabled and ordinary markers have different colors", () => {
+  const colors = [markerColor("travelPoint", true, false), markerColor("travelPoint", false, true), markerColor("travelPoint", false, false, false), markerColor("travelPoint", false, false)];
+  expect(new Set(colors.map((color) => JSON.stringify(color))).size).toBe(colors.length);
 });

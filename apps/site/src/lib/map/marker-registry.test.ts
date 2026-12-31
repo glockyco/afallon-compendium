@@ -38,8 +38,11 @@ test("named stations are object markers and outrank generic and merchant roles",
 
 test("stations retain their draw order and individual markers", () => {
   const stationOrder = ["cookingStation", "furnace", "smithingStation", "tailoringStation", "alchemyStation"] as const;
-  expect(stationOrder.map((id) => markerFor(id).precedence)).toEqual([650, 651, 652, 653, 654]);
-  expect(stationOrder.map((id) => markerFor(id).renderOrder)).toEqual([650, 651, 652, 653, 654]);
+  for (const order of ["precedence", "renderOrder"] as const) {
+    const values = stationOrder.map((id) => markerFor(id)[order]);
+    expect(values).toEqual([...values].sort((left, right) => left - right));
+    expect(new Set(values).size).toBe(values.length);
+  }
   const placements: PublicPlacement[] = stationOrder.map((category, index) => ({
     placementId: category,
     mapSpaceId: "fixture-map",

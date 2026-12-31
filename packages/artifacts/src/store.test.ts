@@ -2,12 +2,12 @@ import { expect, test } from "bun:test";
 import { chmod, mkdir, mkdtemp, open, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ArtifactStore, ObjectIntegrityError } from "./store";
+import { ArtifactStore, ObjectIntegrityError, type ArtifactStoreOptions } from "./store";
 
-async function fixture(run: (store: ArtifactStore, root: string) => Promise<void>): Promise<void> {
+async function fixture(run: (store: ArtifactStore, root: string) => Promise<void>, options: ArtifactStoreOptions = {}): Promise<void> {
   const root = await mkdtemp(join(tmpdir(), "afallon-objects-"));
   try {
-    await run(new ArtifactStore(root), root);
+    await run(new ArtifactStore(root, options), root);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -87,11 +87,11 @@ test("verification rejects corruption beyond the first megabyte", async () => fi
 test("a re-check hashes an object again after its file changes", async () => fixture(async store => {
   const object = await store.putBytes(new TextEncoder().encode("verified evidence"));
   // The re-check trusts only files that last changed well before their hash, so the object must age first.
-  await Bun.sleep(2100);
+  await Bun.sleep(30);
   expect(await store.confirmUnchanged(object)).toEqual(object);
   const file = store.objectPath(object.sha256);
   await chmod(file, 0o644);
   await writeFile(file, "tampered evidence");
   await chmod(file, 0o444);
   await expect(store.confirmUnchanged(object)).rejects.toBeInstanceOf(ObjectIntegrityError);
-}));
+}, { unchangedAgeMs: 10 }));
