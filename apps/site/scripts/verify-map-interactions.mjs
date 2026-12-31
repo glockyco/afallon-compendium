@@ -127,7 +127,9 @@ async function verifyOverlap(width, height, touch) {
 // "Show on Map" for a dungeon: its spots, its bosses, the way in, and back from a boss to the dungeon.
 async function verifyPlace(width, height) {
   const page = await browser.newPage({ viewport: { width, height } });
-  page.setDefaultTimeout(15000);
+  // The place shows every category, and leaving it draws the markers and areas of the whole overworld. Software rendering
+  // on a busy machine blocks the page for up to 16 seconds per frame, and Playwright's click returns only after that.
+  page.setDefaultTimeout(60000);
   page.on('pageerror', error => errors.push(error.message));
   const param = name => new URL(page.url()).searchParams.get(name);
   const panel = page.locator('.selection-panel.open');
