@@ -346,7 +346,8 @@ export async function generateIndexResources(
       db.query("SELECT loot_table_id AS lootTableId, item_entity_key AS itemKey FROM loot_entries")
         .all() as Array<{ lootTableId: number; itemKey: string }>, bossDropTables, publishedKeys, resolve)
     : undefined;
-  const stoneUses = projectChallengeStoneUses(facts.records, publishedKeys, resolve, catalogRelations.records.transitions, publishedPlacements, stoneRoutes);
+  // A stone without a challenge to enter is switched off in the game, so it has no use for a Heart.
+  const stoneUses = projectChallengeStoneUses(facts.records, publishedKeys, resolve, catalogRelations.records.transitions, publishedPlacements, stoneRoutes)?.filter((use) => use.destinations.length > 0);
   const challengeStones = new Map((stoneUses ?? []).flatMap((use) => use.spot ? use.destinations.map((destination) => [destination.key, use.spot!] as const) : []));
   const recovery = recoveredSourceEvidence(db, new Set(facts.records.adventurerInviteEffects.map((row) => row.adventurer.entityKey).filter((key): key is string => key !== null)));
   const projectionInput: DocumentProjectionInput = { entities: entities.records, facts: facts.records, relations: relations.records, references,

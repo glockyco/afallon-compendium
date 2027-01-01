@@ -69,16 +69,33 @@ function readableName(value: unknown): string | null {
   const name = typeof value === "string" ? displayName(value) : "";
   return /\p{L}/u.test(name) ? name : null;
 }
-// Heart-gated parent stones have no placement role; the named teleport is on a child interactable.
-function heartChallengeStoneName(placement: CatalogMapPlacement): string | null {
-  for (const { family, data } of placement.sourceDetails) {
-    if (family !== "interactableObject" || data.interactableName !== "Sacrifice Heart of corruption") continue;
-    const hierarchyPath = record(record(data.source)?.source)?.hierarchyPath;
-    if (typeof hierarchyPath !== "string") continue;
-    const match = hierarchyPath.match(/\/(Challenge stone [^/[]+)\[\d+\]$/i);
-    if (match?.[1]) return displayName(match[1]);
+function objectPath(placement: CatalogMapPlacement): string | null {
+  for (const { data } of placement.sourceDetails) {
+    const path = record(record(data.source)?.source)?.hierarchyPath;
+    if (typeof path === "string") return path;
   }
   return null;
+}
+/** How far a map icon can stand from the challenge stone that it marks, in metres. */
+const STONE_ICON_DISTANCE = 6;
+/**
+ * One marker per challenge stone: the stone takes in its map icon and the teleports that its altar holds. A stone
+ * without a challenge to enter goes away with them, and so does an icon that marks no stone.
+ */
+function foldChallengeStones(placements: readonly CatalogMapPlacement[], stones: ReadonlyMap<string, ChallengeStoneMarker>, merged: Map<string, string>): CatalogMapPlacement[] {
+  const placed = placements.filter((placement) => stones.has(placement.placementId)).map((placement) => ({ placement, path: objectPath(placement) }));
+  return placements.filter((placement) => {
+    const own = stones.get(placement.placementId);
+    if (own) return own.destinations.length > 0;
+    const path = objectPath(placement);
+    const icon = placement.roles.length > 0 && placement.roles.every((role) => role.role === "mapIcon" && role.scope === "challengeStone")
+      && !placement.sourceDetails.some(({ family }) => family === "interactableObject");
+    const stone = placed.find((candidate) => candidate.path !== null && path?.startsWith(`${candidate.path}/`))
+      ?? (icon ? placed.find((candidate) => Math.hypot(candidate.placement.position[0] - placement.position[0], candidate.placement.position[1] - placement.position[1]) <= STONE_ICON_DISTANCE) : undefined);
+    if (!stone) return !icon;
+    if (stones.get(stone.placement.placementId)!.destinations.length > 0) merged.set(placement.placementId, stone.placement.placementId);
+    return false;
+  });
 }
 function sourceName(placement: CatalogMapPlacement): string | null {
   for (const { data } of placement.sourceDetails) {
@@ -364,7 +381,10 @@ export interface GeneratedMapShard {
 export type PageOfRecord = ReadonlyMap<string, { key: string; name: string }>;
 
 /** The places that markers name: the published area page that holds a placement, and the published pages of scenes. */
-export interface PlaceKeysOfMarkers { areaOf: ReadonlyMap<string, string>; scenes: ReadonlySet<string> }
+export interface PlaceKeysOfMarkers { areaOf: ReadonlyMap<string, string>; scenes: ReadonlySet<string>; stones?: ReadonlyMap<string, ChallengeStoneMarker> }
+
+/** A challenge stone by its placement: the name of its challenge, and the published pages of the places it leads to. */
+export interface ChallengeStoneMarker { label: string; destinations: readonly string[] }
 
 /** The extent of the game map of a map space: minimum x, minimum y, maximum x, and maximum y, in map coordinates. */
 export type MapExtent = readonly [number, number, number, number];
@@ -383,6 +403,7 @@ export async function generateMapShards(db: Database, store: ArtifactStore, page
   const craftingStationNames = new Map(search.records.flatMap((entity) =>
     entity.kind === "craftingStations" && entity.nativeId !== null && entity.name !== null ? [[entity.nativeId, entity.name] as const] : []));
   const gameplayByEntity = new Map(queryCatalogFullEntities(db).records.map((detail) => [detail.entityKey, detail.publicData.gameplay]));
+  const stones = placeKeys.stones ?? new Map<string, ChallengeStoneMarker>();
   const result: GeneratedMapShard[] = [];
   for (const map of maps.records) {
     if (publishedMapSpaceIds && !publishedMapSpaceIds.has(map.mapSpaceId)) continue;
@@ -393,7 +414,7 @@ export async function generateMapShards(db: Database, store: ArtifactStore, page
     const npcLevels = new Map<string, ReadonlyMap<string, PublicLevel>>();
     const merged = new Map<string, string>();
     // Copies go before icons fold. A copy lies on its original, so folding could keep the copy and lose both.
-    const unfoldedPlacements: ProjectedPlacement[] = foldMapIcons(queried.records.placements.filter((placement) => !copiedPlacementIds.has(placement.placementId)), merged).flatMap((placement) => {
+    const unfoldedPlacements: ProjectedPlacement[] = foldMapIcons(foldChallengeStones(queried.records.placements.filter((placement) => !copiedPlacementIds.has(placement.placementId)), stones, merged), merged).flatMap((placement) => {
       if (extent && outsideExtent(placement.position, extent)) return [];
       const recordKeys = [...new Set(placement.roles.flatMap((role) => role.npcEntityKey === null ? [] : [role.npcEntityKey]))].sort();
       // A crafting station's spot carries the station's key, so its page can show the station's spots on the map.
@@ -403,8 +424,10 @@ export async function generateMapShards(db: Database, store: ArtifactStore, page
       const foundCategories = new Set(markerCategories(placement.roles, serviceData.map(creatureServices)));
       // A typed console source identifies its map spot even when no player-facing placement role is present.
       if (placement.sourceDetails.some((detail) => detail.family === "heroicConsole")) foundCategories.add("heroicConsole");
-      const stoneName = heartChallengeStoneName(placement);
-      if (stoneName) foundCategories.add("interactiveObject");
+      const stone = stones.get(placement.placementId);
+      // A teleportation stone carries the map icon of a challenge stone without being one.
+      if (foundCategories.delete("challengeStone")) foundCategories.add("interactiveObject");
+      if (stone) { foundCategories.clear(); foundCategories.add("challengeStone"); }
       if (foundCategories.delete("craftingStation")) foundCategories.add(craftingStationCategory(stationId, craftingStationNames));
       const placementCategories = PUBLIC_MARKER_CATEGORY_VALUES.filter((category) => foundCategories.has(category));
       if (placementCategories.length === 0) return [];
@@ -412,11 +435,11 @@ export async function generateMapShards(db: Database, store: ArtifactStore, page
       const area = AREA_MARKERS.some((category) => foundCategories.has(category)) ? placeKeys.areaOf.get(placement.placementId) : undefined;
       const behind = destinationScene(placement);
       const entityKeys = [...new Set([...recordKeys.map((key) => pageOf.get(key)?.key ?? key), ...propertiesSold(placement), ...stationKeys,
-        ...(area ? [area] : []), ...(behind && placeKeys.scenes.has(behind) ? [behind] : [])])].sort();
+        ...(area ? [area] : []), ...(behind && placeKeys.scenes.has(behind) ? [behind] : []), ...(stone?.destinations ?? [])])].sort();
       const serviceLabel = serviceData.map(flightPointLabel).find((value): value is string => value !== null);
       const pageNames = [...new Set(recordKeys.map((key) => pageOf.get(key)?.name).filter((name): name is string => Boolean(name)))];
       const label = foundCategories.has("heroicConsole") ? CATEGORY_LABELS.heroicConsole
-        : stoneName || serviceLabel || readableName(placement.label) || pageNames.join(" / ") || sourceName(placement) || placementCategories.map((category) => CATEGORY_LABELS[category]).join(" / ");
+        : stone?.label || serviceLabel || readableName(placement.label) || pageNames.join(" / ") || sourceName(placement) || placementCategories.map((category) => CATEGORY_LABELS[category]).join(" / ");
       const levels = npcLevelsAt(placement, gameplayByEntity);
       if (levels.size > 0) npcLevels.set(placement.placementId, levels);
       const level = placementLevel(placement, levels);

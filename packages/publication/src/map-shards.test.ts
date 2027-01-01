@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { ArtifactStore } from "@afallon/artifacts";
 import { PUBLIC_MARKER_CATEGORY_LABELS, expandEssentialPlacement, type PublicEssentialPlacement } from "@afallon/contracts/public";
 import { openNormalizedDatabase } from "../../catalog/src/database";
-import { generateMapShards } from "./map-shards";
+import { generateMapShards, type ChallengeStoneMarker } from "./map-shards";
 
 interface CraftingPlacementFixture {
   id: string;
@@ -15,7 +15,7 @@ interface CraftingPlacementFixture {
   family?: string;
 }
 
-async function publishCraftingPlacements(stations: readonly { id: number; name: string }[], placements: readonly CraftingPlacementFixture[]): Promise<PublicEssentialPlacement[]> {
+async function publishCraftingPlacements(stations: readonly { id: number; name: string }[], placements: readonly CraftingPlacementFixture[], stones?: ReadonlyMap<string, ChallengeStoneMarker>): Promise<PublicEssentialPlacement[]> {
   const root = await mkdtemp(join(tmpdir(), "afallon-crafting-map-shards-"));
   const db = openNormalizedDatabase(":memory:");
   try {
@@ -34,7 +34,7 @@ async function publishCraftingPlacements(stations: readonly { id: number; name: 
       for (const role of placement.roles ?? ["craftingService"]) db.query("INSERT INTO placement_roles VALUES (?, ?, ?, ?, ?, ?)").run(placement.id, sourceIds[0]!, role, null, "authored", "{}");
       for (const [detailIndex, data] of (placement.details ?? []).entries()) db.query("INSERT INTO source_details VALUES (?, ?, ?, ?, ?)").run(`${placement.id}-detail-${detailIndex}`, sourceIds[detailIndex]!, placement.id, placement.family ?? "craftingStation", JSON.stringify(data));
     }
-    const generated = await generateMapShards(db, new ArtifactStore(join(root, "objects")), new Map());
+    const generated = await generateMapShards(db, new ArtifactStore(join(root, "objects")), new Map(), [], undefined, undefined, undefined, undefined, undefined, { areaOf: new Map(), scenes: new Set(), ...(stones ? { stones } : {}) });
     return generated[0]!.resources.flatMap((part) => part.value.placements);
   } finally {
     db.close();
@@ -42,16 +42,17 @@ async function publishCraftingPlacements(stations: readonly { id: number; name: 
   }
 }
 
-test("publishes only Heart-gated challenge-stone parents as exact map spots", async () => {
+test("shows one marker for each challenge stone that can be entered", async () => {
   const parent = (hierarchyPath: string, interactableName = "Sacrifice Heart of corruption") =>
     ({ id: hierarchyPath, family: "interactableObject", label: null, roles: [],
       details: [{ interactableName, source: { source: { hierarchyPath } } }] });
+  const open = "World[0]/Challenge stone logging camp 2[2]", closed = "World[0]/Challenge stone frost[3]";
   const placements = await publishCraftingPlacements([], [
-    parent("World[0]/Challenge stones[1]/Challenge stone pyromancer[2]"),
+    parent(open), parent(`${open}/AltarBowl active[1]`, "Challenge stone"),
+    parent(closed), parent(`${closed}/AltarBowl inactive[0]`, "Challenge stone"),
     parent("World[0]/Duskfall depths entrance[2]"),
-    parent("World[0]/Challenge stones[1]/Challenge stone decoy[3]", "Inspect stone"),
-  ]);
-  expect(placements.map((placement) => [placement[3], placement[4]])).toEqual([["Challenge Stone Pyromancer", ["interactiveObject"]]]);
+  ], new Map([[open, { label: "Challenge Stone Lumberjack", destinations: ["scenes:42"] }], [closed, { label: "Challenge Stone Frost", destinations: [] }]]));
+  expect(placements.map((placement) => [placement[0], placement[3], placement[4], placement[5]])).toEqual([[open, "Challenge Stone Lumberjack", ["challengeStone"], ["scenes:42"]]]);
 });
 
 test("keeps map records isolated and stable across equivalent compilations", async () => {

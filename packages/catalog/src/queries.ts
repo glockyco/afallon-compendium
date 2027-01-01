@@ -861,7 +861,8 @@ export function queryChallengeStoneRoutes(db: Database, parentSourceIds: readonl
     const normalScenes = new Set(inactive.map((child) => sceneFamily(child.destination_name)));
     const active = placedChildren.filter((child) => child.path.includes("/AltarBowl active[")
       && normalScenes.has(sceneFamily(child.destination_name)));
-    return { sourceId, placementId, stoneName: title(stone), regionName: title(region),
+    // Two stones carry working names such as "Challenge stone Logging camp 2", so a stone takes the name of its challenge.
+    return { sourceId, placementId, stoneName: title(inactive[0]?.destination_name ?? stone), regionName: title(region),
       transitionIds: [...inactive, ...active].map((child) => child.transition_id) };
   });
 }

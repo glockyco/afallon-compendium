@@ -5,7 +5,7 @@ import { Writable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { Assert } from "typebox/value";
 import { ArtifactStore, type ObjectWriteProtection } from "@afallon/artifacts";
-import { queryCatalogMaps, type CatalogGateResult } from "@afallon/catalog";
+import { queryCatalogMaps, queryChallengeStoneRoutes, type CatalogGateResult } from "@afallon/catalog";
 import type { ComparisonSource, ContentIdentity } from "@afallon/contracts";
 import { type PublishedArtwork, StaticCoverageSchema,
   StaticExclusionsSchema,
@@ -99,10 +99,16 @@ export async function buildStaticPublication(
   const pageOf = pagesOfRecords(catalog.entities.records.filter((entity) => !excluded.has(entity.entityKey)), "npcs");
   const variants = catalogPlaceVariants(db, publishedMapIds);
   const excludedRegionIds = new Set(catalog.regionTemplates.records.flatMap(template => excluded.has(template.entityKey) ? template.instances.map(instance => instance.regionId) : []));
+  const sceneOfTransition = new Map(catalog.relations.records.transitions.map((transition) => [transition.transitionId, transition.destinationSceneKey] as const));
+  const stones = new Map(queryChallengeStoneRoutes(db, catalog.facts.records.corruption?.heartRequirements?.map((row) => row.sourceId) ?? []).map((route) => [route.placementId, {
+    label: route.stoneName,
+    destinations: [...new Set(route.transitionIds.flatMap((id) => { const scene = sceneOfTransition.get(id); return scene && !excluded.has(scene) ? [scene] : []; }))].sort(),
+  }] as const));
   const mapShards = await generateMapShards(db, store, pageOf, publishedOffsets, protection, publishedMapIds, publishedExtents, variants.copiedPlacementIds, excludedRegionIds, {
     areaOf: new Map(catalog.relations.records.placements.flatMap((placement) => placement.zone?.minorKey && !excluded.has(placement.zone.minorKey) ? [[placement.placementId, placement.zone.minorKey] as const] : [])),
     // The overworld is behind almost every exit, so its page would say nothing about the marker.
     scenes: new Set(catalog.entities.records.flatMap((entity) => entity.kind === "places" && entity.entityKey.startsWith("scenes:") && entity.entityKey !== OVERWORLD_KEY && !excluded.has(entity.entityKey) ? [entity.entityKey] : [])),
+    stones,
   });
   const npcLevels = new Map(mapShards.flatMap((entry) => [...entry.npcLevels]));
   const imageryByMap = new Map(imagery.map((entry) => [entry.mapSpaceId, entry.resource]));
