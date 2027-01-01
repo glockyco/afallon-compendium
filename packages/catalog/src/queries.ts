@@ -3,8 +3,8 @@ import type { EntityDetail, NormalizedPatrolPath, CatalogEndpoint, CatalogEntity
 import type { CatalogClothDrops, CatalogCorruptionFacts } from "@afallon/contracts/catalog";
 import type { CatalogGatheringNode, CatalogMechanicsRule, CatalogProgression, CatalogProgressionApplier, CatalogProgressionFact, CatalogProgressionLearner, CatalogProgressionUnlock, CatalogRandomChoice, NormalizedOwnerGameAction, NormalizedReference, ProgressionDetails } from "@afallon/contracts/catalog";
 import { regionEntityKey, type ProvenanceReference } from "@afallon/contracts/catalog";
-import type { RegionGameplaySchema } from "@afallon/contracts";
-import type { Static } from "typebox";
+import { assertSchema, type RegionGameplaySchema } from "@afallon/contracts";
+import { Type, type Static } from "typebox";
 import { categoryLabel } from "@afallon/contracts/public";
 import { readCoverageAccountingSummary, type CoverageAccountingSummary } from "./coverage-accounting";
 import { CREATURE_TYPES } from "./decoders";
@@ -374,6 +374,10 @@ export function queryCatalogEntities(db: Database): CatalogQueryResult<CatalogEn
   return { ...identity(db), records };
 }
 
+function queryTasks(db: Database, refs: ReadonlyMap<string, CatalogEndpoint>): CatalogTaskFacts[] {
+  return db.query<{ entity_key: string; task_type: string; target_entity_key: string | null; target_label: string | null; count: number | null; keep_items: number | null; scene_name: string | null }, []>("SELECT entity_key, task_type, target_entity_key, target_label, count, keep_items, scene_name FROM task_facts ORDER BY entity_key").all().map((row) => ({ entityKey: row.entity_key, taskType: row.task_type, target: row.target_entity_key === null && row.target_label === null ? null : endpoint(refs, row.target_entity_key, row.target_label), count: row.count, keepItems: row.keep_items === null ? null : row.keep_items === 1, sceneName: row.scene_name }));
+}
+
 export function queryCatalogFacts(db: Database): CatalogQueryResult<CatalogFacts> {
   const refs = entityEndpointIndex(db);
   const conditionById = new Map(queryConditions(db).records.map((condition) => [condition.conditionId, condition]));
@@ -410,7 +414,7 @@ export function queryCatalogFacts(db: Database): CatalogQueryResult<CatalogFacts
   for (const row of db.query<{ entity_key: string; stat_entity_key: string | null; stat_label: string; amount: number; is_percent: number; starting_value: number | null; per_level: number | null; min_value: number | null; max_value: number | null; start_percentage: number | null }, []>("SELECT entity_key, stat_entity_key, stat_label, amount, is_percent, starting_value, per_level, min_value, max_value, start_percentage FROM npc_stats ORDER BY entity_key, stat_index").all()) { const values = npcStats.get(row.entity_key) ?? []; values.push({ stat: endpoint(refs, row.stat_entity_key, row.stat_label), amount: row.amount, isPercent: row.is_percent === 1, startingValue: row.starting_value, perLevel: row.per_level, minValue: row.min_value, maxValue: row.max_value, startPercentage: row.start_percentage }); npcStats.set(row.entity_key, values); }
   for (const row of db.query<{ entity_key: string; faction_entity_key: string | null; faction_label: string; amount: number }, []>("SELECT entity_key, faction_entity_key, faction_label, amount FROM npc_faction_rewards ORDER BY entity_key, reward_index").all()) { const values = rewards.get(row.entity_key) ?? []; values.push({ faction: endpoint(refs, row.faction_entity_key, row.faction_label), amount: row.amount }); rewards.set(row.entity_key, values); }
   const npcs = db.query<Record<string, string | number | null>, []>("SELECT * FROM npc_facts ORDER BY entity_key").all().map((row) => { const specialization = row.loot_specialization_json === null ? null : object(String(row.loot_specialization_json)); return { entityKey: String(row.entity_key), minLevel: row.min_level as number | null, maxLevel: row.max_level as number | null, scalesWithPlayer: row.scales_with_player === 1, npcType: row.npc_type as string | null, creatureType: row.creature_type as string | null, family: row.family as string | null, faction: row.faction_entity_key === null && row.faction_label === null ? null : endpoint(refs, row.faction_entity_key as string | null, row.faction_label as string | null), species: row.species_entity_key === null && row.species_label === null ? null : endpoint(refs, row.species_entity_key as string | null, row.species_label as string | null), isMerchant: row.is_merchant === 1, isQuestGiver: row.is_quest_giver === 1, isCombatEnabled: row.is_combat_enabled === 1, isDummyTarget: row.is_dummy_target === 1, isAuctioneer: row.is_auctioneer === 1, isBanker: row.is_banker === 1, isFlightMaster: row.is_flight_master === 1, hunterTamable: row.hunter_tamable === 1, hunterBeastRole: row.hunter_beast_role as string | null, equipmentAppearanceSelections: row.equipment_appearance_selections as string | null, adventurer: npcAdventurer(refs, row.adventurer_json), flightNetwork: npcFlightNetwork(refs, row.flight_network_json), minRespawn: row.min_respawn as number | null, maxRespawn: row.max_respawn as number | null, minExperience: row.min_experience as number | null, maxExperience: row.max_experience as number | null, lowerLevelExperienceModifier: row.lower_level_experience_modifier as number | null, higherLevelExperienceModifier: row.higher_level_experience_modifier as number | null, experienceBonusPerLevel: row.experience_bonus_per_level as number | null, immuneToStun: row.immune_to_stun === 1, immuneToSlow: row.immune_to_slow === 1, aggroRange: row.aggro_range as number | null, stats: npcStats.get(String(row.entity_key)) ?? [], abilityPhases: phases.get(String(row.entity_key)) ?? [], factionRewards: rewards.get(String(row.entity_key)) ?? [], linkedNpc: row.linked_npc_entity_key === null && row.linked_npc_label === null ? null : endpoint(refs, row.linked_npc_entity_key as string | null, row.linked_npc_label as string | null), lootSpecialization: specialization === null ? null : { armorType: typeof specialization.armorType === "string" ? specialization.armorType : null, weaponTypes: Array.isArray(specialization.weaponTypes) ? specialization.weaponTypes.filter((value): value is string => typeof value === "string") : [], stat: nullableEndpointJson(refs, specialization.stat) } }; });
-  const tasks = db.query<{ entity_key: string; task_type: string; target_entity_key: string | null; target_label: string | null; count: number | null; keep_items: number | null; scene_name: string | null }, []>("SELECT entity_key, task_type, target_entity_key, target_label, count, keep_items, scene_name FROM task_facts ORDER BY entity_key").all().map((row) => ({ entityKey: row.entity_key, taskType: row.task_type, target: row.target_entity_key === null && row.target_label === null ? null : endpoint(refs, row.target_entity_key, row.target_label), count: row.count, keepItems: row.keep_items === null ? null : row.keep_items === 1, sceneName: row.scene_name }));
+  const tasks = queryTasks(db, refs);
   const worldQuestFacts = new Map(db.query<{ entity_key: string; available_seconds: number; cooldown_after_completion_seconds: number; cooldown_after_expiry_seconds: number; cooldown_jitter_seconds: number; initial_roll_seconds: number }, []>("SELECT entity_key, available_seconds, cooldown_after_completion_seconds, cooldown_after_expiry_seconds, cooldown_jitter_seconds, initial_roll_seconds FROM world_quest_facts ORDER BY entity_key").all().map((row) => [row.entity_key, { availableSeconds: row.available_seconds, cooldownAfterCompletionSeconds: row.cooldown_after_completion_seconds, cooldownAfterExpirySeconds: row.cooldown_after_expiry_seconds, cooldownJitterSeconds: row.cooldown_jitter_seconds, initialRollSeconds: row.initial_roll_seconds }] as const));
   const quests = db.query<{ entity_key: string; chain_name: string | null; chain_order: number | null; repeatable: number; turn_in_without_npc: number; completed_description: string | null; objective_text: string | null; level_requirement: number | null; level_min: number | null; level_max: number | null; dungeon_entity_key: string | null; dungeon_label: string | null; experience: number | null; condition_ids_json: string }, []>("SELECT entity_key, chain_name, chain_order, repeatable, turn_in_without_npc, completed_description, objective_text, level_requirement, level_min, level_max, dungeon_entity_key, dungeon_label, experience, condition_ids_json FROM quest_facts ORDER BY entity_key").all().map((row) => ({ entityKey: row.entity_key, chainName: row.chain_name, chainOrder: row.chain_order, repeatable: row.repeatable === 1, turnInWithoutNpc: row.turn_in_without_npc === 1, completedDescription: row.completed_description, objectiveText: row.objective_text, levelRequirement: row.level_requirement, levelRange: row.level_min === null || row.level_max === null ? null : { min: row.level_min, max: row.level_max }, dungeon: row.dungeon_entity_key === null && row.dungeon_label === null ? null : endpoint(refs, row.dungeon_entity_key, row.dungeon_label ?? row.dungeon_entity_key ?? ""), experience: row.experience, conditionIds: textArray(row.condition_ids_json), worldQuest: worldQuestFacts.get(row.entity_key) ?? null }));
   const places = db.query<{ entity_key: string; place_type: CatalogPlaceFacts["placeType"]; guide_included: number; guide_description: string | null; level_min: number | null; level_max: number | null; map_space_ids_json: string; bosses_json: string; parent_scene_key: string | null }, []>("SELECT entity_key, place_type, guide_included, guide_description, level_min, level_max, map_space_ids_json, bosses_json, parent_scene_key FROM place_facts ORDER BY entity_key").all().map((row) => ({ entityKey: row.entity_key, placeType: row.place_type, guideIncluded: row.guide_included === 1, guideDescription: row.guide_description, levelRange: row.level_min === null || row.level_max === null ? null : { min: row.level_min, max: row.level_max }, mapSpaceIds: textArray(row.map_space_ids_json), bosses: (parse(row.bosses_json) as unknown[]).map((value) => endpointJson(refs, value)), parentSceneKey: row.parent_scene_key }));
@@ -661,7 +665,7 @@ export function queryInteractionRows(db: Database): CatalogQueryResult<CatalogIn
 
 export function queryQuestRows(db: Database): CatalogQueryResult<CatalogQuestRow[]> {
   const refs = entityEndpointIndex(db), npcPlacements = placementIdsByNpc(db), sources = sourcePlacements(db), gates = availabilityBySource(db);
-  const tasks = new Map(queryCatalogFacts(db).records.tasks.map((row) => [row.entityKey, row]));
+  const tasks = new Map(queryTasks(db, refs).map((row) => [row.entityKey, row]));
   const associations = db.query<{ association_id: string; association_kind: string; owner_entity_key: string | null; quest_entity_key: string | null; task_entity_key: string | null; source_id: string | null; payload_json: string }, []>(`
     SELECT a.association_id, a.association_kind, a.owner_entity_key, a.quest_entity_key, a.task_entity_key, a.source_id, a.payload_json
     FROM quest_associations a LEFT JOIN npc_facts n ON n.entity_key = a.owner_entity_key
@@ -865,6 +869,92 @@ export function queryChallengeStoneRoutes(db: Database, parentSourceIds: readonl
     return { sourceId, placementId, stoneName: title(inactive[0]?.destination_name ?? stone), regionName: title(region),
       transitionIds: [...inactive, ...active].map((child) => child.transition_id) };
   });
+}
+
+/** The part of a stored world source that names the effects of its actions. */
+const actionEffect = Type.Object({ effect: Type.Union([Type.Null(), Type.Object({ nativeId: Type.Integer() })]) });
+const unreadAction = Type.Object({ unavailable: Type.String() });
+const gameActionEffects = Type.Object({ actions: Type.Array(Type.Union([unreadAction, actionEffect])) });
+const WorldActionsSchema = Type.Object({
+  interactableName: Type.Union([Type.String(), Type.Null()]),
+  actions: Type.Array(Type.Union([unreadAction, Type.Object({ ...actionEffect.properties, gameActions: Type.Object({ template: Type.Union([Type.Null(), gameActionEffects]), inline: gameActionEffects }) })])),
+});
+export interface CatalogWorldEffectSource { effectId: number; sourceId: string; family: string; placementId: string; sceneId: number; label: string | null }
+
+/** The effects that interactable objects apply, including those of nested game actions, which the relation query does not have. */
+export function queryWorldEffectSources(db: Database): CatalogQueryResult<CatalogWorldEffectSource[]> {
+  const records = new Map<string, CatalogWorldEffectSource>();
+  for (const row of db.query<{ sourceId: string; family: string; placementId: string; sceneId: number; data: string }, []>(`
+    SELECT d.source_id AS sourceId, d.family, d.placement_id AS placementId, p.scene_native_id AS sceneId, d.data_json AS data
+    FROM source_details d JOIN placements p ON p.placement_id = d.placement_id
+    WHERE d.family = 'interactableObject' ORDER BY d.source_id, d.placement_id`).iterate()) {
+    const value: unknown = JSON.parse(row.data);
+    assertSchema(WorldActionsSchema, value, `Interactable object ${row.sourceId}`);
+    const actions = value.actions.flatMap((action) => "unavailable" in action ? [] : [action, ...action.gameActions.template?.actions ?? [], ...action.gameActions.inline.actions]);
+    for (const action of actions) {
+      if ("unavailable" in action || action.effect === null || action.effect.nativeId < 0) continue;
+      const source = { effectId: action.effect.nativeId, sourceId: row.sourceId, family: row.family, placementId: row.placementId, sceneId: row.sceneId, label: value.interactableName };
+      records.set(JSON.stringify(source), source);
+    }
+  }
+  return { ...identity(db), records: [...records.values()].sort((a, b) => a.effectId - b.effectId) };
+}
+
+const HeroicConsoleSchema = Type.Object({ source: Type.Object({
+  sourceScene: Type.Union([Type.Null(), Type.Object({ nativeId: Type.Union([Type.Integer(), Type.Null()]) })]),
+  source: Type.Object({ hierarchyNodes: Type.Array(Type.Object({ siblingIndex: Type.Integer() }), { minItems: 2 }) }),
+}) });
+/** The Heroic consoles in the scene that they were placed in, in the order of that scene's regions. */
+export function queryHeroicConsoles(db: Database): CatalogQueryResult<Array<{ placementId: string; sceneId: number }>> {
+  const consoles = new Map<string, { placementId: string; sceneId: number; order: number }>();
+  for (const row of db.query<{ sourceId: string; placementId: string; sceneId: number; data: string }, []>(`
+    SELECT d.source_id AS sourceId, d.placement_id AS placementId, p.scene_native_id AS sceneId, d.data_json AS data
+    FROM source_details d JOIN placements p ON p.placement_id = d.placement_id
+    WHERE d.family = 'heroicConsole' ORDER BY d.placement_id`).all()) {
+    const value: unknown = JSON.parse(row.data);
+    assertSchema(HeroicConsoleSchema, value, `Heroic console ${row.sourceId}`);
+    if (value.source.sourceScene?.nativeId !== row.sceneId) continue;
+    const order = Math.min(value.source.source.hierarchyNodes[1]!.siblingIndex, consoles.get(row.placementId)?.order ?? Infinity);
+    consoles.set(row.placementId, { placementId: row.placementId, sceneId: row.sceneId, order });
+  }
+  return { ...identity(db), records: [...consoles.values()].sort((a, b) => a.order - b.order).map(({ placementId, sceneId }) => ({ placementId, sceneId })) };
+}
+
+export interface CatalogWorldCondition { conditionId: string; sourceId: string; family: string | null; sceneId: number | null }
+/** The conditions of world sources. A source without a verified identity is named by its place in a scene's scan. */
+export function queryWorldConditions(db: Database): CatalogQueryResult<CatalogWorldCondition[]> {
+  const records: CatalogWorldCondition[] = [];
+  for (const row of db.query<{ conditionId: string; ownerKey: string }, []>(
+    "SELECT condition_id AS conditionId, owner_key AS ownerKey FROM conditions WHERE owner_type = 'world-source' ORDER BY condition_id",
+  ).all()) {
+    const observed = /:(build-scene|streamed-source):(\d+):(?:[^:]+:)?([^:]+):\d+$/.exec(row.ownerKey);
+    if (!observed && !row.ownerKey.startsWith("source:")) throw new Error(`World condition ${row.conditionId} names neither a source nor a scene: ${row.ownerKey}.`);
+    // The key of a streamed source names its scene too, but the effect pages do not show that scene yet.
+    const scene = observed?.[1] === "build-scene" ? observed : null;
+    records.push({ conditionId: row.conditionId, sourceId: row.ownerKey, family: scene?.[3] ?? null, sceneId: scene ? Number(scene[2]) : null });
+  }
+  records.push(...db.query<CatalogWorldCondition, []>(`
+    SELECT DISTINCT c.condition_id AS conditionId, s.source_id AS sourceId,
+      (SELECT d.family FROM source_details d WHERE d.source_id = s.source_id ORDER BY d.detail_id LIMIT 1) AS family,
+      p.scene_native_id AS sceneId
+    FROM conditions c JOIN source_identities s ON s.source_id = substr(c.owner_key, 8)
+      JOIN placements p ON p.placement_id = s.placement_id
+    WHERE c.owner_type = 'source'`).all());
+  return { ...identity(db), records };
+}
+
+const InviteSchema = Type.Object({ gameplay: Type.Object({ inviteEffectId: Type.Integer() }) });
+/** The invitations of NPCs outside the adventurer roster. The facts already hold those of the roster. */
+export function queryInvitesOutsideRoster(db: Database): CatalogQueryResult<Array<{ entityKey: string; name: string | null; effectId: number }>> {
+  const records = db.query<{ entityKey: string; name: string | null; data: string }, []>(`
+    SELECT entity_key AS entityKey, name, details_json AS data FROM canonical_entities
+    WHERE kind = 'npcs' AND entity_key NOT IN (SELECT adventurer_key FROM adventurer_invite_effects) ORDER BY entity_key`).all().flatMap(({ entityKey, name, data }) => {
+    const value: unknown = JSON.parse(data);
+    assertSchema(InviteSchema, value, `NPC ${entityKey}`);
+    const effectId = value.gameplay.inviteEffectId;
+    return effectId < 0 ? [] : [{ entityKey, name, effectId }];
+  });
+  return { ...identity(db), records };
 }
 
 function requirementNamedValue(value: unknown): CatalogRequirementNamedValue | null {

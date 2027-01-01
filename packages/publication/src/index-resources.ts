@@ -1,7 +1,7 @@
 import type { Database } from "bun:sqlite";
 import { Assert, AssertError } from "typebox/value";
 import { ArtifactStore, type ObjectWriteProtection } from "@afallon/artifacts";
-import { queryCatalogEntities, queryCatalogFacts, queryCatalogFullEntities, queryCatalogRegionTemplates, queryCatalogRelations, queryChallengeStoneRoutes, queryQuestRewardTypes, querySpawnCandidateNpcs, queryWorldLootTables, type CatalogQueryResult, type CatalogRegionTemplate } from "@afallon/catalog";
+import { queryCatalogEntities, queryCatalogFacts, queryCatalogFullEntities, queryCatalogRegionTemplates, queryCatalogRelations, queryChallengeStoneRoutes, queryHeroicConsoles, queryInvitesOutsideRoster, queryQuestRewardTypes, querySpawnCandidateNpcs, queryWorldConditions, queryWorldEffectSources, queryWorldLootTables, type CatalogQueryResult, type CatalogRegionTemplate } from "@afallon/catalog";
 import { type PublishedArtwork, PUBLICATION_DOCUMENT_BUDGET,
   STATIC_DOCUMENT_SCHEMA_IDS,
   STATIC_DOCUMENT_SCHEMAS,
@@ -88,19 +88,8 @@ export function recoveredSourceEvidence(db: Database, roster: ReadonlySet<string
 
 /** World effect actions include nested game actions, which the general relation query does not expose. */
 function worldEffectSources(db: Database): EffectWorldSource[] {
-  const rows = db.query<{ effectId: number; family: string; sceneId: number; placementId: string; sourceId: string; label: string | null }, []>(`
-    SELECT DISTINCT CAST(j.atom AS INTEGER) AS effectId, d.family, p.scene_native_id AS sceneId,
-      d.placement_id AS placementId, d.source_id AS sourceId,
-      COALESCE(json_extract(d.data_json, '$.interactableName'), json_extract(d.data_json, '$.chestName')) AS label
-    FROM source_details d JOIN placements p ON p.placement_id = d.placement_id,
-      json_tree(d.data_json) j
-    WHERE j.key = 'nativeId' AND j.type = 'integer' AND j.path LIKE '$.actions%'
-      AND (j.path LIKE '%.effect' OR j.path LIKE '%.effectTeleport')
-      AND j.atom >= 0
-    ORDER BY effectId, sourceId, placementId
-  `).all();
   const bySource = new Map<string, EffectWorldSource>();
-  for (const row of rows) {
+  for (const row of queryWorldEffectSources(db).records) {
     // A world source can have several placements. Count its effect action once in a place.
     const key = `${row.effectId}\u0000${row.sourceId}\u0000${row.sceneId}`;
     const source = bySource.get(key) ?? { effectKey: `effects:${row.effectId}`, sourceId: row.sourceId, family: row.family,
@@ -109,15 +98,7 @@ function worldEffectSources(db: Database): EffectWorldSource[] {
     if (!source.placementIds.includes(row.placementId)) source.placementIds.push(row.placementId);
     bySource.set(key, source);
   }
-  const invites = db.query<{ entityKey: string; name: string | null; effectId: number }, []>(`
-    SELECT d.entity_key AS entityKey, e.name,
-      CAST(json_extract(d.detail_json, '$.publicData.gameplay.inviteEffectId') AS INTEGER) AS effectId
-    FROM entity_details d JOIN canonical_entities e ON e.entity_key = d.entity_key
-    WHERE d.entity_key LIKE 'npcs:%'
-      AND json_type(d.detail_json, '$.publicData.gameplay.inviteEffectId') = 'integer'
-      AND json_extract(d.detail_json, '$.publicData.gameplay.inviteEffectId') >= 0
-  `).all();
-  for (const { entityKey, name, effectId } of invites) {
+  for (const { entityKey, name, effectId } of queryInvitesOutsideRoster(db).records) {
     bySource.set(`invite\u0000${entityKey}`, { effectKey: `effects:${effectId}`, sourceId: entityKey, family: "npcInvitation",
       place: { entityKey, label: name ?? entityKey }, placementIds: [], label: name });
   }
@@ -126,16 +107,8 @@ function worldEffectSources(db: Database): EffectWorldSource[] {
 
 /** Zone ownership follows the same verified selection as other mapped overworld content. */
 function heroicConsoleLocations(db: Database, placements: ReadonlyMap<string, PublishedPlacement>, locations: ReadonlyMap<string, PlacementRef>, refs: ReadonlyMap<string, EntityRef>): HeroicConsoleLocation[] {
-  const observations = db.query<{ placementId: string; sceneId: number }, []>(`
-    SELECT d.placement_id AS placementId, p.scene_native_id AS sceneId
-    FROM source_details d JOIN placements p ON p.placement_id = d.placement_id
-    WHERE d.family = 'heroicConsole'
-      AND json_extract(d.data_json, '$.source.sourceScene.nativeId') = p.scene_native_id
-    GROUP BY d.placement_id, p.scene_native_id
-    ORDER BY MIN(json_extract(d.data_json, '$.source.source.hierarchyNodes[1].siblingIndex')), placementId
-  `).all();
   const result: HeroicConsoleLocation[] = [], seen = new Set<string>();
-  for (const { placementId, sceneId } of observations) {
+  for (const { placementId, sceneId } of queryHeroicConsoles(db).records) {
     const spot = placements.get(placementId);
     if (!spot?.categories.includes("heroicConsole") || seen.has(spot.placementId)) continue;
     const location = locations.get(placementId);
@@ -149,27 +122,8 @@ function heroicConsoleLocations(db: Database, placements: ReadonlyMap<string, Pu
 
 /** Keep world-only requirement owners grouped by their recorded scene or source, not by raw occurrence. */
 function worldEffectChecks(db: Database): EffectWorldCheck[] {
-  const place = (id: number): EffectWorldCheck["place"] => ({ entityKey: `scenes:${id}`, label: `Scene ${id}` });
-  const result: EffectWorldCheck[] = [];
-  const world = db.query<{ conditionId: string; ownerKey: string }, []>(
-    "SELECT condition_id AS conditionId, owner_key AS ownerKey FROM conditions WHERE owner_type = 'world-source' ORDER BY condition_id",
-  ).all();
-  for (const row of world) {
-    const scene = row.ownerKey.match(/:build-scene:(\d+):([^:]+):/);
-    result.push({ conditionId: row.conditionId, sourceId: row.ownerKey,
-      family: scene?.[2] ?? "World Interaction", place: scene ? place(Number(scene[1])) : null });
-  }
-  const sources = db.query<{ conditionId: string; sourceId: string; family: string | null; sceneId: number }, []>(`
-    SELECT DISTINCT c.condition_id AS conditionId, s.source_id AS sourceId,
-      (SELECT d.family FROM source_details d WHERE d.source_id = s.source_id ORDER BY d.detail_id LIMIT 1) AS family,
-      p.scene_native_id AS sceneId
-    FROM conditions c JOIN source_identities s ON s.source_id = substr(c.owner_key, 8)
-      JOIN placements p ON p.placement_id = s.placement_id
-    WHERE c.owner_type = 'source'
-  `).all();
-  for (const row of sources) result.push({ conditionId: row.conditionId, sourceId: row.sourceId,
-    family: row.family ?? "World Interaction", place: place(row.sceneId) });
-  return result;
+  return queryWorldConditions(db).records.map(({ conditionId, sourceId, family, sceneId }) => ({ conditionId, sourceId, family: family ?? "World Interaction",
+    place: sceneId === null ? null : { entityKey: `scenes:${sceneId}`, label: `Scene ${sceneId}` } }));
 }
 
 export interface GeneratedIndexResources {

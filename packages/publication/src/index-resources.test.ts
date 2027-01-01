@@ -17,7 +17,7 @@ test("emits documents, lists, and one page-indexing search corpus", async () => 
     db.query("INSERT INTO catalog_metadata VALUES (?, ?, ?, ?, ?)").run("c".repeat(64), "build", "catalog.v1", "{}", "a".repeat(64));
     db.query("INSERT INTO canonical_entities VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(
       "build", "items", 1, "items:1", "Item", null, "Item description", null, "{}", "[]",
-      "build", "npcs", 2, "npcs:2", "NPC", null, "NPC description", null, "{}", "[]",
+      "build", "npcs", 2, "npcs:2", "NPC", null, "NPC description", null, JSON.stringify({ gameplay: { inviteEffectId: -1 } }), "[]",
       "build", "quests", 3, "quests:3", "Quest", null, "Quest description", null, "{}", "[]",
     );
     db.query("INSERT INTO canonical_entities VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(

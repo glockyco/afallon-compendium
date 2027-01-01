@@ -1,6 +1,6 @@
-import { expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { openNormalizedDatabase, recordCoverageIssue } from "./database";
-import { queryCatalogCoverage, queryCatalogImagery, queryCatalogMaps, queryCatalogRegionTemplates, queryCatalogSearch, queryConditions, queryContainerRows, queryDropRows, queryVendorRows, queryQuestRewardTypes, queryQuestRows, queryInteractionRows, queryContainment, queryGatedSources, queryCatalogFacts, queryWorldLootTables } from "./queries";
+import { queryCatalogCoverage, queryCatalogImagery, queryCatalogMaps, queryCatalogRegionTemplates, queryCatalogSearch, queryConditions, queryContainerRows, queryDropRows, queryVendorRows, queryQuestRewardTypes, queryQuestRows, queryInteractionRows, queryContainment, queryGatedSources, queryCatalogFacts, queryHeroicConsoles, queryInvitesOutsideRoster, queryWorldConditions, queryWorldEffectSources, queryWorldLootTables } from "./queries";
 import { regionEntityKey } from "@afallon/contracts/catalog";
 import { relationRows } from "./relations";
 import { containerTypeFromHierarchyPath } from "./world";
@@ -460,4 +460,63 @@ test("keeps duplicate-name region templates and binds an unmapped instance to it
       { entityKey: "regions:West%2FOuter", nativeId: null, sourceKey: major, parentMajorRegionEntityKey: null, instances: [] },
     ]);
   } finally { db.close(); }
+});
+
+describe("world sources", () => {
+  const db = openNormalizedDatabase(":memory:");
+  const place = (id: string, index: number, family: string, data: unknown) => {
+    db.query("INSERT INTO placement_identities VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").run(id, "build", 5, "a".repeat(64), "b".repeat(64), "scene", id, "scene", null);
+    db.query("INSERT INTO source_identities VALUES (?, ?, ?, ?, ?, ?, ?)").run(id, id, "build", 5, String(index), family, "Game");
+    db.query("INSERT INTO placements(placement_id, build_id, scene_native_id, scene_path, map_space_id, world_x, world_y, world_z, shape_json, provenance_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(id, "build", 5, "scene", "map", 0, 0, 0, "null", "[]");
+    db.query("INSERT INTO source_details VALUES (?, ?, ?, ?, ?)").run(id, id, id, family, JSON.stringify(data));
+  };
+  const change = (id: string, data: unknown) => db.query("UPDATE source_details SET data_json = ? WHERE source_id = ?").run(JSON.stringify(data), id);
+  beforeAll(() => {
+    db.query("INSERT INTO normalized_builds VALUES (?, ?, ?)").run("build", "schema", "{}");
+    db.query("INSERT INTO catalog_metadata VALUES (?, ?, ?, ?, ?)").run("c".repeat(64), "build", "schema", "{}", "d".repeat(64));
+    db.query("INSERT INTO identity_scenes VALUES (?, ?, ?)").run("build", 5, "scene");
+    db.query("INSERT INTO map_spaces VALUES (?, ?, ?)").run("build", "map", "Map");
+  });
+  afterAll(() => db.close());
+
+  test("finds the effects of direct and nested actions once per source, and stops at a renamed field", () => {
+    const effect = (nativeId: number) => ({ effect: { nativeId } }), none = { unavailable: "null action" };
+    const gameActions = { template: { actions: [effect(9), none] }, inline: { actions: [effect(3), effect(9)] } };
+    const shrine = { interactableName: "Shrine", actions: [{ ...effect(3), gameActions }, { effect: null, gameActions: { template: null, inline: { actions: [effect(-1)] } } }, none] };
+    place("shrine", 1, "interactableObject", shrine);
+    const row = { sourceId: "shrine", family: "interactableObject", placementId: "shrine", sceneId: 5, label: "Shrine" };
+    expect(queryWorldEffectSources(db).records).toEqual([{ effectId: 3, ...row }, { effectId: 9, ...row }]);
+    change("shrine", { ...shrine, actions: [{ appliedEffect: { nativeId: 3 }, gameActions }] });
+    expect(() => queryWorldEffectSources(db)).toThrow("Interactable object shrine does not satisfy its contract");
+  });
+
+  test("orders the Heroic consoles of their own scene by region, and stops at a renamed field", () => {
+    const heroicConsole = (region: number, nativeId = 5) => ({ source: { sourceScene: { nativeId }, source: { hierarchyNodes: [{ siblingIndex: 0 }, { siblingIndex: region }] } } });
+    place("swamp", 2, "heroicConsole", heroicConsole(10)); place("woods", 3, "heroicConsole", heroicConsole(2)); place("copy", 4, "heroicConsole", heroicConsole(1, 6));
+    expect(queryHeroicConsoles(db).records).toEqual([{ placementId: "woods", sceneId: 5 }, { placementId: "swamp", sceneId: 5 }]);
+    change("woods", { source: { scene: { nativeId: 5 } } });
+    expect(() => queryHeroicConsoles(db)).toThrow("Heroic console woods does not satisfy its contract");
+  });
+
+  test("names the scene of a condition without a verified source, and stops at an unknown owner", () => {
+    const condition = (id: string, type: string, owner: string, ordinal = 0) => db.query("INSERT INTO conditions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(id, "build", type, owner, ordinal, "inline-requirements", null, null, "{}", "[]");
+    condition("a", "world-source", "run:build-scene:26:conditionSources:1"); condition("b", "world-source", "source:shrine"); condition("c", "source", "source:shrine");
+    expect(queryWorldConditions(db).records).toEqual([
+      { conditionId: "a", sourceId: "run:build-scene:26:conditionSources:1", family: "conditionSources", sceneId: 26 },
+      { conditionId: "b", sourceId: "source:shrine", family: null, sceneId: null },
+      { conditionId: "c", sourceId: "shrine", family: "interactableObject", sceneId: 5 },
+    ]);
+    condition("d", "world-source", "run:scene:26:conditionSources:1");
+    expect(() => queryWorldConditions(db)).toThrow("World condition d names neither a source nor a scene");
+  });
+
+  test("lists the invitations of NPCs that the roster lacks, and stops at a renamed field", () => {
+    const npc = (id: number, gameplay: unknown) => db.query("INSERT INTO canonical_entities VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run("build", "npcs", id, `npcs:${id}`, `NPC ${id}`, null, null, null, JSON.stringify({ gameplay }), "[]");
+    npc(3, { inviteEffectId: 21 }); npc(4, { inviteEffectId: 22 }); npc(5, { inviteEffectId: -1 });
+    db.query("INSERT INTO progression_facts VALUES (?, ?, ?, ?, ?)").run("effects:21", "effects", "Invite", "{}", "[]");
+    db.query("INSERT INTO adventurer_invite_effects VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run("npcs:3", "effects:21", "{}", 0, 1, null, "", "", null, "{}", "[]");
+    expect(queryInvitesOutsideRoster(db).records).toEqual([{ entityKey: "npcs:4", name: "NPC 4", effectId: 22 }]);
+    npc(6, { invitationId: 22 });
+    expect(() => queryInvitesOutsideRoster(db)).toThrow("NPC npcs:6 does not satisfy its contract");
+  });
 });
