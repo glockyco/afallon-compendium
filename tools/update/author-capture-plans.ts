@@ -1,8 +1,9 @@
 // Operator tool: re-authors the reviewed world-surface capture plans for one build. Each reviewed plan keeps its
-// tiles, frames, and readiness. The survey becomes the build's scene-47 navigation geometry from a scan run, and each
+// tiles, frames, and readiness. The survey becomes the build's overworld navigation geometry from a scan run, and each
 // tile id carries the build so that captures of different builds never share a tile identity.
 // usage: bun tools/update/author-capture-plans.ts SCAN_MANIFEST OUTPUT_DIRECTORY REVIEWED_PLAN...
 import { basename, join, relative, resolve } from "node:path";
+import { OVERWORLD_SCENE } from "@afallon/contracts/public";
 
 const [scanManifestPath, outputDirectory, ...reviewedPlans] = Bun.argv.slice(2);
 if (!scanManifestPath || !outputDirectory || reviewedPlans.length === 0) throw new Error("usage: author-capture-plans SCAN_MANIFEST OUTPUT_DIRECTORY REVIEWED_PLAN...");
@@ -15,9 +16,9 @@ for (const output of manifest.outputs) {
   if (!output.name.endsWith("/navigation-geometry.json")) continue;
   const object = resolve("artifacts/objects/sha256", output.content.sha256.slice(0, 2), output.content.sha256.slice(2));
   const survey = await Bun.file(object).json() as { scene: { nativeId: number } };
-  if (survey.scene.nativeId === 47) surveys.push(output);
+  if (survey.scene.nativeId === OVERWORLD_SCENE) surveys.push(output);
 }
-if (surveys.length !== 1) throw new Error(`The scan run holds ${surveys.length} scene-47 navigation surveys; exactly one is required.`);
+if (surveys.length !== 1) throw new Error(`The scan run holds ${surveys.length} navigation surveys of the overworld, scene ${OVERWORLD_SCENE}; exactly one is required.`);
 const surveyHash = surveys[0]!.content.sha256;
 
 const reviewed = [...reviewedPlans].sort();

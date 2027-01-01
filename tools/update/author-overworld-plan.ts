@@ -1,9 +1,10 @@
-// Operator tool: derives the calibrated overworld game-map plan from a scan's scene-47 map geometry. The overworld
+// Operator tool: derives the calibrated overworld game-map plan from a scan's map geometry of the overworld. The overworld
 // MapZone calibration gives the texture's world corners and centre. The player's normalized map position gives a
 // sixth landmark that the scan observed independently of the corners.
 // usage: bun tools/update/author-overworld-plan.ts SCAN_MANIFEST IMAGE PROFILE OUTPUT
 import { createHash } from "node:crypto";
 import { dirname, relative, resolve } from "node:path";
+import { OVERWORLD_SCENE } from "@afallon/contracts/public";
 
 const [manifestPath, imagePath, profilePath, outputPath] = Bun.argv.slice(2);
 if (!manifestPath || !imagePath || !profilePath || !outputPath) throw new Error("usage: author-overworld-plan SCAN_MANIFEST IMAGE PROFILE OUTPUT");
@@ -21,13 +22,13 @@ for (const output of manifest.outputs) {
   const path = resolve("artifacts/objects/sha256", output.content.sha256.slice(0, 2), output.content.sha256.slice(2));
   const bytes = await Bun.file(path).bytes();
   const value = JSON.parse(new TextDecoder().decode(bytes));
-  if (value.scene.nativeId === 47) geometries.push({ hash: output.content.sha256, bytes, value });
+  if (value.scene.nativeId === OVERWORLD_SCENE) geometries.push({ hash: output.content.sha256, bytes, value });
 }
-if (geometries.length !== 1) throw new Error(`The scan holds ${geometries.length} scene-47 map geometries; exactly one is required.`);
+if (geometries.length !== 1) throw new Error(`The scan holds ${geometries.length} map geometries of the overworld, scene ${OVERWORLD_SCENE}; exactly one is required.`);
 const geometry = geometries[0]!;
-// Scene 47 holds one MapZone per region, and each shows the overworld texture. The active one is the game's map.
+// The overworld holds one MapZone per region, and each shows the overworld texture. The active one is the game's map.
 const zones = geometry.value.mapZones.flatMap((zone, index) => zone.calibration && zone.texture?.name === "Newest map" && zone.source?.activeInHierarchy === true ? [{ index, calibration: zone.calibration, zone }] : []);
-if (zones.length !== 1) throw new Error(`Scene 47 has ${zones.length} active map zones that show "Newest map"; exactly one is required.`);
+if (zones.length !== 1) throw new Error(`The overworld has ${zones.length} active map zones that show "Newest map"; exactly one is required.`);
 if (zones[0]!.zone.texture!.width !== texture.width || zones[0]!.zone.texture!.height !== texture.height) throw new Error("The overworld texture size changed.");
 const { index, calibration } = zones[0]!;
 if (calibration.rotation !== 0) throw new Error("The overworld map zone is rotated.");
@@ -35,7 +36,7 @@ const sample = (x: number, y: number) => { const found = calibration.samples.fin
 const [southWest, northEast] = [sample(-1, -1), sample(1, 1)];
 const west = southWest.x, south = southWest.z, east = northEast.x, north = northEast.z;
 const players = geometry.value.landmarks.filter((landmark) => landmark.kind === "player");
-if (players.length !== 1) throw new Error(`Scene 47 has ${players.length} player landmarks; exactly one is required.`);
+if (players.length !== 1) throw new Error(`The overworld has ${players.length} player landmarks; exactly one is required.`);
 const player = players[0]!.position;
 const imageBytes = await Bun.file(imagePath).bytes();
 const profileBytes = await Bun.file(profilePath).bytes();

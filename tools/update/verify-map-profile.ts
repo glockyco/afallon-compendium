@@ -1,6 +1,7 @@
 // Operator tool: resolves every map-geometry landmark of the given scans through the reviewed map-space profile.
 // usage: bun tools/update/verify-map-profile.ts PROFILE SCAN_MANIFEST...
 import { compileMapSpaces } from "@afallon/contracts";
+import { OVERWORLD_SCENE } from "@afallon/contracts/public";
 import { resolve } from "node:path";
 
 const [profilePath, ...manifests] = process.argv.slice(2);
@@ -41,6 +42,6 @@ for (const manifestPath of manifests) {
 const retiredBindings = profile.bindings.filter((binding: { sceneNativeId: number }) => [3, 9, 11].includes(binding.sceneNativeId));
 const worldBindings = profile.bindings.filter((binding: { mapSpaceId: string }) => binding.mapSpaceId === "world-surface");
 if (retiredBindings.length > 0) failures.push({ retiredBindings });
-if (!worldBindings.some((binding: { sceneNativeId: number }) => binding.sceneNativeId === 47)) failures.push({ missingMergedScene: 47 });
+if (!worldBindings.some((binding: { sceneNativeId: number }) => binding.sceneNativeId === OVERWORLD_SCENE)) failures.push({ missingOverworldScene: OVERWORLD_SCENE });
 console.log(JSON.stringify({ buildId: profile.buildId, mapSpaces: profile.mapSpaces.length, bindings: profile.bindings.length, worldBindings: worldBindings.map((binding: { id: string; sceneNativeId: number }) => ({ id: binding.id, sceneNativeId: binding.sceneNativeId })), positions, worldPositions, failures }, null, 2));
 if (failures.length > 0) process.exitCode = 1;

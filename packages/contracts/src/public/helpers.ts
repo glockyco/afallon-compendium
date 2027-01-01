@@ -10,4 +10,5 @@ export * from "./spawner-weights";
 export * from "./static-data";
 
 /** The scene of the overworld, which the game itself calls Afallon. Its number can change with a build. */
-export const OVERWORLD_KEY = "scenes:47";
+export const OVERWORLD_SCENE = 47;
+export const OVERWORLD_KEY = `scenes:${OVERWORLD_SCENE}`;
