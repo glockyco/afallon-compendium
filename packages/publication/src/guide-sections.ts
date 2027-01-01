@@ -2,7 +2,11 @@ import type { MechanicsTopic } from "@afallon/contracts/catalog";
 import type { GuideSection, MechanicsRule } from "@afallon/contracts/public";
 
 /** The reader text of one guide section. The rules of the section come from the rules record. */
-export interface GuideSectionText { id: string; title: string; lead: string; how?: string }
+export interface GuideSectionText {
+  id: string; title: string; lead: string; how?: string;
+  /** Paragraphs after the rules, for behavior that the patch notes state and the game data doesn't hold. */
+  facts?: string[];
+}
 
 /** The reader text of one guide: its overview and its sections in reading order. */
 export interface GuideText { overview: string; sections: GuideSectionText[] }
@@ -19,7 +23,9 @@ export const GUIDES: Record<MechanicsTopic, GuideText> = {
       { id: "quest-experience", title: "Quest Experience", lead: "Quests give experience as a reward, and some quest steps give experience along the way." },
       { id: "all-experience", title: "Experience Bonuses", lead: "These bonuses apply to all character experience, from kills and quests alike." },
       { id: "skill-experience", title: "Skill Experience", lead: "Each skill has its own level, and it rises when you use the skill." },
-      { id: "talent-points", title: "Talent Points", lead: "You gain talent points as your character levels up, and spend them in the talent trees of your class." },
+      { id: "talent-points", title: "Talent Points", lead: "You gain talent points as your character levels up, and spend them in the talent trees of your class.", facts: [
+        "Right-click a talent to unlearn it. You get its points back.",
+      ] },
     ],
   },
   "heroic-tier": {
@@ -61,6 +67,11 @@ export const GUIDES: Record<MechanicsTopic, GuideText> = {
     overview: "Loot comes from creatures, quests, vendors, crafting, containers, and other objects in the world. See an item's page for its rewards and sources.",
     sections: [
       { id: "creature-drops", title: "Creature Drops", lead: "Creatures have drops of their own, and many also give World Loot and cloth." },
+      { id: "need-and-greed", title: "Need and Greed", lead: "Your party rolls for some items. Choose Need in the loot window if you want to win the item, or Greed if you only want it when nobody else needs it.", facts: [
+        "The highest Need roll wins the item. If you choose Greed, you get the item when nobody in your party chose Need.",
+        "Each time you lose a Need roll, you get 5 more on your next one. After two lost rolls in a row that makes 10. The bonus is gone once you win.",
+        "Your party members choose Need only for gear with their main stat and their armor type, and never for gear above their level.",
+      ] },
       { id: "chests", title: "Items that open a chest", lead: "Use a bag to open its chest of possible loot. The item's page shows what can be inside." },
       { id: "supply-packs", title: "Supply Packs", lead: "Open a supply pack to get items from the table for your class and level. The pack's page shows what you can get and how to obtain the pack." },
       { id: "cloth", title: "Cloth from Kills", lead: "Some creatures drop cloth on top of their other loot." },
@@ -76,6 +87,10 @@ export const GUIDES: Record<MechanicsTopic, GuideText> = {
       // Verify a hire price, a job failure or a reward for the player before you describe one. An adventurer's own payout
       // does not show what the player receives.
       { id: "meeting-and-inviting", title: "Meeting and inviting", lead: "" },
+      { id: "reviving", title: "Reviving your party", lead: "Druids and Shieldmasters can revive you and other party members once the fight is over.", facts: [
+        "Every adventurer of these classes knows how to do it. If you play a Druid yourself, learn Resurrect in the Verdant Restoration talent tree. Shieldmasters learn it in the Templar tree. It costs no talent points.",
+        "If your party has neither class, travel to another area, and your dead party members come back. They also come back when you die and respawn at a graveyard.",
+      ] },
       { id: "dungeon-finder-parties", title: "Dungeon Finder parties", lead: "The Dungeon Finder looks for adventurers who can complete your party." },
       { id: "roster", title: "Roster", lead: "Every adventurer of the world, with their class, party role, and when they join." },
       { id: "jobs-and-progress", title: "Jobs and Progress", lead: "Adventurers work on their own progress while they are away." },
@@ -135,8 +150,9 @@ export function guideSections(topic: MechanicsTopic, rules: readonly { section: 
   for (const { section, rule } of rules) {
     if (!guideHasSection(topic, section)) throw new Error(`Rule ${rule.id} names section ${section}, which guide ${topic} does not define.`);
   }
-  return GUIDES[topic].sections.filter(({ id }) => id !== "creature-drops" || rules.some((entry) => entry.section === id)).map(({ id, title, lead }) => ({
+  return GUIDES[topic].sections.filter(({ id }) => id !== "creature-drops" || rules.some((entry) => entry.section === id)).map(({ id, title, lead, facts = [] }) => ({
     id, title, lead,
-    rules: rules.filter((entry) => entry.section === id).map((entry) => entry.rule),
+    rules: [...rules.filter((entry) => entry.section === id).map((entry) => entry.rule),
+      ...facts.map((phrase, index): MechanicsRule => ({ id: `${id}-fact-${index + 1}`, status: "verified", phrase, operands: {}, links: [] }))],
   }));
 }

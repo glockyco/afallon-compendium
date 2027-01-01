@@ -45,7 +45,7 @@ export function projectAbilityPage(page: PublishedPage, input: DocumentProjectio
         ...(scaling ? { scaling } : {}) });
     }
     const scalesWith = mergeRefs(appliedEffects.flatMap((row) => row.scaling?.stats.map((entry) => entry.stat) ?? []), input);
-    return { keys, anchor: version.anchor, ...(icon && icon.sha256 !== base.art.icon?.sha256 ? { icon } : {}), ranks: fact.ranks.map((rank) => ({ rankIndex: Math.max(0, rank.rankIndex), lines: rank.lines })), useRequirements, learnedBy: learnersOf(keySet, input, conditions), usedBy, usedByItems, taughtBy, unlockedByActions: grantedByActions(input, keySet, "Ability"), appliedEffects, scalesWith };
+    return { keys, anchor: version.anchor, ...(icon && icon.sha256 !== base.art.icon?.sha256 ? { icon } : {}), ranks: fact.ranks.map((rank) => ({ rankIndex: Math.max(0, rank.rankIndex), lines: rank.lines })), useRequirements, ...(mechanics?.kind === "abilities" && mechanics.details.learnedByDefault && mechanics.details.abilityType.name === "PlayerActionAbility" ? { everyCharacter: true as const } : {}), learnedBy: learnersOf(keySet, input, conditions), usedBy, usedByItems, taughtBy, unlockedByActions: grantedByActions(input, keySet, "Ability"), appliedEffects, scalesWith };
   });
   return { ...base, versions };
 }

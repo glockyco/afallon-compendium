@@ -812,6 +812,8 @@ export type AbilityAppliedEffect = Static<typeof AbilityAppliedEffectSchema>;
 
 export const AbilityVersionSchema = Type.Object({
   keys: Type.Array(text, { minItems: 1, uniqueItems: true }), anchor, icon: optional(ArtRefSchema),
+  // Creature abilities also carry the game's "learned by default" flag, so this is set for player actions only.
+  everyCharacter: optional(Type.Literal(true)),
   ranks: Type.Array(AbilityRankSchema, { minItems: 1 }), useRequirements: requirements, learnedBy: Type.Array(LearnerRowSchema), usedBy: refs, usedByItems: refs, taughtBy: refs,
   unlockedByActions: Type.Array(SourceActionSchema), appliedEffects: Type.Array(AbilityAppliedEffectSchema), scalesWith: refs,
 }, { additionalProperties: false });

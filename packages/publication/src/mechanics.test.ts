@@ -110,13 +110,14 @@ test("each guide shows every rule of its topic in the section that the rules rec
   const loot = all.get("mechanics:loot") as LootGuide;
   expect(loot.ref).toMatchObject({ name: "Loot", slug: "loot" });
   expect(loot.sections.map((section) => [section.id, section.rules.map((rule) => rule.id)])).toEqual([
-    ["chests", ["chest-row-rolls"]], ["supply-packs", ["supply-pack-tables", "supply-pack-picks", "supply-pack-world-loot", "supply-pack-lifecycle"]],
+    ["need-and-greed", ["need-and-greed-fact-1", "need-and-greed-fact-2", "need-and-greed-fact-3"]], ["chests", ["chest-row-rolls"]], ["supply-packs", ["supply-pack-tables", "supply-pack-picks", "supply-pack-world-loot", "supply-pack-lifecycle"]],
     ["cloth", ["cloth-drop-chance", "cloth-tier-weights"]], ["world-objects", ["object-chest", "altar-options"]],
     ["quest-items", ["quest-only-loot", "hunt-pickup", "quest-pickup-use"]], ["dungeon-finder", ["random-run-supply-pack"]],
   ]);
   for (const topic of ["character-progression", "heroic-tier", "crafting-and-gathering"] as const) {
     const guide = all.get(`mechanics:${topic}`) as CharacterProgression | HeroicTier | CraftingAndGathering;
-    expect(guide.sections.flatMap((section) => section.rules.map((rule) => rule.id)).sort()).toEqual(topicRules[topic].map(([id]) => id).sort());
+    const fromRecord = guide.sections.flatMap((section) => section.rules.map((rule) => rule.id)).filter((id) => !/-fact-\d+$/.test(id));
+    expect(fromRecord.sort()).toEqual(topicRules[topic].map(([id]) => id).sort());
   }
 });
 
@@ -165,7 +166,7 @@ test("Adventurers guide places job and party rules in their sections and binds j
     progression: { ...facts.progression, mechanicsRules: [...facts.progression.mechanicsRules, ...adventurerRules] } };
   const guide = documents(source).get("mechanics:adventurers") as AdventurersGuide;
   expect(guide.sections.map((section) => [section.id, section.rules.map((rule) => rule.id)])).toEqual([
-    ["meeting-and-inviting", []], ["dungeon-finder-parties", ["adventurer-finder-roles"]], ["roster", []],
+    ["meeting-and-inviting", []], ["reviving", ["reviving-fact-1", "reviving-fact-2"]], ["dungeon-finder-parties", ["adventurer-finder-roles"]], ["roster", []],
     ["jobs-and-progress", ["adventurer-job-duration"]], ["gear-upgrades", ["adventurer-gear-chance"]],
   ]);
   const section = (id: string) => guide.sections.find((entry) => entry.id === id);
