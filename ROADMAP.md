@@ -15,11 +15,12 @@ This list holds only open work, in order. Start at the top. Change the order whe
 7. **Confirm the class advice in the game.** Talent points were checked for the Hunter at levels 4 and 5. For each class, check the starting gear, the first talent point, the party role and the first dungeon before recommending a build.
 8. **Correct place outlines.** Find out why two outlines overlap at Aradia's Camp. Check the 17 places without an outline and separate real destinations from triggers. Remove the fallback grouping only when the data and saved links agree.
 
-## Before the next game update
+## Maintenance
 
-The evidence store, the accepted catalog, the scan plans and the game configuration were deleted from the main checkout on 11 December 2026 to free space. The published data of build 27015156 is still there. The [update procedure](.agents/skills/game-update/SKILL.md) compares a new build with that catalog and copies those plans.
-
-Write a new configuration and new scan plans, and scan the current build again before a patch replaces it. If the patch comes first, decide how to accept a build without a catalog to compare it with. Entries 4 and 8 need this too when they change published data.
+- **Build the site in CI.** It could use the data of the live site. Today only a local build shows that a dependency update breaks the site.
+- **Type-check the release scripts** in `apps/site/scripts`.
+- **Build the catalog with less memory.** It needs up to 17 GB, probably because it keeps every scan file in memory at once.
+- **Unblock the Python updates.** One Python setting holds back 15 dependency updates.
 
 ## Later
 
