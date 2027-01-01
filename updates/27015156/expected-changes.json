@@ -1,16 +1,51 @@
 {
- "baseline": "ec8a9526d1ec5b1ad971b7d0bd973e2f872aceedb64968dcfc634f670d9b28fd",
- "candidate": "889e3b741a0988d0023644432ecd1a443cfde9c76c46db0fcd24c1b11970d492",
+ "baseline": "889e3b741a0988d0023644432ecd1a443cfde9c76c46db0fcd24c1b11970d492",
+ "candidate": "bffcb3bf385f7cf9496e2d12ac20a84ee03ffefbbc36aebec22d93a98bccad84",
  "changes": [
   {
    "id": "removed map spots:world-surface",
-   "sha256": "34ca4262ae1de2eb9a16e2d958d2f33d091b2a8d36ae7761ead411cfbb07ff4d",
-   "reason": "Each challenge stone is now one marker, under the stone itself. It takes in the map icon and the teleports of its altar, which stood within 3 m of it. The Frost stone goes away with its teleport, because the game files switch it off and its challenge cannot be loaded."
+   "sha256": "aa6b4e8ed86b5d1e1ab27778e524ed8b97f7a9ce2ca633d865af8988008e23ec",
+   "reason": "16 spots were second and third copies of a World Quest area, which are now one marker. The other 7 were invisible triggers that the map called Interactive Object. They start the companion of a quest, the teleport of a drunk character and zones without mounts. A player can't see or use them."
   },
   {
-   "id": "removed map spots:nighthorn-sanctum",
-   "sha256": "1f851624cfc5e27785d21af9136f8f2203c9020479e7a078755ba111beb9a7ff",
-   "reason": "The map icon \"Challenge Stone\" marked the exit portal of Nighthorn Sanctum. No challenge stone stands there, and the portal keeps its own marker."
+   "id": "removed map spots:tutorial-cave",
+   "sha256": "f29a2ec15a797073e7b17b95d34211858b41d1a710d71e397dfe86c272042073",
+   "reason": "These were invisible triggers that the map called Interactive Object. They start spoken lines, the end of a slowing effect and the scene at the start. A player can't see or use them."
+  },
+  {
+   "id": "removed map spots:felheart-crucible",
+   "sha256": "c6def29a7e5874d1da32070ac9c14f2d59bde88ae010b366db942063a3d2f92f",
+   "reason": "These were invisible triggers that the map called Interactive Object. They start zones without mounts. A player can't see or use them."
+  },
+  {
+   "id": "removed map spots:skittershade-mine",
+   "sha256": "97f488ed4f80ef08bb748e6a7cc981fd6c1d7a0857919f5150fb51b64fc33f0b",
+   "reason": "These were invisible triggers that the map called Interactive Object. They start quest renown, the teleport of a drunk character and zones without mounts. A player can't see or use them."
+  },
+  {
+   "id": "removed map spots:ice-cave-1-chillwind",
+   "sha256": "8ed67beb0fac0db535890760281fcacfa1f28eb325097862b3c0ec990e7c462a",
+   "reason": "These were invisible triggers that the map called Interactive Object. They start spoken lines, the end of a slowing effect and the scene at the start. A player can't see or use them."
+  },
+  {
+   "id": "removed map spots:cellar-cave-coalway-woods",
+   "sha256": "e68d61979ad1a6dc1f9681a8e5bb6e536e9447652117d7eacbcb9b72cd1c8400",
+   "reason": "These were invisible triggers that the map called Interactive Object. They start the teleport of a drunk character and zones without mounts. A player can't see or use them."
+  },
+  {
+   "id": "removed map spots:the-underglow",
+   "sha256": "f6749d79e779da53bf98e8c529f36b91c9b3d6085bb297ae4c5512d281a48feb",
+   "reason": "These were invisible triggers that the map called Interactive Object. They start zones without mounts. A player can't see or use them."
+  },
+  {
+   "id": "removed map spots:cave-coalway-woods-1",
+   "sha256": "4a39a9ccce9939d36005d37743969468148c1faa4288470bcd2b38caf4faf632",
+   "reason": "These were invisible triggers that the map called Interactive Object. They start the teleport of a drunk character. A player can't see or use them."
+  },
+  {
+   "id": "removed map spots:tidefallen-grotto",
+   "sha256": "e72970df04ca907f6d9251aad40f87d6d8168b8d10dd208c9245f3b24b867597",
+   "reason": "These were invisible triggers that the map called Interactive Object. They start zones without mounts. A player can't see or use them."
   }
  ]
 }
