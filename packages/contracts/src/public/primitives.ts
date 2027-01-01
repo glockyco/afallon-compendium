@@ -6,6 +6,8 @@ export const count = Type.Integer({ minimum: 0 });
 export const point = Type.Object({ x: number, y: number }, { additionalProperties: false });
 export const position = Type.Tuple([number, number]);
 export const url = Type.String({ minLength: 1, pattern: "^(?!/)(?!.*\\.\\.)(?!.*:)[a-zA-Z0-9_./-]+$" });
+// The edge of a square map tile in pixels. Builds up to 27015156 have tiles of 256 pixels.
+export const tileSize = Type.Union([Type.Literal(256), Type.Literal(512)]);
 export const hash = Type.String({ pattern: "^[a-f0-9]{64}$" });
 // A UTC day. `isCalendarDate` also rejects days that do not exist, such as 2026-02-30.
 export const calendarDate = Type.String({ pattern: "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" });

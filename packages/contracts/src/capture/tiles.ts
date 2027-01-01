@@ -1,5 +1,6 @@
 import { Type, type Static } from "typebox";
 import { ContentIdentitySchema, type ContentIdentity } from "../lifecycle";
+import { tileSize } from "../public/primitives";
 
 const text = Type.String({ minLength: 1 });
 const id = Type.String({ pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$" });
@@ -88,7 +89,7 @@ export const TilePyramidSchema = Type.Object({
   minZoom: integer,
   maxZoom: integer,
   format: Type.Literal("webp-lossless"),
-  tileSize: Type.Literal(256),
+  tileSize,
   levels: Type.Array(TileLevelSchema, { minItems: 1 }),
   sources: Type.Array(TileSourceProvenanceSchema, { minItems: 1 }),
   coverage: Type.Object({

@@ -5,11 +5,11 @@ import { Assert } from "typebox/value";
 import { canonicalJson, schemaRegistry, TilePlanSchema, TilePyramidSchema, type ContentIdentity, type TilePlan } from "@afallon/contracts";
 import { CatalogImagerySchema } from "@afallon/contracts/catalog";
 import { randomUUID } from "node:crypto";
-import { loadTileInputs } from "./tile-input";
+import { loadTileInputs, type LoadedTileInputs } from "./tile-input";
 import { makeTileGrid, type GridSource, type TileGrid } from "./tile-grid";
 import type { TileCoverage, TileFile, TileGenerationResult, TileLevel, TilePyramid } from "@afallon/contracts"
 
-const DEFAULT_TILE_SIZE = 256;
+const TILE_SIZE = 512;
 const CHANNELS = 4;
 
 type DecodedSource = {
@@ -112,20 +112,20 @@ function standingDistance(candidate: GridSource, localX: number, localY: number)
 
 function composeTile(grid: TileGrid, decodedByIdentity: ReadonlyMap<string, DecodedSource>, z: number, maxZoom: number, tileX: number, tileY: number): TileBuffer {
   const scale = 2 ** (maxZoom - z);
-  const tileMinX = tileX * DEFAULT_TILE_SIZE * scale;
-  const tileMinY = tileY * DEFAULT_TILE_SIZE * scale;
-  const tileMaxX = tileMinX + DEFAULT_TILE_SIZE * scale;
-  const tileMaxY = tileMinY + DEFAULT_TILE_SIZE * scale;
+  const tileMinX = tileX * TILE_SIZE * scale;
+  const tileMinY = tileY * TILE_SIZE * scale;
+  const tileMaxX = tileMinX + TILE_SIZE * scale;
+  const tileMaxY = tileMinY + TILE_SIZE * scale;
   const candidates = grid.sources.filter(source => source.maxX > tileMinX && source.minX < tileMaxX && source.maxY > tileMinY && source.minY < tileMaxY);
-  const data = Buffer.alloc(DEFAULT_TILE_SIZE * DEFAULT_TILE_SIZE * CHANNELS);
+  const data = Buffer.alloc(TILE_SIZE * TILE_SIZE * CHANNELS);
   let coveredPixels = 0;
   let emptyPixels = 0;
   let missingPixels = 0;
   let capturedPixels = 0;
   const sourceTileIds = new Set<string>();
   const cell: CellAccumulator = { covered: false, captured: false, empty: false, sourceCount: 0, redPremultiplied: 0, greenPremultiplied: 0, bluePremultiplied: 0, alphaSum: 0, distance: Number.POSITIVE_INFINITY, localX: 0, localY: 0 };
-  for (let outputY = 0; outputY < DEFAULT_TILE_SIZE; outputY++) {
-    for (let outputX = 0; outputX < DEFAULT_TILE_SIZE; outputX++) {
+  for (let outputY = 0; outputY < TILE_SIZE; outputY++) {
+    for (let outputX = 0; outputX < TILE_SIZE; outputX++) {
       let redPremultiplied = 0;
       let greenPremultiplied = 0;
       let bluePremultiplied = 0;
@@ -149,7 +149,7 @@ function composeTile(grid: TileGrid, decodedByIdentity: ReadonlyMap<string, Deco
           alphaSum += cell.alphaSum;
         }
       }
-      const pixelOffset = (outputY * DEFAULT_TILE_SIZE + outputX) * CHANNELS;
+      const pixelOffset = (outputY * TILE_SIZE + outputX) * CHANNELS;
       if (coveredSamples === 0) {
         missingPixels++;
         continue;
@@ -165,7 +165,7 @@ function composeTile(grid: TileGrid, decodedByIdentity: ReadonlyMap<string, Deco
     }
   }
   const coverage: TileCoverage = {
-    state: tileState(coveredPixels, emptyPixels, missingPixels, DEFAULT_TILE_SIZE * DEFAULT_TILE_SIZE, capturedPixels),
+    state: tileState(coveredPixels, emptyPixels, missingPixels, TILE_SIZE * TILE_SIZE, capturedPixels),
     coveredPixels,
     emptyPixels,
     missingPixels,
@@ -187,12 +187,64 @@ async function decodeSources(grid: TileGrid): Promise<ReadonlyMap<string, Decode
   return decodedByIdentity;
 }
 
-async function encodeTileWithDimensions(tile: TileBuffer, width: number, height: number): Promise<Buffer> {
-  return sharp(tile.data, { raw: { width, height, channels: CHANNELS } }).webp({ lossless: true }).toBuffer();
+type TilePosition = { z: number; x: number; y: number };
+type RenderedPyramid = Pick<TilePyramid, "minZoom" | "maxZoom" | "extent" | "levels"> & { missingPositions: TilePosition[]; emptyPositions: TilePosition[]; partialPositions: TilePosition[] };
+
+/** @param store stores one tile under a path without its hash and file extension */
+export async function renderPyramid(inputs: LoadedTileInputs, store: (path: string, webp: Uint8Array) => Promise<Pick<TileFile, "path" | "sha256" | "bytes">>): Promise<RenderedPyramid> {
+  const grid = makeTileGrid(inputs);
+  const finestZoom = Math.log2(1 / grid.pixelSize.x);
+  const maxZoom = Math.round(finestZoom);
+  if (!Number.isInteger(maxZoom) || Math.abs(maxZoom - finestZoom) > 1e-7) throw new Error("Tile generation rejected: raster resolution does not produce an integer finest zoom");
+  const tileRange = (z: number): { minX: number; maxX: number; minY: number; maxY: number; count: number } => {
+    const size = TILE_SIZE * 2 ** (maxZoom - z);
+    const minX = Math.floor(grid.minX / size);
+    const maxX = Math.floor((grid.maxX - 1) / size);
+    const minY = Math.floor(grid.minY / size);
+    const maxY = Math.floor((grid.maxY - 1) / size);
+    return { minX, maxX, minY, maxY, count: (maxX - minX + 1) * (maxY - minY + 1) };
+  };
+  // The lowest level follows the same rule as in game-map.ts.
+  let minZoom = maxZoom;
+  while (minZoom > maxZoom - 5 && tileRange(minZoom + 1).count > 4) minZoom--;
+  const decodedByIdentity = await decodeSources(grid);
+  const levels: TileLevel[] = [];
+  const missingPositions: TilePosition[] = [];
+  const emptyPositions: TilePosition[] = [];
+  const partialPositions: TilePosition[] = [];
+  const extent: TilePyramid["extent"] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let z = minZoom; z <= maxZoom; z++) {
+    const range = tileRange(z);
+    const tiles: TileFile[] = [];
+    for (let y = range.minY; y <= range.maxY; y++) {
+      for (let x = range.minX; x <= range.maxX; x++) {
+        const tile = composeTile(grid, decodedByIdentity, z, maxZoom, x, y);
+        if (tile.coverage.state === "missing") {
+          missingPositions.push({ z, x, y });
+          continue;
+        }
+        if (tile.coverage.state === "empty") emptyPositions.push({ z, x, y });
+        if (tile.coverage.state === "partial") partialPositions.push({ z, x, y });
+        const webp = await sharp(tile.data, { raw: { width: TILE_SIZE, height: TILE_SIZE, channels: CHANNELS } }).webp({ lossless: true }).toBuffer();
+        tiles.push({ z, x, y, width: TILE_SIZE, height: TILE_SIZE, coverage: tile.coverage, ...await store(`tiles/${z}/${x}/${y}`, webp), mediaType: "image/webp" });
+        if (z === maxZoom) {
+          const size = TILE_SIZE * grid.pixelSize.x;
+          extent[0] = Math.min(extent[0], x * size);
+          extent[1] = Math.min(extent[1], y * size);
+          extent[2] = Math.max(extent[2], (x + 1) * size);
+          extent[3] = Math.max(extent[3], (y + 1) * size);
+        }
+      }
+    }
+    levels.push({ z, tiles });
+  }
+  if (levels.at(-1)!.tiles.length === 0) throw new Error("Tile generation rejected: no finest tiles have capture coverage");
+  return { minZoom, maxZoom, extent, levels, missingPositions, emptyPositions, partialPositions };
 }
 
 export async function generateTiles(store: ArtifactStore, plan: TilePlan, options: { diagnosticRevision: string; select?: boolean }): Promise<TileGenerationResult> {
   Assert(TilePlanSchema, plan);
+  if (plan.tileSize !== undefined && plan.tileSize !== TILE_SIZE) throw new Error(`Tile generation rejected: tileSize must be ${TILE_SIZE}`);
   const lease = await createArtifactLease(store, { runId: randomUUID(), buildId: plan.buildId, operation: "tile-inputs", objects: [plan.profile], manifests: plan.sources });
   let run: Awaited<ReturnType<typeof beginArtifactRun>>;
   let planIdentity: ContentIdentity;
@@ -201,7 +253,7 @@ export async function generateTiles(store: ArtifactStore, plan: TilePlan, option
     planIdentity = { sha256: object.sha256, bytes: object.bytes };
     const inputs = { plan: planIdentity, profile: plan.profile, ...Object.fromEntries(plan.sources.map((source, index) => [`capture:${index}`, source])) };
     const schemas = [TilePlanSchema, TilePyramidSchema].map(schema => schemaRegistry.identify(schema)).map(({ id, sha256 }) => ({ id, sha256 }));
-    const settings = { mapSpaceId: plan.mapSpaceId, tileSize: plan.tileSize ?? 256, zoomConvention: "global-lattice-fine-max" };
+    const settings = { mapSpaceId: plan.mapSpaceId, tileSize: TILE_SIZE, zoomConvention: "global-lattice-fine-max" };
     const fingerprint = await fingerprintStep(resolve(import.meta.dir, "tiles.ts"));
     run = await beginArtifactRun(store, { buildId: plan.buildId, operation: "tiles", settings, schemas, implementationFingerprint: fingerprint.implementation, probeHashes: fingerprint.probeHashes, diagnosticRevision: options.diagnosticRevision, inputs, inputManifests: plan.sources.map((_, index) => `capture:${index}`) });
   } finally { await lease.release(); }
@@ -209,67 +261,13 @@ export async function generateTiles(store: ArtifactStore, plan: TilePlan, option
   try {
     await run.setPhase("execution");
     const inputs = await loadTileInputs(store, plan);
-  const grid = makeTileGrid(inputs);
-  const tileSize = inputs.plan.tileSize ?? DEFAULT_TILE_SIZE;
-  if (tileSize !== DEFAULT_TILE_SIZE) throw new Error("Tile generation rejected: tileSize must be 256");
-  const finestZoom = Math.log2(1 / grid.pixelSize.x);
-  const maxZoom = Math.round(finestZoom);
-  if (!Number.isInteger(maxZoom) || Math.abs(maxZoom - finestZoom) > 1e-7) throw new Error("Tile generation rejected: raster resolution does not produce an integer finest zoom");
-  const tileRange = (z: number): { minX: number; maxX: number; minY: number; maxY: number; count: number } => {
-    const scale = 2 ** (maxZoom - z);
-    const minX = Math.floor(grid.minX / (tileSize * scale));
-    const maxX = Math.floor((grid.maxX - 1) / (tileSize * scale));
-    const minY = Math.floor(grid.minY / (tileSize * scale));
-    const maxY = Math.floor((grid.maxY - 1) / (tileSize * scale));
-    return { minX, maxX, minY, maxY, count: (maxX - minX + 1) * (maxY - minY + 1) };
-  };
-  let minZoom = maxZoom - 5;
-  for (let z = maxZoom; z >= maxZoom - 5; z--) {
-    if (tileRange(z).count <= 4) {
-      minZoom = z;
-      break;
-    }
-  }
-    const decodedByIdentity = await decodeSources(grid);
-    const levels: TileLevel[] = [];
-    const emittedFiles: TileFile[] = [];
-    const missingPositions: Array<{ z: number; x: number; y: number }> = [];
-    const emptyPositions: Array<{ z: number; x: number; y: number }> = [];
-    const partialPositions: Array<{ z: number; x: number; y: number }> = [];
-    let totalBytes = 0;
-    let finestExtent: [number, number, number, number] | null = null;
-    for (let z = minZoom; z <= maxZoom; z++) {
-      const range = tileRange(z);
-      const tiles: TileFile[] = [];
-      for (let y = range.minY; y <= range.maxY; y++) {
-        for (let x = range.minX; x <= range.maxX; x++) {
-          const tile = composeTile(grid, decodedByIdentity, z, maxZoom, x, y);
-          if (tile.coverage.state === "missing") {
-            missingPositions.push({ z, x, y });
-            continue;
-          }
-          if (tile.coverage.state === "empty") emptyPositions.push({ z, x, y });
-          if (tile.coverage.state === "partial") partialPositions.push({ z, x, y });
-          const webp = await encodeTileWithDimensions(tile, tileSize, tileSize);
-          const object = await run.putBytes(webp);
-          const sha256 = object.sha256;
-          const path = `tiles/${z}/${x}/${y}.${sha256}.webp`;
-          const file: TileFile = { z, x, y, width: tileSize, height: tileSize, coverage: tile.coverage, path, bytes: webp.byteLength, sha256, mediaType: "image/webp" };
-          tiles.push(file);
-          emittedFiles.push(file);
-          totalBytes += webp.byteLength;
-          await run.addArtifact(path, object, { mediaType: "image/webp" });
-          if (z === maxZoom) {
-            const tileWorldSize = tileSize * grid.pixelSize.x;
-            const extent: [number, number, number, number] = [x * tileWorldSize, y * tileWorldSize, (x + 1) * tileWorldSize, (y + 1) * tileWorldSize];
-            if (finestExtent === null) finestExtent = extent;
-            else finestExtent = [Math.min(finestExtent[0], extent[0]), Math.min(finestExtent[1], extent[1]), Math.max(finestExtent[2], extent[2]), Math.max(finestExtent[3], extent[3])];
-          }
-        }
-      }
-      levels.push({ z, tiles });
-    }
-    if (finestExtent === null) throw new Error("Tile generation rejected: no finest tiles have capture coverage");
+    const { minZoom, maxZoom, extent, levels, missingPositions, emptyPositions, partialPositions } = await renderPyramid(inputs, async (path, webp) => {
+      const object = await run.putBytes(webp);
+      const name = `${path}.${object.sha256}.webp`;
+      await run.addArtifact(name, object, { mediaType: "image/webp" });
+      return { path: name, sha256: object.sha256, bytes: object.bytes };
+    });
+    const files = levels.flatMap(level => level.tiles);
     const coverageReasons: string[] = [];
     if (inputs.sources.some(source => source.captureSet.completeImagery === false)) coverageReasons.push("source capture sets declare incomplete imagery coverage");
     if (missingPositions.length > 0) coverageReasons.push(`${missingPositions.length} delivery tile positions have no capture coverage`);
@@ -282,11 +280,11 @@ export async function generateTiles(store: ArtifactStore, plan: TilePlan, option
       profile: plan.profile,
       coordinateSystem: "map-space-xy",
       pixelConvention: "top-left-edges",
-      extent: finestExtent,
+      extent,
       minZoom,
       maxZoom,
       format: "webp-lossless",
-      tileSize: 256,
+      tileSize: TILE_SIZE,
       levels,
       sources: inputs.provenance,
       coverage: {
@@ -297,18 +295,18 @@ export async function generateTiles(store: ArtifactStore, plan: TilePlan, option
         emptyPositions,
         partialPositions,
       },
-      totals: { files: emittedFiles.length, bytes: totalBytes },
+      totals: { files: files.length, bytes: files.reduce((total, file) => total + file.bytes, 0) },
     };
     await run.setPhase("finalization");
     Assert(TilePyramidSchema, pyramid);
     const index = await run.putBytes(new TextEncoder().encode(stableJson(pyramid)));
-    await run.addArtifact("tile-index.json", index, { mediaType: "application/json", schemaId: pyramid.schemaVersion, references: [...levels.flatMap(level => level.tiles.map(tile => ({ kind: "object" as const, content: { sha256: tile.sha256, bytes: tile.bytes } }))), ...plan.sources.map(content => ({ kind: "run-manifest" as const, content }))] });
+    await run.addArtifact("tile-index.json", index, { mediaType: "application/json", schemaId: pyramid.schemaVersion, references: [...files.map(tile => ({ kind: "object" as const, content: { sha256: tile.sha256, bytes: tile.bytes } })), ...plan.sources.map(content => ({ kind: "run-manifest" as const, content }))] });
     const imagery = {
       schemaVersion: "compendium.catalog-imagery.v1" as const,
       buildId: plan.buildId,
       layer: {
         id: `captured-${plan.mapSpaceId}-${index.sha256.slice(0, 12)}`, mapSpaceId: plan.mapSpaceId, label: "Captured terrain", kind: "captured" as const,
-        tileSize: 256 as const, minZoom, maxZoom, extent: pyramid.extent,
+        tileSize: TILE_SIZE, minZoom, maxZoom, extent,
         tiles: levels.flatMap(level => level.tiles
           .filter(tile => tile.coverage.state !== "missing")
           .map(tile => ({ z: tile.z, x: tile.x, y: tile.y, url: `data/assets/${tile.sha256}.webp`, sha256: tile.sha256, bytes: tile.bytes, width: tile.width, height: tile.height, state: tile.coverage.state }))),

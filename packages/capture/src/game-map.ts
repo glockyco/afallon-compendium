@@ -6,7 +6,7 @@ import { ArtifactStore, beginArtifactRun, createArtifactLease, fingerprintStep, 
 import { canonicalJson, IllustrationPlanSchema, MapSpaceProfileSchema, schemaRegistry, type ContentIdentity, type IllustrationPlan } from "@afallon/contracts";
 import { CatalogImagerySchema, type CatalogImagery } from "@afallon/contracts/catalog";
 
-const TILE_SIZE = 256;
+const TILE_SIZE = 512;
 const CHANNELS = 4;
 const EPSILON = 1e-9;
 
@@ -161,8 +161,12 @@ export async function generateGameMap(store: ArtifactStore, planPath: string, op
     validateGameMapDeliveryExtent(plan, image.width, image.height);
     const bounds = visibleDeliveryExtent(image, plan);
     const rangeAt = (z: number) => ({ minX: Math.floor(bounds[0] / (TILE_SIZE * 2 ** -z)), minY: Math.floor(bounds[1] / (TILE_SIZE * 2 ** -z)), maxX: Math.ceil(bounds[2] / (TILE_SIZE * 2 ** -z)) - 1, maxY: Math.ceil(bounds[3] / (TILE_SIZE * 2 ** -z)) - 1 });
-    let minZoom = maxZoom - 5;
-    for (let z = maxZoom; z >= maxZoom - 5; z--) { const range = rangeAt(z); if ((range.maxX - range.minX + 1) * (range.maxY - range.minY + 1) <= 4) { minZoom = z; break; } }
+    // At the lowest level the map covers at most four quarters of a tile, and a quarter is as large as a tile of the
+    // level above. A view of all maps loads this level of each of them. With up to four whole tiles instead, a phone
+    // loaded 4.9 MB for the first view of build 27015156 instead of 1.6 MB.
+    const quarters = (z: number) => { const range = rangeAt(z + 1); return (range.maxX - range.minX + 1) * (range.maxY - range.minY + 1); };
+    let minZoom = maxZoom;
+    while (minZoom > maxZoom - 5 && quarters(minZoom) > 4) minZoom--;
     const tiles: CatalogImagery["layer"]["tiles"] = [];
     let totalBytes = 0;
     for (let z = minZoom; z <= maxZoom; z++) {

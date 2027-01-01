@@ -90,7 +90,7 @@ Time the steps from the run manifests (`timestamps`) and, inside a scan, from th
 
 1. `author-map-profile.ts` and `verify-map-profile.ts` author and check the map-space profile. Register it.
 2. `sweep-map-zones.ts`, `author-game-map-plans.ts`, then `bun run compendium game-map` produce the game maps. `extract-overworld-texture.py` needs `UnityPy` (`uv run --with UnityPy`); `author-overworld-plan.ts` uses its image. The sweep of build 27015156 is kept in `~/.local/share/afallon-scan/mapzones-27015156`, so a correction of that build needs no new sweep.
-3. `author-capture-plans.ts` re-authors the reviewed terrain plans, `capture-plans.ts` captures each plan in its own sweep, and `bun run compendium pyramid` builds the tiles. The twelve world-surface plans of build 25434619 captured in about 10 minutes; run them in the background and record each run.
+3. `author-capture-plans.ts` re-authors the reviewed terrain plans, `capture-plans.ts` captures each plan in its own sweep, and `bun run compendium pyramid` builds the tiles. Remove `tileSize` from a tile plan that you copy from build 27015156. It says 256, and the command now builds tiles of 512 px and rejects any other size. The twelve world-surface plans of build 25434619 captured in about 10 minutes; run them in the background and record each run.
 
 ### Catalog
 

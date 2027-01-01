@@ -6,7 +6,7 @@ import { ContentIdentitySchema } from "../lifecycle";
 import { ComparisonPlanSchema } from "../comparison-inputs";
 import { ArtRefSchema, EntityRefSchema, PublicKindEntrySchema, PublicPageKindSchema, STATIC_COMPENDIUM_SCHEMAS, artEdges, isStaticDocument, type EntityRef, type StaticCompendiumResource } from "./documents";
 import { StaticUpdateIndexSchema, StaticUpdateSchema, type StaticUpdate } from "./updates";
-import { calendarDate, count, hash, number, point, position, publicMarkerCategory, resourceReference, steamArticleUrl, text, url, PublicAlternativeSchema, PublicLevelRangeSchema, PublicLevelSchema, StaticResourceIdentityFields, StaticResourceReferenceSchema, type StaticResourceReference } from "./primitives";
+import { calendarDate, count, hash, number, point, position, publicMarkerCategory, resourceReference, steamArticleUrl, text, tileSize, url, PublicAlternativeSchema, PublicLevelRangeSchema, PublicLevelSchema, StaticResourceIdentityFields, StaticResourceReferenceSchema, type StaticResourceReference } from "./primitives";
 export { publicMarkerCategory, PublicAlternativeSchema, PublicLevelRangeSchema, PublicLevelSchema, StaticResourceReferenceSchema, resourceReference, type PublicAlternative, type PublicLevel, type PublicLevelRange, type StaticResourceReference } from "./primitives";
 
 export const PublicAffineSchema = Type.Object({ origin: point, xAxis: point, yAxis: point }, { additionalProperties: false });
@@ -135,7 +135,7 @@ export type PublicTile = Static<typeof PublicTileSchema>;
 export const PublicTileLayerSchema = Type.Object({
   id: text, mapSpaceId: text, label: text,
   kind: Type.Union([Type.Literal("captured"), Type.Literal("game-map")]),
-  tileSize: Type.Literal(256), minZoom: Type.Integer(), maxZoom: Type.Integer(),
+  tileSize, minZoom: Type.Integer(), maxZoom: Type.Integer(),
   extent: Type.Tuple([number, number, number, number]),
   tiles: Type.Array(PublicTileSchema, { minItems: 1 }),
 }, { additionalProperties: false });
