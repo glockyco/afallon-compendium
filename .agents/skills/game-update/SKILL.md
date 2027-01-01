@@ -111,6 +111,7 @@ Search for every changed name, number and rule in all of these places, because n
 - `packages/publication/src/guide-sections.ts` has the introductions of the guides and the facts that come from patch notes.
 - `updates/<build>/mechanics-rules.json` has the checked rules. They come from the catalog, so a changed sentence needs a new catalog.
 - `apps/site/src/routes/controls/` and `apps/site/src/routes/start/` are written by hand, and so are `QuestDirections.svelte` and `QuarryStep.svelte` in `apps/site/src/lib/detail/sections/`.
+- `apps/site/src/routes/auction-house/` and `apps/site/src/lib/server/auction-goods.ts` have the rules and goods of the auction house. `apps/site/planning-evidence.md` names the methods and settings behind them.
 - `apps/site/src/lib/challenge-goals.ts`, `quest-spots.ts`, `camp.ts` and `pet-abilities.ts` have goals, map spots and users of abilities.
 - `apps/site/src/lib/server/walkthrough.ts` and `tailoring.ts` have the beginner guides of the skills. When a recipe, vendor or resource changed, review the Crafting Planner and these routes, and confirm a changed stop in the game.
 - `apps/site/src/routes/coverage/+page.svelte` has notes for a single build number.
