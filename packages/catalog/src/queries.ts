@@ -927,11 +927,9 @@ export function queryWorldConditions(db: Database): CatalogQueryResult<CatalogWo
   for (const row of db.query<{ conditionId: string; ownerKey: string }, []>(
     "SELECT condition_id AS conditionId, owner_key AS ownerKey FROM conditions WHERE owner_type = 'world-source' ORDER BY condition_id",
   ).all()) {
-    const observed = /:(build-scene|streamed-source):(\d+):(?:[^:]+:)?([^:]+):\d+$/.exec(row.ownerKey);
+    const observed = /:(?:build-scene|streamed-source):(\d+):(?:[^:]+:)?([^:]+):\d+$/.exec(row.ownerKey);
     if (!observed && !row.ownerKey.startsWith("source:")) throw new Error(`World condition ${row.conditionId} names neither a source nor a scene: ${row.ownerKey}.`);
-    // The key of a streamed source names its scene too, but the effect pages do not show that scene yet.
-    const scene = observed?.[1] === "build-scene" ? observed : null;
-    records.push({ conditionId: row.conditionId, sourceId: row.ownerKey, family: scene?.[3] ?? null, sceneId: scene ? Number(scene[2]) : null });
+    records.push({ conditionId: row.conditionId, sourceId: row.ownerKey, family: observed?.[2] ?? null, sceneId: observed ? Number(observed[1]) : null });
   }
   records.push(...db.query<CatalogWorldCondition, []>(`
     SELECT DISTINCT c.condition_id AS conditionId, s.source_id AS sourceId,

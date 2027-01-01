@@ -113,6 +113,8 @@ function unnamedObject(placement: CatalogMapPlacement): string | undefined {
   const path = objectPath(placement) ?? "";
   if (/\/Exploding mushroom\b[^/]*$/i.test(path)) return "Exploding Mushroom";
   if (/\/Warm fire\b/i.test(path)) return "Warm Fire";
+  // The trigger itself is invisible, but it brings up three buffs to choose from.
+  if (/\/Pick buff\b[^/]*$/i.test(path)) return "Random Buffs";
   const objects = placement.sourceDetails.filter(({ family }) => family === "interactableObject").map(({ data }) => data);
   const completesTask = objects.some((data) => Array.isArray(data.actions) && data.actions.some((action) => record(record(action)?.type)?.name === "CompleteTask"));
   if (completesTask) return objects.every((data) => data.isTrigger === true) ? "Quest Area" : "Quest Object";
