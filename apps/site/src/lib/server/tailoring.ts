@@ -1,6 +1,8 @@
 import type { PublicSkill } from '@afallon/contracts/public';
 import type { LoadedMapData, MapDataLoader } from '../map-data';
 import { cumulativeExperience } from '../detail/level-curve';
+import { npcStatAmount } from '../detail/npc-stats';
+import { listText, nameOf } from '../format';
 
 // Show the road between both towns. World north is positive Y, while SVG rows run down the screen.
 export function stationView(map: LoadedMapData, ids: Array<string | undefined>, layout: 'overview' | 'paired' = 'overview') {
@@ -50,7 +52,8 @@ export async function loadTailoring(skill: PublicSkill, loader: Pick<MapDataLoad
   const bolts = next?.materials[0];
   const xp = first?.ranks[0]?.baseExperience;
   const level = next?.ranks[0]?.requiredLevel;
-  if (!first?.learnedByDefault || !next?.learnedByDefault || !cloth || !bolts || !xp || !level ||
+  const stats = hem.document.facts.enchanting?.tiers[0]?.stats;
+  if (!first?.learnedByDefault || !next?.learnedByDefault || !cloth || !bolts || !xp || !level || !stats ||
       !skill.curve || cloth.counterpart.key === null || bolts.counterpart.key !== bolt.document.ref.key ||
       first.ranks[0]?.requiredLevel !== 1 || first.product?.count !== 1 || first.materials.length !== 1 ||
       next.materials.length !== 1 || cloth.counterpart.slug !== 'linen-cloth') return;
@@ -64,6 +67,7 @@ export async function loadTailoring(skill: PublicSkill, loader: Pick<MapDataLoad
   return {
     station: station.document.ref, places, overview, cloth, bolt: bolt.document.ref, hem: hem.document.ref,
     xp, level, cost: bolts.count, crafts,
+    bonus: listText(stats.map(({ stat, amount, isPercent }) => npcStatAmount(amount, isPercent) + ' ' + nameOf(stat))),
   };
 }
 

@@ -1,7 +1,7 @@
 import type { PlacementRef, Price, PublicQuest, PublicSkill, Ref } from '@afallon/contracts/public';
 import type { MapDataLoader } from '../map-data';
 import { groupStationPlaces, type StationAreas } from '../station-places';
-import { killChanceRangeText } from '../format';
+import { killChanceRangeText, nameOf } from '../format';
 import { sortRows } from '../table';
 import { collectPlacementRefs } from '@afallon/contracts/public/helpers';
 import { directShops } from './shops';
@@ -83,7 +83,7 @@ const fieldNotes = {
     marker: 'Iron vein', title: 'Find a Small Iron Vein',
     route: 'From the statue in Oakenvale, head southwest. Look for a large gray boulder beside the road. The silver crystals at its base mark the vein.',
     action: 'Mine the vein and take the ore',
-    result: 'When the loot window opens, choose "Take All". Each vein yields 1 or 2 Iron Ore and sometimes Rough Stone.',
+    result: (amount: (item: string) => string) => 'When the loot window opens, choose "Take All". Each vein yields ' + amount('iron-ore') + ' and sometimes Rough Stone.',
     summary: 'Buy a pickaxe in Oakenvale and mine a Small Iron Vein southwest of the square. Save 3 Iron Ore for your first Iron Bar.',
   },
   herbalism: {
@@ -92,7 +92,7 @@ const fieldNotes = {
     marker: 'Embercap', title: 'Look for a red cap in the grass',
     route: 'Head southeast from the square. Look for a red mushroom with pale spots in the grass beside the rocks. Small sparks float above it.',
     action: 'Pick the mushroom',
-    result: 'Choose "Take All" to put one Embercap in your bag.',
+    result: (amount: (item: string) => string) => 'Choose "Take All" to put ' + amount('embercap') + ' in your bag.',
     summary: 'Pick an Embercap southeast of the town square in Oakenvale. You can gather it without a tool.',
   },
   fishing: {
@@ -101,7 +101,7 @@ const fieldNotes = {
     marker: 'Fishing hole', title: 'Find the shore of Lake Thaldrin',
     route: 'Head north from Oakenvale toward the snow line. Look for the stone bridge and reeds along the shore. The drawn map leaves out the water, so use the pin to find the bank.',
     action: 'Cast at a fishing hole',
-    result: 'When the cast finishes, choose "Take All". You may catch a Frostscale Pike, a Shadowfin Eel or a Soaked Bag.',
+    result: () => 'When the cast finishes, choose "Take All". You may catch a Frostscale Pike, a Shadowfin Eel or a Soaked Bag.',
     summary: 'Bring a rod and bait to Lake Thaldrin, north of Oakenvale. Fish at a marked hole along the shore.',
   },
 };
@@ -188,9 +188,14 @@ export async function walkthrough(skill: PublicSkill, reader: Reader, areas: Sta
       const level = Number(label?.match(/\d+/)?.[0]);
       return Number.isFinite(level) ? [{ ...row, level }] : [];
     }).sort((a,b) => a.level - b.level)[0];
+    const amount = (item: string) => {
+      const loot = destination.kind === 'gatheringNodes' ? destination.document.yields.find(({ counterpart }) => counterpart.key !== null && counterpart.slug === item) : undefined;
+      if (!loot?.min || !loot.max) throw Error('Check what you gather for ' + slug);
+      return loot.min + (loot.min === loot.max ? '' : (loot.max === loot.min + 1 ? ' or ' : ' to ') + loot.max) + ' ' + nameOf(loot.counterpart);
+    };
     const gate = next?.requirements.flatMap((g) => g.requirements).find((r) => r.label.startsWith(skill.ref.name + ' '));
     steps.push({ stage: 'use', title: notes.action,
-      text: 'Move close enough to see "' + notes.resource + '" and press the key shown (F by default). ' + notes.result + ' Each use gives ' + node.experience + ' base XP.',
+      text: 'Move close enough to see "' + notes.resource + '" and press the key shown (F by default). ' + notes.result(amount) + ' Each use gives ' + node.experience + ' base XP.',
       links: next ? [{ ref: next.node, note: gate?.label }] : [] });
   }
 
