@@ -40,7 +40,7 @@ export function stagePublication(
   baselineRoot = process.env.PUBLICATION_BASELINE_ROOT,
   parity: "strict" | "verified-update" = "strict",
   expected?: DeploymentMetadata,
-  options: { expectedChangesPath?: string; reportDir?: string } = {},
+  options: { expectedChangesPath?: string; reportDir?: string; commit?: string } = {},
 ): DeploymentMetadata {
   if (!baselineRoot) throw new Error("Publication parity requires PUBLICATION_BASELINE_ROOT or an explicit baseline root.");
   const root = realpathSync(resolve(publicationRoot));
@@ -108,9 +108,10 @@ export function stagePublication(
   rmSync(devData, { recursive: true, force: true });
   symlinkSync(relative(join(siteDir, "static"), paths.dataDir), devData);
 
-  writeFileSync(join(paths.staticDir, "_deployment.json"), `${JSON.stringify(metadata)}\n`);
+  writeFileSync(join(paths.staticDir, "_deployment.json"), `${JSON.stringify(options.commit ? { ...metadata, commit: options.commit } : metadata)}\n`);
   writeFileSync(join(paths.root, "publication-counts.json"), `${JSON.stringify(report.candidate)}\n`);
-  writeFileSync(join(paths.root, "publication-reader.json"), `${JSON.stringify(report.candidateReader)}\n`);
+  // The deploy command reads this from the live site, because GitHub builds the deployed version.
+  writeFileSync(join(paths.staticDir, "_publication-reader.json"), `${JSON.stringify(report.candidateReader)}\n`);
   return metadata;
 }
 
@@ -149,16 +150,16 @@ function copyTrackedStatic(source: string, target: string): void {
 
 
 if (import.meta.main) {
-  const usage = "usage: stage-publication <selected-publication-root> [baseline-publication-root] [--verified-update] [--expected-changes FILE] [--report-dir DIRECTORY]";
+  const usage = "usage: stage-publication <selected-publication-root> [baseline-publication-root] [--verified-update] [--expected-changes FILE] [--report-dir DIRECTORY] [--commit SHA]";
   const { values, positionals } = parseArgs({
     args: Bun.argv.slice(2), allowPositionals: true, options: {
-      "verified-update": { type: "boolean" }, "expected-changes": { type: "string" }, "report-dir": { type: "string" },
+      "verified-update": { type: "boolean" }, "expected-changes": { type: "string" }, "report-dir": { type: "string" }, commit: { type: "string" },
     },
   });
   const [publicationRoot, baselineRoot] = positionals;
   if (!publicationRoot || positionals.length > 2) throw new Error(usage);
   const metadata = stagePublication(publicationRoot, undefined, baselineRoot, values["verified-update"] ? "verified-update" : "strict", undefined, {
-    expectedChangesPath: values["expected-changes"], reportDir: values["report-dir"],
+    expectedChangesPath: values["expected-changes"], reportDir: values["report-dir"], commit: values.commit,
   });
   process.stdout.write(`${JSON.stringify(metadata, null, 2)}\n`);
 }

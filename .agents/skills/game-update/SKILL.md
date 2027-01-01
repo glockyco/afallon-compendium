@@ -135,7 +135,7 @@ Search for every changed name, number and rule in all of these places, because n
 ## 5. Check the result
 
 1. Get the baseline directory from the accepted root's `selected.json`. Run `bun run stage:production <candidate root> <accepted publication directory> --verified-update --report-dir local/<release>/publication-review`. Read `publication-diff.md` for the summary and `publication-diff.json` for the affected entries.
-   - Verified-update staging reads `<accepted publication directory>.reader.json`. Deployment saves this summary after its production smoke check. For a legacy deployment without it, capture reader counts and search link behavior from the deployed site and confirm its publication ID before creating the summary. Do not generate the baseline with the candidate's display rules.
+   - Verified-update staging reads `<accepted publication directory>.reader.json`. `bun run compendium deploy` saves this summary from the live site. For a legacy deployment without it, capture reader counts and search link behavior from the deployed site and confirm its publication ID before creating the summary. Do not generate the baseline with the candidate's display rules.
    - A correction of the accepted build lists every map spot that goes away as `removed map spots:<map>`. Find the object in the scan or the game files before you write a reason, because two scans of one build can differ for a reason that is not in the game.
    - When a page has a new address, staging adds a redirect to `apps/site/static/_redirects`. Commit that file with the update, because `deploy` stops without it. Before you stage another candidate, undo uncommitted changes to it.
    - Fix unexpected differences and stage the corrected candidate. For intentional differences, author and review `local/<release>/expected-changes.json` with `baseline` and `candidate` set to the report's publication IDs and a `changes` array. Each entry has the exact `id` and `sha256` from the report and a `reason` that explains why the change belongs in the release. Then stage with `--expected-changes <file>`. Leave this flag out when there are no differences.
@@ -161,7 +161,7 @@ Then ask once on one card (`skill://question-cards`) for accepting the update, p
 - content that is withheld, with the reason
 - the lines of the patch notes that changed nothing on the site, in one list
 - what you couldn't check, such as anything not tried in the game
-- the commit that gets pushed and deployed
+- the commit that gets pushed and deployed, and that the public data release and the commit of `published-data.json` come on top of it
 
 The compendium has no mod, so the card needs no part about mods.
 
@@ -169,8 +169,8 @@ The compendium has no mod, so the card needs no part about mods.
 
 1. Run this in the main checkout, at the commit to deploy: `bun run compendium accept-update --store <scan store> --report <report> --expected <sha256 of its accepted-build.json>`. If candidate staging used `--expected-changes`, pass the same flag and reviewed file. If the prior descriptor has no `publicationRoot`, add `--publication-root <accepted root>`. Acceptance materializes the candidate from the store, reruns parity and publication review against the prior selection, and retains the exact reviewed file.
 2. Move the old `artifacts/` out of the repository, because `deploy` stops at untracked files, and run `bun tools/update/keep-release.ts <scan store> artifacts`. It copies the accepted catalog, the pages and the reviewed inputs, about 1.6 GB for build 27015156. `deploy` reads the accepted build from there.
-3. Push the commits that the card names. `deploy` needs a clean checkout of a commit on `origin/main`.
-4. Run `bun run compendium deploy`. It reuses the accepted review evidence and checks the prerendered home and list pages, search index, and map shell before uploading. After its smoke check passes, open production and check that the home page and footer show the accepted release version, patch date, data date, and Patch Notes link. The footer and the home page name the version that players see, and they come from the accepted data.
+3. Run `bun run --cwd apps/site release:data`. It uploads the accepted data as a public GitHub release, and the map pictures only when they changed. Commit `published-data.json` and push it with the commits that the card names. `deploy` needs a clean checkout of the newest commit on `origin/main`.
+4. Run `bun run compendium deploy`. GitHub builds the site, runs all checks of the built site and uploads it, and the command then checks the live site. After its smoke check passes, open production and check that the home page and footer show the accepted release version, patch date, data date, and Patch Notes link. The footer and the home page name the version that players see, and they come from the accepted data.
 5. When the live page is right, delete the old `artifacts/`, the scan store and the copy of the game. Keep Diffodil's saved builds, because they are small and can't be downloaded again.
 
 `bun run compendium clean` shrinks a store that you want to go on using. Run it with no other store command, read the report and repeat it with `--apply`. It keeps the scans that the accepted report cites, so it does not replace 2.

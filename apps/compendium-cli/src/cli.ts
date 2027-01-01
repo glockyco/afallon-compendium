@@ -33,7 +33,7 @@ const HELP = `Usage:
   bun run compendium align-world-layout --presentation FILE --offsets FILE --publication-root DIRECTORY --output FILE [--half-width NUMBER --half-height NUMBER]
   bun run compendium clean --store DIRECTORY [--apply] [--retain-run RUN ...]
   bun run compendium preview
-  bun run compendium deploy
+  bun run compendium deploy [--direct]
 
 scan and capture use the configured HotRepl runtime. Other data commands are offline.
 register stores reviewed inputs or binary assets and reports immutable content identities.
@@ -46,7 +46,8 @@ releases, the selections and two newest catalog and publish runs of current buil
 current build, and each operation's newest failure. It refuses to run while another store command runs.
 accept-update needs --publication-root only when the prior descriptor does not record one.
 Pass the reviewed --expected-changes file used for candidate staging. Deployment reuses the accepted evidence.
-deploy stages and publishes the accepted release. No other command deploys it.`;
+deploy lets GitHub build and upload the accepted release, and then checks the live site. No other command deploys it.
+--direct builds and uploads from this computer instead.`;
 
 const { values, positionals } = parseArgs({
   args: Bun.argv.slice(2), allowPositionals: true,
@@ -59,7 +60,7 @@ const { values, positionals } = parseArgs({
     "expected-changes": { type: "string" },
     presentation: { type: "string" }, offsets: { type: "string" }, "half-width": { type: "string" }, "half-height": { type: "string" },
     "timing-trace": { type: "string" },
-    candidate: { type: "boolean", default: false }, apply: { type: "boolean", default: false }, "retain-run": { type: "string", multiple: true },
+    candidate: { type: "boolean", default: false }, apply: { type: "boolean", default: false }, direct: { type: "boolean", default: false }, "retain-run": { type: "string", multiple: true },
   },
 });
 
@@ -93,10 +94,10 @@ async function main(): Promise<void> {
     return;
   }
   if (command === "deploy") {
-    allowOptions(command, []);
+    allowOptions(command, ["direct"]);
     if (positionals.length !== 1) throw new Error("deploy does not accept operands.");
     const root = resolve(import.meta.dir, "../../..");
-    await runSiteCommand(["bun", resolve(root, "apps/site/scripts/deploy-production.ts")], root);
+    await runSiteCommand(["bun", resolve(root, "apps/site/scripts/deploy-production.ts"), ...(values.direct ? ["--direct"] : [])], root);
     return;
   }
   if (positionals.length !== 1) throw new Error(`${command} does not accept positional operands.`);

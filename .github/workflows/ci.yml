@@ -39,6 +39,10 @@ jobs:
       # Scans and captures need a local game installation running HotRepl, so
       # CI can't check them.
 
+  site:
+    name: Site
+    uses: ./.github/workflows/build-site.yml
+
   renovate-policy:
     uses: glockyco/renovate-config/.github/workflows/consumer.yml@edc8ab85eaab51b5dce98dcbbcf8851dc10b06e4 # v1.0.1
 
@@ -46,12 +50,14 @@ jobs:
     name: CI Success
     runs-on: ubuntu-latest
     if: always()
-    needs: [checks, renovate-policy]
+    needs: [checks, site, renovate-policy]
     steps:
       - name: Require every job to succeed
         env:
           CHECKS_RESULT: ${{ needs.checks.result }}
+          SITE_RESULT: ${{ needs.site.result }}
           RENOVATE_RESULT: ${{ needs.renovate-policy.result }}
         run: |
           test "$CHECKS_RESULT" = success
+          test "$SITE_RESULT" = success
           test "$RENOVATE_RESULT" = success

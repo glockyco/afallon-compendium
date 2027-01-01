@@ -22,7 +22,7 @@ bun run test
 bun run --cwd apps/site check
 ```
 
-CI doesn't build the site, because Git has no game data. Before you merge a library update or a change to the site, [build it](#run-the-site) and [check the build](#check-the-built-site) yourself.
+CI also [builds the site](#run-the-site) from the published data and runs every check of the built site, including the browser checks.
 
 The Python tests use uv. The browser check of guide photos and level controls also runs without game data. Pass the path to Chromium:
 
@@ -33,13 +33,13 @@ node scripts/verify-fixtures.mjs /path/to/chromium
 
 ## Run the site
 
-The site needs a publication, which is the data and images extracted from the game. The repository contains none. Download the one that the live site uses, about 450 MB in 12,500 files. From the repository root:
+The site needs a publication, which is the data and images extracted from the game. The repository contains none. [`published-data.json`](apps/site/published-data.json) names the one that belongs to your commit, and a GitHub release holds it in two archives, about 410 MB. Download it from the repository root:
 
 ```sh
 bun run --cwd apps/site download:publication "$PWD/local/live-publication"
 ```
 
-The command prints the directory of the publication inside that folder. Pass the folder to the staging command as the publication root, and the directory in it as the accepted publication. If you have [extracted the game](#extract-game-data) yourself, pass your own publication root and the accepted publication that it is compared with:
+The command prints the directory of the publication. Pass the folder to the staging command as the publication root, and that directory as the accepted publication. If you have [extracted the game](#extract-game-data) yourself, pass your own publication root and the accepted publication that it is compared with:
 
 ```sh
 bun run stage:production <publication-root> <accepted-publication-directory>
@@ -126,10 +126,16 @@ Keep game files, saves, recovered code, raw evidence and extracted artwork out o
 
 ## Deploy
 
-Ask before you deploy. Sign in once with `bunx wrangler login` in `apps/site`, then run this from the repository root:
+Ask before you deploy. A deployment needs the accepted build in `artifacts/`, a signed-in `gh` and the newest commit of `main` on GitHub. Run this from the repository root:
 
 ```sh
 bun run compendium deploy
 ```
 
-The command stages the accepted publication, builds and checks the site, uploads it to Cloudflare and tests the live site. `bun run rollback:production` returns to the previous version.
+The command starts the workflow [`deploy.yml`](.github/workflows/deploy.yml). GitHub builds and checks the site from the published data and uploads it to Cloudflare. The command waits for it and then checks the live site from your computer, because Cloudflare refuses requests from GitHub's servers. When GitHub doesn't work, `bun run compendium deploy --direct` builds and uploads from your computer. It needs `bunx wrangler login` in `apps/site` once, and so does a change to the domain in `wrangler.toml`.
+
+After you accept new data, run `bun run --cwd apps/site release:data` and commit `published-data.json`. It uploads the data as a public GitHub release. The map pictures have their own archive, which is uploaded again only when they change. Keep the old releases, because older commits are built from them.
+
+The workflow reads the secret `CLOUDFLARE_API_TOKEN` and the variable `CLOUDFLARE_ACCOUNT_ID` from the GitHub environment `cloudflare`, which only `main` may use. The token may only edit the Worker `afallon-compendium-site`.
+
+`bun run rollback:production` returns to the previous version.
