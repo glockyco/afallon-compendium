@@ -1,0 +1,52 @@
+// Operator tool: copies what a deployment and the next update need from the store of an accepted build into a new, small
+// store: the accepted descriptor, the catalogs, the pages of the publication, and the run record and content of each
+// reviewed input. The raw scans stay behind. They take several GB, and nothing reads them after acceptance.
+// usage: bun tools/update/keep-release.ts STORE TARGET     TARGET must not exist.
+import { copyFile, mkdir, readFile, readdir, rename, rm, stat } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import { ArtifactStore } from "@afallon/artifacts";
+import type { AcceptedBuildDescriptor } from "@afallon/contracts";
+import { acceptedReleaseRoots } from "../../apps/compendium-cli/src/accept-update";
+
+const [source, target] = Bun.argv.slice(2).map((path) => resolve(path));
+if (!source || !target) throw new Error("usage: keep-release STORE TARGET");
+const exists = (path: string) => stat(path).then(() => true, () => false);
+if (await exists(target)) throw new Error(`${target} exists.`);
+const store = new ArtifactStore(source), building = `${target}.partial`, kept = new ArtifactStore(building);
+await rm(building, { recursive: true, force: true });
+let objects = 0, bytes = 0;
+const copied = new Set<string>();
+async function keep(identity: { sha256: string; bytes: number }): Promise<void> {
+  if (copied.has(identity.sha256)) return;
+  await store.verify(identity);
+  const path = kept.objectPath(identity.sha256);
+  await mkdir(dirname(path), { recursive: true });
+  await copyFile(store.objectPath(identity.sha256), path);
+  copied.add(identity.sha256);
+  objects++; bytes += identity.bytes;
+}
+
+const descriptor = JSON.parse(await readFile(join(source, "accepted-build.json"), "utf8")) as AcceptedBuildDescriptor;
+if (descriptor.schemaVersion !== "compendium.accepted-build.v2") throw new Error("The accepted build names no publication root.");
+const { roots, warnings } = await acceptedReleaseRoots(store);
+const runs = [];
+for (const root of roots) {
+  // The replaced release is a fallback, and an older store may have lost a part of it.
+  if (!root.strict && !await exists(store.objectPath(root.identity.sha256))) { warnings.push(`${root.label} is missing`); continue; }
+  await keep(root.identity);
+  if (root.identity.bytes > 50_000_000) continue;
+  const text = await readFile(store.objectPath(root.identity.sha256), "utf8");
+  if (!text.includes('"compendium.artifact-run.v2"')) continue;
+  const run = JSON.parse(text) as { schemaVersion?: string; runId: string; input: { operation: string }; outputs: Array<{ content: { sha256: string; bytes: number } }> };
+  if (run.schemaVersion !== "compendium.artifact-run.v2") continue;
+  await mkdir(join(building, "runs", run.runId), { recursive: true });
+  await copyFile(join(source, "runs", run.runId, "manifest.json"), join(building, "runs", run.runId, "manifest.json"));
+  runs.push(run.runId);
+  if (run.input.operation === "register") for (const output of run.outputs) await keep(output.content);
+}
+// The comparison of the next update reads the pages of this publication from the store.
+const pages = join(import.meta.dir, "../..", descriptor.publicationRoot, "publications", descriptor.publication.root.sha256, "resources");
+for (const name of await readdir(pages)) await keep({ sha256: name.slice(0, 64), bytes: (await stat(join(pages, name))).size });
+await copyFile(join(source, "accepted-build.json"), join(building, "accepted-build.json"));
+await rename(building, target);
+console.log(JSON.stringify({ target, objects, megabytes: Math.round(bytes / 1e6), runs: new Set(runs).size, warnings }, null, 2));
