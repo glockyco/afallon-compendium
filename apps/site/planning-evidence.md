@@ -163,3 +163,24 @@ Each claim was tried in a separate copy of the game on 1 January 2027, with the 
 | Party members never choose Need above their level | Patch notes 0.16.7 | Wrong for three of four members. They chose Need for items up to level 40. Agra Emberhide, who has a class level of her own, stayed within it. |
 | Fallen members come back after a change of area or at the graveyard | Patch notes 0.15.0 | Right, both tried. |
 | The party stays outside a challenge | Game code | Right. It waits outside and is back after the challenge. |
+
+## Auction house
+
+Read on 1 January 2027 from build 27015156. The rules come from the native code of `AuctionMarket` and `AuctionTraderSimulation`, the numbers from the settings object `AuctionMarket` in `resources.assets`, and the words from the texts of the auction panel. Nothing was traded in the running game.
+
+| Statement on the page | Where it comes from |
+| --- | --- |
+| Adventurers buy gear, food, potions and materials, and nothing else | `BuyNeeded` is the only code that buys for an adventurer. It goes through the materials of the recipe that the adventurer crafts, the list `Consumables`, and gear that `UpgradeSlot` accepts. |
+| The lists of goods | `Consumables` and `Recipes` of the settings, with the item and recipe numbers in `auction-goods.ts` |
+| At most 35% and 30% above the suggested price | `BuyCommodity` multiplies by 1.35. `BuyNeeded` multiplies by 1.3 for gear and also stops at two thirds of the adventurer's gold. |
+| The suggested price falls with offers and rises with demand | `Price` subtracts the amount on offer and adds the demand, which grows with each request and sale and fades over minutes |
+| Deposit of 15%, 30% and 60% | `DepositFor` is the vendor price times the amount times the minutes, divided by 80, and at least 1 |
+| 5% fee, 30 auctions, 12, 24 and 48 minutes | `SaleFeePercent`, `MaximumPlayerListings` and `DurationMinutes` |
+| Bids only on single items that don't stack, 5% steps | `Bid`, `IsCommodity` and `MinimumBid` |
+
+To read it again after an update, decompile the same methods as the [native analysis skill](../../.agents/skills/native-analysis/SKILL.md) describes and compare the settings object.
+
+## Small findings in the files of the game
+
+- The challenge window of the Logging Camp says "Defeat the entlings", with milestones at 20, 40 and 60 and a timer of 2 minutes (`ChallengeStoneHUD` in `level22`).
+- The spawner of Gorehide the Maw is switched off in the loaded scene. The Deadfall Bait Stone 7 m away runs an event when it is used, and the quest text tells the player to use it first and again after a retreat. Nobody has tried it in the running game.

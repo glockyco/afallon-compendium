@@ -381,6 +381,12 @@ a { color: var(--c-accent); }
 .reader-tool h1 { font-size: clamp(1.7rem, 5vw, 2.4rem); }
 .reader-tool h2 { font-size: 1.35rem; }
 .reader-tool p { max-width: 68ch; line-height: 1.55; color: var(--c-text-soft); }
+/* A small table of two facts per row between the sentences of a guide. */
+.reader-table { width: 100%; max-width: 44rem; border-collapse: collapse; }
+.reader-table :is(th, td) { padding: .45rem 1rem .45rem 0; border-bottom: 1px solid var(--c-line-soft); text-align: left; vertical-align: top; }
+.reader-table th { color: var(--c-text-dim); font-size: var(--c-text-small); }
+.reader-table td:first-child { width: 12rem; color: var(--c-text-strong); }
+@media (max-width: 40rem) { .reader-table td:first-child { width: 7rem; } }
 :where(.reader-tool) :focus-visible { outline: 2px solid var(--c-accent); outline-offset: 3px; }
 
 .guide-pair {

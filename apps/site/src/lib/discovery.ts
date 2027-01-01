@@ -22,6 +22,7 @@ export function destinations(registry: PublicKindEntry[], sections: Destination[
     { title: 'Controller', detail: 'Controls and Settings', href: '/controls/#controller', aliases: ['gamepad','steam deck'] },
     { title: 'World Modifiers', detail: 'Controls and Settings', href: '/controls/#world-modifiers', aliases: ['difficulty','drop rate','xp rate','world settings'] },
     { title: 'Saves', detail: 'Controls and Settings', href: '/controls/#saves', aliases: ['save file','save folder','backup','steam cloud'] },
+    { title: 'Auction House', detail: 'Guide', href: '/auction-house/', aliases: ['auction','auctions','auctioneer','ah','sell items','mailbox'] },
     { title: 'Mounts', detail: 'Browse items', href: '/items/?itemType=MOUNT', aliases: ['mount'] },
     { title: 'Interactive Map', detail: 'Explore Afallon', href: '/map/' },
     { title: 'Crafting Planner', detail: 'Materials and costs', href: '/plan/' },

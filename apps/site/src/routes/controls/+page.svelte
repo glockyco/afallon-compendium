@@ -30,7 +30,7 @@
       <h2>Movement</h2>
       <p>Q and E make you strafe. A and D turn your character. To strafe with A and D too, open Settings, then Controls, and switch A and D from turning to strafing. You also strafe with A and D while you hold the right mouse button.</p>
       <p>These are the default keys:</p>
-      <table>
+      <table class="reader-table">
         <thead><tr><th>Key</th><th>What It Does</th></tr></thead>
         <tbody>
           <tr><td>F</td><td>Talk, <a class="c-link" href={base + '/mechanics/crafting-and-gathering/#node-selection'}>gather</a> and use objects</td></tr>
@@ -62,7 +62,7 @@
     <section class="c-stack" id="party">
       <h2>Party and Chat</h2>
       <p>Type / in the chat to see all commands. These help with your party:</p>
-      <table>
+      <table class="reader-table">
         <thead><tr><th>Command</th><th>What It Does</th></tr></thead>
         <tbody>
           <tr><td>/close</td><td>Your party stays right behind you.</td></tr>
@@ -95,10 +95,5 @@
   .links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--c-space-caption) 1.2rem; }
   .links a { padding-block: .2rem; }
   section { border-top: 1px solid var(--c-line); padding-top: var(--c-space-section); }
-  table { width: 100%; max-width: 44rem; border-collapse: collapse; }
-  th, td { padding: .45rem 1rem .45rem 0; border-bottom: 1px solid var(--c-line-soft); text-align: left; vertical-align: top; }
-  th { color: var(--c-text-dim); font-size: var(--c-text-small); }
-  td:first-child { width: 12rem; color: var(--c-text-strong); }
   code { overflow-wrap: anywhere; }
-  @media (max-width: 40rem) { td:first-child { width: 7rem; } }
 </style>

@@ -256,6 +256,7 @@
   </svelte:fragment>
 
   <Sections>
+    {#if facts.roles.includes('auctioneer')}<p><a class="c-link" href={`${base}/auction-house/`}>How the auction house works</a></p>{/if}
     {#if !answer && !document.summonedBy.length && !document.spawnedBy.length && !document.recruitedByActions.length && !document.appliedEffects.length && !document.sells.length && !document.quests.length && !document.usedInQuests.length && !document.abilityPhases.some((phase) => phase.abilities.length) && !document.locations.length && !adventurer && !variantTable}
       <p class="empty">No location or services are known for this NPC.</p>
     {/if}
