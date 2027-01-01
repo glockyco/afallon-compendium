@@ -46,7 +46,7 @@
         {#if stats}<p class="stats">{stats}</p>{/if}
       {/if}
       {#if main.appliedEffects.some(isNamedAppliedEffect)}<AppliedEffects rows={main.appliedEffects} {registry} heading={false} />{/if}
-      {#if !hasSources}<p class="source-note">We don't know of anyone who uses this ability.</p>{/if}
+      {#if !hasSources}<p class="source-note">We don't know who uses this ability.</p>{/if}
     </AnswerCard></div>
     <div slot="side"><SideCard title="Use requirements"><Requirements requirements={main.useRequirements} {registry} kindLabels={false} /></SideCard></div>
     <Sections>

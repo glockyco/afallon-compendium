@@ -36,6 +36,7 @@
       <div class="c-stack" id="class">
         <h2>Escape the Quarry</h2>
         <p>Still choosing a character? <a class="c-link" href={base + '/classes/'}>Compare classes</a> to see their starting gear, weapons and abilities.</p>
+        <p>There is a free <EntityLink ref={refs.pickaxe} {registry} prose hideFallbackIcon label="pickaxe" /> close to where you start. Take it with you, and you can mine ore as soon as you leave the quarry. <a class="c-link" href={spotOnMap(spots.freePickaxe)}>Show the pickaxe on the map</a></p>
       </div>
       <ol class="c-steps c-groups" role="list">
         {#each refs.quarry as step}
@@ -86,7 +87,7 @@
       </div>
       <div class="c-stack">
         <h3>Learn a profession</h3>
-        <p>To <a class="c-link" href="#mining">mine the ore and make your own key</a>, set aside 50 gold for a pickaxe. If you'd prefer to fish, cook or make clothing, browse the <a class="c-link" href="#skills">profession guides</a> before buying tools.</p>
+        <p>To <a class="c-link" href="#mining">mine the ore and make your own key</a>, you need a pickaxe. Use the free one from the quarry, or set aside 50 gold to buy one. If you'd prefer to fish, cook or make clothing, browse the <a class="c-link" href="#skills">profession guides</a> before buying tools.</p>
       </div>
     </section>
     <section class="c-stack" id="skills">
@@ -146,7 +147,8 @@
       <ol class="c-steps c-groups" role="list">
         <li class="c-stack" id="craft">
           <h3>Buy a pickaxe from Grimforge</h3>
-          <p>Find <EntityLink ref={refs.grimforgeIronshaper} {registry} prose hideFallbackIcon /> beside the wagon south of the campfire. Choose "Let me see the weapons and armor." Then choose "General goods". Buy a <EntityLink ref={refs.pickaxe} {registry} prose hideFallbackIcon label="pickaxe" /> for 50 gold and keep it in your bag.</p>
+          <p>If you took the free pickaxe from the quarry, go straight to the ore.</p>
+          <p>Otherwise, find <EntityLink ref={refs.grimforgeIronshaper} {registry} prose hideFallbackIcon /> beside the wagon south of the campfire. Choose "Let me see the weapons and armor." Then choose "General goods". Buy a <EntityLink ref={refs.pickaxe} {registry} prose hideFallbackIcon label="pickaxe" /> for 50 gold and keep it in your bag.</p>
           <div class="links">
             <a class="c-link" href={spotOnMap(spots.smith)}>Show Grimforge on the map</a>
           </div>

@@ -1,5 +1,6 @@
 // Reviewed world placements. The deployment audit checks each against its source.
 export const camp = {
+  freePickaxe: '676270027d417fc65999f8f69df469e71f753c46c0ac996bd3664e219b80743b',
   departure: '9a0ee0e55952006a5fc0a9df9092dc7c94a02fb7a252d8eee14bc6897ac61f8f',
   arrival: '0cc02e8ccc3f82adbadc36433362e2b4b1b26af2dafd8ef7c291b19f0706e27a',
   lysander: 'd2aac2c1b4e33d3bf15b05a809d61fb60142391ffcd89c824b2d41635ad2cb35',

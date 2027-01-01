@@ -39,6 +39,9 @@ for (const [slug, id] of [['toadstalker-merchant', camp.merchant], ['lysander-bl
   assert(npc.kind === 'npcs' && npc.document.locations.some(group =>
     group.placements.some(spot => spot.placementId === id)), 'Review camp directions for ' + slug);
 }
+const pickaxe = await loader.loadDocument('items', 'pickaxe');
+assert(pickaxe.kind === 'items' && pickaxe.document.collectedFrom.some(source => source.chance === 100 && source.places.some(place =>
+  place.label === 'Abandoned Quarry (Level 1–5)' && place.placementIds.includes(camp.freePickaxe))), 'Check the free pickaxe in the quarry');
 const skywarden = await loader.loadDocument('npcs', 'skywarden');
 assert(skywarden.kind === 'npcs');
 for (const [from, to, pin] of [
