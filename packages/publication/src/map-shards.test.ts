@@ -12,6 +12,7 @@ interface CraftingPlacementFixture {
   roles?: readonly string[];
   details?: readonly Record<string, unknown>[];
   label?: string | null;
+  at?: number;
   family?: string;
 }
 
@@ -26,7 +27,7 @@ async function publishCraftingPlacements(stations: readonly { id: number; name: 
     for (const station of stations) db.query("INSERT INTO canonical_entities (build_id, kind, native_id, entity_key, name, internal_name, description, source_key, details_json, provenance_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run("build", "craftingStations", station.id, `craftingStations:${station.id}`, station.name, null, null, null, "{}", "[]");
     for (const [placementIndex, placement] of placements.entries()) {
       const component = String(placementIndex + 1);
-      db.query("INSERT INTO placements (placement_id, build_id, scene_native_id, scene_path, map_space_id, world_x, world_y, world_z, map_x, map_y, label, shape_json, provenance_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(placement.id, "build", 1, "scene", "world", placementIndex, 0, 0, placementIndex, placementIndex, placement.label === undefined ? `Workbench ${placement.id}` : placement.label, "null", "[]");
+      db.query("INSERT INTO placements (placement_id, build_id, scene_native_id, scene_path, map_space_id, world_x, world_y, world_z, map_x, map_y, label, shape_json, provenance_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(placement.id, "build", 1, "scene", "world", placementIndex, 0, 0, placement.at ?? placementIndex, placement.at ?? placementIndex, placement.label === undefined ? `Workbench ${placement.id}` : placement.label, "null", "[]");
       db.query("INSERT INTO placement_identities VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").run(placement.id, "build", 1, "d".repeat(64), placement.id.padEnd(64, "0"), "scene", component, "scene", null);
       const sourceCount = Math.max(1, placement.details?.length ?? 0);
       const sourceIds = Array.from({ length: sourceCount }, (_, detailIndex) => `${placement.id}-source-${detailIndex}`);
@@ -195,7 +196,8 @@ test("names nameless objects by what they are and leaves out invisible triggers"
     { id: "pillar", details: [object("World[0]/Destroy pillar[3]", "CompleteTask", false)] },
     { id: "scout", details: [object("World[0]/Scout[3]", "CompleteTask")] },
     { id: "voice", details: [object("World[0]/Trigger voice line 2[3]", "Effect")] },
-    { id: "zone", family: "worldQuestZone", details: [{}] },
+    { id: "zone", at: 50, family: "worldQuestZone", details: [{}] },
+    { id: "zone-again", at: 50, family: "worldQuestZone", details: [{}] },
   ].map((placement) => ({ label: null, roles: ["usefulInteraction"], family: "interactableObject", ...placement })));
   expect(placements.map((placement) => [placement[0], placement[3]])).toEqual([
     ["buffs", "Random Buffs"], ["fire", "Warm Fire"], ["mushroom", "Exploding Mushroom"], ["pillar", "Quest Object"], ["scout", "Quest Area"], ["zone", "World Quest Area"],

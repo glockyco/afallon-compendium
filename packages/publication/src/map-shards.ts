@@ -286,6 +286,18 @@ function craftingStationCategory(stationId: number | null, canonicalNames: Reado
   return supported && canonicalNames.get(stationId)?.trim() === supported.name ? supported.category : "craftingStation";
 }
 
+/** The world has one World Quest area for each of its three parts at every spot. They are one marker. */
+function foldWorldQuestAreas(placements: readonly CatalogMapPlacement[], merged: Map<string, string>): CatalogMapPlacement[] {
+  const kept = new Map<string, string>();
+  return placements.filter((placement) => {
+    if (!placement.sourceDetails.some(({ family }) => family === "worldQuestZone")) return true;
+    const spot = placement.position.map(Math.round).join(), first = kept.get(spot);
+    if (first === undefined) { kept.set(spot, placement.placementId); return true; }
+    merged.set(placement.placementId, first);
+    return false;
+  });
+}
+
 // Each fold records the placement that each merged placement now shows as, so that pages can link a merged spot.
 function foldMapIcons(placements: readonly CatalogMapPlacement[], merged: Map<string, string>): CatalogMapPlacement[] {
   const groups = new Map<string, CatalogMapPlacement[]>();
@@ -430,7 +442,7 @@ export async function generateMapShards(db: Database, store: ArtifactStore, page
     const npcLevels = new Map<string, ReadonlyMap<string, PublicLevel>>();
     const merged = new Map<string, string>();
     // Copies go before icons fold. A copy lies on its original, so folding could keep the copy and lose both.
-    const unfoldedPlacements: ProjectedPlacement[] = foldMapIcons(foldChallengeStones(queried.records.placements.filter((placement) => !copiedPlacementIds.has(placement.placementId)), stones, merged), merged).flatMap((placement) => {
+    const unfoldedPlacements: ProjectedPlacement[] = foldWorldQuestAreas(foldMapIcons(foldChallengeStones(queried.records.placements.filter((placement) => !copiedPlacementIds.has(placement.placementId)), stones, merged), merged), merged).flatMap((placement) => {
       if (extent && outsideExtent(placement.position, extent)) return [];
       const recordKeys = [...new Set(placement.roles.flatMap((role) => role.npcEntityKey === null ? [] : [role.npcEntityKey]))].sort();
       // A crafting station's spot carries the station's key, so its page can show the station's spots on the map.
