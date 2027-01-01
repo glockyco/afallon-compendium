@@ -70,7 +70,7 @@ export const GUIDES: Record<MechanicsTopic, GuideText> = {
       { id: "need-and-greed", title: "Need and Greed", lead: "Your party rolls for some items. Choose Need in the loot window if you want to win the item, or Greed if you only want it when nobody else needs it.", facts: [
         "The highest Need roll wins the item. If you choose Greed, you get the item when nobody in your party chose Need.",
         "Each time you lose a Need roll, you get 5 more on your next one. After two lost rolls in a row that makes 10. The bonus is gone once you win.",
-        "Your party members choose Need only for gear with their main stat and their armor type, and never for gear above their level.",
+        "Your party members choose Need for gear that suits their class, such as cloth with Intellect for a mage. Some of them also choose Need for gear above their level.",
       ] },
       { id: "chests", title: "Items that open a chest", lead: "Use a bag to open its chest of possible loot. The item's page shows what can be inside." },
       { id: "supply-packs", title: "Supply Packs", lead: "Open a supply pack to get items from the table for your class and level. The pack's page shows what you can get and how to obtain the pack." },
