@@ -1,8 +1,9 @@
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
+import { siteOnly } from './site-only.mjs';
 
 const [, , origin, executablePath, captures] = process.argv;
-const browser = await chromium.launch({ executablePath });
+const browser = await chromium.launch({ executablePath, args: [siteOnly(origin)] });
 const errors = [];
 try {
   for (const width of [390, 1440, 320, 768]) {

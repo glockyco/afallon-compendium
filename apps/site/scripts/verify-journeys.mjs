@@ -1,11 +1,12 @@
 import { chromium, firefox } from 'playwright-core';
 import assert from 'node:assert/strict';
+import { siteOnly } from './site-only.mjs';
 const [, , origin, executablePath, captures] = process.argv;
 const engine = process.env.BROWSER ?? 'chromium';
 assert(['chromium', 'firefox'].includes(engine));
 const browser = engine === 'firefox'
   ? await firefox.launch({ executablePath })
-  : await chromium.launch({ executablePath, args: ['--enable-unsafe-swiftshader'] });
+  : await chromium.launch({ executablePath, args: ['--enable-unsafe-swiftshader', siteOnly(origin)] });
 const failures = [];
 try {
   for (const width of [390, 1440, 320]) {

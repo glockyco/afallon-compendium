@@ -1,8 +1,9 @@
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
+import { siteOnly } from './site-only.mjs';
 
 const [, , origin, executablePath, captures] = process.argv;
-const browser = await chromium.launch({ executablePath, args: ['--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch({ executablePath, args: ['--enable-unsafe-swiftshader', siteOnly(origin)] });
 const gathering = new Set(['mining', 'herbalism', 'fishing']);
 const panels = {
   mining: 'Ore Vein', herbalism: 'Mushroom', fishing: 'Fishing Spot',

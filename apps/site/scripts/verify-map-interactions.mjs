@@ -1,9 +1,10 @@
 // Run against a production preview with the same arguments as verify-journeys.mjs.
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
+import { siteOnly } from './site-only.mjs';
 
 const [, , origin, executablePath, captures] = process.argv;
-const browser = await chromium.launch({ executablePath, args: ['--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch({ executablePath, args: ['--enable-unsafe-swiftshader', siteOnly(origin)] });
 const errors = [];
 const boss = '5433f0234c243b2a44e0adc15728f52d8cbcd101443d424a4af8698754dac223';
 
