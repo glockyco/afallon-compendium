@@ -64,9 +64,9 @@ module.exports = {
     },
     {
       name: "pages-load-schemas-on-demand",
-      comment: "The schemas of the publication are larger than most pages. A page imports helpers from @afallon/contracts/public/helpers and gets the data loader from clientMapLoader. Only the map loads both at once.",
+      comment: "The schemas of the publication are larger than most pages. A page imports helpers from @afallon/contracts/public/helpers and gets the data loader from clientMapLoader.",
       severity: "error",
-      from: { path: "^apps/site/src/", pathNot: "\\.test\\.ts$|/server/|\\+(?:page|layout)?\\.?server\\.ts$|^apps/site/src/lib/map-(?:data|controller)\\.ts$" },
+      from: { path: "^apps/site/src/", pathNot: "\\.test\\.ts$|/server/|\\+(?:page|layout)?\\.?server\\.ts$|^apps/site/src/lib/map-controller\\.ts$" },
       to: { path: "^packages/contracts/src/public/index\\.ts$|^apps/site/src/lib/map-data\\.ts$", dynamic: false },
     },
     ...packageRules,

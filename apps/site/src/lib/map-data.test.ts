@@ -2,6 +2,7 @@ import { expect, jest, test } from 'bun:test';
 import { STATIC_DOCUMENT_SCHEMA_IDS, type PublicSearchEntry, type StaticDocument, type StaticResourceReference, type StaticRootManifest } from '@afallon/contracts/public';
 import { search, searchIndex } from './discovery';
 import { MapDataLoader, type MapFetch } from './map-data';
+import { validateResource } from './server/validate-resource';
 import { loadGuideInlineItem } from './server/entity-page';
 import { MapController, type MapSnapshot } from './map-controller';
 import { readMapUrl, type MapState, type MapView } from './map-state';
@@ -61,7 +62,7 @@ function fixture() {
     const body = bodies.get(path);
     return body ? new Response(body) : new Response('missing', { status: 404 });
   };
-  return { loader: new MapDataLoader(fetcher, 'https://map.invalid/data/'), bodies, counts, overrides, documents, search, root, identity, register };
+  return { loader: new MapDataLoader(fetcher, 'https://map.invalid/data/', validateResource), bodies, counts, overrides, documents, search, root, identity, register };
 }
 
 function observe(loader: MapDataLoader) {

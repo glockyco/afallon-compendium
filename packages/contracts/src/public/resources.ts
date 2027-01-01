@@ -1,12 +1,12 @@
 import { Type, type Static, type TSchema } from "typebox";
 import { Assert } from "typebox/value";
+import { PUBLICATION_SCHEMA_VERSION } from "./static-data";
 import { schemaRegistry } from "../schema-registry";
 import { ContentIdentitySchema } from "../lifecycle";
 import { ComparisonPlanSchema } from "../comparison-inputs";
 import { ArtRefSchema, EntityRefSchema, PublicKindEntrySchema, PublicPageKindSchema, STATIC_COMPENDIUM_SCHEMAS, artEdges, isStaticDocument, type EntityRef, type StaticCompendiumResource } from "./documents";
 import { StaticUpdateIndexSchema, StaticUpdateSchema, type StaticUpdate } from "./updates";
 import { calendarDate, count, hash, number, point, position, publicMarkerCategory, resourceReference, steamArticleUrl, text, url, PublicAlternativeSchema, PublicLevelRangeSchema, PublicLevelSchema, StaticResourceIdentityFields, StaticResourceReferenceSchema, type StaticResourceReference } from "./primitives";
-import { PUBLIC_MARKER_CATEGORY_LABELS } from "./marker-categories";
 export { publicMarkerCategory, PublicAlternativeSchema, PublicLevelRangeSchema, PublicLevelSchema, StaticResourceReferenceSchema, resourceReference, type PublicAlternative, type PublicLevel, type PublicLevelRange, type StaticResourceReference } from "./primitives";
 
 export const PublicAffineSchema = Type.Object({ origin: point, xAxis: point, yAxis: point }, { additionalProperties: false });
@@ -152,8 +152,6 @@ const publicMapSchema = Type.Object({
   bounds: Type.Object({ min: point, max: point }, { additionalProperties: false }),
 }, { additionalProperties: false });
 
-export const PUBLICATION_SCHEMA_VERSION = "compendium.publication.v15";
-
 export const PublicationDataSchema = Type.Object({
   schemaVersion: Type.Literal(PUBLICATION_SCHEMA_VERSION), buildId: text,
   mode: Type.Union([Type.Literal("preview"), Type.Literal("release")]),
@@ -242,18 +240,6 @@ export const PublicEssentialPlacementSchema = Type.Tuple([
   Type.Union([PublicAlternativeSchema, Type.Null()]),
 ]);
 export type PublicEssentialPlacement = Static<typeof PublicEssentialPlacementSchema>;
-
-export function expandEssentialPlacement(value: PublicEssentialPlacement, mapSpaceId: string, itemSets: readonly (readonly string[])[]): PublicPlacement {
-  const [placementId, position, height, label, categories, entityKeys, itemSet, level, travelEnabled, areaRadius, alternative] = value;
-  const itemKeys = itemSet === null ? [] : itemSets[itemSet];
-  if (itemKeys === undefined) throw new Error(`Placement ${placementId} names the missing item set ${itemSet}.`);
-  const areas: PublicPlacement["areas"] = areaRadius === null ? [] : [Array.from({ length: 48 }, (_, index) => {
-    const angle = index * Math.PI * 2 / 48;
-    return [position[0] + areaRadius * Math.cos(angle), position[1] + areaRadius * Math.sin(angle)];
-  })];
-  return { placementId, mapSpaceId, position, height, label, categories, entityKeys, itemKeys: [...itemKeys],
-    ...(level === null ? {} : { level }), ...(alternative === null ? {} : { alternative }), ...(travelEnabled === null ? {} : { travelEnabled }), searchText: [label, ...categories.map((category) => PUBLIC_MARKER_CATEGORY_LABELS[category])].join(" "), areas, movement: [] };
-}
 
 export const StaticMapShardSchema = Type.Object({
   schemaVersion: Type.Literal("compendium.static-map.v4"),
@@ -347,16 +333,6 @@ export const StaticImagerySchema = Type.Object({
   }, { additionalProperties: false }), { minItems: 1 }),
 }, { additionalProperties: false });
 export type StaticImagery = Static<typeof StaticImagerySchema>;
-
-export interface StaticIdentityContract {
-  buildId: string;
-  catalogId: string;
-}
-
-export function assertStaticResourceIdentity(expected: StaticIdentityContract, resource: StaticIdentityContract): void {
-  if (resource.buildId !== expected.buildId) throw new Error(`Static resource build mismatch: expected ${expected.buildId}, received ${resource.buildId}.`);
-  if (resource.catalogId !== expected.catalogId) throw new Error(`Static resource catalog mismatch: expected ${expected.catalogId}, received ${resource.catalogId}.`);
-}
 
 // A Steam news item as the Steam news API returns it. The publication reads only these fields. Steam adds others.
 export const SteamNewsItemSchema = Type.Object({

@@ -1,38 +1,7 @@
-import { Compile, type Validator } from "typebox/compile";
-import { Errors } from "typebox/value";
-import type { Static, TSchema } from "typebox";
-import {
-  PUBLICATION_SCHEMA_VERSION,
-  STATIC_DOCUMENT_SCHEMA_IDS,
-  STATIC_DOCUMENT_SCHEMAS,
-  StaticCoverageSchema,
-  StaticGeometrySchema,
-  StaticImagerySchema,
-  StaticKindListSchema,
-  StaticMapShardSchema,
-  StaticRootManifestSchema,
-  StaticSearchIndexSchema,
-  StaticUpdateSchema,
-  assertStaticResourceIdentity,
-  assertUpdateResourceIdentity,
-  isPublicPageKind,
-  expandEssentialPlacement,
-  staticResourceSchema,
-  type PublicDocument,
-  type PublicKindEntry,
-  type PublicPageKind,
-  type PublicListKind,
-  type PublicPlacement,
-  type PublicSearchEntry,
-  type PublicationData,
-  type StaticCoverage,
-  type StaticDocument,
-  type StaticGeometry,
-  type StaticImagery,
-  type StaticKindList,
-  type StaticResourceReference,
-  type StaticRootManifest,
-  type StaticUpdate,
+import { PUBLICATION_SCHEMA_VERSION, assertStaticResourceIdentity, assertUpdateResourceIdentity, expandEssentialPlacement } from "@afallon/contracts/public/helpers";
+import type {
+  PublicKindEntry, PublicListKind, PublicPageKind, PublicPlacement, PublicSearchEntry, PublicationData, StaticCoverage, StaticDocument, StaticGeometry,
+  StaticImagery, StaticKindList, StaticMapShard, StaticResourceReference, StaticRootManifest, StaticSearchIndex, StaticUpdate,
 } from "@afallon/contracts/public";
 
 export type MapFetch = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
@@ -40,9 +9,11 @@ export type MapRequestState =
   | { status: "idle" | "loading" | "loaded" }
   | { status: "error"; message: string };
 
-// Startup validates several megabytes of map JSON. A compiled validator checks it many times faster than the
-// interpreting `Check`, and falls back to interpretation where the page forbids generated code.
-const validators = new WeakMap<TSchema, Validator>();
+/**
+ * Checks a file against its schema and throws when it doesn't match. The pages are built with this check. The browser
+ * leaves it out, because it reads the same files, compares their hashes and would need every schema for it.
+ */
+export type ValidateResource = (value: unknown, path: string, schemaId?: string) => void;
 
 export interface LoadedMapData {
   mapSpaceId: string;
@@ -78,20 +49,22 @@ export class MapDataLoader {
   readonly #references = new Map<string, string>();
   readonly #fetch: MapFetch;
   readonly #base: URL;
+  readonly #validate: ValidateResource | undefined;
   #indexes: Promise<MapIndexes> | null = null;
 
-  constructor(fetchImplementation: MapFetch, baseUrl: string | URL) {
+  constructor(fetchImplementation: MapFetch, baseUrl: string | URL, validate?: ValidateResource) {
+    this.#validate = validate;
     this.#fetch = fetchImplementation;
     this.#base = new URL(baseUrl, "http://map.invalid/");
   }
 
-  loadRoot(): Promise<StaticRootManifest> { return this.#loadPath("publication.json", StaticRootManifestSchema); }
+  loadRoot(): Promise<StaticRootManifest> { return this.#loadPath("publication.json"); }
 
   async loadUpdate(buildId: string): Promise<StaticUpdate | null> {
     const root = await this.loadRoot();
     const entry = root.updates?.find((candidate) => candidate.current.buildId === buildId);
     if (!entry) return null;
-    const value = await this.#loadReference(entry.resource, StaticUpdateSchema, root);
+    const value = await this.#loadReference<StaticUpdate>(entry.resource, "update", root);
     assertUpdateResourceIdentity(root, entry, value);
     return value;
   }
@@ -105,7 +78,7 @@ export class MapDataLoader {
     const root = await this.loadRoot();
     const references = root.lists[kind];
     if (!references?.length) throw new Error(`Publication has no list for ${kind}.`);
-    const parts = await Promise.all(references.map((reference) => this.#loadReference(reference, StaticKindListSchema, root)));
+    const parts = await Promise.all(references.map((reference) => this.#loadReference<StaticKindList>(reference, "kind-list", root)));
     if (parts.some((part, index) => part.kind !== kind || part.part !== index)) throw new Error(`Kind-list identity mismatch for ${kind}.`);
     return { schemaVersion: 'compendium.static-kind-list.v8', buildId: root.buildId, catalogId: root.catalogId, kind, part: 0, rows: parts.flatMap((part) => part.rows) };
   }
@@ -114,10 +87,7 @@ export class MapDataLoader {
     const [root, indexes] = await Promise.all([this.loadRoot(), this.loadIndexes()]);
     const entry = indexes.entries.find((candidate) => candidate.ref.kind === kind && candidate.ref.slug === slug);
     if (!entry?.document) throw new Error(`Publication has no ${kind} document ${slug}.`);
-    const schemaId = STATIC_DOCUMENT_SCHEMA_IDS[kind];
-    if (entry.document.schemaId !== schemaId) throw new Error(`Document schema mismatch for ${kind}/${slug}.`);
-    const schema = STATIC_DOCUMENT_SCHEMAS[schemaId];
-    const document = await this.#loadReference(entry.document, schema, root) as StaticDocument;
+    const document = await this.#loadReference<StaticDocument>(entry.document, "", root);
     if (document.kind !== kind || document.document.ref.slug !== slug || document.document.ref.key !== entry.ref.key) {
       throw new Error(`Document identity mismatch for ${kind}/${slug}.`);
     }
@@ -126,8 +96,8 @@ export class MapDataLoader {
 
   /** The page document of a reference, with its kind, so a caller can select the view of that kind without a cast. */
   async loadPageForRef(ref: PublicSearchEntry["ref"]): Promise<StaticDocument> {
-    if (!ref.slug || !isPublicPageKind(ref.kind)) throw new Error(`Reference has no published page: ${ref.key}.`);
-    return this.loadDocument(ref.kind, ref.slug);
+    if (!ref.slug) throw new Error(`Reference has no published page: ${ref.key}.`);
+    return this.loadDocument(ref.kind as PublicPageKind, ref.slug);
   }
 
   async loadMap(mapSpaceId: string, withImagery = true): Promise<LoadedMapData> {
@@ -135,7 +105,7 @@ export class MapDataLoader {
     const summary = root.maps.find((map) => map.mapSpaceId === mapSpaceId);
     if (!summary) throw new Error(`Publication has no map ${mapSpaceId}.`);
     const [parts, imagery] = await Promise.all([
-      Promise.all(summary.parts.map((reference) => this.#loadReference(reference, StaticMapShardSchema, root))),
+      Promise.all(summary.parts.map((reference) => this.#loadReference<StaticMapShard>(reference, "map", root))),
       withImagery ? this.loadImagery(mapSpaceId) : Promise.resolve(null),
     ]);
     if (imagery && imagery.mapSpaceId !== mapSpaceId) throw new Error(`Imagery identity mismatch for ${mapSpaceId}.`);
@@ -172,7 +142,7 @@ export class MapDataLoader {
     const root = await this.loadRoot();
     const summary = root.maps.find((map) => map.mapSpaceId === mapSpaceId);
     if (!summary) throw new Error(`Publication has no map ${mapSpaceId}.`);
-    const imagery = await this.#loadReference(summary.imagery, StaticImagerySchema, root);
+    const imagery = await this.#loadReference<StaticImagery>(summary.imagery, "imagery", root);
     if (imagery.mapSpaceId !== mapSpaceId) throw new Error(`Imagery identity mismatch for ${mapSpaceId}.`);
     return {
       ...imagery,
@@ -187,7 +157,7 @@ export class MapDataLoader {
     const root = await this.loadRoot();
     const map = root.maps.find((summary) => summary.mapSpaceId === mapSpaceId);
     if (!map) throw new Error(`Publication has no map ${mapSpaceId}.`);
-    const parts = await Promise.all(map.optionalGeometry.map((reference) => this.#loadReference(reference, StaticGeometrySchema, root)));
+    const parts = await Promise.all(map.optionalGeometry.map((reference) => this.#loadReference<StaticGeometry>(reference, "geometry", root)));
     for (const [index, part] of parts.entries()) {
       if (part.mapSpaceId !== mapSpaceId || part.part !== index) throw new Error(`Geometry part identity mismatch for ${mapSpaceId}:${index}.`);
     }
@@ -204,7 +174,7 @@ export class MapDataLoader {
 
   async #readIndexes(): Promise<MapIndexes> {
     const root = await this.loadRoot();
-    const parts = await Promise.all(root.search.map((reference) => this.#loadReference(reference, StaticSearchIndexSchema, root)));
+    const parts = await Promise.all(root.search.map((reference) => this.#loadReference<StaticSearchIndex>(reference, "search", root)));
     for (const [index, part] of parts.entries()) {
       if (part.part !== index) throw new Error(`Search part identity mismatch at ${index}.`);
     }
@@ -216,27 +186,27 @@ export class MapDataLoader {
 
   async loadCoverage(): Promise<StaticCoverage> {
     const root = await this.loadRoot();
-    return this.#loadReference(root.coverage, StaticCoverageSchema, root);
+    return this.#loadReference<StaticCoverage>(root.coverage, "coverage", root);
   }
 
-  async #loadReference<T extends TSchema>(reference: StaticResourceReference, schema: T, expected: StaticRootManifest): Promise<Static<T>> {
-    const registeredSchema: TSchema = staticResourceSchema(reference.schemaId);
-    if (registeredSchema !== schema) throw new Error(`Unexpected resource schema: ${reference.path}.`);
-    const value = await this.#loadPath(reference.path, schema, reference);
-    assertStaticResourceIdentity(expected, value as Static<T> & { buildId: string; catalogId: string });
+  /** `type` starts the name of the schema. Documents have one schema per kind, so their callers compare the kind. */
+  async #loadReference<T extends { buildId: string; catalogId: string }>(reference: StaticResourceReference, type: string, expected: StaticRootManifest): Promise<T> {
+    if (!reference.schemaId.startsWith(`compendium.static-${type}`)) throw new Error(`Unexpected resource schema: ${reference.path}.`);
+    const value = await this.#loadPath<T>(reference.path, reference);
+    assertStaticResourceIdentity(expected, value);
     return value;
   }
 
-  #loadPath<T extends TSchema>(path: string, schema: T, expected?: StaticResourceReference): Promise<Static<T>> {
+  #loadPath<T>(path: string, expected?: StaticResourceReference): Promise<T> {
     if (!/^(?:publication\.json|resources\/[a-f0-9]{64}\.json)$/.test(path)) return Promise.reject(new Error(`Unsafe map resource path: ${path}.`));
     const identity = expected ? `${expected.schemaId}:${expected.sha256}:${expected.bytes}` : "root";
     const previous = this.#references.get(path);
     if (previous && previous !== identity) return Promise.reject(new Error(`Conflicting resource identity: ${path}.`));
     this.#references.set(path, identity);
     const existing = this.#requests.get(path);
-    if (existing) return existing as Promise<Static<T>>;
+    if (existing) return existing as Promise<T>;
     // The next use of a failed file requests it again, for example after the connection returns.
-    const request = this.#request(path, schema, expected).catch((error: unknown) => {
+    const request = this.#request<T>(path, expected).catch((error: unknown) => {
       this.#requests.delete(path);
       throw error;
     });
@@ -244,7 +214,7 @@ export class MapDataLoader {
     return request;
   }
 
-  async #request<T extends TSchema>(path: string, schema: T, expected?: StaticResourceReference): Promise<Static<T>> {
+  async #request<T>(path: string, expected?: StaticResourceReference): Promise<T> {
     const url = new URL(path, this.#base);
     const response = await this.#fetch(url).catch((cause: unknown) => { throw new Error("The data could not be loaded. Check your connection and try again.", { cause }); });
     // Each version of the data has its own file names, so an open page asks for files that a newer version replaced.
@@ -258,19 +228,7 @@ export class MapDataLoader {
       if (sha256 !== expected.sha256) throw new Error(`Map resource hash mismatch: ${path}.`);
     }
     const value: unknown = JSON.parse(new TextDecoder().decode(bytes));
-    // The cache stores each schema's own compiled validator, so the entry for `schema` validates `T`.
-    const cached = validators.get(schema) as Validator<{}, T> | undefined;
-    const validator = cached ?? Compile<T, Validator<{}, T>>(schema);
-    if (!cached) validators.set(schema, validator);
-    if (!validator.Check(value)) {
-      // A resource that passes its hash but not its schema comes from a publication that this client cannot read. A
-      // schema identity mismatch means that the staged publication was built for another version of the site.
-      const [first] = Errors(schema, value);
-      const stale = first !== undefined && /\/schema(?:Version|Id)$/.test(first.instancePath)
-        ? " The staged publication was built for another version of the site. Stage a publication built from this commit with apps/site/scripts/stage-publication.ts."
-        : "";
-      throw new Error(`Map resource does not match its schema: ${path}${first ? ` at ${first.instancePath || "/"}: ${first.message}` : ""}.${stale}`);
-    }
-    return value;
+    this.#validate?.(value, path, expected?.schemaId);
+    return value as T;
   }
 }

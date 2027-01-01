@@ -2,6 +2,7 @@ import { existsSync, statSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { MapDataLoader, type MapFetch } from '../map-data';
+import { validateResource } from './validate-resource';
 
 const dataRoot = resolve(process.cwd(), '.stage', 'production', 'data');
 
@@ -28,7 +29,7 @@ export function serverMapLoader(): MapDataLoader {
   }
   const modified = statSync(rootPath).mtimeMs;
   if (!loader || modified !== loadedRoot) {
-    loader = new MapDataLoader(fileFetch, 'https://map.invalid/data/');
+    loader = new MapDataLoader(fileFetch, 'https://map.invalid/data/', validateResource);
     loadedRoot = modified;
   }
   return loader;

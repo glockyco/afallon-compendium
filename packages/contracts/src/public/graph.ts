@@ -2,13 +2,13 @@ import { Assert } from "typebox/value";
 import {
   StaticResourceReferenceSchema,
   assertDistinctPlaceMerges,
-  assertStaticResourceIdentity,
   type StaticCoverage,
   type StaticResource,
   type StaticResourceReference,
   type StaticRootManifest,
 } from "./resources";
 import { isStaticDocument, isStaticDocumentSchemaId, type EntityRef, type PublicKindEntry } from "./documents";
+import { assertStaticResourceIdentity, assertUpdateResourceIdentity } from "./static-data";
 import { collectPlacementRefs, collectRefs } from "./references";
 import type { StaticUpdate } from "./updates";
 
@@ -91,20 +91,6 @@ export function assertStaticPublicationSemantics(root: StaticRootManifest, value
   }
   if (coverage.mapCount !== root.maps.length || coverage.placementCount !== placementIds.size) throw new Error("Publication coverage does not match its root.");
   assertCompendiumSemantics(root, values, placementIds, coverage, excluded);
-}
-
-export function assertUpdateResourceIdentity(root: StaticRootManifest, entry: NonNullable<StaticRootManifest["updates"]>[number], value: StaticUpdate): void {
-  assertStaticResourceIdentity(root, value);
-  for (const side of ["current", "previous"] as const) {
-    assertStaticResourceIdentity(entry[side], value[side]);
-    if (entry[side].version !== value[side].version) throw new Error(`Update resource ${side} release does not match the index.`);
-  }
-  if (value.current.buildId === value.previous.buildId) throw new Error("Update resource compares a build with itself.");
-  if (value.patchNotes.title !== `Afallon ${value.current.version}`) throw new Error("Update resource names the wrong release notes.");
-  if (value.current.buildId === root.buildId && (value.current.version !== root.release.version ||
-    value.patchNotes.url !== root.release.patchNotes.url || value.patchNotes.date !== root.release.patchNotes.date || value.patchNotes.title !== root.release.patchNotes.title)) {
-    throw new Error("Current update does not match the publication release.");
-  }
 }
 
 function assertUniqueUpdateIds<T>(rows: readonly T[], key: (row: T) => string, label: string): void {
