@@ -9,6 +9,7 @@ import { selectPublication, verifyPublicationGraph, type PublicationCandidateRes
 import { publishFromPlan } from "../../../packages/publication/src/application";
 import { publicationFixture } from "../../../packages/publication/src/publication-fixture.test";
 import { verifyPublicationGraph as verifyFileGraph } from "../../site/scripts/publication-graph";
+import type { PublicationDiff } from "../../site/scripts/publication-diff";
 import { stagePublication } from "../../site/scripts/stage-publication";
 import { verifyPublicationParity } from "../../site/scripts/publication-parity";
 
@@ -57,6 +58,7 @@ test("rejects rehashed semantic corruption at both readers without replacing sel
 
     const site = join(root, "site");
     await mkdir(join(site, "static"), { recursive: true });
+    await writeFile(join(site, "static", "_redirects"), "");
     stagePublication(options.publicationRoot, site, selectedDirectory);
     const stagedDirectory = join(site, ".stage", "production", "data");
     const stagedGraph = verifyFileGraph(stagedDirectory);
@@ -139,3 +141,36 @@ test("rejects rehashed semantic corruption at both readers without replacing sel
     for (const [file, bytes] of stagedBytes) expect(await readFile(join(stagedDirectory, file))).toEqual(bytes);
   } finally { await rm(root, { recursive: true, force: true }); }
 }, 60_000);
+
+test("staging records the old address of a renamed page, and a deployment requires that record", async () => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), "afallon-renamed-page-")));
+  try {
+    const { store, plan, options } = await publicationFixture(root, "build", true);
+    const candidate = await publishFromPlan(store, plan, options);
+    const graph = await verifyPublicationGraph(store, candidate.root, candidate.resources, candidate.assets, candidate.gate);
+    const earlier = await rewriteGraph(store, graph, (_publication, resources) => {
+      for (const resource of resources.values()) if (isStaticDocument(resource) && resource.document.ref.key === "items:1") resource.document.ref.slug = "old-item";
+    });
+    const baseline = join(root, "earlier"), site = join(root, "site"), reportDir = join(root, "review"), expectedChangesPath = join(root, "expected-changes.json");
+    await writeUncheckedGraph(store, baseline, earlier.root, earlier.resources, candidate.assets);
+    await mkdir(join(site, "static"), { recursive: true });
+    const record = join(site, "static", "_redirects");
+    await writeFile(record, "/items/older-item/ /items/old-item/ 301\n");
+    const stage = (expected?: ReturnType<typeof stagePublication>) => stagePublication(options.publicationRoot, site, baseline, "strict", expected, { expectedChangesPath, reportDir });
+
+    expect(() => stage()).toThrow("unexplained differences");
+    const report = JSON.parse(await readFile(join(reportDir, "publication-diff.json"), "utf8")) as PublicationDiff;
+    await writeFile(expectedChangesPath, JSON.stringify({ baseline: report.baseline.publicationId, candidate: report.candidate.publicationId,
+      changes: report.differences.map(({ id, sha256 }) => ({ id, sha256, reason: "The game renamed the item." })) }));
+    const metadata = stage();
+    const redirects = "/items/old-item/ /items/item/ 301\n/items/older-item/ /items/item/ 301\n";
+    expect(await readFile(record, "utf8")).toBe(redirects);
+    expect(await readFile(join(site, ".stage", "production", "static", "_redirects"), "utf8")).toBe(redirects);
+    stage(metadata);
+    expect(await readFile(record, "utf8")).toBe(redirects);
+
+    await writeFile(record, "");
+    expect(() => stage(metadata)).toThrow("commit that file first");
+    expect(await readFile(record, "utf8")).toBe("");
+  } finally { await rm(root, { recursive: true, force: true }); }
+});

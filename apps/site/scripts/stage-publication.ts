@@ -8,6 +8,7 @@ import { listFiles } from "./deployment-files";
 import { readPublicationBaseline, verifyPublicationGraph } from "./publication-graph";
 import { removedPlacements, verifyPublicationParity, verifyUpdatePublicationParity } from "./publication-parity";
 import { assertReviewedPublication, comparePublications, readExpectedChanges, type PublicationReaderSummary } from "./publication-diff";
+import { assertRedirectLimit, formatRedirects, pageAddresses, parseRedirects, updateRedirects } from "./page-redirects";
 import { deploymentPaths } from "../deployment-paths.mjs";
 
 interface SelectedPublication {
@@ -73,20 +74,33 @@ export function stagePublication(
   const report = comparePublications(baseline, baseline.sha256, graph, publicationSha256, { deployedBaseline, removedPlacements: removed });
   readExpectedChanges(report, options.expectedChangesPath);
   assertReviewedPublication(report, options.reportDir ?? paths.reportDir);
-  const placeMerges = publication.placeMerges;
-  const tracked = parity === "verified-update" || placeMerges ? readFileSync(join(siteDir, "static", "_redirects"), "utf8") : "";
-  if (parity === "verified-update") verifyUpdatePublicationParity(graph, baseline, trackedRedirects(tracked), new Set(removed.map(({ id }) => id)));
+  // The tracked file is the record of every address that a page had before.
+  const recordPath = join(siteDir, "static", "_redirects");
+  const tracked = readFileSync(recordPath, "utf8"), recorded = parseRedirects(tracked);
+  const placeMerges = publication.placeMerges ?? [];
+  const baselineMerges = (baseline.publication as { placeMerges?: PublicationPlaceMerge[] }).placeMerges ?? [];
+  const updated = updateRedirects(pageAddresses(baseline), pageAddresses(graph), new Map([...baselineMerges.map(placeRedirect), ...recorded]));
+  // The publication itself names these, so they are not in the record.
+  for (const [source] of placeMerges.map(placeRedirect)) if (!recorded.has(source)) updated.delete(source);
+  if (parity === "verified-update") verifyUpdatePublicationParity(graph, baseline, updated, new Set(removed.map(({ id }) => id)));
   else verifyPublicationParity(graph, baseline);
-  const redirects = placeMerges ? appendPlaceRedirects(tracked, placeMerges) : undefined;
+  const record = formatRedirects(updated), redirects = appendPlaceRedirects(record, placeMerges);
+  assertRedirectLimit(redirects);
+  // A deployment passes the accepted metadata. It must not publish redirects that no commit has.
+  if (expected && record !== tracked) throw new Error("apps/site/static/_redirects lacks the address changes of this publication. Stage the publication with stage:production and commit that file first.");
 
   for (const relativePath of listFiles(publicDir)) {
     if (!files.has(relativePath)) throw new Error(`Selected publication has an unreferenced file: ${relativePath}.`);
   }
 
+  if (record !== tracked) {
+    writeFileSync(recordPath, record);
+    process.stderr.write("Updated apps/site/static/_redirects with the address changes of this publication. Commit it with the update.\n");
+  }
   rmSync(paths.root, { recursive: true, force: true });
   mkdirSync(paths.staticDir, { recursive: true });
   copyTrackedStatic(join(siteDir, "static"), paths.staticDir);
-  if (redirects !== undefined) writeFileSync(join(paths.staticDir, "_redirects"), redirects);
+  writeFileSync(join(paths.staticDir, "_redirects"), redirects);
   cpSync(publicDir, paths.dataDir, { recursive: true });
   makeWritable(paths.dataDir);
   // The dev server reads apps/site/static. Its data is the staged publication, so it never serves an older one.
@@ -100,21 +114,17 @@ export function stagePublication(
   return metadata;
 }
 
-function trackedRedirects(contents: string): Map<string, string> {
-  return new Map(contents.trim().split("\n")
-    .map((line) => line.trim().split(/\s+/) as [string, string, string])
-    .filter(([, , status]) => status === "301")
-    .map(([source, destination]) => [source, destination]));
-}
+const placeRedirect = ({ previousRegionSlug, canonicalSlug }: Pick<PublicationPlaceMerge, "previousRegionSlug" | "canonicalSlug">) =>
+  [`/places/${previousRegionSlug}/`, `/places/${canonicalSlug}/`] as const;
 
 export function appendPlaceRedirects(tracked: string, merges: readonly Pick<PublicationPlaceMerge, "previousRegionSlug" | "canonicalSlug">[]): string {
   const sources = new Set(tracked.split("\n").map((line) => line.trim().split(/\s+/, 1)[0]));
-  const generated = merges.map(({ previousRegionSlug, canonicalSlug }) => {
-    const source = `/places/${previousRegionSlug}/`;
+  const generated = merges.map((merge) => {
+    const [source, destination] = placeRedirect(merge);
     if (sources.has(source)) throw new Error(`Reviewed place redirect conflicts with tracked source ${source}.`);
-    return `${source} /places/${canonicalSlug}/ 301`;
+    return `${source} ${destination} 301\n`;
   });
-  return `${tracked && !tracked.endsWith("\n") ? `${tracked}\n` : tracked}${generated.join("\n")}\n`;
+  return `${tracked && !tracked.endsWith("\n") ? `${tracked}\n` : tracked}${generated.join("")}`;
 }
 
 function makeWritable(root: string): void {
