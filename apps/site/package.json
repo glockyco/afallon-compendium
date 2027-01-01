@@ -8,6 +8,7 @@
     "build:production": "SITE_STAGE=production SVELTE_KIT_OUT_DIR=.svelte-kit-build vite build",
     "preview:production": "bun run build:production && bun run scripts/preview-production.ts",
     "check": "SVELTE_KIT_OUT_DIR=.svelte-kit-check svelte-kit sync && SVELTE_KIT_OUT_DIR=.svelte-kit-check svelte-check --tsconfig ./tsconfig.check.json && tsc -p tsconfig.scripts.json && bun scripts/check-template-whitespace.ts",
+    "download:publication": "bun run scripts/download-publication.ts",
     "stage:production": "bun run scripts/stage-publication.ts",
     "assert:deployment": "bun run scripts/assert-deployment.ts && bun run scripts/audit-journeys.ts && bun run scripts/audit-text-links.ts",
     "verify:site": "bun run scripts/verify-site.ts",

@@ -17,7 +17,6 @@ This list holds only open work, in order. Start at the top. Change the order whe
 
 ## Maintenance
 
-- **Build the site in CI.** It could use the data of the live site. Today only a local build shows that a dependency update breaks the site.
 - **Build the catalog with less memory.** It needs up to 17 GB, probably because it keeps every scan file in memory at once.
 - **Unblock the Python updates.** One Python setting holds back 15 dependency updates.
 

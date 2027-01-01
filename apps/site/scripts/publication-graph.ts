@@ -74,7 +74,7 @@ export interface PublicationBaseline {
 
 // Every resource or image reference in a value, found by shape: a resource has a path and a schema id, and an image has
 // a url. This does not depend on the schema versions that the value uses.
-function referenceEdges(value: unknown, into: StaticResourceReference[] = []): StaticResourceReference[] {
+export function referenceEdges(value: unknown, into: StaticResourceReference[] = []): StaticResourceReference[] {
   if (Array.isArray(value)) {
     for (const entry of value) referenceEdges(entry, into);
     return into;

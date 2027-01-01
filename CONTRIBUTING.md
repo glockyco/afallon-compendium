@@ -22,6 +22,8 @@ bun run test
 bun run --cwd apps/site check
 ```
 
+CI also [builds the site from the live data](#run-the-site) in a separate job. A pull request can pass without that job, because a change that needs a new data format fails there until that data is live.
+
 The Python tests use uv. The browser check of guide photos and level controls also runs without game data. Pass the path to Chromium:
 
 ```sh
@@ -31,9 +33,13 @@ node scripts/verify-fixtures.mjs /path/to/chromium
 
 ## Run the site
 
-The site needs a publication, which is the data and images extracted from the game. The repository contains none. You need a publication root and the accepted publication it is compared with, either from someone who has extracted the game or from [your own extraction](#extract-game-data).
+The site needs a publication, which is the data and images extracted from the game. The repository contains none. Download the one that the live site uses, about 450 MB in 12,500 files. From the repository root:
 
-From the repository root:
+```sh
+bun run --cwd apps/site download:publication "$PWD/local/live-publication"
+```
+
+The command prints the directory of the publication inside that folder. Pass the folder to the staging command as the publication root, and the directory in it as the accepted publication. If you have [extracted the game](#extract-game-data) yourself, pass your own publication root and the accepted publication that it is compared with:
 
 ```sh
 bun run stage:production <publication-root> <accepted-publication-directory>
