@@ -249,6 +249,8 @@
   .site-footer h2 { margin: 0 0 .5rem; color: var(--c-text-strong); font: 600 1.25rem/1.3 var(--c-serif); }
   .site-footer section { display: grid; grid-template-columns: 11rem minmax(0, 1fr); align-items: baseline; gap: .5rem 1.25rem; padding: .85rem 0; border-bottom: 1px solid var(--c-line); }
   .site-footer h3 { margin: 0; color: var(--c-text-strong); font: 600 .9375rem/1.4 var(--c-serif); }
+  .site-footer h3 a { color: inherit; text-decoration-color: var(--c-line-strong); text-underline-offset: .2em; }
+  .site-footer h3 a:hover { color: var(--c-accent); }
   .site-footer ul { display: flex; flex-wrap: wrap; gap: .1rem 1.4rem; margin: 0; padding: 0; list-style: none; }
   .site-footer ul a { display: inline-flex; align-items: center; min-height: 1.75rem; color: var(--c-accent); text-decoration: none; }
   .site-footer ul a:hover { color: var(--c-accent-strong); text-decoration: underline; }

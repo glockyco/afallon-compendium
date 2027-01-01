@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { PublicKindEntry, PublicPlace } from '@afallon/contracts/public';
-  import { categoryLabel, placeCoverageNotes } from '@afallon/contracts/public/helpers';
+  import { categoryLabel, OVERWORLD_KEY, placeCoverageNotes } from '@afallon/contracts/public/helpers';
   import { base } from '$app/paths';
   import EntityLink from '../../EntityLink.svelte';
   import { formatNumber, levelText, listText } from '../../format';
@@ -40,6 +40,8 @@
 
   $: facts = document.facts;
   $: artwork = document.art.artwork;
+  // A challenge stone copies a part of the open world. Its start, which the page shows too, names that part.
+  $: variant = document.variantOf?.key === OVERWORLD_KEY ? undefined : document.variantOf;
   $: inhabitants = placeCreatureRows(document.bosses, document.creatures);
   $: quests = placeQuestRows(document.quests, document.questObjectives, document.questTurnIns);
   $: hasSide = document.startingRaces.length > 0 || document.challengeStoneStart !== undefined || document.entrances.length > 0
@@ -57,13 +59,13 @@
 </script>
 
 <!-- On phones the playable contents follow the artwork; desktop keeps the description before the contents. -->
-<DetailFrame side={hasSide && !tabs.length} answer={Boolean(artwork || document.description || summary.length || document.variantOf || coverage.length || document.parent)}>
+<DetailFrame side={hasSide && !tabs.length} answer={Boolean(artwork || document.description || summary.length || variant || coverage.length || document.parent)}>
   <svelte:fragment slot="head"><TitleBlock name={document.ref.name} typeLine={categoryLabel(facts.placeType)} facts={identity} mapHref={document.space ? placeOnMap(document.ref.key, document.variantOf ? 'all' : undefined) : undefined} {registry} /></svelte:fragment>
   <svelte:fragment slot="answer">
-    {#if artwork || document.description || summary.length || document.variantOf || coverage.length || document.parent}
+    {#if artwork || document.description || summary.length || variant || coverage.length || document.parent}
       <AnswerCard title="Explore this place">
         {#if artwork}<img class="artwork" src={`${base}/data/${artwork.url}`} width={artwork.width} height={artwork.height} alt={`${document.ref.name} artwork`} />{/if}
-        {#if document.variantOf}<p>A challenge version of <EntityLink ref={document.variantOf} {registry} />.</p>{/if}
+        {#if variant}<p>A challenge version of <EntityLink ref={variant} {registry} />.</p>{/if}
         {#if document.parent}<p>Part of <EntityLink ref={document.parent} {registry} />.</p>{/if}
         {#if summary.length}
           <div class="place-contents">
