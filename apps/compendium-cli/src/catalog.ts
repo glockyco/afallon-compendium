@@ -5,7 +5,7 @@ import { Assert } from "typebox/value";
 import { ArtifactStore, assertArtifactRunManifest } from "@afallon/artifacts";
 import { assembleCatalogFromPlan, type CatalogResult } from "@afallon/catalog";
 import { AcceptedBuildDescriptorSchema, CatalogPlanSchema, decodeContract, type ContentIdentity } from "@afallon/contracts";
-import { PublicationPlanSchema, assertPublicationPresentation, assertStaticResourceIdentity } from "@afallon/contracts/public";
+import { PublicationPlanSchema, assertPublicationPresentation } from "@afallon/contracts/public";
 import { queryCatalogSnapshot, unreleasedSeedWarnings } from "@afallon/publication";
 import { toolRevision } from "./build";
 
@@ -33,7 +33,7 @@ export async function catalogUnreleasedWarnings(store: ArtifactStore, catalog: C
     await store.verify(plan.presentation);
     const presentation: unknown = await Bun.file(store.objectPath(plan.presentation.sha256)).json();
     assertPublicationPresentation(presentation);
-    assertStaticResourceIdentity({ buildId: descriptor.buildId, catalogId: descriptor.catalog.catalogId }, presentation);
+    if (presentation.buildId !== descriptor.buildId) throw new Error(`The accepted presentation belongs to build ${presentation.buildId}, not ${descriptor.buildId}.`);
     if (presentation.unreleasedContent.length === 0) return [];
     const db = new Database(store.objectPath(catalog.sha256), { readonly: true, strict: true });
     try {

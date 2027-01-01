@@ -401,7 +401,10 @@ export type PublicationEffectDisplayName = Static<typeof PublicationEffectDispla
 
 export const PublicationPresentationSchema = Type.Object({
   schemaVersion: Type.Literal("compendium.publication-presentation.v3"),
-  ...StaticResourceIdentityFields,
+  buildId: text,
+  // The accepted presentation of build 27015156 still names its catalog. Nothing compares it, because every change of the
+  // code gives a new catalog, and publication checks each exclusion against the catalog itself.
+  catalogId: Type.Optional(hash),
   worldOffsets: Type.Array(PublicWorldOffsetSchema, { minItems: 1 }),
   spatialBounds: Type.Array(Type.Object({ mapSpaceId: text, minX: number, minY: number, maxX: number, maxY: number }, { additionalProperties: false }), { minItems: 1 }),
   capturedMapSpaceIds: Type.Array(text, { maxItems: 1, uniqueItems: true }),

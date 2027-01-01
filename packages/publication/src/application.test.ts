@@ -35,6 +35,8 @@ test("a candidate leaves out each excluded record, lists it, and passes the grap
     expect((await values(excluding, "compendium.static-exclusions.v2")).map((resource: { exclusions: unknown }) => resource.exclusions)).toEqual([[{ key: "items:417", reason: "test-record" }]]);
     await expect(publishFromPlan(store, await withPresentation(store, plan, (presentation) => { presentation.exclusions = [{ ...devRing, key: "items:999" }]; }), { ...options, select: false }))
       .rejects.toThrow("Exclusion items:999 (test-record) names a record that the catalog lacks.");
+    await expect(publishFromPlan(store, await withPresentation(store, plan, (presentation) => { presentation.buildId = "older-build"; }), { ...options, select: false }))
+      .rejects.toThrow("The presentation belongs to build older-build, not build.");
   } finally { await rm(root, { recursive: true, force: true }); }
 }, 60_000);
 

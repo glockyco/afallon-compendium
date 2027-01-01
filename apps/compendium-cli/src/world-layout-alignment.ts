@@ -104,7 +104,6 @@ export function alignWorldLayout(
   const halfHeight = options.halfHeight ?? 2304;
   if (!Number.isFinite(halfWidth) || halfWidth <= 0 || !Number.isFinite(halfHeight) || halfHeight <= 0) throw new Error("Layout half-width and half-height must be positive finite numbers.");
   if (presentation.buildId !== reviewed.buildId || presentation.buildId !== publication.buildId) throw new Error("Layout inputs belong to different builds.");
-  if (presentation.catalogId !== publication.catalogId) throw new Error("Presentation and publication catalog identities differ.");
 
   const presentationOffsets = uniqueByMapSpaceId(presentation.worldOffsets, "Presentation offsets");
   const reviewedOffsets = uniqueByMapSpaceId(reviewed.offsets, "Reviewed offsets");

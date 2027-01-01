@@ -23,7 +23,7 @@ test("catalog warnings name the accepted unreleased group and seed that gains a 
       const unplaced = await store.putFile(catalogPath);
 
       const presentation: PublicationPresentation = {
-        schemaVersion: "compendium.publication-presentation.v3", buildId: "accepted-build", catalogId,
+        schemaVersion: "compendium.publication-presentation.v3", buildId: "accepted-build",
         worldOffsets: [{ mapSpaceId: "world", worldX: 0, worldY: 0, source: "native", status: "placed" }],
         spatialBounds: [{ mapSpaceId: "world", minX: 0, minY: 0, maxX: 10, maxY: 10 }],
         capturedMapSpaceIds: [], exclusions: [],

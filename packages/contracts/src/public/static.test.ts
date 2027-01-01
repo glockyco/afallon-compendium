@@ -61,13 +61,13 @@ test("publication plans accept only immutable inputs and one reviewed captured m
   Assert(PublicationPlanSchema, plan);
   expect(() => Assert(PublicationPlanSchema, { ...plan, catalogPath: "catalog.sqlite" })).toThrow();
   expect(() => Assert(PublicationPlanSchema, { ...plan, release: { ...plan.release, dataDate: "28 September 2026" } })).toThrow();
-  const presentation = { schemaVersion: "compendium.publication-presentation.v3", buildId: "build", catalogId: "b".repeat(64), worldOffsets: [{ mapSpaceId: "world-surface", worldX: 0, worldY: 0, source: "native", status: "placed" }], spatialBounds: [{ mapSpaceId: "world-surface", minX: 0, minY: 0, maxX: 1, maxY: 1 }], capturedMapSpaceIds: ["world-surface"], exclusions: [], unreleasedContent: [] };
+  const presentation = { schemaVersion: "compendium.publication-presentation.v3", buildId: "build", worldOffsets: [{ mapSpaceId: "world-surface", worldX: 0, worldY: 0, source: "native", status: "placed" }], spatialBounds: [{ mapSpaceId: "world-surface", minX: 0, minY: 0, maxX: 1, maxY: 1 }], capturedMapSpaceIds: ["world-surface"], exclusions: [], unreleasedContent: [] };
   assertPublicationPresentation(presentation);
   expect(() => assertPublicationPresentation({ ...presentation, capturedMapSpaceIds: ["world-surface", "interior"] })).toThrow();
 });
 
 test("each reviewed exclusion names a key, a known reason, and its evidence once", () => {
-  const presentation = { schemaVersion: "compendium.publication-presentation.v3", buildId: "build", catalogId: "b".repeat(64), worldOffsets: [{ mapSpaceId: "world", worldX: 0, worldY: 0, source: "native", status: "placed" }], spatialBounds: [{ mapSpaceId: "world", minX: 0, minY: 0, maxX: 1, maxY: 1 }], capturedMapSpaceIds: [], unreleasedContent: [] };
+  const presentation = { schemaVersion: "compendium.publication-presentation.v3", buildId: "build", worldOffsets: [{ mapSpaceId: "world", worldX: 0, worldY: 0, source: "native", status: "placed" }], spatialBounds: [{ mapSpaceId: "world", minX: 0, minY: 0, maxX: 1, maxY: 1 }], capturedMapSpaceIds: [], unreleasedContent: [] };
   const scytheTest = { key: "items:220", reason: "test-record", evidence: "The internal name Scythe test marks a test record." };
   assertPublicationPresentation({ ...presentation, exclusions: [scytheTest] });
   expect(() => assertPublicationPresentation({ ...presentation, exclusions: [{ key: scytheTest.key, reason: scytheTest.reason }] })).toThrow();
@@ -78,7 +78,7 @@ test("each reviewed exclusion names a key, a known reason, and its evidence once
 });
 
 test("unreleased content groups name each seed once and never a reviewed exclusion", () => {
-  const presentation = { schemaVersion: "compendium.publication-presentation.v3", buildId: "build", catalogId: "b".repeat(64),
+  const presentation = { schemaVersion: "compendium.publication-presentation.v3", buildId: "build",
     worldOffsets: [{ mapSpaceId: "world", worldX: 0, worldY: 0, source: "native", status: "placed" }],
     spatialBounds: [{ mapSpaceId: "world", minX: 0, minY: 0, maxX: 1, maxY: 1 }], capturedMapSpaceIds: [], exclusions: [] };
   const sylvan = { id: "sylvan-thickets", label: "Sylvan Thickets", evidence: "The 0.16.7 patch notes say the region did not ship.", seeds: ["npcs:600", "npcs:601"] };
@@ -95,7 +95,7 @@ test("unreleased content groups name each seed once and never a reviewed exclusi
 });
 
 test("reviewed effect display names require evidence and unique effect keys", () => {
-  const presentation = { schemaVersion: "compendium.publication-presentation.v3", buildId: "build", catalogId: "b".repeat(64),
+  const presentation = { schemaVersion: "compendium.publication-presentation.v3", buildId: "build",
     worldOffsets: [{ mapSpaceId: "world", worldX: 0, worldY: 0, source: "native", status: "placed" }],
     spatialBounds: [{ mapSpaceId: "world", minX: 0, minY: 0, maxX: 1, maxY: 1 }], capturedMapSpaceIds: [], exclusions: [], unreleasedContent: [] };
   assertPublicationPresentation(presentation);
@@ -107,7 +107,7 @@ test("reviewed effect display names require evidence and unique effect keys", ()
 });
 
 test("reviewed place merges require evidence and cannot claim a source address twice", () => {
-  const presentation = { schemaVersion: "compendium.publication-presentation.v3", buildId: "build", catalogId: "b".repeat(64),
+  const presentation = { schemaVersion: "compendium.publication-presentation.v3", buildId: "build",
     worldOffsets: [{ mapSpaceId: "world", worldX: 0, worldY: 0, source: "native", status: "placed" }],
     spatialBounds: [{ mapSpaceId: "world", minX: 0, minY: 0, maxX: 1, maxY: 1 }], capturedMapSpaceIds: [], exclusions: [], unreleasedContent: [] };
   const woods = { sceneKey: "scenes:3", regionKey: "regions:Coalway woods", canonicalSlug: "coalway-woods", previousRegionSlug: "coalway-woods-overworld-zone" };

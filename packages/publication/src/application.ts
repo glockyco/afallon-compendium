@@ -227,7 +227,7 @@ export async function publishFromPlan(store: ArtifactStore, plan: PublicationPla
       await store.verify(plan.presentation);
       const presentation: unknown = JSON.parse(await readFile(store.objectPath(plan.presentation.sha256), "utf8"));
       assertPublicationPresentation(presentation);
-      assertStaticResourceIdentity({ buildId: plan.buildId, catalogId: plan.catalog.catalogId }, presentation);
+      if (presentation.buildId !== plan.buildId) throw new Error(`The presentation belongs to build ${presentation.buildId}, not ${plan.buildId}.`);
       await store.verify(plan.release.releaseNotes);
       const release = publicationRelease(plan.release, JSON.parse(await readFile(store.objectPath(plan.release.releaseNotes.sha256), "utf8")));
       db = new Database(store.objectPath(plan.catalog.object.sha256), { readonly: true, strict: true });
