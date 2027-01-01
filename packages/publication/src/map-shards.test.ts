@@ -186,6 +186,21 @@ test("names an object by its readable authored name and ignores placeholder name
   expect(placements.map((placement) => [placement[0], placement[3]])).toEqual([["named", "Old Gate"], ["placeholder", PUBLIC_MARKER_CATEGORY_LABELS.interactiveObject]]);
 });
 
+test("names nameless objects by what they are and leaves out invisible triggers", async () => {
+  const object = (path: string, type: string, isTrigger = true) => ({ isTrigger, interactableName: "", actions: [{ type: { name: type } }], source: { source: { hierarchyPath: path } } });
+  const placements = await publishCraftingPlacements([], [
+    { id: "fire", details: [object("World[0]/Warm fire (2)[1]/remove snow storm debuff[0]", "Effect")] },
+    { id: "mushroom", details: [object("World[0]/Exploding mushroom (21)[3]", "Effect")] },
+    { id: "pillar", details: [object("World[0]/Destroy pillar[3]", "CompleteTask", false)] },
+    { id: "scout", details: [object("World[0]/Scout[3]", "CompleteTask")] },
+    { id: "voice", details: [object("World[0]/Trigger voice line 2[3]", "Effect")] },
+    { id: "zone", family: "worldQuestZone", details: [{}] },
+  ].map((placement) => ({ label: null, roles: ["usefulInteraction"], family: "interactableObject", ...placement })));
+  expect(placements.map((placement) => [placement[0], placement[3]])).toEqual([
+    ["fire", "Warm Fire"], ["mushroom", "Exploding Mushroom"], ["pillar", "Quest Object"], ["scout", "Quest Area"], ["zone", "World Quest Area"],
+  ]);
+});
+
 test("publishes a typed Heroic Console without a placement role even when its area has another name", async () => {
   const placements = await publishCraftingPlacements([], [
     { id: "console", family: "heroicConsole", roles: [], label: "Oakenvale", details: [{ source: { sourceScene: { nativeId: 1 },

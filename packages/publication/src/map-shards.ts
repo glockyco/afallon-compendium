@@ -104,6 +104,20 @@ function sourceName(placement: CatalogMapPlacement): string | null {
   }
   return null;
 }
+/**
+ * The name of an object that the game leaves nameless, or undefined for a helper that nobody can see, such as the
+ * trigger of a voice line or of a zone without mounts.
+ */
+function unnamedObject(placement: CatalogMapPlacement): string | undefined {
+  if (placement.sourceDetails.some(({ family }) => family === "worldQuestZone")) return "World Quest Area";
+  const path = objectPath(placement) ?? "";
+  if (/\/Exploding mushroom\b[^/]*$/i.test(path)) return "Exploding Mushroom";
+  if (/\/Warm fire\b/i.test(path)) return "Warm Fire";
+  const objects = placement.sourceDetails.filter(({ family }) => family === "interactableObject").map(({ data }) => data);
+  const completesTask = objects.some((data) => Array.isArray(data.actions) && data.actions.some((action) => record(record(action)?.type)?.name === "CompleteTask"));
+  if (completesTask) return objects.every((data) => data.isTrigger === true) ? "Quest Area" : "Quest Object";
+  return objects.length > 0 && objects.every((data) => data.isTrigger === true) ? undefined : CATEGORY_LABELS.interactiveObject;
+}
 // A for-sale sign sells the property that its typed RPGProperty reference names.
 function propertiesSold(placement: CatalogMapPlacement): string[] {
   return placement.sourceDetails.flatMap(({ family, data }) => family === "propertyForSaleSign" && data.propertyReferenceStatus === "resolved" && typeof data.propertyID === "number" && Number.isInteger(data.propertyID) && data.propertyID >= 0
@@ -439,7 +453,9 @@ export async function generateMapShards(db: Database, store: ArtifactStore, page
       const serviceLabel = serviceData.map(flightPointLabel).find((value): value is string => value !== null);
       const pageNames = [...new Set(recordKeys.map((key) => pageOf.get(key)?.name).filter((name): name is string => Boolean(name)))];
       const label = foundCategories.has("heroicConsole") ? CATEGORY_LABELS.heroicConsole
-        : stone?.label || serviceLabel || readableName(placement.label) || pageNames.join(" / ") || sourceName(placement) || placementCategories.map((category) => CATEGORY_LABELS[category]).join(" / ");
+        : stone?.label || serviceLabel || readableName(placement.label) || pageNames.join(" / ") || sourceName(placement)
+          || (placementCategories.length === 1 && placementCategories[0] === "interactiveObject" ? unnamedObject(placement) : placementCategories.map((category) => CATEGORY_LABELS[category]).join(" / "));
+      if (!label) return [];
       const levels = npcLevelsAt(placement, gameplayByEntity);
       if (levels.size > 0) npcLevels.set(placement.placementId, levels);
       const level = placementLevel(placement, levels);
