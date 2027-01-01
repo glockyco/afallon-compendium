@@ -23,25 +23,25 @@
   }
 </script>
 
-<!-- The groups and their requirements form one sentence, so only its first phrase starts with a capital. -->
-<ul class="requirements">
+<!-- The groups and their requirements form one sentence, so only its first phrase starts with a capital. A paragraph can
+     hold the sentence, and HTML allows no list element there, so spans form the list. -->
+<span class="requirements" role="list">
   {#each requirements as group, groupIndex}
     {@const countLabel = requirementCountLabel(group)}
-    <li>
+    <span class="group" role="listitem">
       {#if countLabel}<span class="count">{countLabel}</span>{/if}
       {#each group.requirements as requirement, index}
         {@const prefix = kindLabels ? conditionPrefix(requirement) : ''}
         {@const starts = opensSentence && groupIndex === 0 && index === 0 && !countLabel && !prefix}
         {requirementSeparator(group, index)}<span class="condition">{#if prefix}<span class="kind">{prefix}</span>{' '}{/if}{#each requirement.spans as span, spanIndex}{#if 'ref' in span}<slot ref={span.ref} />{:else}{starts && spanIndex === 0 ? sentenceStart(span.text) : span.text}{/if}{/each}</span>
       {/each}
-    </li>
+    </span>
   {/each}
-</ul>
+</span>
 
 <style>
-  .requirements { display: inline; margin: 0; padding: 0; list-style: none; }
-  li { display: inline; font-size: var(--c-text-body); line-height: 1.5; }
-  li + li::before { content: ' and '; color: var(--c-text-dim); }
+  .group { font-size: var(--c-text-body); line-height: 1.5; }
+  .group + .group::before { content: ' and '; color: var(--c-text-dim); }
   .count, .kind { color: var(--c-text-dim); }
   .count { margin-right: .2rem; }
   .requirements :global(.entity-link), .requirements :global(.entity-text), .requirements :global(.entity-reference) { gap: .25rem; }

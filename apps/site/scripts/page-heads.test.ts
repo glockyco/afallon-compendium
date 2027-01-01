@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { pageHeadIssues, sitemapIssues } from './page-heads';
+import { pageHeadIssues, paragraphIssues, sitemapIssues } from './page-heads';
 
 const page = (title: string, description: string, canonical = 'https://afallon.compendiums.org/items/') =>
   `<html><head><title>${title}</title><meta name="description" content="${description}"><link rel="canonical" href="${canonical}"></head><body></body></html>`;
@@ -47,4 +47,9 @@ test('teleport effects keep complete heads but require noindex and stay out of t
   expect(sitemapIssues(sitemap, [ordinary, ...effectPaths], effectPaths)).toEqual([]);
   expect(sitemapIssues(`${sitemap}<loc>https://afallon.compendiums.org/effects/teleport-a/</loc>`, [ordinary, ...effectPaths], effectPaths))
     .toContain('effects/teleport-a/index.html: noindex page appears in sitemap');
+});
+
+test('reports a list inside a paragraph, which a browser moves out of it', () => {
+  expect(paragraphIssues('items/iron-ore/index.html', '<p>Needs <ul><li>Pickaxe</li></ul></p>')).toEqual(['items/iron-ore/index.html: a paragraph contains <ul>']);
+  expect(paragraphIssues('index.html', '<p>Needs <span role="list">Pickaxe</span></p><ul><li>One</li></ul><script>"<p><ul></p>"</script>')).toEqual([]);
 });

@@ -53,6 +53,17 @@ export function pageHeadIssues(pages: Iterable<{ path: string; html: string }>, 
   return issues;
 }
 
+/**
+ * A browser closes a paragraph when a list or another block starts inside it, so the page that arrives differs from the
+ * page that the script expects, and the block loses its place in the sentence.
+ */
+export function paragraphIssues(path: string, html: string): string[] {
+  const body = html.replace(/<script\b[\s\S]*?<\/script>/g, '');
+  const blocks = new Set([...body.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)]
+    .flatMap((match) => [...match[1]!.matchAll(/<(ul|ol|dl|div|table|section|article|details|figure|h[1-6]|p)\b/g)].map((block) => block[1]!)));
+  return [...blocks].map((block) => `${path}: a paragraph contains <${block}>`);
+}
+
 /** Noindex pages remain reachable through links but must not be submitted for indexing. */
 export function sitemapIssues(sitemap: string, htmlPaths: Iterable<string>, expectedNoindex: ReadonlySet<string>): string[] {
   const listed = new Set([...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map((match) => new URL(match[1]!).pathname));
@@ -68,10 +79,16 @@ export function sitemapIssues(sitemap: string, htmlPaths: Iterable<string>, expe
 
 export function assertPageHeads(outputDir: string, files: readonly string[], expectedNoindex: ReadonlySet<string> = EMPTY_NOINDEX): void {
   const html = files.filter((path) => path.endsWith('.html'));
+  const nesting: string[] = [];
   function* builtPages() {
-    for (const path of html) yield { path, html: readFileSync(join(outputDir, path), 'utf8') };
+    for (const path of html) {
+      const page = { path, html: readFileSync(join(outputDir, path), 'utf8') };
+      nesting.push(...paragraphIssues(path, page.html));
+      yield page;
+    }
   }
   const issues = pageHeadIssues(builtPages(), expectedNoindex);
+  issues.push(...nesting);
   issues.push(...sitemapIssues(readFileSync(join(outputDir, 'sitemap.xml'), 'utf8'), html, expectedNoindex));
-  if (issues.length) throw new Error(`Page head audit found ${issues.length} issue(s):\n${issues.slice(0, 20).join('\n')}${issues.length > 20 ? `\n… and ${issues.length - 20} more` : ''}`);
+  if (issues.length) throw new Error(`The page audit found ${issues.length} issue(s):\n${issues.slice(0, 20).join('\n')}${issues.length > 20 ? `\n… and ${issues.length - 20} more` : ''}`);
 }
