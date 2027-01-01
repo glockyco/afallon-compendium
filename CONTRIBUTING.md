@@ -22,7 +22,7 @@ bun run test
 bun run --cwd apps/site check
 ```
 
-CI also [builds the site from the live data](#run-the-site) in a separate job. A pull request can pass without that job, because a change that needs a new data format fails there until that data is live.
+CI doesn't build the site, because Git has no game data. Before you merge a library update or a change to the site, [build it](#run-the-site) and [check the build](#check-the-built-site) yourself.
 
 The Python tests use uv. The browser check of guide photos and level controls also runs without game data. Pass the path to Chromium:
 

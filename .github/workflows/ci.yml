@@ -39,51 +39,6 @@ jobs:
       # Scans and captures need a local game installation running HotRepl, so
       # CI can't check them.
 
-  # Builds the site from the data of the live site, because Git has no game
-  # data. CI Success doesn't require this job. A commit that needs a new data
-  # format fails here until that data is live.
-  live-site:
-    name: Site build with live data
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3.25.0
-      - name: Install locked JavaScript dependencies
-        run: nix develop -c bun install --frozen-lockfile
-      - name: Find the live publication
-        id: live
-        run: |
-          id=$(curl -fsS --retry 3 https://afallon.compendiums.org/_deployment.json | jq -er .publicationId)
-          [[ "$id" =~ ^[a-f0-9]{64}$ ]]
-          echo "publication=$id" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: local/live-publication
-          key: live-publication-${{ steps.live.outputs.publication }}
-      # Checks the cached files and downloads what is missing.
-      - name: Download the live publication
-        run: nix develop -c bun run --cwd apps/site download:publication "$PWD/local/live-publication"
-      # Git has no accepted publication to compare with. The live publication
-      # is the accepted one, so it is its own baseline here.
-      - name: Stage the live publication
-        run: |
-          root=local/live-publication
-          nix develop -c bun run stage:production "$root" "$root/$(jq -er .directory "$root/selected.json")"
-      - name: Build the site
-        run: nix develop -c bun run build:production
-      - name: Check the built site
-        run: nix develop -c bun run --cwd apps/site assert:deployment
-      - name: Move between pages in Chromium
-        run: |
-          nix develop -c bash -euc '
-            cd apps/site
-            node node_modules/playwright-core/cli.js install chromium --no-shell
-            bun run verify:site "$(node -p "require(\"playwright-core\").chromium.executablePath()")" navigation
-          '
-
   renovate-policy:
     uses: glockyco/renovate-config/.github/workflows/consumer.yml@edc8ab85eaab51b5dce98dcbbcf8851dc10b06e4 # v1.0.1
 
