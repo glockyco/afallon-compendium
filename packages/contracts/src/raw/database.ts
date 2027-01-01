@@ -26,11 +26,11 @@ export const GearSourceAssetSchema = Type.Object({
   source: Type.Union([Type.Literal("RPGBWeaponType.entryFileName"), Type.Literal("GameDatabase.ArmorSlots"), Type.Literal("GameDatabase.GemSocketTypes")]),
   key: SourceAssetKeySchema,
 });
-export const GearAssetReferenceSchema = Type.Object({
+const gearAssetReference = Type.Object({
   available: Type.Boolean(), nativeId: Type.Optional(integer), name: Type.Optional(nullableText), sourceName: Type.Optional(nullableText),
   sourceAsset: Type.Optional(Type.Union([GearSourceAssetSchema, Type.Null()])),
 });
-const gearReference = Type.Optional(GearAssetReferenceSchema);
+const gearReference = Type.Optional(gearAssetReference);
 const canonicalItem = Type.Object({
   ...canonicalEntry.properties,
   gameplay: Type.Intersect([rawObject, Type.Object({

@@ -2,6 +2,7 @@ import { Type, type Static, type TObject, type TProperties, type TSchema } from 
 import { decodeContract, RaceStatCaptureSchema, schemaRegistry, type Support } from "@afallon/contracts";
 import { entityKey, HEROIC_TIER_KEY, type ArtifactReference, type NormalizedCondition, type NormalizedProgressionFact, type NormalizedProgressionLink, type NormalizedReference, type NormalizedSpellbookNode, type NormalizedTalentNode, type ProgressionAppliedEffect, type ProgressionCustomStat, type ProgressionDetails, type ProgressionEnum, type ProgressionStat } from "@afallon/contracts/catalog";
 import { conditionFrom } from "./conditions";
+import { GearReferenceSchema } from "./decoders";
 import { pointer, type Blocker } from "./context";
 
 const integer = Type.Integer(), number = Type.Number(), boolean = Type.Boolean(), text = Type.String();
@@ -24,7 +25,7 @@ const actionAbilities = indexed(Type.Object({ keyType: valueEnum, abilityId: int
 const allocated = indexed(Type.Object({ statId: integer, maxValue: integer, cost: integer, valueAdded: integer, isPercent: boolean }));
 const applied = indexed(Type.Object({ effectId: integer, chance: number, effectRank: integer, target: valueEnum, delay: number, requirements: requirementGroups }));
 
-const ClassSchema = Type.Object({ autoAttackAbilityId: integer, levelTemplateId: integer, stats: baseStat, customStats: customStat, useStatListTemplate: boolean, statListTemplate: statTemplate, skillBonuses: indexed(Type.Object({ skillId: integer, amount: integer })), talentTreeIds: indexed(Type.Object({ talentTreeId: integer })), spellbookIds: indexed(Type.Object({ spellbookId: integer })), startItems, actionAbilities, allocationStatPoints: integer, allocatedStatsEntries: allocated, allocatedStatsEntriesGame: allocated });
+const ClassSchema = Type.Object({ allowedWeaponTypes: Type.Array(GearReferenceSchema), autoAttackAbilityId: integer, levelTemplateId: integer, stats: baseStat, customStats: customStat, useStatListTemplate: boolean, statListTemplate: statTemplate, skillBonuses: indexed(Type.Object({ skillId: integer, amount: integer })), talentTreeIds: indexed(Type.Object({ talentTreeId: integer })), spellbookIds: indexed(Type.Object({ spellbookId: integer })), startItems, actionAbilities, allocationStatPoints: integer, allocatedStatsEntries: allocated, allocatedStatsEntriesGame: allocated });
 const SkillSchema = Type.Object({ automaticallyAdded: boolean, maxLevel: integer, levelTemplateId: integer, talentTreeIds: indexed(Type.Object({ talentTreeId: integer })), stats: baseStat, customStats: customStat, useStatListTemplate: boolean, statListTemplate: statTemplate, startItems, actionAbilities });
 const LevelSchema = Type.Object({ levels: integer, baseExperience: integer, increaseAmount: number, allLevels: indexed(Type.Object({ level: integer, name: nullableText, experienceRequired: integer })) });
 const EffectSchema = Type.Object({
@@ -61,7 +62,7 @@ const AbilitySchema = Type.Object({
   rankMechanics: list(Type.Object({ rankIndex: integer, unlockCost: integer, activationType: valueEnum, castTime: number, channelTime: number, cooldown: number, usesGlobalCooldown: boolean, minRange: number, maxRange: number, targetType: valueEnum, areaRadius: number, coneDegree: number, coneRange: number, projectileCount: integer, maxUnitsHit: integer, effectsApplied: applied, casterEffectsApplied: applied, requirements: requirementGroups })),
 }, { additionalProperties: true });
 
-for (const [name, schema] of [["class", ClassSchema], ["skill", SkillSchema], ["level-template", LevelSchema], ["effect", EffectSchema], ["enchantment", EnchantmentSchema], ["stat", StatSchema], ["faction", FactionSchema], ["tree-point", TreePointSchema], ["bonus", BonusSchema], ["talent-tree", TalentTreeSchema], ["spellbook", SpellbookSchema], ["race", RaceSchema], ["ability", AbilitySchema]] as const) schemaRegistry.register(`compendium.catalog-${name}-progression.v${["effect", "talent-tree", "race"].includes(name) ? 2 : 1}`, schema);
+for (const [name, schema] of [["class", ClassSchema], ["skill", SkillSchema], ["level-template", LevelSchema], ["effect", EffectSchema], ["enchantment", EnchantmentSchema], ["stat", StatSchema], ["faction", FactionSchema], ["tree-point", TreePointSchema], ["bonus", BonusSchema], ["talent-tree", TalentTreeSchema], ["spellbook", SpellbookSchema], ["race", RaceSchema], ["ability", AbilitySchema]] as const) schemaRegistry.register(`compendium.catalog-${name}-progression.v${["class", "effect", "talent-tree", "race"].includes(name) ? 2 : 1}`, schema);
 schemaRegistry.register("compendium.catalog-race-progression.v3", raceWithStats);
 
 export function decodeRaceGameplay(value: unknown, reference: ArtifactReference, path: string, capturedStats: true): Static<typeof raceWithStats>;

@@ -2,7 +2,7 @@ import type { NormalizedItemGameAction, NormalizedReference, ProvenanceReference
 import type { Blocker } from "./context";
 import type { ItemGameplay } from "./decoders";
 
-type Targets = Extract<NonNullable<ItemGameplay["gameActions"]>["actions"][number], { targets: unknown }>["targets"];
+type Targets = Extract<ItemGameplay["gameActions"]["actions"][number], { targets: unknown }>["targets"];
 type Resolve = (kind: string, nativeId: number, label: string, path: string, provenance: ProvenanceReference[]) => NormalizedReference | null;
 
 // The target field that GameActionsManager reads for each action type, and the catalog kind of that target. A null kind
@@ -33,14 +33,10 @@ const UNTARGETED = new Set(["DialogueNode", "CombatState", "Dismount", "GameObje
  * action, amount, and target. A target that is unset, not captured, or missing from the catalog becomes a coverage issue.
  */
 export function itemGameActions(entityKey: string, gameActions: ItemGameplay["gameActions"], path: string, provenance: ProvenanceReference[], resolve: Resolve, blockers: Blocker[]): NormalizedItemGameAction[] {
-  if (!gameActions) return [];
   const template = gameActions.template === null ? null : { nativeId: gameActions.template.nativeId, name: gameActions.template.internalName };
   return gameActions.actions.flatMap((action) => {
     const actionPath = `${path}/gameActions/actions/${action.sourceIndex}`;
     if ("unavailable" in action) { blockers.push({ kind: "unavailable-game-action", key: `${entityKey}:${action.sourceIndex}`, detail: action.unavailable, provenance }); return []; }
-    if (action.alterAction === undefined || action.requirements === undefined || action.visualEffect === undefined) {
-      throw new Error(`Item ${entityKey} action ${action.sourceIndex} lacks the 0.16.3 action mode, requirements, or visual effect capture.`);
-    }
     const type = action.type.name, teleport = type === "Teleport";
     const spec = teleport ? (action.teleportType.name === "GameScene" ? { field: "gameSceneId" as const, kind: "scenes", label: "Scene" } : null) : GAME_ACTION_TARGETS[type] ?? null;
     if (spec === null && !teleport && !UNTARGETED.has(type)) blockers.push({ kind: "unsupported-game-action", key: `${entityKey}:${action.sourceIndex}`, detail: `Game action type ${type} has no known target rule.`, provenance });

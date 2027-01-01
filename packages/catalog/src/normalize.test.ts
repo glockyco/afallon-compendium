@@ -7,6 +7,7 @@ import { classifyItemCondition } from "./conditions";
 import type { AdmittedCatalog } from "./evidence";
 import type { Blocker, SceneContext } from "./context";
 import { questMinimumLevel } from "./decoders";
+import { gearValue, itemGameplay, itemTypeValue, npcGameplay, questGameplay, sourcedValue } from "./gameplay-fixture.test";
 import { ownerGameActions, worldOwnerGameActions } from "./owner-actions";
 import { worldRelations } from "./world";
 import type { ItemSourceAccumulator } from "./relations";
@@ -83,9 +84,9 @@ function admitted(gearSetGameplay: unknown): AdmittedCatalog {
   } as unknown as AdmittedCatalog;
 }
 
-function admittedNpc(npcGameplay: unknown): AdmittedCatalog {
+function admittedNpc(gameplay: Record<string, unknown>): AdmittedCatalog {
   return {
-    canonical: { value: { items: [], npcs: [{ nativeId: 399, gameplay: npcGameplay }], quests: [], scenes: [], regions: [], properties: [], stats: [] }, reference },
+    canonical: { value: { items: [], npcs: [{ nativeId: 399, gameplay: npcGameplay(gameplay) }], quests: [], scenes: [], regions: [], properties: [], stats: [] }, reference },
     relationships: { value: { tasks: [], adventurerWorldSettings: emptyAdventurerWorld }, reference },
     lootRules: { value: { itemLevels: [] }, reference },
     support: { value: { tables: {} }, reference },
@@ -102,13 +103,6 @@ function admittedNpc(npcGameplay: unknown): AdmittedCatalog {
     },
   } as unknown as AdmittedCatalog;
 }
-
-const itemGameplay = (value: Record<string, unknown>) => ({
-  actionAbilities: [],
-  gameActions: { useTemplateFlag: false, template: null, available: true, actions: [] },
-  nativeUseTooltip: { generator: "ConsumableTooltip.Build(RPGItem, false)", includeHint: false, succeeded: true, text: null, error: null },
-  ...value,
-});
 
 function admittedItems(items: Array<{ nativeId: number; gameplay: unknown }>, stats: Array<{ nativeId: number; gameplay: { isPercentStat: boolean } }> = []): AdmittedCatalog {
   return {
@@ -148,10 +142,9 @@ test("resolves every gear set member and tier stat to its entity", () => {
 });
 
 test("keeps only equipment fields that apply to each item type", () => {
-  const available = (name: string) => ({ available: true, name });
   const items = [
-    { nativeId: 1175, gameplay: itemGameplay({ itemType: available("WEAPON"), rarity: available("Rare"), armorSlot: available("BELT"), armorType: available("CLOTH"), weaponSlot: available("Ranged"), weaponType: available("Crossbow"), weaponDamageType: { available: true, nativeId: 7, name: "Fire" }, attackMode: "Ranged", physicalLabel: "Piercing" }) },
-    { nativeId: 1177, gameplay: itemGameplay({ itemType: available("Trinket"), rarity: available("Rare"), armorSlot: available("Trinket"), armorType: available("JEWELRY"), weaponSlot: { available: false }, weaponType: { available: false }, weaponDamageType: { available: false }, attackMode: "Melee", physicalLabel: "Bludgeoning" }) },
+    { nativeId: 1175, gameplay: itemGameplay({ itemType: itemTypeValue("WEAPON"), rarity: sourcedValue("Rare"), armorSlot: gearValue("BELT"), armorType: sourcedValue("CLOTH"), weaponSlot: sourcedValue("Ranged"), weaponType: gearValue("Crossbow"), weaponDamageType: { available: true, nativeId: 7, name: "Fire" }, attackMode: "Ranged", physicalLabel: "Piercing" }) },
+    { nativeId: 1177, gameplay: itemGameplay({ itemType: itemTypeValue("Trinket"), rarity: sourcedValue("Rare"), armorSlot: gearValue("Trinket"), armorType: sourcedValue("JEWELRY"), attackMode: "Melee", physicalLabel: "Bludgeoning" }) },
   ];
   const blockers: Blocker[] = [];
   const rows = collectTypedFacts(admittedItems(items), [entity("items", 1175, "Fenfoot's Hivecleaver"), entity("items", 1177, "Knotted Rootguard")], [] as NormalizedDatabaseInput["bindings"], [], blockers);
@@ -267,11 +260,9 @@ test("keeps each item game action in order with its resolved target, and reports
     { nativeId: 1, gameplay: itemGameplay({ gameActions: { useTemplateFlag: false, template: null, available: true, actions: [gameAction(0, "Recipe", { recipeId: 7 }), gameAction(1, "TriggerSound"), gameAction(2, "Recipe", { recipeId: 99 })] } }) },
     // A template list: the game reads the template's actions, and each action keeps the template identity.
     { nativeId: 2, gameplay: itemGameplay({ gameActions: { useTemplateFlag: true, template: { nativeId: 4, internalName: "Scroll actions", fileName: null }, available: true, actions: [gameAction(0, "Bonus", { bonusId: 5 }), gameAction(1, "Teleport", { gameSceneId: 12 }, "GameScene"), gameAction(2, "Dialogue", { dialogueId: 3 }), gameAction(3, "Recipe")] } }) },
-    // A scan from before the capture has no list.
-    { nativeId: 3, gameplay: { actionAbilities: [], nativeUseTooltip: itemGameplay({}).nativeUseTooltip } },
   ];
   const blockers: Blocker[] = [];
-  const entities = [entity("items", 1, "Recipe Molten loop"), entity("items", 2, "Scroll"), entity("items", 3, "Old item"), entity("recipes", 7, "Molten loop"), entity("scenes", 12, "Coalway")];
+  const entities = [entity("items", 1, "Recipe Molten loop"), entity("items", 2, "Scroll"), entity("recipes", 7, "Molten loop"), entity("scenes", 12, "Coalway")];
   const rows = collectTypedFacts(admittedItems(items), entities, [] as NormalizedDatabaseInput["bindings"], [], blockers, new Map([["bonuses:5", "Swift"]]));
 
   expect(rows.itemGameActions.map((row) => [row.entityKey, row.actionIndex, row.template?.name ?? null, row.type, row.nodeAction, row.target])).toEqual([
@@ -287,7 +278,6 @@ test("keeps each item game action in order with its resolved target, and reports
     ["missing-reference", "/items/0/gameplay/gameActions/actions/2/targets/recipeId:recipes:99"],
     ["uncaptured-game-action-target", "items:2:2"],
     ["unset-game-action-target", "items:2:3"],
-    ["uncaptured-item-game-actions", "items"],
   ]);
 });
 
@@ -414,8 +404,8 @@ test("combines row and canonical percentage semantics for item stats", () => {
       { sourceIndex: 0, statId: 1, amount: 5, isPercent: false },
       { sourceIndex: 1, statId: 3, amount: 7, isPercent: true },
     ],
-    randomStats: [{ sourceIndex: 0, statId: 2, minValue: 3, maxValue: 9, isPercent: false }],
-    gemData: { stats: [{ sourceIndex: 0, statId: 4, amount: 4, isPercent: false }] },
+    randomStats: [{ sourceIndex: 0, statId: 2, minValue: 3, maxValue: 9, isPercent: false, isInt: true, chance: 100 }],
+    gemData: { socketType: "", gemSocketType: gearValue("Gem"), stats: [{ sourceIndex: 0, statId: 4, amount: 4, isPercent: false }] },
   });
   const stats = [
     { nativeId: 1, name: "Lifesteal", isPercentStat: true },
@@ -440,14 +430,14 @@ test("classifies every supported item predicate without a generic fallback", () 
 });
 
 test("normalizes adventurer references and an authored flight network", () => {
-  const npcGameplay = {
+  const gameplay = {
     npcType: { value: 9, name: "ADVENTURER" }, creatureType: { value: 2, name: "HUMANOID" }, isFlightMaster: true, flightNetworkResourcePath: "FlightPaths/Afallon Flight Network 1", flightStopId: "camp", flightInteractionDistance: 8,
     adventurer: { authored: true, classId: 1, preferredTreeId: 3, keepPhaseAbilities: true, raceId: 6, aiLogicTemplateKey: "Templates/Healer", specialization: { available: true, classId: 1, role: { value: 2, name: "Healer" }, preferredTreeId: 3, behaviorName: "Support", priorityAbilities: [10], blockedAbilities: [11], blockedBonuses: [2], allowedForms: [4] } },
     flightNetwork: { available: true, networkId: "Afallon", sceneName: "Coalway outdoors", mapWorldBounds: { x: 0, y: 0, width: 100, height: 100 }, minimumFlyoverHeight: 40, currencyId: 5, stops: [{ id: "camp", name: "Camp", landingPosition: { x: 1, y: 2, z: 3 }, landingYaw: 90, knownInitially: true }], routes: [{ from: "camp", to: "camp", bidirectional: true, fare: 5, speed: 20, departureCruiseWaypoint: 0, arrivalCruiseWaypoint: 0, waypoints: [] }] },
   };
   const entities = [entity("npcs", 399, "Skywarden"), entity("classes", 1, "Cleric"), entity("races", 6, "Human"), entity("talentTrees", 3, "Restoration"), entity("abilities", 10, "Heal"), entity("abilities", 11, "Strike"), entity("currencies", 5, "Silver")];
   const blockers: Blocker[] = [];
-  const rows = collectTypedFacts(admittedNpc(npcGameplay), entities, [] as NormalizedDatabaseInput["bindings"], [], blockers);
+  const rows = collectTypedFacts(admittedNpc(gameplay), entities, [] as NormalizedDatabaseInput["bindings"], [], blockers);
 
   expect(blockers).toEqual([]);
   expect(rows.npcFacts[0]?.adventurer).toMatchObject({ class: { entityKey: "classes:1", label: "Cleric" }, race: { entityKey: "races:6", label: "Human" }, preferredTree: { entityKey: "talentTrees:3", label: "Restoration" }, specialization: { role: "Healer", priorityAbilities: [{ entityKey: "abilities:10", label: "Heal" }] } });
@@ -455,13 +445,13 @@ test("normalizes adventurer references and an authored flight network", () => {
 });
 
 test("keeps an unplaced flight stop as an explicit coverage blocker", () => {
-  const npcGameplay = {
+  const gameplay = {
     isFlightMaster: true,
     flightStopId: "training-camp",
     flightNetwork: { available: true, networkId: "Afallon", sceneName: "Test Area", mapWorldBounds: { x: 0, y: 0, width: 100, height: 100 }, minimumFlyoverHeight: 40, currencyId: null, stops: [{ id: "training-camp", name: "Training Camp", landingPosition: { x: 1, y: 2, z: 3 }, landingYaw: 90, knownInitially: true }], routes: [] },
   };
   const blockers: Blocker[] = [];
-  const rows = collectTypedFacts(admittedNpc(npcGameplay), [entity("npcs", 399, "Skywarden")], [] as NormalizedDatabaseInput["bindings"], [], blockers);
+  const rows = collectTypedFacts(admittedNpc(gameplay), [entity("npcs", 399, "Skywarden")], [] as NormalizedDatabaseInput["bindings"], [], blockers);
 
   expect(rows.npcFacts[0]?.flightNetwork?.stops[0]?.resolution).toEqual({ state: "unresolved", candidates: [], issues: ["Flight network scene \"Test Area\" is absent from the current scene catalog."] });
   expect(blockers).toMatchObject([{ kind: "unresolved-flight-stop-space", key: "flight-stop:Afallon:Test Area:training-camp" }]);
@@ -487,7 +477,7 @@ test("keeps an unresolvable gear set member as an unresolved endpoint and a cove
 test("decodes quest localization and derives the largest mandatory minimum level", () => {
   const admittedQuest = {
     ...admittedItems([]),
-    canonical: { value: { items: [], npcs: [], quests: [{ nativeId: 8, gameplay: { questChainOrder: 3, questChainName: "wrong gameplay value", objectiveText: "wrong", completedDescription: "wrong" }, localization: { questChainName: "  Wanderer  ", objectiveText: "  Find the camp  ", completedDescription: "   " } }], scenes: [], regions: [], properties: [], stats: [] }, reference },
+    canonical: { value: { items: [], npcs: [], quests: [{ nativeId: 8, gameplay: questGameplay({ questChainOrder: 3 }), localization: { questChainName: "  Wanderer  ", objectiveText: "  Find the camp  ", completedDescription: "   " } }], scenes: [], regions: [], properties: [], stats: [] }, reference },
   } as unknown as AdmittedCatalog;
   const condition = { conditionId: "level", ownerKey: "quests:8", semantics: "inline-requirements", payload: { groups: [{ requirements: [{ requirementType: "Level", conditionRule: "Mandatory", value: { name: "EqualOrAbove" }, amount1: 16 }] }] } } as NormalizedDatabaseInput["conditions"][number];
   const rows = collectTypedFacts(admittedQuest, [entity("quests", 8, "Camp search")], [], [condition], []);
@@ -496,9 +486,10 @@ test("decodes quest localization and derives the largest mandatory minimum level
 
 test("takes the game's level range and dungeon from quest-levels evidence and only the selected requirement set", () => {
   const levels = { path: "quest-levels.json", sha256: "e".repeat(64) };
+  const localization = { questChainName: null, objectiveText: null, completedDescription: null };
   const admittedQuest = {
     ...admittedItems([]),
-    canonical: { value: { items: [], npcs: [], quests: [{ nativeId: 8, gameplay: { useRequirementsTemplate: true }, localization: {} }, { nativeId: 9, gameplay: {}, localization: {} }], scenes: [], regions: [], properties: [], stats: [] }, reference },
+    canonical: { value: { items: [], npcs: [], quests: [{ nativeId: 8, gameplay: questGameplay({ useRequirementsTemplate: true }), localization }, { nativeId: 9, gameplay: questGameplay(), localization }], scenes: [], regions: [], properties: [], stats: [] }, reference },
     questLevels: { value: { schemaVersion: "compendium.quest-levels.v1", sourceCount: 2, quests: [{ nativeId: 8, levelRange: { min: 18, max: 20 }, dungeonSceneId: 46 }, { nativeId: 9, levelRange: null, dungeonSceneId: null }] }, reference: levels },
   } as unknown as AdmittedCatalog;
   const level = (conditionId: string, semantics: string, amount1: number) => ({ conditionId, ownerKey: "quests:8", semantics, payload: { groups: [{ requirements: [{ requirementType: "Level", conditionRule: "Mandatory", value: { name: "EqualOrAbove" }, amount1 }] }] } }) as NormalizedDatabaseInput["conditions"][number];

@@ -15,6 +15,7 @@ const levelRequirement = { useRequirementsTemplate: false, template: null, group
 const entry = (nativeId: number, name: string) => ({ nativeId, name, internalName: name });
 const table = (rows: Array<{ id: number; name: string; gameplay: Record<string, unknown> }>) => rows.map((row) => ({ sourceKey: row.id, entry: entry(row.id, row.name), gameplay: row.gameplay }));
 const classGameplay = (talentTreeIds: number[], spellbookIds: number[]) => ({
+  allowedWeaponTypes: [],
   autoAttackAbilityId: -1, levelTemplateId: -1, stats: [], customStats: [], useStatListTemplate: false, statListTemplate: null, skillBonuses: [],
   talentTreeIds: talentTreeIds.map((talentTreeId, sourceIndex) => ({ sourceIndex, talentTreeId })), spellbookIds: spellbookIds.map((spellbookId, sourceIndex) => ({ sourceIndex, spellbookId })),
   startItems: [], actionAbilities: [], allocationStatPoints: 0, allocatedStatsEntries: [], allocatedStatsEntriesGame: [],

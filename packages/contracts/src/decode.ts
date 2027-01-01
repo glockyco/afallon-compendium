@@ -15,7 +15,7 @@ function validator(schema: TSchema): Validator<{}, TSchema> | null {
   validators.set(schema, compiled);
   return compiled;
 }
-function accepts<T extends TSchema>(schema: T, value: unknown): value is Static<T> {
+export function accepts<T extends TSchema>(schema: T, value: unknown): value is Static<T> {
   return validator(schema)?.Check(value) ?? false;
 }
 
