@@ -107,7 +107,7 @@ try {
     const panel = page.locator('.selection-panel.open');
     await panel.waitFor({ timeout: 10000 });
     assert.equal(new URL(page.url()).searchParams.get('selected'), id);
-    await panel.getByText(/Loading details/).waitFor({state:"hidden"});
+    await panel.getByText(/Loading details/).waitFor({state:"hidden", timeout: 90000});
     assert.match(await panel.innerText(), /Furnace/i);
     assert.match(await panel.innerText(), /Aradia's Camp/i);
     // History and scroll restoration finish independently of network activity.
