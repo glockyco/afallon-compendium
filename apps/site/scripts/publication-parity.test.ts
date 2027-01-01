@@ -39,7 +39,7 @@ function summary(overrides: Partial<PublicationSummary> = {}): PublicationSummar
 
 // A publication with one map at its reviewed offset, its game-map layer, and one placement, whose search lists each
 // document.
-function view(documents: ReadonlyArray<{ ref: { kind: string; key: string; icon?: { url: string } }; crafting?: unknown; teaches?: unknown; recipes?: unknown; effect?: unknown }>): PublicationView {
+function view(documents: ReadonlyArray<{ ref: { kind: string; key: string; icon?: { url: string } }; variants?: unknown; crafting?: unknown; teaches?: unknown; recipes?: unknown; effect?: unknown }>): PublicationView {
   const art = documents.flatMap((document) => document.ref.icon ? [document.ref.icon.url] : []);
   return {
     publication: {
@@ -175,7 +175,7 @@ test("rejects map layout and imagery registration changes", () => {
   expect(() => assertNonRegressivePublication(summary({ tileLayers: new Map([["world:game-map:world", { id: "world", mapSpaceId: "world", label: "World", kind: "game-map", tileSize: 256, minZoom: 0, maxZoom: 0, extent: [0, 0, 11, 10], tiles: [] } satisfies PublicTileLayer]]) }), summary())).toThrow("imagery extent");
   const baseline = summary();
   const world = baseline.tileLayers.get("world:game-map:world")!;
-  baseline.tileLayers.set("world:game-map:world", { ...world, tiles: [{ z: 0, x: 0, y: 0, url: "assets/tile.webp", sha256: "a".repeat(64), bytes: 1, width: 256, height: 256, state: "captured" }] });
+  baseline.tileLayers.set("world:game-map:world", { ...world, tiles: [{ z: 0, x: 0, y: 0, sha256: "a".repeat(64) }] });
   expect(() => assertNonRegressivePublication(summary(), baseline)).toThrow("imagery tiles");
 });
 

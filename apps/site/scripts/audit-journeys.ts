@@ -71,18 +71,18 @@ for (const [index, slug] of tutorial.entries()) {
   assert(page.kind === 'quests');
   const quest = page.document;
   assert.equal(quest.facts.chain?.order, index + 1, slug);
-  assert(quest.starts.some(start => start.kind === 'npc' && start.npc.slug === 'darian'), slug);
+  assert(quest.starts.some(start => start.kind === 'npc' && slugOf(start.npc) === 'darian'), slug);
   assert(html('/quests/' + slug + '/').includes('id="directions"'), slug);
-  const gold = quest.rewards.filter(r => ['gold', 'gold-coin'].includes(r.counterpart.slug) && !r.choice);
+  const gold = quest.rewards.filter(r => ['gold', 'gold-coin'].includes(slugOf(r.counterpart) ?? '') && !r.choice);
   assert.equal(gold.reduce((sum, reward) => sum + reward.count, 0), [40, 30, 0, 40][index], slug);
   if (slug === 'explosive-escape') assert.equal(quest.rewardChoices.length, 3);
   const target = index === tutorial.length - 1 ? 'lysander-blazeborn' : 'darian';
-  assert(quest.turnIns.some(end => end.npc.slug === target), slug);
+  assert(quest.turnIns.some(end => slugOf(end.npc) === target), slug);
 }
 for (const [slug, gold] of [['whispers-of-the-meadow-song', 20], ['return-to-the-arcane-weaver', 50]] as const) {
   const page = await loader.loadDocument('quests', slug);
   assert(page.kind === 'quests' && page.document.rewards.some(reward =>
-    !reward.choice && reward.counterpart.slug === 'gold-coin' && reward.count === gold), 'Review reward for ' + slug);
+    !reward.choice && slugOf(reward.counterpart) === 'gold-coin' && reward.count === gold), 'Review reward for ' + slug);
   assert(html('/quests/' + slug).includes('id="directions"'));
 }
 for (const [slug, counts] of [
@@ -170,12 +170,12 @@ for (const [slug, ingredient, count] of [['chest-key', 'iron-bar', 2], ['iron-ba
   const item = await loader.loadDocument('items', slug);
   assert(item.kind === 'items' && item.document.crafting?.learnedByDefault);
   const recipe = item.document.crafting;
-  assert.equal(recipe.product.count, 1);
-  assert.deepEqual(recipe.materials.map(row => [row.counterpart.slug, row.count]), [[ingredient, count]]);
+  assert.equal(recipe.product?.count, 1);
+  assert.deepEqual(recipe.materials.map(row => [slugOf(row.counterpart), row.count]), [[ingredient, count]]);
 }
 const alternative = await loader.loadDocument('quests', 'cleansing-the-swamp');
 assert(alternative.kind === 'quests' && alternative.document.rewards.some(reward =>
-  !reward.choice && reward.counterpart.slug === 'iron-bar' && reward.count === 2));
+  !reward.choice && slugOf(reward.counterpart) === 'iron-bar' && reward.count === 2));
 for (const id of Object.values(camp)) {
   const path = id === camp.lily || id === camp.merchant ? '/quests/whispers-of-the-meadow-song/' : '/start/';
   assert(html(path).includes('selected=' + id), 'Missing exact destination on ' + path);

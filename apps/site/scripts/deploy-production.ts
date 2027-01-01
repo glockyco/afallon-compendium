@@ -9,7 +9,7 @@ import { AcceptedBuildDescriptorSchema } from "@afallon/contracts";
 import { StaticResourceReferenceSchema } from "@afallon/contracts/public";
 import { deploymentPaths } from "../deployment-paths.mjs";
 import { hashFile, parseJson } from "./deployment-files";
-import { selectedPublicationDirectory, stagePublication, type DeploymentMetadata } from "./stage-publication.ts";
+import { selectedPublicationDirectory, stagePublication, type DeploymentMetadata } from "./stage-publication";
 
 type LiveDeployment = DeploymentMetadata & { commit: string };
 

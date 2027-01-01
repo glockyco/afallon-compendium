@@ -1,7 +1,9 @@
 import { strict as assert } from 'node:assert';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseDocument, type Element, type Node } from 'htmlparser2';
+import type { ChildNode, Element } from 'domhandler';
+import { parseDocument } from 'htmlparser2';
+import { isPublicPageKind } from '@afallon/contracts/public';
 import { serverMapLoader } from '../src/lib/server/publication';
 import { CHALLENGE_GOALS } from '../src/lib/challenge-goals';
 import { TEXT_TOPICS } from '../src/lib/text-links';
@@ -23,19 +25,19 @@ for (const [topic, href] of Object.entries(TEXT_TOPICS)) {
   if (url.hash) assert(html(url.pathname).includes(`id="${url.hash.slice(1)}"`), `"${topic}" leads to ${href}, which has no such section`);
   const kind = root.kinds.find((row) => `/${row.route}/` === url.pathname);
   for (const [facet, value] of url.searchParams) {
-    assert(kind && (await loader.loadList(kind.kind)).rows.some((row) => row.facets[facet]?.includes(value)), `"${topic}" leads to ${href}, which lists nothing`);
+    assert(kind && (isPublicPageKind(kind.kind) || kind.kind === 'recipes') && (await loader.loadList(kind.kind)).rows.some((row) => row.facets[facet]?.includes(value)), `"${topic}" leads to ${href}, which lists nothing`);
   }
 }
 
 const names = [...new Set(entries.flatMap(({ ref, document }) => document && ref.name.length > 3 && !WORDS.has(ref.name) ? [ref.name] : []))].sort((a, b) => b.length - a.length);
 const pattern = new RegExp(`(?<![\\w-])(${names.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})s?(?![\\w-])`, 'g');
-const isElement = (node: Node): node is Element => 'attribs' in node;
-const children = (node: Node): Node[] => 'children' in node ? node.children as Node[] : [];
-const text = (node: Node): string => node.type === 'text' ? (node as Node & { data: string }).data : children(node).map(text).join('');
-const find = (node: Node, test: (element: Element) => boolean): Element[] => isElement(node) && test(node) ? [node] : children(node).flatMap((child) => find(child, test));
-const all = (node: Node, test: (element: Element) => boolean): Element[] => isElement(node) && tooltip(node) ? [] : [...(isElement(node) && test(node) ? [node] : []), ...children(node).flatMap((child) => all(child, test))];
+const isElement = (node: ChildNode): node is Element => 'attribs' in node;
+const children = (node: ChildNode): ChildNode[] => 'children' in node ? node.children as ChildNode[] : [];
+const text = (node: ChildNode): string => node.type === 'text' ? (node as ChildNode & { data: string }).data : children(node).map(text).join('');
+const find = (node: ChildNode, test: (element: Element) => boolean): Element[] => isElement(node) && test(node) ? [node] : children(node).flatMap((child) => find(child, test));
+const all = (node: ChildNode, test: (element: Element) => boolean): Element[] => isElement(node) && tooltip(node) ? [] : [...(isElement(node) && test(node) ? [node] : []), ...children(node).flatMap((child) => all(child, test))];
 // The sentence without its links. A quoted name is a button or a line in the game.
-const plain = (node: Node): string => node.type === 'text' ? (node as Node & { data: string }).data : isElement(node) && ['a', 'button', 'strong'].includes(node.name) ? '\u0001' : children(node).map(plain).join('');
+const plain = (node: ChildNode): string => node.type === 'text' ? (node as ChildNode & { data: string }).data : isElement(node) && ['a', 'button', 'strong'].includes(node.name) ? '\u0001' : children(node).map(plain).join('');
 const tooltip = (element: Element) => /(?:^|\s)c-game-frame(?:\s|$)/.test(element.attribs.class ?? '');
 const sentence = (element: Element) => element.name === 'p' || /(?:^|\s)rule(?:-line)?(?:\s|$)/.test(element.attribs.class ?? '');
 
@@ -55,8 +57,8 @@ for (const [path, id] of areas) {
   const scope = id ? find(main, (element) => element.attribs.id === id) : [main];
   for (const area of scope) for (const line of all(area, sentence)) {
     checked++;
-    let section: Node = line;
-    while (section.parent && section !== area && !(isElement(section) && section.name === 'section')) section = section.parent as Node;
+    let section: ChildNode = line;
+    while (section.parent && section !== area && !(isElement(section) && section.name === 'section')) section = section.parent as ChildNode;
     const linked = all(section, (element) => element.name === 'a').map(text).join(' | ');
     for (const match of plain(line).replaceAll(/"[^"]*"/g, '\u0001').matchAll(pattern)) {
       if (!linked.includes(match[1]!) && !title.includes(match[1]!)) missing.push(`/${path}/: ${match[1]} in "${text(line).replace(/\s+/g, ' ').trim().slice(0, 150)}"`);

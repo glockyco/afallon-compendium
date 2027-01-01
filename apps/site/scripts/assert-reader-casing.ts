@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { parseDocument, type Element, type Node } from 'htmlparser2';
+import type { ChildNode, Element } from 'domhandler';
+import { parseDocument } from 'htmlparser2';
 import { deploymentPaths } from '../deployment-paths.mjs';
 
 const output = process.argv.find((arg) => arg.startsWith('--output='))?.slice('--output='.length)
@@ -28,14 +29,14 @@ const excludedProgression: Record<string, true> = {
   'All levels and exact experience amounts': true,
 };
 
-function text(node: Node): string {
-  if (node.type === 'text') return (node as Node & { data: string }).data;
+function text(node: ChildNode): string {
+  if (node.type === 'text') return (node as ChildNode & { data: string }).data;
   if (!('children' in node) || ('attribs' in node && (node.attribs['aria-hidden'] === 'true' || /(?:^|\s)visually-hidden(?:\s|$)/.test(node.attribs.class ?? '')))) return '';
   return node.children.map(text).join(' ');
 }
 function clean(value: string): string { return value.replace(/\s+/g, ' ').trim(); }
 const authoredPageNames = new Map<string, string>();
-function firstHeading(node: Node): string | undefined {
+function firstHeading(node: ChildNode): string | undefined {
   if (node.type === 'tag' && (node as Element).name === 'h1') return clean(text(node));
   if (!('children' in node)) return undefined;
   for (const child of node.children) {
@@ -114,7 +115,7 @@ function record(route: string, group: LabelClass, raw: string, excludedComponent
   }
   totals.set(key, row);
 }
-function visit(node: Node, route: string, parent?: Element, excludedAncestor = false, titleBlockAncestor = false): void {
+function visit(node: ChildNode, route: string, parent?: Element, excludedAncestor = false, titleBlockAncestor = false): void {
   if (node.type !== 'tag' && node.type !== 'script' && node.type !== 'style') {
     if ('children' in node) for (const child of node.children) visit(child, route, parent, excludedAncestor, titleBlockAncestor);
     return;

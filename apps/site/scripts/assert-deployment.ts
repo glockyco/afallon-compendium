@@ -3,7 +3,7 @@ import { extname, join, resolve } from "node:path";
 import { hashFile, listFiles, parseJson } from "./deployment-files";
 import { deploymentPaths } from "../deployment-paths.mjs";
 import { verifyPublicationGraph } from "./publication-graph";
-import type { DeploymentMetadata } from "./stage-publication.ts";
+import type { DeploymentMetadata } from "./stage-publication";
 import { assertPageHeads } from "./page-heads";
 import { isStaticDocument } from "@afallon/contracts/public";
 import type { PublicationCounts } from "./publication-diff";

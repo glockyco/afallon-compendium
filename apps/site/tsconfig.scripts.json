@@ -1,0 +1,6 @@
+{
+  // The integration test is here because it imports the staging scripts, which need the paths of the site.
+  "extends": "./tsconfig.check.json",
+  "compilerOptions": { "types": ["bun"], "lib": ["esnext", "DOM", "DOM.Iterable", "DOM.AsyncIterable"] },
+  "include": ["scripts/**/*.ts", "worker/**/*.ts", "../compendium-cli/integration/**/*.ts"]
+}
