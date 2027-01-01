@@ -42,20 +42,43 @@
     "coveragePolicy": "0beb76e1-fdca-4b77-af9d-18de19701a66",
     "coverageReview": "dbef39ed-caaa-4060-9efe-8cbec8675340",
     "mechanicsRules": "95b2725d-19c9-4fe7-bc12-0b7cb52a2147",
-    "presentation": "e5c0cebd-417b-47f5-9ef3-bc9c9a841613",
+    "presentation": "df0a7a06-1c7a-4497-ba68-b884ae533118",
     "releaseNotes": "4b9d1515-dbb8-4793-bfee-88ec8eb4cfb3",
     "installation": "3de989bf-a8fe-4e13-aa90-6876c52a9fb1",
     "snapshot": "348afc9a-4479-402a-9faa-99623bfe1d0d",
     "buildComparison": "468e6b0d-3b20-4ec4-9098-9669d0a5a88b",
-    "publishedImagery": "7591798f-6a0c-496a-a2de-9c8ab58b0d67",
-    "publishedUpdate": "9b8238eb-7d18-4f7c-91c2-744e32a5a572"
+    "publishedUpdate": "8cae57b2-07ed-422d-96f7-08ce9e7e485e",
+    "publishedArtwork": "4e22f8dd-1642-4ae6-b514-c4afb3a96823",
+    "publishedImagery": [
+      "4516674e-d127-4297-a84f-5503442b5bba",
+      "86ca4306-067a-4ae0-b03b-1f5fe9b48966",
+      "59e092bc-f2fb-449b-81ae-864c2d7a22b2",
+      "214a1c6b-dcf4-4284-8a3f-540f444b5dd9",
+      "e1492346-ab4b-413a-b02f-f66225da46bc",
+      "c5fcf370-dd52-4e40-9344-4dca27cc005a",
+      "a9d6c6a6-c258-4fae-b06c-5c7bc3c432f7",
+      "054a619d-d6c4-4ed2-afc2-09eec5fe6b88",
+      "c3e1500a-8a61-4b51-acb4-a98e4d174ef1",
+      "3aeb592d-25ef-4c4b-956b-8bf7348bd482",
+      "41a45ad0-0c54-4f62-8c57-eb3a724b19ee",
+      "c0a9b490-86da-4527-9249-9f7d4d0e189c",
+      "a6ec2c2d-dac8-493f-9766-fc564a6d67aa",
+      "67797832-bd45-4c8e-8b64-df57da637de8",
+      "9c43238b-a345-4eed-86a7-1207ec6b368a",
+      "3f3dddda-2618-4aba-ba4e-f9249edeaf8c",
+      "b755d711-2f76-4745-9f81-57027ff23870",
+      "99d9c44c-0a7b-4d77-a459-cbc21812b253",
+      "9ebccc72-f963-4936-9cff-c47ee3c3e1f3",
+      "45856ddf-c16d-4ce8-b5e4-a517e75d2fee",
+      "5bf3a6b9-4ba9-4eb8-af01-0da997915494"
+    ]
   },
   "catalog": {
     "run": "43b4ae65-8fcb-45f3-be0c-37ab103c18dd",
     "catalogId": "71bd42565e9ded3fd741559965d6c3506e48f844b4637e704d00a539766ac364"
   },
   "publication": {
-    "run": "6ef32214-438c-4260-9532-cf3ca2ad8679",
-    "publicationId": "ec8a9526d1ec5b1ad971b7d0bd973e2f872aceedb64968dcfc634f670d9b28fd"
+    "run": "f2a7d522-ff22-4eda-81a9-fda6db96b3c3",
+    "publicationId": "02dca90332aa1d863d7dfef52a8b0f6111839e9f78ffc69ceb562909a587e89e"
   }
 }

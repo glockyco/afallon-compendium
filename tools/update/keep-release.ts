@@ -31,7 +31,7 @@ async function keep(identity: { sha256: string; bytes: number }): Promise<void> 
 const descriptor = JSON.parse(await readFile(join(source, "accepted-build.json"), "utf8")) as AcceptedBuildDescriptor;
 if (descriptor.schemaVersion !== "compendium.accepted-build.v2") throw new Error("The accepted build names no publication root.");
 const { roots, warnings } = await acceptedReleaseRoots(store);
-const runs = [], sealed = new Set<string>();
+const runs = new Set<string>(), sealed = new Set<string>();
 for (const root of roots) {
   // The replaced release is a fallback, and an older store may have lost a part of it.
   if (!root.strict && !await exists(store.objectPath(root.identity.sha256))) { warnings.push(`${root.label} is missing`); continue; }
@@ -41,10 +41,12 @@ for (const root of roots) {
   if (!text.includes('"compendium.artifact-run.v2"')) continue;
   const run = JSON.parse(text) as { schemaVersion?: string; runId: string; input: { operation: string }; outputs: Array<{ content: { sha256: string; bytes: number } }> };
   if (run.schemaVersion !== "compendium.artifact-run.v2") continue;
+  sealed.add(root.identity.sha256);
+  // Several roots can name one run.
+  if (runs.has(run.runId)) continue;
   await mkdir(join(building, "runs", run.runId), { recursive: true });
   await copyFile(join(source, "runs", run.runId, "manifest.json"), join(building, "runs", run.runId, "manifest.json"));
-  runs.push(run.runId);
-  sealed.add(root.identity.sha256);
+  runs.add(run.runId);
   if (run.input.operation === "register") for (const output of run.outputs) await keep(output.content);
 }
 const catalog = new Database(store.objectPath(descriptor.catalog.object.sha256), { readonly: true, strict: true });
@@ -64,4 +66,4 @@ for (const name of await readdir(pages)) await keep({ sha256: name.slice(0, 64),
 await writeFile(join(building, SEALED_RUNS_FILE), `${JSON.stringify([...sealed].sort(), null, 1)}\n`);
 await copyFile(join(source, "accepted-build.json"), join(building, "accepted-build.json"));
 await rename(building, target);
-console.log(JSON.stringify({ target, objects, megabytes: Math.round(bytes / 1e6), runs: new Set(runs).size, warnings }, null, 2));
+console.log(JSON.stringify({ target, objects, megabytes: Math.round(bytes / 1e6), runs: runs.size, warnings }, null, 2));
