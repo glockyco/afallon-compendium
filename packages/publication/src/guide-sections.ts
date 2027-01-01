@@ -103,9 +103,9 @@ export const GUIDES: Record<MechanicsTopic, GuideText> = {
   travel: {
     overview: "Flight masters fly you across the map. All flights are free, and you know every stop from the start.",
     sections: [
-      { id: "finding-flights", title: "Finding flights", lead: "" },
+      { id: "finding-flights", title: "Finding flights", lead: "Each stop has a flight master. Talk to one and choose where to fly." },
       { id: "taking-flight", title: "Taking a flight", lead: "" },
-      { id: "network", title: "Flight Network", lead: "Each stop has a flight master." },
+      { id: "network", title: "Flight Network", lead: "" },
     ],
   },
   combat: {
