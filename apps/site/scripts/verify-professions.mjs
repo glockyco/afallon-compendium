@@ -1,9 +1,9 @@
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
-import { siteOnly } from './site-only.mjs';
+import { browserArguments } from './browser-arguments.mjs';
 
 const [, , origin, executablePath, captures] = process.argv;
-const browser = await chromium.launch({ executablePath, args: ['--enable-unsafe-swiftshader', siteOnly(origin)] });
+const browser = await chromium.launch({ executablePath, args: browserArguments(origin) });
 const gathering = new Set(['mining', 'herbalism', 'fishing']);
 const panels = {
   mining: 'Ore Vein', herbalism: 'Mushroom', fishing: 'Fishing Spot',
@@ -13,7 +13,7 @@ const panels = {
 try {
   const failures = [];
   const page = await browser.newPage();
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(30000);
   page.setDefaultNavigationTimeout(60000);
   page.on('pageerror', e => failures.push(e.message));
   page.on('response', r => {

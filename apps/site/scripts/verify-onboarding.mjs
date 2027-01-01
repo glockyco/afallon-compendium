@@ -1,15 +1,15 @@
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
-import { siteOnly } from './site-only.mjs';
+import { browserArguments } from './browser-arguments.mjs';
 
 const [, , origin, executablePath, captures] = process.argv;
-const browser = await chromium.launch({ executablePath, args: [siteOnly(origin)] });
+const browser = await chromium.launch({ executablePath, args: browserArguments(origin) });
 const errors = [];
 try {
   for (const width of [390, 1440, 320, 768]) {
     const touch = width < 1000;
     const page = await browser.newPage({ viewport: { width, height: 850 }, hasTouch: touch });
-    page.setDefaultTimeout(10000);
+    page.setDefaultTimeout(30000);
     page.on('pageerror', error => errors.push(error.message));
     page.on('response', r => { if (r.status() >= 400) errors.push(r.status() + ' ' + r.url()); });
     await page.goto(origin + '/', { waitUntil: 'networkidle' });

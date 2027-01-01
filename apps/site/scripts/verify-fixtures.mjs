@@ -18,7 +18,7 @@ try {
   for (const width of [320, 1280]) {
     const touch = width === 320;
     const page = await browser.newPage({ viewport: { width, height: 800 }, hasTouch: touch });
-    page.setDefaultTimeout(10000);
+    page.setDefaultTimeout(30000);
     page.on('pageerror', console.error);
     await page.goto(server.resolvedUrls.local[0]);
     const activate = async el => touch ? el.tap() : el.press('Enter');

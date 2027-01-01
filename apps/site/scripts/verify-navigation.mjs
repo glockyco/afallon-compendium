@@ -2,10 +2,10 @@
 // each page fresh, so they can't see state that one page leaves behind for the next.
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
-import { siteOnly } from './site-only.mjs';
+import { browserArguments } from './browser-arguments.mjs';
 
 const [, , origin, executablePath] = process.argv;
-const browser = await chromium.launch({ executablePath, args: ['--enable-unsafe-swiftshader', siteOnly(origin)] });
+const browser = await chromium.launch({ executablePath, args: browserArguments(origin) });
 const pageErrors = [];
 
 async function check(name, run) {

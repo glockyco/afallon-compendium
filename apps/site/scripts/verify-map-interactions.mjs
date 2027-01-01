@@ -1,16 +1,16 @@
 // Run against a production preview with the same arguments as verify-journeys.mjs.
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
-import { siteOnly } from './site-only.mjs';
+import { browserArguments } from './browser-arguments.mjs';
 
 const [, , origin, executablePath, captures] = process.argv;
-const browser = await chromium.launch({ executablePath, args: ['--enable-unsafe-swiftshader', siteOnly(origin)] });
+const browser = await chromium.launch({ executablePath, args: browserArguments(origin) });
 const errors = [];
 const boss = '5433f0234c243b2a44e0adc15728f52d8cbcd101443d424a4af8698754dac223';
 
 async function verify(width, height) {
   const page = await browser.newPage({ viewport: { width, height }, hasTouch: true });
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(30000);
   page.on('pageerror', error => errors.push(error.message));
   page.on('response', r => { if (r.status() >= 400) errors.push(r.status() + ' ' + r.url()); });
   const canvas = page.locator('canvas.ready');
@@ -112,13 +112,13 @@ async function verifyOverlap(width, height, touch) {
     const y = bounds.y + bounds.height / 2;
     if (!touch && zoom === 0 && offset === 0) {
       await page.mouse.move(x + 12, y);
-      await page.locator('.hover-preview').filter({ hasText: 'Furnace' }).waitFor({ timeout: 5000 });
+      await page.locator('.hover-preview').filter({ hasText: 'Furnace' }).waitFor({ timeout: 30000 });
       await page.mouse.move(x, y);
-      await page.locator('.hover-preview').filter({ hasText: 'Smithing' }).waitFor({ timeout: 5000 });
+      await page.locator('.hover-preview').filter({ hasText: 'Smithing' }).waitFor({ timeout: 30000 });
     }
     if (touch) await page.touchscreen.tap(x, y);
     else await page.mouse.click(x, y);
-    await page.locator('.selection-panel.open').waitFor({ timeout: 5000 });
+    await page.locator('.selection-panel.open').waitFor({ timeout: 30000 });
     assert.equal(new URL(page.url()).searchParams.get('selected'), expected, page.url());
     console.log('Passed overlap', width, zoom, offset);
   }

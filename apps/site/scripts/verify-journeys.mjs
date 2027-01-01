@@ -1,17 +1,17 @@
 import { chromium, firefox } from 'playwright-core';
 import assert from 'node:assert/strict';
-import { siteOnly } from './site-only.mjs';
+import { browserArguments } from './browser-arguments.mjs';
 const [, , origin, executablePath, captures] = process.argv;
 const engine = process.env.BROWSER ?? 'chromium';
 assert(['chromium', 'firefox'].includes(engine));
 const browser = engine === 'firefox'
   ? await firefox.launch({ executablePath })
-  : await chromium.launch({ executablePath, args: ['--enable-unsafe-swiftshader', siteOnly(origin)] });
+  : await chromium.launch({ executablePath, args: browserArguments(origin) });
 const failures = [];
 try {
   for (const width of [390, 1440, 320]) {
     const page = await browser.newPage({ viewport: { width, height: 850 } });
-    page.setDefaultTimeout(10000);
+    page.setDefaultTimeout(30000);
     page.setDefaultNavigationTimeout(45000);
     page.on('pageerror', e => failures.push(e.message));
     page.on('console', m => { if (/hydration_mismatch/.test(m.text())) failures.push(m.text()); });

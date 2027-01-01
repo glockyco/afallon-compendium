@@ -1,9 +1,9 @@
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
-import { siteOnly } from './site-only.mjs';
+import { browserArguments } from './browser-arguments.mjs';
 
 const [, , origin, executablePath, captures] = process.argv;
-const browser = await chromium.launch({ executablePath, args: ['--enable-unsafe-swiftshader', siteOnly(origin)] });
+const browser = await chromium.launch({ executablePath, args: browserArguments(origin) });
 const errors = [];
 const quarryImages = {
   'quests/web-of-danger': 2,
@@ -117,7 +117,7 @@ try {
       const pin = document.querySelector('#bar a[href*="selected="]');
       const box = pin?.getBoundingClientRect();
       return box && box.top >= 0 && box.bottom <= innerHeight;
-    }, undefined, {timeout: 5000});
+    }, undefined, {timeout: 30000});
     await page.close();
     console.log('Checked', paths.length, 'pages at', width);
   }

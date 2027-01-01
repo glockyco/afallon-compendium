@@ -2,10 +2,10 @@
 // bun scripts/verify-tailoring.mjs http://127.0.0.1:5173 /path/to/chromium [screenshot-directory]
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
-import { siteOnly } from './site-only.mjs';
+import { browserArguments } from './browser-arguments.mjs';
 
 const [, , origin, executablePath, captures] = process.argv;
-const browser = await chromium.launch({ executablePath, args: [siteOnly(origin)] });
+const browser = await chromium.launch({ executablePath, args: browserArguments(origin) });
 try {
   const page = await browser.newPage();
   const errors = [];
