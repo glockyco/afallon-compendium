@@ -1,0 +1,26 @@
+{
+ "baseline": "682305d6e31e4fd2860e30bb7be47eb4cd287c8fd2339391f624d9b16ad9e066",
+ "candidate": "ec8a9526d1ec5b1ad971b7d0bd973e2f872aceedb64968dcfc634f670d9b28fd",
+ "changes": [
+  {
+   "id": "list visible entries:npcs",
+   "sha256": "2f21d64bb482fb19e3c1c2df584bb51904ce1b43bfa7523b16ad423410571d60",
+   "reason": "Skywarden Edda, Brann and Dori are flight masters of a test area that players cannot reach. The Travel page no longer shows the flights of that area, so the list shows them only with the NPCs not found in the world."
+  },
+  {
+   "id": "removed map spots:ice-cave-1-chillwind",
+   "sha256": "908acb67fb176032c6ea35d2cd408fba530948f78ba71d3ad2b225d17d6b4bd7",
+   "reason": "This invisible object in the air removes a slowing effect after the intro, and the game deletes it shortly afterwards. A player cannot see or click it."
+  },
+  {
+   "id": "removed map spots:tidefallen-grotto",
+   "sha256": "d2dfc4e273873d6eace32e458a6c89bb1594b0dda7b6091cd571f0dff929478d",
+   "reason": "The game deletes these four teleporters two seconds after the dungeon loads, so no player can use them to travel."
+  },
+  {
+   "id": "removed map spots:the-underglow",
+   "sha256": "0474c9b10a58a0c56db82b589fc62252a1ae5d9d43941c9f30d404fa467fcfd6",
+   "reason": "These four teleporters are switched off, and the game would delete them two seconds after they appear, so no player can use them to travel."
+  }
+ ]
+}

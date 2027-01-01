@@ -1,0 +1,1586 @@
+{
+ "schemaVersion": "compendium.publication-presentation.v3",
+ "buildId": "27015156",
+ "catalogId": "71bd42565e9ded3fd741559965d6c3506e48f844b4637e704d00a539766ac364",
+ "worldOffsets": [
+  {
+   "mapSpaceId": "world-surface",
+   "source": "native",
+   "status": "placed",
+   "worldX": 0,
+   "worldY": 0
+  },
+  {
+   "mapSpaceId": "abandoned-mine-swamp",
+   "source": "reviewed",
+   "status": "placed",
+   "worldX": -1224.600005,
+   "worldY": 1802.89998
+  },
+  {
+   "mapSpaceId": "abandoned-quarry",
+   "source": "reviewed",
+   "status": "placed",
+   "worldX": -1122.5999,
+   "worldY": 1673.90003
+  },
+  {
+   "mapSpaceId": "ancient-cave-swamp",
+   "source": "reviewed",
+   "status": "placed",
+   "worldX": 1670.19995,
+   "worldY": 1028.89995
+  },
+  {
+   "mapSpaceId": "barrowdeep",
+   "source": "reviewed",
+   "status": "placed",
+   "worldX": -3120.848606,
+   "worldY": -2706.681714
+  },
+  {
+   "mapSpaceId": "castle-dungeons-swamp",
+   "source": "reviewed",
+   "status": "placed",
+   "worldX": 834.237046,
+   "worldY": 1392.492261
+  },
+  {
+   "mapSpaceId": "castle-ruins-swamp",
+   "source": "reviewed",
+   "status": "placed",
+   "worldX": 1787.816513,
+   "worldY": 1465.399975
+  },
+  {
+   "mapSpaceId": "cave-coalway-woods-1",
+   "source": "reviewed",
+   "status": "placed",
+   "worldX": -3130.093685,
+   "worldY": -113.87183
+  },
+  {
+   "mapSpaceId": "cave-coalway-woods-2",
+   "source": "reviewed",
+   "status": "placed",
+   "worldX": -3068.1999,
+   "worldY": 752.30003
+  },
+  {
+   "mapSpaceId": "cellar-cave-coalway-woods",
+   "source": "reviewed",
+   "status": "placed",
+   "worldX": -3153.2936,
+   "worldY": 1693.12822
+  },
+  {
+   "mapSpaceId": "coalway-catacombs",
+   "source": "reviewed",
+   "status": "placed",
+   "worldX": -45.9936,
+   "worldY": -2975.07182
+  },
+  {
+   "mapSpaceId": "duskfall-depths",
+   "source": "reviewed",
+   "status": "placed",
+   "worldX": 1284.82245,
+   "worldY": -1756.7
+  },
+  {
+   "mapSpaceId": "felheart-crucible",
+   "source": "reviewed",
+   "status": "placed",
+   "worldX": -2262.2937,
+   "worldY": -2970.171775
+  },
+  {
+   "mapSpaceId": "ice-cave-1-chillwind",
+   "source": "reviewed",
+   "status": "placed",
+   "worldX": 1756.706325,
+   "worldY": -2934.099875
+  },
+  {
+   "mapSpaceId": "nighthorn-sanctum",
+   "source": "reviewed",
+   "status": "placed",
+   "worldX": 1651.69995,
+   "worldY": -814.80005
+  },
+  {
+   "mapSpaceId": "sanctum-of-the-veilpiercer",
+   "source": "reviewed",
+   "status": "placed",
+   "worldX": -3118.050274,
+   "worldY": -2012.499985
+  },
+  {
+   "mapSpaceId": "skittershade-mine",
+   "source": "reviewed",
+   "status": "placed",
+   "worldX": -3154.29363,
+   "worldY": -1040.17179
+  },
+  {
+   "mapSpaceId": "the-emberstone-vault",
+   "source": "reviewed",
+   "status": "placed",
+   "worldX": 1663.30005,
+   "worldY": 90.000015
+  },
+  {
+   "mapSpaceId": "the-underglow",
+   "source": "reviewed",
+   "status": "placed",
+   "worldX": 716.6063,
+   "worldY": -2835.1718
+  },
+  {
+   "mapSpaceId": "tidefallen-grotto",
+   "source": "reviewed",
+   "status": "placed",
+   "worldX": -1166.681921,
+   "worldY": -2835.1718
+  },
+  {
+   "mapSpaceId": "tutorial-cave",
+   "source": "reviewed",
+   "status": "placed",
+   "worldX": -188.893675,
+   "worldY": 1673.900015
+  }
+ ],
+ "spatialBounds": [
+  {
+   "mapSpaceId": "abandoned-mine-swamp",
+   "minX": 156.4765,
+   "minY": -988.9393,
+   "maxX": 1142.057,
+   "maxY": -565.5
+  },
+  {
+   "mapSpaceId": "abandoned-quarry",
+   "minX": -49.365967,
+   "minY": -4208.3955,
+   "maxX": 1554.1074,
+   "maxY": -469.14014
+  },
+  {
+   "mapSpaceId": "ancient-cave-swamp",
+   "minX": 1115.52,
+   "minY": -989.7563,
+   "maxX": 1434.92,
+   "maxY": -877.1125
+  },
+  {
+   "mapSpaceId": "barrowdeep",
+   "minX": 569.55,
+   "minY": -1182.8401,
+   "maxX": 1554.1074,
+   "maxY": -469.14014
+  },
+  {
+   "mapSpaceId": "castle-dungeons-swamp",
+   "minX": -49.365967,
+   "minY": -4208.3955,
+   "maxX": 1663.9113,
+   "maxY": -185.91014
+  },
+  {
+   "mapSpaceId": "castle-ruins-swamp",
+   "minX": -49.365967,
+   "minY": -4208.3955,
+   "maxX": 1554.1074,
+   "maxY": -412.15
+  },
+  {
+   "mapSpaceId": "cave-coalway-woods-1",
+   "minX": -49.365967,
+   "minY": -4208.3955,
+   "maxX": 1554.1074,
+   "maxY": 2100.6516
+  },
+  {
+   "mapSpaceId": "cave-coalway-woods-2",
+   "minX": -49.365967,
+   "minY": -4208.3955,
+   "maxX": 1554.1074,
+   "maxY": 2100.6516
+  },
+  {
+   "mapSpaceId": "cellar-cave-coalway-woods",
+   "minX": 889.13635,
+   "minY": -1168.68,
+   "maxX": 1490.0078,
+   "maxY": 2100.6516
+  },
+  {
+   "mapSpaceId": "coalway-catacombs",
+   "minX": 779.17993,
+   "minY": -1168.68,
+   "maxX": 1490.0078,
+   "maxY": 2100.6516
+  },
+  {
+   "mapSpaceId": "duskfall-depths",
+   "minX": 1142.057,
+   "minY": -1074.3,
+   "maxX": 2397.208,
+   "maxY": -565.5
+  },
+  {
+   "mapSpaceId": "felheart-crucible",
+   "minX": -49.365967,
+   "minY": -4208.3955,
+   "maxX": 1609.9558,
+   "maxY": -551.5884
+  },
+  {
+   "mapSpaceId": "ice-cave-1-chillwind",
+   "minX": -49.365967,
+   "minY": -4208.3955,
+   "maxX": 1490.0078,
+   "maxY": 2100.6516
+  },
+  {
+   "mapSpaceId": "nighthorn-sanctum",
+   "minX": 1142.057,
+   "minY": -1011.934,
+   "maxX": 1490.0078,
+   "maxY": 2100.6516
+  },
+  {
+   "mapSpaceId": "sanctum-of-the-veilpiercer",
+   "minX": 929.416,
+   "minY": -941.07745,
+   "maxX": 1187.2937,
+   "maxY": -649.9
+  },
+  {
+   "mapSpaceId": "skittershade-mine",
+   "minX": 1012.0931,
+   "minY": -2252.248,
+   "maxX": 2861.671,
+   "maxY": 2100.6516
+  },
+  {
+   "mapSpaceId": "the-emberstone-vault",
+   "minX": 1156.5156,
+   "minY": -986.73517,
+   "maxX": 1360.07,
+   "maxY": -868.8578
+  },
+  {
+   "mapSpaceId": "the-underglow",
+   "minX": 569.55,
+   "minY": -1182.8401,
+   "maxX": 1554.1074,
+   "maxY": -469.14014
+  },
+  {
+   "mapSpaceId": "tidefallen-grotto",
+   "minX": 569.55,
+   "minY": -1182.8401,
+   "maxX": 1554.1074,
+   "maxY": -469.14014
+  },
+  {
+   "mapSpaceId": "tutorial-cave",
+   "minX": -49.365967,
+   "minY": -4208.3955,
+   "maxX": 1490.0078,
+   "maxY": 2100.6516
+  },
+  {
+   "mapSpaceId": "world-surface",
+   "minX": -900.0001,
+   "minY": -3340.9998,
+   "maxX": 1900,
+   "maxY": 2117.6582
+  }
+ ],
+ "capturedMapSpaceIds": [
+  "world-surface"
+ ],
+ "exclusions": [
+  {
+   "key": "abilities:140",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:149",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:150",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:151",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:152",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:153",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:154",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:155",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:156",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:157",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:158",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:159",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:160",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:161",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:162",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:163",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:165",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:166",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:167",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:168",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:169",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:17",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:170",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:171",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:172",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:173",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:174",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:175",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:176",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:19",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:30",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:46",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:48",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:49",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:55",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:57",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:92",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "abilities:93",
+   "reason": "content-free-record",
+   "evidence": "This ability has only cast timing, with no described effect, learner, creature user, item use, or applied effect."
+  },
+  {
+   "key": "craftingStations:4",
+   "reason": "progress-flag",
+   "evidence": "Savers is the station of the skill Savers, whose 13 recipes are progress flags that use and make no items. No scanned map spot is a Savers station."
+  },
+  {
+   "key": "effects:102",
+   "reason": "content-free-record",
+   "evidence": "Stun (#102) has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:113",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 1 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:14",
+   "reason": "content-free-record",
+   "evidence": "Stun (#14) has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:158",
+   "reason": "content-free-record",
+   "evidence": "Stealth has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:159",
+   "reason": "content-free-record",
+   "evidence": "Pox Stalion has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:164",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 2 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:182",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 3 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:185",
+   "reason": "content-free-record",
+   "evidence": "Companion Active has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:203",
+   "reason": "content-free-record",
+   "evidence": "Boss Ability 1 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:204",
+   "reason": "content-free-record",
+   "evidence": "Boss Ability 2 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:205",
+   "reason": "content-free-record",
+   "evidence": "Boss Ability 3 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:21",
+   "reason": "content-free-record",
+   "evidence": "Frozen has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:217",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 4 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:218",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 5 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:22",
+   "reason": "content-free-record",
+   "evidence": "Ice Column has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:224",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 7 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:225",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 6 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:229",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 8 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:230",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 9 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:231",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 10 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:232",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 11 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:233",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 12 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:234",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 13 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:235",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 14 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:236",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 15 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:237",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 16 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:238",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 17 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:239",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 18 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:240",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 19 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:241",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 20 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:242",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 21 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:243",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 22 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:244",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 23 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:245",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 24 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:246",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 25 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:247",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 26 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:248",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 27 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:249",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 28 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:250",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 29 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:251",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 30 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:252",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 31 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:253",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 32 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:254",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 33 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:255",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 34 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:256",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 35 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:257",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 36 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:258",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 37 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:259",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 38 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:260",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 39 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:261",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 40 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:272",
+   "reason": "content-free-record",
+   "evidence": "Wet has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:278",
+   "reason": "content-free-record",
+   "evidence": "World Companion Active has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:280",
+   "reason": "content-free-record",
+   "evidence": "Stacking Effect Done has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:282",
+   "reason": "content-free-record",
+   "evidence": "Just Got Tavern Rent has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:283",
+   "reason": "content-free-record",
+   "evidence": "Night Active has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:286",
+   "reason": "content-free-record",
+   "evidence": "Sleep has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:287",
+   "reason": "content-free-record",
+   "evidence": "Webbed has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:288",
+   "reason": "content-free-record",
+   "evidence": "Drunk has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:290",
+   "reason": "content-free-record",
+   "evidence": "Hungover has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:296",
+   "reason": "content-free-record",
+   "evidence": "Corrupted has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:297",
+   "reason": "content-free-record",
+   "evidence": "Stop Ai Walking has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:308",
+   "reason": "content-free-record",
+   "evidence": "Adventurer Voice Line 1 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:309",
+   "reason": "content-free-record",
+   "evidence": "Adventurer Voice Line 2 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:310",
+   "reason": "content-free-record",
+   "evidence": "Adventurer Voice Line 3 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:311",
+   "reason": "content-free-record",
+   "evidence": "Adventurer Voice Line 4 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:312",
+   "reason": "content-free-record",
+   "evidence": "Adventurer Voice Line 5 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:319",
+   "reason": "content-free-record",
+   "evidence": "Fenric Doryn Voice Line 1 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:320",
+   "reason": "content-free-record",
+   "evidence": "Fenric Doryn Voice Line 2 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:321",
+   "reason": "content-free-record",
+   "evidence": "Fenric Doryn Voice Line 3 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:322",
+   "reason": "content-free-record",
+   "evidence": "Fenric Doryn Voice Line 4 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:323",
+   "reason": "content-free-record",
+   "evidence": "Fenric Doryn Voice Line 5 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:326",
+   "reason": "content-free-record",
+   "evidence": "Dwarf Rescued has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:336",
+   "reason": "content-free-record",
+   "evidence": "Rare Area 1 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:34",
+   "reason": "content-free-record",
+   "evidence": "Stun (#34) has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:340",
+   "reason": "content-free-record",
+   "evidence": "Rare Area 2 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:341",
+   "reason": "content-free-record",
+   "evidence": "Rare Area 3 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:342",
+   "reason": "content-free-record",
+   "evidence": "Boss Phase 3 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:343",
+   "reason": "content-free-record",
+   "evidence": "Boss Phase 4 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:349",
+   "reason": "content-free-record",
+   "evidence": "Stun (#349) has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:355",
+   "reason": "content-free-record",
+   "evidence": "Water AoE Ground has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:357",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 41 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:358",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 42 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:359",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 43 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:360",
+   "reason": "content-free-record",
+   "evidence": "Trigger Voice Line 44 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:361",
+   "reason": "content-free-record",
+   "evidence": "Rare Area 4 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:362",
+   "reason": "content-free-record",
+   "evidence": "Rare Area 5 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:377",
+   "reason": "content-free-record",
+   "evidence": "Black Horse (#377) has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:388",
+   "reason": "content-free-record",
+   "evidence": "Crippling Wound has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:4",
+   "reason": "content-free-record",
+   "evidence": "Shockwave has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:400",
+   "reason": "content-free-record",
+   "evidence": "Expose Weakness has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:415",
+   "reason": "content-free-record",
+   "evidence": "Glacial Spike Stun has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:428",
+   "reason": "content-free-record",
+   "evidence": "Effect Checker Effect #428 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:432",
+   "reason": "content-free-record",
+   "evidence": "Effect Checker Effect #432 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:435",
+   "reason": "content-free-record",
+   "evidence": "Dismount Effect #435 has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:46",
+   "reason": "content-free-record",
+   "evidence": "Summon Slime Boss has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:53",
+   "reason": "content-free-record",
+   "evidence": "Mammoth has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:55",
+   "reason": "content-free-record",
+   "evidence": "Black Horse (#55) has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:56",
+   "reason": "content-free-record",
+   "evidence": "Brown Horse has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:57",
+   "reason": "content-free-record",
+   "evidence": "Red Horse has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:58",
+   "reason": "content-free-record",
+   "evidence": "Dinosaur has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:65",
+   "reason": "content-free-record",
+   "evidence": "Dismount (#65) has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:690",
+   "reason": "content-free-record",
+   "evidence": "Savage Pounce (#690) has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:692",
+   "reason": "content-free-record",
+   "evidence": "Heavy Bash (#692) has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:70",
+   "reason": "content-free-record",
+   "evidence": "Summon Npcs has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:73",
+   "reason": "content-free-record",
+   "evidence": "Boss Barrier Apear has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:74",
+   "reason": "content-free-record",
+   "evidence": "Boss Barrier Remove has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "effects:78",
+   "reason": "content-free-record",
+   "evidence": "Skeletal Dinosaur has no description or gameplay action beyond its existing source or condition."
+  },
+  {
+   "key": "items:1211",
+   "reason": "test-record",
+   "evidence": "The name \"Test Axe\" marks a test record. No drop, vendor, gather, container, interaction, quest, recipe, class start item, item use, dungeon reward, quest pickup, or cloth drop gives it."
+  },
+  {
+   "key": "items:136",
+   "reason": "test-record",
+   "evidence": "The name \"Teleport test area\" marks a test record. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:220",
+   "reason": "test-record",
+   "evidence": "The name \"Scythe test\" marks a test record. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:221",
+   "reason": "test-record",
+   "evidence": "The name \"staff test\" marks a test record. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:339",
+   "reason": "appearance-option",
+   "evidence": "\"Hair 1\" is a character appearance option in the Hair slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:340",
+   "reason": "appearance-option",
+   "evidence": "\"Hair 2\" is a character appearance option in the Hair slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:346",
+   "reason": "test-record",
+   "evidence": "The name \"DEV RING\" marks a developer record. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:369",
+   "reason": "appearance-option",
+   "evidence": "\"Hair 3\" is a character appearance option in the Hair slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:370",
+   "reason": "appearance-option",
+   "evidence": "\"Hair 4\" is a character appearance option in the Hair slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:371",
+   "reason": "appearance-option",
+   "evidence": "\"Hair 5\" is a character appearance option in the Hair slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:372",
+   "reason": "appearance-option",
+   "evidence": "\"Facial hair 1\" is a character appearance option in the Facial hair slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:373",
+   "reason": "appearance-option",
+   "evidence": "\"Facial hair 2\" is a character appearance option in the Facial hair slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:374",
+   "reason": "appearance-option",
+   "evidence": "\"Facial hair 3\" is a character appearance option in the Facial hair slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:375",
+   "reason": "appearance-option",
+   "evidence": "\"Facial hair 4\" is a character appearance option in the Facial hair slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:417",
+   "reason": "test-record",
+   "evidence": "The name \"DEV RING\" marks a developer record. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:476",
+   "reason": "appearance-option",
+   "evidence": "\"Face 1\" is a character appearance option in the Face slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:477",
+   "reason": "appearance-option",
+   "evidence": "\"Face 2\" is a character appearance option in the Face slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:478",
+   "reason": "appearance-option",
+   "evidence": "\"Face 3\" is a character appearance option in the Face slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:479",
+   "reason": "appearance-option",
+   "evidence": "\"Face 4\" is a character appearance option in the Face slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:480",
+   "reason": "appearance-option",
+   "evidence": "\"Face 5\" is a character appearance option in the Face slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:481",
+   "reason": "appearance-option",
+   "evidence": "\"Brows 1\" is a character appearance option in the Brows slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:482",
+   "reason": "appearance-option",
+   "evidence": "\"Brows 2\" is a character appearance option in the Brows slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:483",
+   "reason": "appearance-option",
+   "evidence": "\"Brows 3\" is a character appearance option in the Brows slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:484",
+   "reason": "appearance-option",
+   "evidence": "\"Brows 4\" is a character appearance option in the Brows slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:50",
+   "reason": "content-free-record",
+   "evidence": "Alchemy Table has no source or identified placed object. Its action only names an unresolved game object and removes itself."
+  },
+  {
+   "key": "items:520",
+   "reason": "appearance-option",
+   "evidence": "\"Tattoo 1\" is a character appearance option in the Tattoo slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:521",
+   "reason": "appearance-option",
+   "evidence": "\"Tattoo 2\" is a character appearance option in the Tattoo slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:522",
+   "reason": "appearance-option",
+   "evidence": "\"Tattoo 3\" is a character appearance option in the Tattoo slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:523",
+   "reason": "appearance-option",
+   "evidence": "\"Tattoo 4\" is a character appearance option in the Tattoo slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:524",
+   "reason": "appearance-option",
+   "evidence": "\"Piercing EAR 1\" is a character appearance option in the Piercing EAR slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:525",
+   "reason": "appearance-option",
+   "evidence": "\"Piercing EAR 2\" is a character appearance option in the Piercing EAR slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:526",
+   "reason": "appearance-option",
+   "evidence": "\"Piercing EAR 3\" is a character appearance option in the Piercing EAR slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:527",
+   "reason": "appearance-option",
+   "evidence": "\"Piercing EAR 5\" is a character appearance option in the Piercing EAR slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:528",
+   "reason": "appearance-option",
+   "evidence": "\"Piercing EAR 4\" is a character appearance option in the Piercing EAR slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:529",
+   "reason": "appearance-option",
+   "evidence": "\"Piercings nose 1\" is a character appearance option in the Piercings nose slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:530",
+   "reason": "appearance-option",
+   "evidence": "\"Piercings nose 2\" is a character appearance option in the Piercings nose slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:531",
+   "reason": "appearance-option",
+   "evidence": "\"Piercings nose 3\" is a character appearance option in the Piercings nose slot. The character creation scene equips it through one ArmorEquipTrigger. No drop, vendor, gather, container, interaction, quest, recipe, or class start item gives it."
+  },
+  {
+   "key": "items:835",
+   "reason": "content-free-record",
+   "evidence": "Expedition Supply Pack has no source or use. Its description is flavor and its self-named loot table has no owner or binding."
+  },
+  {
+   "key": "items:84",
+   "reason": "content-free-record",
+   "evidence": "Forest Demon Quest has no source or identified quest. Its unresolved quest action removes the item, and its self-named loot table has no owner or binding."
+  },
+  {
+   "key": "npcs:124",
+   "reason": "unplaced-record",
+   "evidence": "The name \"SM_hc_Inn\" is a model name, not a character name. The record has no placement and no spawn candidate, and no quest, loot, or stock names it."
+  },
+  {
+   "key": "npcs:130",
+   "reason": "unplaced-record",
+   "evidence": "The name \"Iron vein icon\" describes a map icon, not a character. The record has no placement and no spawn candidate, and no quest, loot, or stock names it."
+  },
+  {
+   "key": "npcs:136",
+   "reason": "content-free-record",
+   "evidence": "Blocked Stones has no placement, spawn, description, role, quest, stock, drops, or ability."
+  },
+  {
+   "key": "npcs:14",
+   "reason": "content-free-record",
+   "evidence": "Quest Tracker has no placement, spawn, description, role, quest, stock, drops, or ability."
+  },
+  {
+   "key": "npcs:16",
+   "reason": "content-free-record",
+   "evidence": "Completed Tracker has no placement, spawn, description, role, quest, stock, drops, or ability."
+  },
+  {
+   "key": "npcs:246",
+   "reason": "content-free-record",
+   "evidence": "Invisible Enemy has no placement, spawn, description, role, quest, stock, drops, or ability."
+  },
+  {
+   "key": "npcs:28",
+   "reason": "content-free-record",
+   "evidence": "Frosthold Guard has no placement, spawn, description, role, quest, stock, drops, or ability."
+  },
+  {
+   "key": "npcs:376",
+   "reason": "content-free-record",
+   "evidence": "Sergeant Brenna Coldhearth has a quest-giver flag but no placement, available quest, description, stock, or ability."
+  },
+  {
+   "key": "npcs:377",
+   "reason": "content-free-record",
+   "evidence": "Quartermaster Durnik Lanternwatch has a quest-giver flag but no placement, available quest, description, stock, or ability."
+  },
+  {
+   "key": "npcs:378",
+   "reason": "content-free-record",
+   "evidence": "Scout Thorrin Greypine has a quest-giver flag but no placement, available quest, description, stock, or ability."
+  },
+  {
+   "key": "npcs:4",
+   "reason": "content-free-record",
+   "evidence": "AemonGold the Trader has no placement, NPC role, description, abilities, drops, vendor stock, quest, or adventurer relationship."
+  },
+  {
+   "key": "npcs:42",
+   "reason": "content-free-record",
+   "evidence": "Oakenvale Villager has no placement, spawn, description, role, quest, stock, drops, or ability."
+  },
+  {
+   "key": "npcs:54",
+   "reason": "content-free-record",
+   "evidence": "Patrol Giant Demon has no placement, spawn, description, role, quest, stock, drops, or ability."
+  },
+  {
+   "key": "npcs:65",
+   "reason": "content-free-record",
+   "evidence": "Guard 1 has no placement, spawn, description, role, quest, stock, drops, or ability."
+  },
+  {
+   "key": "npcs:79",
+   "reason": "content-free-record",
+   "evidence": "House has no placement, spawn, description, role, quest, stock, drops, or ability."
+  },
+  {
+   "key": "recipes:34",
+   "reason": "progress-flag",
+   "evidence": "\"Talked to darian first time\" is a recipe of the skill Savers with no material and no product. No captured condition names it."
+  },
+  {
+   "key": "recipes:36",
+   "reason": "progress-flag",
+   "evidence": "\"Quest reward 1\" is a recipe of the skill Savers with no material and no product. No captured condition names it."
+  },
+  {
+   "key": "recipes:37",
+   "reason": "progress-flag",
+   "evidence": "\"Quest reward 2\" is a recipe of the skill Savers with no material and no product. No captured condition names it."
+  },
+  {
+   "key": "recipes:38",
+   "reason": "progress-flag",
+   "evidence": "\"Quest reward 3\" is a recipe of the skill Savers with no material and no product. No captured condition names it."
+  },
+  {
+   "key": "recipes:39",
+   "reason": "progress-flag",
+   "evidence": "\"Quest reward 4\" is a recipe of the skill Savers with no material and no product. No captured condition names it."
+  },
+  {
+   "key": "recipes:40",
+   "reason": "progress-flag",
+   "evidence": "\"Dungeon reward 1\" is a recipe of the skill Savers with no material and no product. No captured condition names it."
+  },
+  {
+   "key": "recipes:41",
+   "reason": "progress-flag",
+   "evidence": "\"Dungeon reward 2\" is a recipe of the skill Savers with no material and no product. No captured condition names it."
+  },
+  {
+   "key": "recipes:42",
+   "reason": "progress-flag",
+   "evidence": "\"Dungeon reward 3\" is a recipe of the skill Savers with no material and no product. No captured condition names it."
+  },
+  {
+   "key": "recipes:43",
+   "reason": "progress-flag",
+   "evidence": "\"Oakenvale tavern level 1\" is a recipe of the skill Savers with no material and no product. 132 Recipe requirements of the captured conditions name it as a progress flag."
+  },
+  {
+   "key": "recipes:44",
+   "reason": "progress-flag",
+   "evidence": "\"Oakenvale tavern level 2\" is a recipe of the skill Savers with no material and no product. 96 Recipe requirements of the captured conditions name it as a progress flag."
+  },
+  {
+   "key": "recipes:45",
+   "reason": "progress-flag",
+   "evidence": "\"Oakenvale tavern level 3\" is a recipe of the skill Savers with no material and no product. 96 Recipe requirements of the captured conditions name it as a progress flag."
+  },
+  {
+   "key": "recipes:46",
+   "reason": "progress-flag",
+   "evidence": "\"Summon lysander blazeborn\" is a recipe of the skill Savers with no material and no product. 96 Recipe requirements of the captured conditions name it as a progress flag."
+  },
+  {
+   "key": "recipes:52",
+   "reason": "progress-flag",
+   "evidence": "\"Oakenvale Discovered\" is a recipe of the skill Savers with no material and no product. No captured condition names it."
+  },
+  {
+   "key": "scenes:1",
+   "reason": "unloadable-scene",
+   "evidence": "The game cannot load the entry name \"Froststone Cliffs\": it is not a build scene, and no Addressables bundle holds a scene. The record has no placement or map space. No region carries its name. No captured transition leads to it."
+  },
+  {
+   "key": "scenes:12",
+   "reason": "unplaced-record",
+   "evidence": "Sylvan Thickets is the region that 0.16.7 announces but does not ship. Build 27015156 gives the record a zone level range, but CoalwayOutdoorsMigration.SylvanMerged is false, no build scene loads it, and it has no placement or map space. Legacy scene transitions and the teleport effect and item that name it are why it is not an unreleased content seed."
+  },
+  {
+   "key": "scenes:13",
+   "reason": "unloadable-scene",
+   "evidence": "The game cannot load the entry name \"Searing plains\": it is not a build scene, and no Addressables bundle holds a scene. The record has no placement or map space. No region carries its name. Effect 97 \"Load searing plains\" of the item Teleportation rune desert targets it, but the loader passes the entry name to SceneManager.LoadSceneAsync, and no build scene or Addressables bundle holds that scene."
+  },
+  {
+   "key": "scenes:18",
+   "reason": "unloadable-scene",
+   "evidence": "The game cannot load the entry name \"Coalway swamp Challenge stone frost\": it is not a build scene, and no Addressables bundle holds a scene. The record has no placement or map space. No region carries its name. 3 captured effect teleports of one frost challenge stone in Coalway outdoors lead to it. The parent object \"Challenge stone frost\" of the stone is inactive in the scene file, so a player cannot use the stone."
+  },
+  {
+   "key": "scenes:19",
+   "reason": "unloadable-scene",
+   "evidence": "The game cannot load the entry name \"Coalway swamp Challenge stone frost corrupted\": it is not a build scene, and no Addressables bundle holds a scene. The record has no placement or map space. No region carries its name. 3 captured effect teleports of one corrupted frost challenge stone in Coalway outdoors lead to it. The parent object \"Challenge stone frost\" of the stone is inactive in the scene file, so a player cannot use the stone."
+  },
+  {
+   "key": "scenes:29",
+   "reason": "unloadable-scene",
+   "evidence": "The game cannot load the entry name \"Tutorial Catacombs\": it is not a build scene, and no Addressables bundle holds a scene. The record has no placement or map space. No region carries its name. No captured transition leads to it."
+  },
+  {
+   "key": "scenes:33",
+   "reason": "character-creation-scene",
+   "evidence": "\"The void\" loads the build scene Character creation, where a player makes a character. The record has no placement, map space, region, or transition, so a place page would have no content."
+  },
+  {
+   "key": "scenes:4",
+   "reason": "test-record",
+   "evidence": "The name \"Test Area\" marks a test scene. The game cannot load its entry name \"Test Area\", and the record has no placement, map space, region, or transition."
+  },
+  {
+   "key": "scenes:43",
+   "reason": "unloadable-scene",
+   "evidence": "The game cannot load the entry name \"Tutorial ICE cave\": it is not a build scene, and no Addressables bundle holds a scene. The record has no placement or map space. The only regions with its name lie in other scenes: \"Glacier cave\" in scenes:44. Effect 406 \"Teleport ice cave tutorial\" targets it, but no ability, item action, or captured world object owns that effect."
+  },
+  {
+   "key": "skills:4",
+   "reason": "progress-flag",
+   "evidence": "Savers has a highest level of 0, and no character receives it automatically. Its 13 recipes use and make no items. All 420 Recipe requirements of the captured conditions name 4 of these recipes, so the game uses them as progress flags."
+  },
+  {
+   "key": "stats:39",
+   "reason": "content-free-record",
+   "evidence": "CC Power has no source or verified explanation of how it changes crowd control."
+  },
+  {
+   "key": "stats:45",
+   "reason": "content-free-record",
+   "evidence": "Fall Resistance has no source or usable explanation of how it changes fall damage."
+  }
+ ],
+ "effectDisplayNames": [
+  {
+   "key": "effects:280",
+   "name": "Challenge Progress",
+   "evidence": "Build 25653798 catalog source_details identifies challenge-stone grave blessing actions applying effect 280. Challenge-stone and demon-invasion objective conditions check its stacks, and challenge-stone reward backpacks require 60 or more stacks. See local/update-0-16-3/research/stacking-effect-done.md."
+  }
+ ],
+ "unreleasedContent": [
+  {
+   "id": "sylvan-thickets",
+   "label": "Sylvan Thickets",
+   "evidence": "The 0.16.7 patch notes (Steam news 1850460852998840) say the new region did not make it into the patch. Build 27015156 keeps CoalwayOutdoorsMigration.SylvanMerged = false, so no scene loads the region. The seeds are the 104 NPCs of the build that no placement, spawner, or record provides, the quest South of the Greenwood that no giver, world offer, or object starts, and the loot table World loot lvl 31-40 that no binding, effect, or game action rolls. Seed candidates: local/update-0-16-7/unreleased-candidates-1.json.",
+   "seeds": [
+    "lootTables:238",
+    "npcs:561",
+    "npcs:562",
+    "npcs:563",
+    "npcs:564",
+    "npcs:565",
+    "npcs:566",
+    "npcs:567",
+    "npcs:568",
+    "npcs:569",
+    "npcs:570",
+    "npcs:571",
+    "npcs:572",
+    "npcs:573",
+    "npcs:574",
+    "npcs:575",
+    "npcs:577",
+    "npcs:578",
+    "npcs:579",
+    "npcs:580",
+    "npcs:581",
+    "npcs:582",
+    "npcs:583",
+    "npcs:584",
+    "npcs:585",
+    "npcs:586",
+    "npcs:587",
+    "npcs:588",
+    "npcs:589",
+    "npcs:590",
+    "npcs:591",
+    "npcs:592",
+    "npcs:593",
+    "npcs:594",
+    "npcs:595",
+    "npcs:596",
+    "npcs:597",
+    "npcs:598",
+    "npcs:599",
+    "npcs:600",
+    "npcs:601",
+    "npcs:602",
+    "npcs:603",
+    "npcs:604",
+    "npcs:605",
+    "npcs:606",
+    "npcs:607",
+    "npcs:608",
+    "npcs:609",
+    "npcs:610",
+    "npcs:611",
+    "npcs:612",
+    "npcs:613",
+    "npcs:614",
+    "npcs:615",
+    "npcs:616",
+    "npcs:617",
+    "npcs:618",
+    "npcs:619",
+    "npcs:620",
+    "npcs:621",
+    "npcs:622",
+    "npcs:623",
+    "npcs:624",
+    "npcs:625",
+    "npcs:626",
+    "npcs:627",
+    "npcs:628",
+    "npcs:629",
+    "npcs:630",
+    "npcs:631",
+    "npcs:632",
+    "npcs:633",
+    "npcs:634",
+    "npcs:635",
+    "npcs:636",
+    "npcs:637",
+    "npcs:638",
+    "npcs:639",
+    "npcs:640",
+    "npcs:641",
+    "npcs:642",
+    "npcs:643",
+    "npcs:644",
+    "npcs:645",
+    "npcs:646",
+    "npcs:647",
+    "npcs:648",
+    "npcs:649",
+    "npcs:650",
+    "npcs:651",
+    "npcs:652",
+    "npcs:653",
+    "npcs:654",
+    "npcs:655",
+    "npcs:656",
+    "npcs:657",
+    "npcs:658",
+    "npcs:659",
+    "npcs:660",
+    "npcs:661",
+    "npcs:662",
+    "npcs:663",
+    "npcs:664",
+    "npcs:665",
+    "quests:195"
+   ]
+  },
+  {
+   "id": "stonefield-basin",
+   "label": "Stonefield Basin",
+   "evidence": "Stonefield Basin is a battleground. Build 27015156 adds its scene file, but PvPFeatures.BattlegroundsShipped is false, so the game offers no way in. The record has no placement or map space, no region carries its name, and no captured transition or teleport effect leads to it.",
+   "seeds": [
+    "scenes:48"
+   ]
+  }
+ ],
+ "placeMerges": [
+  {
+   "sceneKey": "scenes:3",
+   "regionKey": "regions:Coalway woods",
+   "canonicalSlug": "coalway-woods",
+   "previousRegionSlug": "coalway-woods-overworld-zone",
+   "evidence": "Catalog f62857fa: Coalway woods_GAME_SCENE has lore, artwork, and a 15-30 range but no map binding or scene-owned placement. The observed major template in Afallon shares that name and range, owns 42 areas and 1,940 published spots, and includes the Oakenvale Heroic Console and all 11 legacy quest starts."
+  },
+  {
+   "sceneKey": "scenes:9",
+   "regionKey": "regions:Coalway swamp",
+   "canonicalSlug": "coalway-swamp",
+   "previousRegionSlug": "coalway-swamp-overworld-zone",
+   "evidence": "Catalog f62857fa: the unmapped Coalway Swamp scene and observed Afallon major template share a name and a 1-20 range. The scene supplies lore and artwork. The template owns the mapped zone, areas, and verified Heroic Console spot."
+  },
+  {
+   "sceneKey": "scenes:11",
+   "regionKey": "regions:Chillwind heights",
+   "canonicalSlug": "chillwind-heights",
+   "previousRegionSlug": "chillwind-heights-overworld-zone",
+   "evidence": "Catalog f62857fa: the unmapped Chillwind Heights scene and observed Afallon major template share a name and a 20-30 range. The scene supplies lore and artwork. The template owns the mapped zone, areas, and verified Heroic Console spot."
+  }
+ ]
+}

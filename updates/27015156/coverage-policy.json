@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "compendium.coverage-policy.v1",
+  "buildId": "27015156",
+  "requiredFamilies": [
+    "canonical",
+    "inventory",
+    "producers",
+    "placements",
+    "roles",
+    "relationships",
+    "spatial",
+    "coverage",
+    "game-map"
+  ],
+  "requireCaptures": false,
+  "acceptedDispositions": [
+    "verified",
+    "not-applicable",
+    "reviewed-excluded"
+  ]
+}

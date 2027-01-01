@@ -1,0 +1,61 @@
+{
+  "buildId": "27015156",
+  "releaseVersion": "0.16.7",
+  "dataDate": "2026-12-31",
+  "scans": [
+    "b7d47853-fd3d-417c-888a-95c80040e992",
+    "c4b66db6-e7be-440e-b435-012a3239893e",
+    "dbfaa8d3-7da6-4f2d-bdaf-bd3d12ac9769",
+    "515f8cb3-c65d-4229-ac7c-3ad47a7553df",
+    "e623065e-00f2-43f9-938b-d3645bcb62c2",
+    "bc1873dd-6450-43ce-9f0f-b0c5d13d29f1",
+    "ac5e57cb-8e1c-418e-b242-9131c489fa59",
+    "c8e979ef-08ae-47d4-bc62-496e09d9bc54",
+    "d86016d8-8e2e-47c9-934c-3ae1c1e658df",
+    "99dbe26c-bd6d-412e-8b89-a3e2e9aeaf42"
+  ],
+  "gameMaps": [
+    "0b425f9c-6408-41d6-bd73-ba8764f3bb7d",
+    "0f2fa0a1-2049-48f0-98ff-7d152fe9ce5a",
+    "173c6106-b71a-4f82-87ce-112a41a3280e",
+    "18886a84-20ef-4a18-849f-958bee1f0a82",
+    "30cb1456-ad57-4218-984a-fff9159863d7",
+    "38ec1e46-af2b-4e54-8584-393d0a39e3b0",
+    "3d25b051-c325-455b-9cba-c00ef65ead3b",
+    "41cd23bc-94b1-4b35-8595-69ee79059921",
+    "55a61761-beeb-4d0f-9df1-21d3cb753b1e",
+    "5ad78f96-eec3-4e56-8338-7de4826ebcb3",
+    "5c1b2458-ded1-40c7-bd34-686440ff62a1",
+    "5cb543b7-a4b9-453d-b362-88f20db38d10",
+    "65907888-8baa-4152-86a7-8bd3dd5cbb86",
+    "7bc467cf-3c1b-46eb-935c-8df7f1a97fb5",
+    "945b62e2-9540-4221-b620-e2ca9e92d1ab",
+    "997c280b-b823-477e-928e-6ea3aef53b79",
+    "b29d61c5-fdb5-4db4-8f04-9e5f3b2b678b",
+    "b94a69d1-97d8-47bf-bfa3-d2db7689a440",
+    "bf5fff5d-6a80-4c01-adf7-a020f37522a0",
+    "d2f5a9d0-18d5-4803-b143-9ba498f60ca6",
+    "d7f6aebc-87a8-44a9-8a94-179fb5334627"
+  ],
+  "registered": {
+    "mapSpaces": "b3515ba6-3fca-4d84-9f3a-f8e052706f68",
+    "coveragePolicy": "0beb76e1-fdca-4b77-af9d-18de19701a66",
+    "coverageReview": "dbef39ed-caaa-4060-9efe-8cbec8675340",
+    "mechanicsRules": "95b2725d-19c9-4fe7-bc12-0b7cb52a2147",
+    "presentation": "e5c0cebd-417b-47f5-9ef3-bc9c9a841613",
+    "releaseNotes": "4b9d1515-dbb8-4793-bfee-88ec8eb4cfb3",
+    "installation": "3de989bf-a8fe-4e13-aa90-6876c52a9fb1",
+    "snapshot": "348afc9a-4479-402a-9faa-99623bfe1d0d",
+    "buildComparison": "468e6b0d-3b20-4ec4-9098-9669d0a5a88b",
+    "publishedImagery": "7591798f-6a0c-496a-a2de-9c8ab58b0d67",
+    "publishedUpdate": "9b8238eb-7d18-4f7c-91c2-744e32a5a572"
+  },
+  "catalog": {
+    "run": "43b4ae65-8fcb-45f3-be0c-37ab103c18dd",
+    "catalogId": "71bd42565e9ded3fd741559965d6c3506e48f844b4637e704d00a539766ac364"
+  },
+  "publication": {
+    "run": "6ef32214-438c-4260-9532-cf3ca2ad8679",
+    "publicationId": "ec8a9526d1ec5b1ad971b7d0bd973e2f872aceedb64968dcfc634f670d9b28fd"
+  }
+}

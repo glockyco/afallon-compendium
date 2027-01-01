@@ -1,0 +1,5381 @@
+{
+ "schemaVersion": "compendium.mechanics-rules.v2",
+ "buildId": "27015156",
+ "binary": {
+  "file": "GameAssembly.dll",
+  "sha256": "208df7b9ff105764bda436dffdaace3e7e613fdd6997017c58bdc85fa77a1931"
+ },
+ "evidence": [
+  {
+   "id": "ghidra-progression",
+   "description": "Build 27015156 bounded native methods for ghidra-progression.",
+   "object": {
+    "sha256": "c0a85901620ea94b21c5e09db486be1ab5ca223a1c6f9e63fb50ddbae9f0805b",
+    "bytes": 207955
+   }
+  },
+  {
+   "id": "ghidra-skill-award",
+   "description": "Build 27015156 bounded native methods for ghidra-skill-award.",
+   "object": {
+    "sha256": "cf64606834387cb1a2525da674ecec730bb1b7df50d88204d3be1e30604685a8",
+    "bytes": 3574
+   }
+  },
+  {
+   "id": "ghidra-quest-reward",
+   "description": "Build 27015156 bounded native methods for ghidra-quest-reward.",
+   "object": {
+    "sha256": "07bd905e14a0ccb5543c72a4961c57b53a4f3778172ce250d9e5737d3142562c",
+    "bytes": 71609
+   }
+  },
+  {
+   "id": "ghidra-quest-scale",
+   "description": "Build 27015156 bounded native methods for ghidra-quest-scale.",
+   "object": {
+    "sha256": "a76cb49b5f11796268df4a39b0eb95762551dd3cd08551e67bc138555cce7c65",
+    "bytes": 2934
+   }
+  },
+  {
+   "id": "ghidra-crafting",
+   "description": "Build 27015156 bounded native methods for ghidra-crafting.",
+   "object": {
+    "sha256": "4395190f68417a87237e7a5e338b843ae4bd469b2f8d14a3292f3062b29a4b06",
+    "bytes": 58463
+   }
+  },
+  {
+   "id": "ghidra-gathering",
+   "description": "Build 27015156 bounded native methods for ghidra-gathering.",
+   "object": {
+    "sha256": "64e31e2fcd4413feb5eea10f0ea928670f58b754bad8a8c67c6d0ad6c886d693",
+    "bytes": 102955
+   }
+  },
+  {
+   "id": "ghidra-interactable",
+   "description": "Build 27015156 bounded native methods for ghidra-interactable.",
+   "object": {
+    "sha256": "6f4c2f61ba065fad24ea60b6527dff5efdd55aa2b1da26a6f2dae6d3ce98a1ce",
+    "bytes": 78476
+   }
+  },
+  {
+   "id": "ghidra-skill-sources",
+   "description": "Build 27015156 bounded native methods for ghidra-skill-sources.",
+   "object": {
+    "sha256": "235670085d56ace325bdd06d191f55b5360099a101c15def4484c8c76427ed54",
+    "bytes": 73563
+   }
+  },
+  {
+   "id": "extras",
+   "description": "Build 27015156 bounded native methods for extras.",
+   "object": {
+    "sha256": "d49458c28a7ec2a4aa460a0db529d0d09e22e0f533096096ccd28da8c910b0d8",
+    "bytes": 76842
+   }
+  },
+  {
+   "id": "ticker",
+   "description": "Build 27015156 bounded native methods for ticker.",
+   "object": {
+    "sha256": "fe16bcd218c6781b36601b734442b736e6bee7061d72b4ec7f17da491b58a095",
+    "bytes": 3629
+   }
+  },
+  {
+   "id": "probes",
+   "description": "Build 27015156 bounded native methods for probes.",
+   "object": {
+    "sha256": "cb0f8dd0032733b315bf30a9b89362cbd6d61db02c62a4e061a844a8670a7951",
+    "bytes": 8774
+   }
+  },
+  {
+   "id": "fixedtick",
+   "description": "Build 27015156 bounded native methods for fixedtick.",
+   "object": {
+    "sha256": "8d5e2038b66f5c574237d6269febd76337cadbe684709ab511a7767df60ab9d2",
+    "bytes": 3400
+   }
+  },
+  {
+   "id": "quest-amount",
+   "description": "Build 27015156 bounded native methods for quest-amount.",
+   "object": {
+    "sha256": "d0ebea457903b1f1cb1243bba3c03e6a8f85381522c0ab33180b8a1e4930b4d5",
+    "bytes": 4394
+   }
+  },
+  {
+   "id": "rounding",
+   "description": "Build 27015156 bounded native methods for rounding.",
+   "object": {
+    "sha256": "c0ea356bf8498affa4f468dae5bcd8811733c134f6b3cafce4883903d40fb715",
+    "bytes": 1937
+   }
+  },
+  {
+   "id": "ghidra-loot-packs",
+   "description": "Build 27015156 bounded native methods for ghidra-loot-packs.",
+   "object": {
+    "sha256": "b5d782c06c11e0ffcf350806daed3409fb2e36144b0d3e89702af2feef63d26b",
+    "bytes": 89193
+   }
+  },
+  {
+   "id": "ghidra-loot-lifecycle",
+   "description": "Build 27015156 bounded native methods for ghidra-loot-lifecycle.",
+   "object": {
+    "sha256": "1cd5f41c035bc508abc92a0b7a242ccbcba652102d159b31ad98808383349649",
+    "bytes": 12800
+   }
+  },
+  {
+   "id": "ghidra-loot-chests",
+   "description": "Build 27015156 bounded native methods for ghidra-loot-chests.",
+   "object": {
+    "sha256": "79042d55c5f5ad0d6dff0f0f65b1e09848c646313f1183b2998f52cd544c0f54",
+    "bytes": 13443
+   }
+  },
+  {
+   "id": "ghidra-loot-actions",
+   "description": "Build 27015156 bounded native methods for ghidra-loot-actions.",
+   "object": {
+    "sha256": "5558fb7bb9874776140723050beddeca1680e43857c2b4da6c6fb54575b633a4",
+    "bytes": 63572
+   }
+  },
+  {
+   "id": "ghidra-cloth-roll",
+   "description": "Build 27015156 bounded native methods for ghidra-cloth-roll.",
+   "object": {
+    "sha256": "adf3cec499ce496fe1b64ef849ea89dbbf9fc7668bb1cab14e7249b79833ad8f",
+    "bytes": 11171
+   }
+  },
+  {
+   "id": "ghidra-dropped-loot",
+   "description": "Build 27015156 bounded native methods for ghidra-dropped-loot.",
+   "object": {
+    "sha256": "6b087e7098a1806755ab83378766e3fea39747d25bd0a57767b78d10efd03803",
+    "bytes": 27109
+   }
+  },
+  {
+   "id": "ghidra-loot-multipliers",
+   "description": "Build 27015156 bounded native methods for ghidra-loot-multipliers.",
+   "object": {
+    "sha256": "b90ec0486d9fd36734cf25d8b8c5502e37c568ad5d609a0d3581f37107f37226",
+    "bytes": 7175
+   }
+  },
+  {
+   "id": "ghidra-item-sources",
+   "description": "Build 27015156 bounded native methods for ghidra-item-sources.",
+   "object": {
+    "sha256": "321d6b42d570650241ef14e25ae05d62bb5cd24fb69685bf129c933ad8ed1698",
+    "bytes": 144218
+   }
+  },
+  {
+   "id": "ghidra-quest-pickup-helpers",
+   "description": "Build 27015156 bounded native methods for ghidra-quest-pickup-helpers.",
+   "object": {
+    "sha256": "848f00f5121a579337b1edd3276cf5babb44432b63de0a2221c92fb6f391bfcd",
+    "bytes": 29571
+   }
+  },
+  {
+   "id": "ghidra-quest-pickup-state",
+   "description": "Build 27015156 bounded native methods for ghidra-quest-pickup-state.",
+   "object": {
+    "sha256": "34bfcb2fda2f0271b27a20205e27f83a2a902983e89295f20459f01cb4a98c61",
+    "bytes": 4508
+   }
+  },
+  {
+   "id": "ghidra-interactable-use",
+   "description": "Build 27015156 bounded native methods for ghidra-interactable-use.",
+   "object": {
+    "sha256": "d0805d323e5414e2f46f77165d9526f0d16fd9a433212baacfb6b7f6d75b57b5",
+    "bytes": 41652
+   }
+  },
+  {
+   "id": "ghidra-interactable-visual",
+   "description": "Build 27015156 bounded native methods for ghidra-interactable-visual.",
+   "object": {
+    "sha256": "e814a7da602b6ce57349d7cbd2a1c79094f22bbbdb764bbb4f5b2cc756fffffc",
+    "bytes": 34508
+   }
+  },
+  {
+   "id": "adventurer-world-native",
+   "description": "Build 27015156 bounded native methods for adventurer-world-native.",
+   "object": {
+    "sha256": "c128e11483cd011054bf49af9a752aff65b98bb28925b8c613de183d5ae11927",
+    "bytes": 92050
+   }
+  },
+  {
+   "id": "adventurer-world-simulation",
+   "description": "Build 27015156 bounded native methods for adventurer-world-simulation.",
+   "object": {
+    "sha256": "50d32a187509cdf885a3eccbe55da6a935afe1ae16570a5775ffa805a0c3784f",
+    "bytes": 84159
+   }
+  },
+  {
+   "id": "adventurer-friends-native",
+   "description": "Build 27015156 bounded native methods for adventurer-friends-native.",
+   "object": {
+    "sha256": "b71fcb7b3f9b830e300687f6451f09a4dbb18fca7ad93c29c8f3b34a002ffe42",
+    "bytes": 67497
+   }
+  },
+  {
+   "id": "adventurer-party-native",
+   "description": "Build 27015156 bounded native methods for adventurer-party-native.",
+   "object": {
+    "sha256": "abe061fc250ced2dd91f87e721063ba91b97b877d29833935f3284dd7fbf657b",
+    "bytes": 35371
+   }
+  },
+  {
+   "id": "adventurer-party-count",
+   "description": "Build 27015156 bounded native methods for adventurer-party-count.",
+   "object": {
+    "sha256": "da6e31f150af780c33646e860d07e71a976dad81e6aeb787ca791f604cccacd4",
+    "bytes": 11386
+   }
+  },
+  {
+   "id": "adventurer-kit-native",
+   "description": "Build 27015156 bounded native methods for adventurer-kit-native.",
+   "object": {
+    "sha256": "625d35186ed1ab7f9eaee4a29e8ec971d61628cd5b30a2c2e8457f510c99854a",
+    "bytes": 114566
+   }
+  },
+  {
+   "id": "adventurer-gear-helpers",
+   "description": "Build 27015156 bounded native methods for adventurer-gear-helpers.",
+   "object": {
+    "sha256": "91af93c192efabb1fef46ca52220cb9b6ceab9a890ea36a03897fc53c33750cc",
+    "bytes": 10647
+   }
+  },
+  {
+   "id": "adventurer-reward-native",
+   "description": "Build 27015156 bounded native methods for adventurer-reward-native.",
+   "object": {
+    "sha256": "56a609322affb2c8d176049ad046c63123bcb8db364b01f822d7db97e4db1f30",
+    "bytes": 50941
+   }
+  },
+  {
+   "id": "adventurer-band-native",
+   "description": "Build 27015156 bounded native methods for adventurer-band-native.",
+   "object": {
+    "sha256": "a8d7a5b70a71384c4a492a3f34e89c393568cc39340321e6c3cdee4d28e34e8e",
+    "bytes": 35905
+   }
+  },
+  {
+   "id": "adventurer-arrival-native",
+   "description": "Build 27015156 bounded native methods for adventurer-arrival-native.",
+   "object": {
+    "sha256": "dadcabcbeba16d8f8daee75ef6bbe02a13cbe7d636c28765e551ae9c99ad6681",
+    "bytes": 14362
+   }
+  },
+  {
+   "id": "loot-spec-native",
+   "description": "Build 27015156 bounded native methods for loot-spec-native.",
+   "object": {
+    "sha256": "88b5d0b4468f5652a11466d854645454793a9e9e26cfe451d30e544118fec568",
+    "bytes": 89666
+   }
+  },
+  {
+   "id": "loot-spec-weapon-native",
+   "description": "Build 27015156 bounded native methods for loot-spec-weapon-native.",
+   "object": {
+    "sha256": "eb14af9d6b84ce1eaa294d3758492b8de30b80feb3900ae588b82bd0a10234d9",
+    "bytes": 24442
+   }
+  },
+  {
+   "id": "adventurer-class-native",
+   "description": "Build 27015156 bounded native methods for adventurer-class-native.",
+   "object": {
+    "sha256": "4a62b0f27c73b29da44f27c360e42a577bf63e64df5367f1a481d5f26f350d85",
+    "bytes": 40512
+   }
+  },
+  {
+   "id": "adventurer-abilities-native",
+   "description": "Build 27015156 bounded native methods for adventurer-abilities-native.",
+   "object": {
+    "sha256": "c14ad8622dd50384321c6f5c86d95150312733ef8e5f95cb9ddba2158edeabfb",
+    "bytes": 19096
+   }
+  },
+  {
+   "id": "adventurer-combat-native",
+   "description": "Build 27015156 bounded native methods for adventurer-combat-native.",
+   "object": {
+    "sha256": "3d266fcf9a809193e8271ed5f491db81a8e85c464783aae5c358848c0455adfa",
+    "bytes": 36042
+   }
+  },
+  {
+   "id": "adventurer-phases-native",
+   "description": "Build 27015156 bounded native methods for adventurer-phases-native.",
+   "object": {
+    "sha256": "ade4aad7b67db46010e1d01f41aa774c60001a9534871827170500817adcf2b7",
+    "bytes": 32126
+   }
+  },
+  {
+   "id": "adventurer-race-native",
+   "description": "Build 27015156 bounded native methods for adventurer-race-native.",
+   "object": {
+    "sha256": "7db842a579fa81354f832b11dd29702c7cef771f5dd0539172f34841bba6acbd",
+    "bytes": 33412
+   }
+  },
+  {
+   "id": "adventurer-level-native",
+   "description": "Build 27015156 bounded native methods for adventurer-level-native.",
+   "object": {
+    "sha256": "07857bd9a6e36388e7d4e3418f0c0064d8f24f7372086572a6d58eee0b5a498d",
+    "bytes": 21524
+   }
+  },
+  {
+   "id": "adventurer-specialization-native",
+   "description": "Build 27015156 bounded native methods for adventurer-specialization-native.",
+   "object": {
+    "sha256": "e7e87a2a4a65a178e152e0d0931b7e50444bd22c21aefb47e825b534d0adcff2",
+    "bytes": 1914
+   }
+  },
+  {
+   "id": "factions-hostility-native",
+   "description": "Build 27015156 bounded native methods for factions-hostility-native.",
+   "object": {
+    "sha256": "b3c9126edf800870017f40e56abd03e00608e87ac13ad5fe879cf36a5496ce09",
+    "bytes": 14740
+   }
+  },
+  {
+   "id": "factions-stance-native",
+   "description": "Build 27015156 bounded native methods for factions-stance-native.",
+   "object": {
+    "sha256": "6d0c12451e62a8dc350155f409256f5e92d5cec0935dd2eecd223be7764f92ff",
+    "bytes": 13859
+   }
+  },
+  {
+   "id": "factions-mechanics-native",
+   "description": "Build 27015156 bounded native methods for factions-mechanics-native.",
+   "object": {
+    "sha256": "9f73287b609456073d9a4810a8c48271c6b7c166e1b70a19ffa6baef988324ee",
+    "bytes": 48503
+   }
+  },
+  {
+   "id": "factions-ui-native",
+   "description": "Build 27015156 bounded native methods for factions-ui-native.",
+   "object": {
+    "sha256": "5c6843594e8171e9838bd1dabbc76e4bc0c16180d685f6fc6d03bb20f15fcf78",
+    "bytes": 12377
+   }
+  },
+  {
+   "id": "factions-player-create-native",
+   "description": "Build 27015156 bounded native methods for factions-player-create-native.",
+   "object": {
+    "sha256": "9414d40b0ac5d8f8b46bf0862edb8c394e05eb42a12228ddea295470ba681ae1",
+    "bytes": 110232
+   }
+  },
+  {
+   "id": "factions-player-aggro-native",
+   "description": "Build 27015156 bounded native methods for factions-player-aggro-native.",
+   "object": {
+    "sha256": "cf615c5efa1b0b0eb8369a1e663c284837710f83c5f5eecd4fd31c234770bdff",
+    "bytes": 77335
+   }
+  },
+  {
+   "id": "enchanting-native-a",
+   "description": "Build 27015156 bounded native methods for enchanting-native-a.",
+   "object": {
+    "sha256": "1af32f634aef34734d9996799f0295d7259515229cfad9e135bb9392372b0669",
+    "bytes": 116530
+   }
+  },
+  {
+   "id": "enchanting-native-b",
+   "description": "Build 27015156 bounded native methods for enchanting-native-b.",
+   "object": {
+    "sha256": "1a18832928e8ee99dd96ac72b45c879d69b51ae43f3eeb6e8e01bf17b0ef8981",
+    "bytes": 110297
+   }
+  },
+  {
+   "id": "heroic-drop-native",
+   "description": "Build 27015156 bounded native methods for heroic-drop-native.",
+   "object": {
+    "sha256": "a12c67e67933b114cb408cf27fc315231f69e6c486d67bb33ce26a40c1c02a88",
+    "bytes": 66784
+   }
+  },
+  {
+   "id": "heroic-stat-native",
+   "description": "Build 27015156 bounded native methods for heroic-stat-native.",
+   "object": {
+    "sha256": "d869a869a8adf7669690c10c25ab7579a1410c9c8c6c21935e12c607fa0294b9",
+    "bytes": 114310
+   }
+  },
+  {
+   "id": "heroic-weapon-native",
+   "description": "Build 27015156 bounded native methods for heroic-weapon-native.",
+   "object": {
+    "sha256": "5922a764a05e499bd3683d3ba3aa158fdc7fcd3394ab5dcc6feb02d520706055",
+    "bytes": 2386
+   }
+  },
+  {
+   "id": "heroic-tooltip-native",
+   "description": "Build 27015156 bounded native methods for heroic-tooltip-native.",
+   "object": {
+    "sha256": "1c98f7be67b7345de7cbf0982e0d8bc082697180fb06b9576f7ee480d754842e",
+    "bytes": 121392
+   }
+  },
+  {
+   "id": "heroic-item-create-native",
+   "description": "Build 27015156 bounded native methods for heroic-item-create-native.",
+   "object": {
+    "sha256": "29a30fc3c09af209a1d369dc74eb877f47d3e2e5affb48231028d1b3898413a9",
+    "bytes": 13194
+   }
+  },
+  {
+   "id": "heroic-origin-native",
+   "description": "Build 27015156 bounded native methods for heroic-origin-native.",
+   "object": {
+    "sha256": "1bea333173bf1dadb9c93b78ffc98f7858c21ab1e75bb79ed54cb873bf07cd9d",
+    "bytes": 25242
+   }
+  },
+  {
+   "id": "heroic-weapon-text-native",
+   "description": "Build 27015156 bounded native methods for heroic-weapon-text-native.",
+   "object": {
+    "sha256": "dd6068c68e96a2122caf0271ba37951c034cfd30153c1cfec219594db41da16d",
+    "bytes": 25237
+   }
+  },
+  {
+   "id": "travel-native-network",
+   "description": "Build 27015156 bounded native methods for travel-native-network.",
+   "object": {
+    "sha256": "0c8a0afd6aef702c642922d395723d469f464de59c99518c493f5820e7f1c4fa",
+    "bytes": 130342
+   }
+  },
+  {
+   "id": "travel-native-details",
+   "description": "Build 27015156 bounded native methods for travel-native-details.",
+   "object": {
+    "sha256": "94167fadc731d647d848e69710da18ed9e8468b72c0a8f4a6f7e8c342721747d",
+    "bytes": 29812
+   }
+  },
+  {
+   "id": "world-quest-lifecycle-native",
+   "description": "Build 27015156 bounded native methods for world-quest-lifecycle-native.",
+   "object": {
+    "sha256": "7241812cab7273987bdff8884196286494492086622b94686e3af45e021265d1",
+    "bytes": 141457
+   }
+  },
+  {
+   "id": "world-quest-zone-native",
+   "description": "Build 27015156 bounded native methods for world-quest-zone-native.",
+   "object": {
+    "sha256": "846f83f8b4ced23ec4d48bf8a2894aaee43b7d25a000fd7d9474ea7de951215a",
+    "bytes": 24738
+   }
+  },
+  {
+   "id": "world-quest-concurrency-native",
+   "description": "Build 27015156 bounded native methods for world-quest-concurrency-native.",
+   "object": {
+    "sha256": "622e42d6da1cc9e10fef533984e2b863045d69d03bf2e55c6ac497b09adeec8f",
+    "bytes": 1666
+   }
+  },
+  {
+   "id": "ghidra-stat-composition-27015156",
+   "description": "Build 27015156 bounded native methods for ghidra-stat-composition.",
+   "object": {
+    "sha256": "db40b06c8167ecfafdf6a433a4782e7ed15b4c3748fc5c2e32855d4e67322641",
+    "bytes": 77500
+   }
+  },
+  {
+   "id": "ghidra-combat-stats-27015156",
+   "description": "Build 27015156 bounded native methods for ghidra-combat-stats.",
+   "object": {
+    "sha256": "d12d0de22b4bec6083ddf59e725314ce47bdd9fffe193e8e1960c9ed18ec2cd6",
+    "bytes": 77396
+   }
+  },
+  {
+   "id": "ghidra-healing-stats-27015156",
+   "description": "Build 27015156 bounded native methods for ghidra-healing-stats.",
+   "object": {
+    "sha256": "4d2c448391dede5d848b6890058bf88d2fa66e15e7830be575b183400fce182f",
+    "bytes": 22741
+   }
+  },
+  {
+   "id": "ghidra-equipment-stats-27015156",
+   "description": "Build 27015156 bounded native methods for ghidra-equipment-stats.",
+   "object": {
+    "sha256": "1a18832928e8ee99dd96ac72b45c879d69b51ae43f3eeb6e8e01bf17b0ef8981",
+    "bytes": 110297
+   }
+  },
+  {
+   "id": "ghidra-gear-set-activation-27015156",
+   "description": "Build 27015156 bounded native methods for ghidra-gear-set-activation.",
+   "object": {
+    "sha256": "68270c0c52c89fab368e62d3d0bb43130afcdae80f26ced663fcd028ddc10c20",
+    "bytes": 13311
+   }
+  },
+  {
+   "id": "ghidra-gear-set-stats-27015156",
+   "description": "Build 27015156 bounded native methods for ghidra-gear-set-stats.",
+   "object": {
+    "sha256": "1a18832928e8ee99dd96ac72b45c879d69b51ae43f3eeb6e8e01bf17b0ef8981",
+    "bytes": 110297
+   }
+  },
+  {
+   "id": "ghidra-effects-application",
+   "description": "Build 27015156 bounded native methods for ghidra-effects-application.",
+   "object": {
+    "sha256": "c9e6195b955a85bde0029be73f26653c1605626e8cc536660a56615ff664d41c",
+    "bytes": 114124
+   }
+  },
+  {
+   "id": "ghidra-effects-state",
+   "description": "Build 27015156 bounded native methods for ghidra-effects-state.",
+   "object": {
+    "sha256": "7fe69171ff929e579815f95c1fc12a48f0667a575d5d425b866539b90512da30",
+    "bytes": 113548
+   }
+  },
+  {
+   "id": "ghidra-effects-save",
+   "description": "Build 27015156 bounded native methods for ghidra-effects-save.",
+   "object": {
+    "sha256": "f72158a8f4ecfd9b34ccc5a0447c828fa10ba27cbd1a59f394cd34854d2c38ed",
+    "bytes": 6167
+   }
+  },
+  {
+   "id": "heroic-entry-native",
+   "description": "Build 27015156 bounded native methods for heroic-entry-native.",
+   "object": {
+    "sha256": "988321da01b2b6747bee97919b23cceb2a131613bb5750d3cad6833a978597f5",
+    "bytes": 60033
+   }
+  },
+  {
+   "id": "heroic-exclusion-native",
+   "description": "Build 27015156 bounded native methods for heroic-exclusion-native.",
+   "object": {
+    "sha256": "717234f7df4d71db5929351c5e26ede1478b6b2f5be21e9619960489b20e0b93",
+    "bytes": 4181
+   }
+  },
+  {
+   "id": "heroic-gate-native",
+   "description": "Build 27015156 bounded native methods for heroic-gate-native.",
+   "object": {
+    "sha256": "a3be28ce54522c8fa063fd60a3a6cc336e6819914f3c7abd9fb15863285e4b86",
+    "bytes": 3638
+   }
+  },
+  {
+   "id": "heroic-buff-runtime-native",
+   "description": "Build 27015156 bounded native methods for heroic-buff-runtime-native.",
+   "object": {
+    "sha256": "3d5fed40c2281622bee46a869f2eb362f23a89cd06679214f4f7f2fb8a9a2052",
+    "bytes": 2792
+   }
+  },
+  {
+   "id": "heroic-affixes-native",
+   "description": "Build 27015156 bounded native methods for heroic-affixes-native.",
+   "object": {
+    "sha256": "c06c7bb7374aa409c60b1267423de0950c787255b043b0e75d64b2640ea9a97b",
+    "bytes": 65662
+   }
+  },
+  {
+   "id": "heroic-scaling-native",
+   "description": "Build 27015156 bounded native methods for heroic-scaling-native.",
+   "object": {
+    "sha256": "c7769e4a574051cfec5de1cfc137ad64597bc0f4279e0fa3103dd0d4848fe82d",
+    "bytes": 10492
+   }
+  },
+  {
+   "id": "heroic-explosion-damage-native",
+   "description": "Build 27015156 bounded native methods for heroic-explosion-damage-native.",
+   "object": {
+    "sha256": "4169cd4505850e2ef0a2dfb37d205511af8bd2388299252e6283d3e0ff069d6a",
+    "bytes": 3686
+   }
+  },
+  {
+   "id": "heroic-affix-loot-native",
+   "description": "Build 27015156 bounded native methods for heroic-affix-loot-native.",
+   "object": {
+    "sha256": "53caed2297ca7a819271aa2c4444edeb4ac788a92fb9370818231a0f97e4921d",
+    "bytes": 3054
+   }
+  },
+  {
+   "id": "heroic-boss-currency-native",
+   "description": "Build 27015156 bounded native methods for heroic-boss-currency-native.",
+   "object": {
+    "sha256": "27104ab5f978c20ba554ceef848bfa9381808059d24cf0916358b5e4b8c509ee",
+    "bytes": 17461
+   }
+  },
+  {
+   "id": "heroic-boss-caller-native",
+   "description": "Build 27015156 bounded native methods for heroic-boss-caller-native.",
+   "object": {
+    "sha256": "a7547ac94a198ecb6678b432ac603a23ecace7650047ca68883e28739a6faedc",
+    "bytes": 5324
+   }
+  },
+  {
+   "id": "chance-spawn-and-random-stat-native",
+   "description": "Build 27015156 bounded native methods for chance-spawn-and-random-stat-native.",
+   "object": {
+    "sha256": "c4848ef5c8c06426df5364fa7439a1fb200d70a2d261a33208e6802baade8de4",
+    "bytes": 55776
+   }
+  },
+  {
+   "id": "chance-spawn-timing-native",
+   "description": "Build 27015156 bounded native methods for chance-spawn-timing-native.",
+   "object": {
+    "sha256": "666e76891d95fc7c525f4751190433830d3fe10e2f1f73041c62935e88d995c8",
+    "bytes": 14668
+   }
+  },
+  {
+   "id": "chance-ability-effects-native",
+   "description": "Build 27015156 bounded native methods for chance-ability-effects-native.",
+   "object": {
+    "sha256": "c0adf65784e18c237207237c72143d81d88046a03090183ee7dd2e53778a68a1",
+    "bytes": 10394
+   }
+  },
+  {
+   "id": "chance-onhit-native",
+   "description": "Build 27015156 bounded native methods for chance-onhit-native.",
+   "object": {
+    "sha256": "d12d0de22b4bec6083ddf59e725314ce47bdd9fffe193e8e1960c9ed18ec2cd6",
+    "bytes": 77396
+   }
+  },
+  {
+   "id": "chance-effect-entry-native",
+   "description": "Build 27015156 bounded native methods for chance-effect-entry-native.",
+   "object": {
+    "sha256": "c9e6195b955a85bde0029be73f26653c1605626e8cc536660a56615ff664d41c",
+    "bytes": 114124
+   }
+  },
+  {
+   "id": "chance-chest-native",
+   "description": "Build 27015156 bounded native methods for chance-chest-native.",
+   "object": {
+    "sha256": "79042d55c5f5ad0d6dff0f0f65b1e09848c646313f1183b2998f52cd544c0f54",
+    "bytes": 13443
+   }
+  },
+  {
+   "id": "chance-gather-native",
+   "description": "Build 27015156 bounded native methods for chance-gather-native.",
+   "object": {
+    "sha256": "6f4c2f61ba065fad24ea60b6527dff5efdd55aa2b1da26a6f2dae6d3ce98a1ce",
+    "bytes": 78476
+   }
+  },
+  {
+   "id": "creature-loot-roll-native",
+   "description": "Build 27015156 bounded native methods for creature-loot-roll-native.",
+   "object": {
+    "sha256": "6b087e7098a1806755ab83378766e3fea39747d25bd0a57767b78d10efd03803",
+    "bytes": 27109
+   }
+  },
+  {
+   "id": "creature-loot-helpers-native",
+   "description": "Build 27015156 bounded native methods for creature-loot-helpers-native.",
+   "object": {
+    "sha256": "5982630b51f83d4cc6d0c46a78dfaac24086624d82a290907f41c46d5fa9d1b9",
+    "bytes": 35732
+   }
+  },
+  {
+   "id": "creature-loot-multipliers-native",
+   "description": "Build 27015156 bounded native methods for creature-loot-multipliers-native.",
+   "object": {
+    "sha256": "b90ec0486d9fd36734cf25d8b8c5502e37c568ad5d609a0d3581f37107f37226",
+    "bytes": 7175
+   }
+  },
+  {
+   "id": "creature-loot-modifier-native",
+   "description": "Build 27015156 bounded native methods for creature-loot-modifier-native.",
+   "object": {
+    "sha256": "c0a85901620ea94b21c5e09db486be1ab5ca223a1c6f9e63fb50ddbae9f0805b",
+    "bytes": 207955
+   }
+  },
+  {
+   "id": "creature-loot-death-native",
+   "description": "Build 27015156 bounded native methods for creature-loot-death-native.",
+   "object": {
+    "sha256": "636e0be7f1070fd183765a590244cb795fe4833658e102c4c4700c1ac5920fb6",
+    "bytes": 28308
+   }
+  },
+  {
+   "id": "creature-loot-eligibility-native",
+   "description": "Build 27015156 bounded native methods for creature-loot-eligibility-native.",
+   "object": {
+    "sha256": "31b4e72e1397a2b37d89375013b4a5f85fe160364c3b9a2f7347c37628cb916f",
+    "bytes": 29008
+   }
+  },
+  {
+   "id": "planner-requirements-native",
+   "description": "Build 27015156 bounded native methods for planner-requirements-native.",
+   "object": {
+    "sha256": "f9ee82e76433665c3ff69dbdeffc0ccbc7c83e4db9cc2f33b6e593baadf9fec0",
+    "bytes": 50241
+   }
+  },
+  {
+   "id": "planner-manager-native",
+   "description": "Build 27015156 bounded native methods for planner-manager-native.",
+   "object": {
+    "sha256": "fd4b0097f8e1cffcf343ade1f4bb77827a5ea8a819723b09ff6d3a43289a9f4c",
+    "bytes": 34387
+   }
+  },
+  {
+   "id": "planner-cost-native",
+   "description": "Build 27015156 bounded native methods for planner-cost-native.",
+   "object": {
+    "sha256": "e75d85742df23f62b1c7861e9cd6b4f298de662cd6f67dc5c2988bd25ab9d456",
+    "bytes": 129109
+   }
+  },
+  {
+   "id": "planner-default-native",
+   "description": "Build 27015156 bounded native methods for planner-default-native.",
+   "object": {
+    "sha256": "b93ad458efa7c80fde9b22e66ba824a166e03bda909b5d1625f6e3515e652ccb",
+    "bytes": 119061
+   }
+  },
+  {
+   "id": "creature-scaling-level-native",
+   "description": "Build 27015156 bounded native methods for creature-scaling-level-native.",
+   "object": {
+    "sha256": "007f4814bf4ec8968d995926cc3452889d774cb69e74b9ee8144390caede8060",
+    "bytes": 5888
+   }
+  },
+  {
+   "id": "creature-scaling-attack-native",
+   "description": "Build 27015156 bounded native methods for creature-scaling-attack-native.",
+   "object": {
+    "sha256": "b60010fafa3964070aa4669e620d67e346dfcd6774a33aaea970148a0ffed20b",
+    "bytes": 28838
+   }
+  },
+  {
+   "id": "creature-scaling-tooltip-native",
+   "description": "Build 27015156 bounded native methods for creature-scaling-tooltip-native.",
+   "object": {
+    "sha256": "c61b07f760b7f4874327e45826290dbdc0590376ae2a46cea5a723201b6c3572",
+    "bytes": 9574
+   }
+  },
+  {
+   "id": "creature-scaling-stats-native",
+   "description": "Build 27015156 bounded native methods for creature-scaling-stats-native.",
+   "object": {
+    "sha256": "7e397084cb3d47fd9f4d67b3db6f75c525a6f542692df0e3d80d6afb020283f7",
+    "bytes": 25588
+   }
+  },
+  {
+   "id": "creature-scaling-spawn-native",
+   "description": "Build 27015156 bounded native methods for creature-scaling-spawn-native.",
+   "object": {
+    "sha256": "cf8bffa3cda1d261de730a9f8a2dc48cfb4681aeceb87e467736c3f20a4ab042",
+    "bytes": 17315
+   }
+  },
+  {
+   "id": "creature-scaling-custom-stats-native",
+   "description": "Build 27015156 bounded native methods for creature-scaling-custom-stats-native.",
+   "object": {
+    "sha256": "ade4aad7b67db46010e1d01f41aa774c60001a9534871827170500817adcf2b7",
+    "bytes": 32126
+   }
+  },
+  {
+   "id": "creature-scaling-hit-native",
+   "description": "Build 27015156 bounded native methods for creature-scaling-hit-native.",
+   "object": {
+    "sha256": "d12d0de22b4bec6083ddf59e725314ce47bdd9fffe193e8e1960c9ed18ec2cd6",
+    "bytes": 77396
+   }
+  },
+  {
+   "id": "ability-scaling-native-terms",
+   "description": "Build 27015156 bounded native methods for ability-scaling-native-terms.",
+   "object": {
+    "sha256": "4dc5228ec737e586603a7d254d37260eecda7a641de703fae4690a7ed7fa2730",
+    "bytes": 10982
+   }
+  },
+  {
+   "id": "ability-scaling-native-periodic",
+   "description": "Build 27015156 bounded native methods for ability-scaling-native-periodic.",
+   "object": {
+    "sha256": "d755ea4bf40b5262bb74871df35b0ca73932eba3a680dc3b22fa5cb331bc99b6",
+    "bytes": 11240
+   }
+  },
+  {
+   "id": "heroic-consoles-scan",
+   "description": "Current scan extract: heroic-consoles-scan.",
+   "object": {
+    "sha256": "8940c7d3bc5d16d3bd70902351b9d10189c68950977d5474938890fa70fc3541",
+    "bytes": 2007
+   }
+  },
+  {
+   "id": "native-constants",
+   "description": "Build 27015156 native constants or assembly: native-constants.",
+   "object": {
+    "sha256": "6a83d30d53a981e5a90c85455d54a66f16ad5bf242a2ce4551d03c69fd11a869",
+    "bytes": 1264
+   }
+  },
+  {
+   "id": "loot-spec-constants",
+   "description": "Build 27015156 native constants or assembly: loot-spec-constants.",
+   "object": {
+    "sha256": "ebae2a8b6c5a0702049ee1371570bccacf6d97c57f3ccd3f41816154baaa95a1",
+    "bytes": 802
+   }
+  },
+  {
+   "id": "heroic-gate-xrefs",
+   "description": "Build 27015156 native constants or assembly: heroic-gate-xrefs.",
+   "object": {
+    "sha256": "c27d819963a07a41829014418edf039f3e688a5e6ddb1d9039f8afa8913de884",
+    "bytes": 2827
+   }
+  },
+  {
+   "id": "heroic-item-score-assembly",
+   "description": "Build 27015156 native constants or assembly: heroic-item-score-assembly.",
+   "object": {
+    "sha256": "4dd626bed0cf5db64a225b025b8725d676d6f4687844480c7d1a06a197c0b87d",
+    "bytes": 11213
+   }
+  },
+  {
+   "id": "creature-loot-assembly",
+   "description": "Build 27015156 native constants or assembly: creature-loot-assembly.",
+   "object": {
+    "sha256": "30c905d9ba982f559b21061271eb4412dd689fd34e2ceea27145647638eb4f17",
+    "bytes": 158865
+   }
+  },
+  {
+   "id": "creature-loot-level-assembly",
+   "description": "Build 27015156 native constants or assembly: creature-loot-level-assembly.",
+   "object": {
+    "sha256": "2e91318730ee1ec61c35d7d856337ce95e8fbfb82c35317cbb2093544ba89dcd",
+    "bytes": 18658
+   }
+  },
+  {
+   "id": "planner-assembly",
+   "description": "Build 27015156 native constants or assembly: planner-assembly.",
+   "object": {
+    "sha256": "9422452240ee5f3b45f2177f8e305ff7711ae9c63b9cfda8612f21717c301192",
+    "bytes": 362487
+   }
+  },
+  {
+   "id": "creature-scaling-assembly",
+   "description": "Build 27015156 native constants or assembly: creature-scaling-assembly.",
+   "object": {
+    "sha256": "b947a70beed719a678e8880132c85e66ac6ff577e73941dc4d9efa2d5705cad5",
+    "bytes": 103450
+   }
+  },
+  {
+   "id": "factions-race-constants",
+   "description": "Build 27015156 evidence: factions-race-constants.",
+   "object": {
+    "sha256": "15d9c40f013695af4badf494ab318902d7f065bba8aa3813ee00c509824182d4",
+    "bytes": 2395
+   }
+  },
+  {
+   "id": "serialized-settings",
+   "description": "Build 27015156 evidence: serialized-settings.",
+   "object": {
+    "sha256": "eee548e89d6e7678c32c5bfca0c21840e261b95c9ab6bece36b3962bc873c169",
+    "bytes": 5171
+   }
+  },
+  {
+   "id": "patch-native-branches",
+   "description": "Build 27015156 evidence: patch-native-branches.",
+   "object": {
+    "sha256": "8bd1d785c9a18bdcc6fbeaf7bee3d18b3a7138550a903d79b3c4d4b72f446a42",
+    "bytes": 1110736
+   }
+  },
+  {
+   "id": "finder-loot-followup",
+   "description": "Build 27015156 evidence: finder-loot-followup.",
+   "object": {
+    "sha256": "4b0fd0d68005702447585adcf1498cbf55f2b032cd9e3fa6c9ce8a4b765929ff",
+    "bytes": 64450
+   }
+  },
+  {
+   "id": "combat-growth-followup",
+   "description": "Build 27015156 evidence: combat-growth-followup.",
+   "object": {
+    "sha256": "0361b0f7c0641cf494269a6658f03f8f3542afb2a0927e47f49352cc6d4a379e",
+    "bytes": 43148
+   }
+  },
+  {
+   "id": "shadow-ambush-assembly",
+   "description": "Build 27015156 evidence: shadow-ambush-assembly.",
+   "object": {
+    "sha256": "ac48b7948cf82a19d53e1f453fd00ccc877a7fe9fccc203662b51567b43d4c12",
+    "bytes": 7393
+   }
+  },
+  {
+   "id": "adventurer-settings-probe",
+   "description": "Build 27015156 owned runtime observation: adventurer-settings-probe.",
+   "object": {
+    "sha256": "8f4927fda9551961d6179b1ce353fc1b5bc092b001b4ae232348f7944d7003c3",
+    "bytes": 133289
+   }
+  },
+  {
+   "id": "adventurer-finder-probe",
+   "description": "Build 27015156 owned runtime observation: adventurer-finder-probe.",
+   "object": {
+    "sha256": "6ef96af89d22b4e3914539205d506be27e15c634026c3a6d1659bc12d742af80",
+    "bytes": 8655
+   }
+  },
+  {
+   "id": "heroic-essence-trees-runtime",
+   "description": "Build 27015156 owned runtime observation: the Heroic Essence point and the point that each talent tree takes.",
+   "object": {
+    "sha256": "f2f8c756edb7efd543e2ebcd4819d4a704c09ecd9b56070bc8048b8f97972bd9",
+    "bytes": 1695
+   }
+  },
+  {
+   "id": "creature-scaling-doorway-visit",
+   "description": "Current Duskfall visit selected the discovered doorway.",
+   "object": {
+    "sha256": "50b51cee628a580bb809fd67cb727f1f2722278021ff6ad532f4ab4442634295",
+    "bytes": 1114
+   }
+  },
+  {
+   "id": "creature-scaling-doorway-restored",
+   "description": "Current Duskfall visit restored the original scene and position.",
+   "object": {
+    "sha256": "1f3476ff7e371cdd4f109c996000f5993f5182ad41626104cc14b54ea1975f88",
+    "bytes": 1001
+   }
+  },
+  {
+   "id": "weapon-auto-damage-caller",
+   "description": "Build 27015156 bounded damage calculation and other audited native methods.",
+   "object": {
+    "sha256": "c148b1c126f6240b6d4b4b39aadf0135f2521a8dc755de79bc72f9ae48ab7843",
+    "bytes": 1132730
+   }
+  },
+  {
+   "id": "session-one-d04",
+   "description": "Build 27015156 equipped gear score and item input observations.",
+   "object": {
+    "sha256": "28b24028c781ecfc1391c8ac13b935af13fc1b86fcb548bc7dafb7e3c8c943bd",
+    "bytes": 15438
+   }
+  },
+  {
+   "id": "session-one-d05-level-one",
+   "description": "Build 27015156 level-one Dwarf Druid custom stat inputs and values without gear or effects.",
+   "object": {
+    "sha256": "6ef6a0b1b128d2934bd2bcd5b4750ce6af4d5702a7aa1422e54265865392acf7",
+    "bytes": 3834
+   }
+  },
+  {
+   "id": "session-one-d05-level-two",
+   "description": "Build 27015156 level-two readings on the same Dwarf Druid without gear or effects.",
+   "object": {
+    "sha256": "6d13ddf196e7c4d692f0a4e33d0025b25f6c49f8e4bd1aa9c48b6c832db66421",
+    "bytes": 3833
+   }
+  },
+  {
+   "id": "session-one-d06",
+   "description": "Build 27015156 observed vitality link inputs and current and maximum values.",
+   "object": {
+    "sha256": "056bd8d70160785bbff59b68fc48544ba3d743c3122b5de832e2469d3e09d830",
+    "bytes": 69331
+   }
+  },
+  {
+   "id": "session-one-d07",
+   "description": "Build 27015156 loaded Dungeon Finder class and role permission matrix.",
+   "object": {
+    "sha256": "7f8c5bcc014d2ba0077471d0aaeea87ef7db410904fcf7d40e58d5f5f772c27f",
+    "bytes": 1449
+   }
+  },
+  {
+   "id": "session-one-d08",
+   "description": "Build 27015156 loaded Finder gear settings and two equipped adventurer Item Power samples.",
+   "object": {
+    "sha256": "4cdf4017eaff9f994e8c6d4d5471143e90542f229ef65524e1e0404983131ecd",
+    "bytes": 5445
+   }
+  },
+  {
+   "id": "session-one-d10",
+   "description": "Build 27015156 loaded weapon auto-attack configuration and one-handed sword control.",
+   "object": {
+    "sha256": "45aae637294d3bdf411d7860738b202cf5b10bd5f6d5ff89b123127f0f0cbb3b",
+    "bytes": 3924
+   }
+  }
+ ],
+ "rules": [
+  {
+   "id": "level-cap-stops-experience",
+   "topic": "character-progression",
+   "section": "level-curve",
+   "status": "verified",
+   "phrase": "Once you reach the level cap, you stop gaining character experience.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-progression",
+     "method": "LevelingManager.AddCharacterEXP"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "surplus-experience-carries",
+   "topic": "character-progression",
+   "section": "level-curve",
+   "status": "verified",
+   "phrase": "Experience beyond what a level needs carries over, so one big gain can raise you several levels at once.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-progression",
+     "method": "LevelingManager.AddCharacterEXP"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "experience-bonus-stat",
+   "topic": "character-progression",
+   "section": "all-experience",
+   "status": "verified",
+   "phrase": "Your {#0} raises every gain of character experience by its percentage. A bonus of zero or less has no effect.",
+   "operands": {},
+   "links": [
+    "stats:33"
+   ],
+   "sources": [
+    {
+     "evidence": "ghidra-progression",
+     "method": "LevelingManager.AddCharacterEXP"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "world-modifier-multiplier",
+   "topic": "character-progression",
+   "section": "all-experience",
+   "status": "verified",
+   "phrase": "Active world modifiers then multiply the result.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-progression",
+     "method": "LevelingManager.AddCharacterEXP"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "kill-base-roll",
+   "topic": "character-progression",
+   "section": "kill-experience",
+   "status": "verified",
+   "phrase": "A kill gives a random amount of experience from the creature's range, plus a fixed amount for each of the creature's levels.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-progression",
+     "method": "LevelingManager.GenerateMobEXP"
+    },
+    {
+     "evidence": "rounding",
+     "method": "Rounding helper"
+    }
+   ],
+   "placements": [
+    {
+     "page": "npcs",
+     "target": "experience",
+     "scope": "all"
+    }
+   ]
+  },
+  {
+   "id": "kill-level-difference",
+   "topic": "character-progression",
+   "section": "kill-experience",
+   "status": "verified",
+   "phrase": "Some creatures give more or less experience when they are above or below your level.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-progression",
+     "method": "LevelingManager.GenerateMobEXP"
+    }
+   ],
+   "placements": [
+    {
+     "page": "npcs",
+     "target": "experience",
+     "scope": "all"
+    }
+   ]
+  },
+  {
+   "id": "kill-heroic-multiplier",
+   "topic": "character-progression",
+   "section": "kill-experience",
+   "status": "verified",
+   "phrase": "Heroic creatures give more experience.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-progression",
+     "method": "HeroicTierManager.ApplyKillExperience"
+    },
+    {
+     "evidence": "ghidra-progression",
+     "method": "LevelingManager.GenerateMobEXP"
+    }
+   ],
+   "placements": [
+    {
+     "page": "npcs",
+     "target": "experience",
+     "scope": "all"
+    }
+   ]
+  },
+  {
+   "id": "kill-companion-split",
+   "topic": "character-progression",
+   "section": "kill-experience",
+   "status": "verified",
+   "phrase": "Companions and adventurers in your party take a share. With one of them you get half, with two a third, rounded down. They gain nothing from it themselves.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-progression",
+     "method": "LevelingManager.GenerateMobEXP"
+    },
+    {
+     "evidence": "probes",
+     "method": "CombatEntity.GetCurrentPets"
+    }
+   ],
+   "placements": [
+    {
+     "page": "npcs",
+     "target": "experience",
+     "scope": "all"
+    }
+   ]
+  },
+  {
+   "id": "kill-weapon-templates",
+   "topic": "character-progression",
+   "section": "kill-experience",
+   "status": "verified",
+   "phrase": "Your weapons also gain experience from the kill. One weapon gets its full amount, and the other gets half.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-progression",
+     "method": "LevelingManager.HandleWeaponTemplatesXP"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "quest-reward-level-scale",
+   "topic": "character-progression",
+   "section": "quest-experience",
+   "status": "verified",
+   "phrase": "Quest currency and experience grow with your level: {scaleBase} times as much for each level above {scaleLevel}, up to {scaleMax} times.",
+   "operands": {
+    "scaleBase": 1.06,
+    "scaleLevel": 20,
+    "scaleMax": 6
+   },
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-quest-reward",
+     "method": "QuestInteractionPanel.ProcessQuestReward"
+    },
+    {
+     "evidence": "ghidra-quest-scale",
+     "method": "EconomyUtilities.ScaleAmountByLevel"
+    },
+    {
+     "evidence": "native-constants",
+     "method": "EconomyUtilities.ScaleAmountByLevel"
+    }
+   ],
+   "placements": [
+    {
+     "page": "quests",
+     "target": "experience",
+     "scope": "all"
+    }
+   ]
+  },
+  {
+   "id": "quest-action-amount",
+   "topic": "character-progression",
+   "section": "quest-experience",
+   "status": "verified",
+   "phrase": "Some quest steps also give experience.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "quest-amount",
+     "method": "Quest action amount helper"
+    },
+    {
+     "evidence": "ghidra-progression",
+     "method": "RPGBAddCharacterExperienceQuestAction.Execute"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "quest-no-heroic-multiplier",
+   "topic": "character-progression",
+   "section": "quest-experience",
+   "status": "verified",
+   "phrase": "The Heroic tier does not raise quest experience.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-progression",
+     "method": "LevelingManager.GenerateMobEXP"
+    },
+    {
+     "evidence": "ghidra-quest-reward",
+     "method": "QuestInteractionPanel.ProcessQuestReward"
+    }
+   ],
+   "placements": [
+    {
+     "page": "quests",
+     "target": "experience",
+     "scope": "all"
+    }
+   ]
+  },
+  {
+   "id": "weapon-skill-hit",
+   "topic": "character-progression",
+   "section": "skill-experience",
+   "status": "verified",
+   "phrase": "Each auto-attack hit gives {hitExperience} experience to the skill of the weapon you hit with.",
+   "operands": {
+    "hitExperience": 2
+   },
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-skill-award",
+     "method": "SkillSystem.OnPlayerAutoAttackHit"
+    },
+    {
+     "evidence": "probes",
+     "method": "SkillSystem.PlayerWeaponTypeByIndex"
+    },
+    {
+     "evidence": "probes",
+     "method": "SkillSystem.WeaponSkillName"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "skill-award-modifiers",
+   "topic": "character-progression",
+   "section": "skill-experience",
+   "status": "verified",
+   "phrase": "Skill experience buffs, world modifiers, and a positive {#0} change every skill gain. A skill at its maximum level stops gaining experience.",
+   "operands": {},
+   "links": [
+    "stats:33"
+   ],
+   "sources": [
+    {
+     "evidence": "ghidra-progression",
+     "method": "LevelingManager.AddSkillEXP"
+    }
+   ],
+   "placements": [
+    {
+     "page": "skills",
+     "target": "how-to-gain-experience",
+     "scope": "all"
+    }
+   ]
+  },
+  {
+   "id": "skill-award-sources",
+   "topic": "character-progression",
+   "section": "skill-experience",
+   "status": "verified",
+   "phrase": "Skills also level up from crafting, gathering, using objects in the world, enchanting, game actions, and quest steps.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-crafting",
+     "method": "CraftingManager.GenerateCraftedItem"
+    },
+    {
+     "evidence": "ghidra-interactable",
+     "method": "InteractableObject.TriggerActions"
+    },
+    {
+     "evidence": "ghidra-skill-sources",
+     "method": "GameActionsManager.TriggerGameActions"
+    },
+    {
+     "evidence": "ghidra-skill-sources",
+     "method": "EnchantingManager.EnchantItem"
+    },
+    {
+     "evidence": "extras",
+     "method": "RPGBAddSkillExperienceQuestAction.Execute"
+    }
+   ],
+   "placements": [
+    {
+     "page": "skills",
+     "target": "how-to-gain-experience",
+     "scope": "all"
+    }
+   ]
+  },
+  {
+   "id": "heroic-kill-experience",
+   "topic": "heroic-tier",
+   "section": "kill-experience",
+   "status": "verified",
+   "phrase": "Kill experience from a Heroic creature is multiplied by {multiplier} and rounded to a whole number.",
+   "operands": {
+    "multiplier": 5
+   },
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-progression",
+     "method": "HeroicTierManager.ApplyKillExperience; LevelingManager.GenerateMobEXP"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "essence-requires-points",
+   "topic": "heroic-tier",
+   "section": "essence",
+   "status": "verified",
+   "phrase": "Only characters who have {#0} points earn Essence from Heroic creatures.",
+   "operands": {},
+   "links": [
+    "treePoints:2"
+   ],
+   "sources": [
+    {
+     "evidence": "ghidra-progression",
+     "method": "HeroicTierManager.HandleKillEssenceInternal"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "essence-rank-multiplier",
+   "topic": "heroic-tier",
+   "section": "essence",
+   "status": "verified",
+   "phrase": "Elite, Rare, and Boss creatures multiply the Essence by their rank multiplier.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-progression",
+     "method": "HeroicTierManager.HandleKillEssenceInternal"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "essence-health-factor",
+   "topic": "heroic-tier",
+   "section": "essence",
+   "status": "verified",
+   "phrase": "A creature with more maximum health than you gives more Essence, and a weaker one gives less.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-progression",
+     "method": "HeroicTierManager.HandleKillEssenceInternal"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "essence-fraction-carry",
+   "topic": "heroic-tier",
+   "section": "essence",
+   "status": "verified",
+   "phrase": "Fractions of Essence are not lost. They add up over later kills.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-progression",
+     "method": "HeroicTierManager.HandleKillEssenceInternal"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "recipe-rank-gate",
+   "topic": "crafting-and-gathering",
+   "section": "crafting",
+   "status": "verified",
+   "phrase": "You can craft a recipe rank once your crafting skill reaches its required level, which is at least {minimumRequiredLevel}.",
+   "operands": {
+    "minimumRequiredLevel": 1
+   },
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-crafting",
+     "method": "CraftingPanelWoW.StartCrafting"
+    },
+    {
+     "evidence": "ghidra-progression",
+     "method": "CraftingDifficulty.GetScaledExperience"
+    }
+   ],
+   "placements": [
+    {
+     "page": "items",
+     "target": "crafting",
+     "scope": "all"
+    }
+   ]
+  },
+  {
+   "id": "recipe-craft-needs",
+   "topic": "crafting-and-gathering",
+   "section": "crafting",
+   "status": "verified",
+   "phrase": "You also need every material and enough free bag space for the products. The materials are used up when the craft finishes, so canceling costs nothing.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-crafting",
+     "method": "CraftingManager.CheckRequirements"
+    },
+    {
+     "evidence": "ghidra-crafting",
+     "method": "CraftingManager.GenerateCraftedItem"
+    },
+    {
+     "evidence": "extras",
+     "method": "CraftingPanelWoW.FixedUpdate"
+    },
+    {
+     "evidence": "ghidra-crafting",
+     "method": "CraftingPanelWoW.BeginSingleCraft"
+    }
+   ],
+   "placements": [
+    {
+     "page": "items",
+     "target": "crafting",
+     "scope": "all"
+    }
+   ]
+  },
+  {
+   "id": "recipe-product-roll",
+   "topic": "crafting-and-gathering",
+   "section": "crafting",
+   "status": "verified",
+   "phrase": "Each product has its own chance to be made.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-gathering",
+     "method": "CraftingManager.GenerateCraftedItem closures"
+    }
+   ],
+   "placements": [
+    {
+     "page": "items",
+     "target": "crafting",
+     "scope": "all"
+    }
+   ]
+  },
+  {
+   "id": "recipe-experience-bands",
+   "topic": "crafting-and-gathering",
+   "section": "crafting-experience",
+   "status": "verified",
+   "phrase": "You get the rank's full base experience until your skill is {halfFromLevels} levels above its required level. From there you get the base experience × {halfMultiplier}, and from {noneFromLevels} levels above, nothing.",
+   "operands": {
+    "halfFromLevels": 20,
+    "noneFromLevels": 35,
+    "halfMultiplier": 0.5
+   },
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-progression",
+     "method": "CraftingDifficulty.GetScaledExperience"
+    },
+    {
+     "evidence": "ghidra-crafting",
+     "method": "CraftingDifficulty.GetXpMultiplier"
+    },
+    {
+     "evidence": "ghidra-progression",
+     "method": "CraftingDifficulty.GetBand"
+    }
+   ],
+   "placements": [
+    {
+     "page": "items",
+     "target": "crafting",
+     "scope": "all"
+    }
+   ]
+  },
+  {
+   "id": "recipe-experience-rounding",
+   "topic": "crafting-and-gathering",
+   "section": "crafting-experience",
+   "status": "verified",
+   "phrase": "Reduced amounts are rounded to a whole number.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-progression",
+     "method": "CraftingDifficulty.GetScaledExperience"
+    },
+    {
+     "evidence": "rounding",
+     "method": "Rounding helper"
+    }
+   ],
+   "placements": [
+    {
+     "page": "items",
+     "target": "crafting",
+     "scope": "all"
+    }
+   ]
+  },
+  {
+   "id": "recipe-experience-condition",
+   "topic": "crafting-and-gathering",
+   "section": "crafting-experience",
+   "status": "verified",
+   "phrase": "A craft only gives experience when it makes at least one product.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-gathering",
+     "method": "CraftingManager.GenerateCraftedItem closures"
+    },
+    {
+     "evidence": "ghidra-crafting",
+     "method": "CraftingManager.GenerateCraftedItem"
+    }
+   ],
+   "placements": [
+    {
+     "page": "items",
+     "target": "crafting",
+     "scope": "all"
+    }
+   ]
+  },
+  {
+   "id": "recipe-experience-modifiers",
+   "topic": "crafting-and-gathering",
+   "section": "crafting-experience",
+   "status": "verified",
+   "phrase": "Skill experience buffs, world modifiers, and a positive {#0} then change the amount. A skill at its maximum level gains nothing.",
+   "operands": {},
+   "links": [
+    "stats:33"
+   ],
+   "sources": [
+    {
+     "evidence": "ghidra-crafting",
+     "method": "LevelingManager.GenerateSkillEXP"
+    }
+   ],
+   "placements": [
+    {
+     "page": "items",
+     "target": "crafting",
+     "scope": "all"
+    }
+   ]
+  },
+  {
+   "id": "spawner-weighted-pick",
+   "topic": "crafting-and-gathering",
+   "section": "node-selection",
+   "status": "verified",
+   "phrase": "Only one kind of node appears at a spot at a time. Which one is random, and your gathering skill changes how likely each kind is.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-gathering",
+     "method": "OreSpawner.SpawnRoll"
+    },
+    {
+     "evidence": "ghidra-gathering",
+     "method": "OreSpawner.ComputeWeights"
+    }
+   ],
+   "placements": [
+    {
+     "page": "gatheringNodes",
+     "target": "how-it-works",
+     "scope": "spawned"
+    }
+   ]
+  },
+  {
+   "id": "spawner-weight-limits",
+   "topic": "crafting-and-gathering",
+   "section": "node-selection",
+   "status": "verified",
+   "phrase": "An active attunement makes its nodes more likely.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-gathering",
+     "method": "OreSpawner.ComputeWeights"
+    },
+    {
+     "evidence": "ghidra-gathering",
+     "method": "NodeAttunement.GetBonusWeight"
+    }
+   ],
+   "placements": [
+    {
+     "page": "gatheringNodes",
+     "target": "how-it-works",
+     "scope": "spawned"
+    }
+   ]
+  },
+  {
+   "id": "spawner-weights-relative",
+   "topic": "crafting-and-gathering",
+   "section": "node-selection",
+   "status": "verified",
+   "phrase": "The page of a node shows how likely it is at your skill level.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-gathering",
+     "method": "OreSpawner.SpawnRoll"
+    }
+   ],
+   "placements": [
+    {
+     "page": "gatheringNodes",
+     "target": "how-it-works",
+     "scope": "spawned"
+    }
+   ]
+  },
+  {
+   "id": "spawner-player-range",
+   "topic": "crafting-and-gathering",
+   "section": "node-availability",
+   "status": "verified",
+   "phrase": "Nodes at these spots only exist while you are nearby. When you leave and come back, a different one can appear.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-gathering",
+     "method": "OreSpawner.Tick"
+    }
+   ],
+   "placements": [
+    {
+     "page": "gatheringNodes",
+     "target": "how-it-works",
+     "scope": "spawned"
+    }
+   ]
+  },
+  {
+   "id": "spawner-respawn",
+   "topic": "crafting-and-gathering",
+   "section": "node-availability",
+   "status": "verified",
+   "phrase": "After you gather a node, a new one appears once the respawn time has passed, give or take a little.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-gathering",
+     "method": "OreSpawner.Tick"
+    },
+    {
+     "evidence": "ghidra-gathering",
+     "method": "OreSpawner.DespawnAfterDelay"
+    }
+   ],
+   "placements": [
+    {
+     "page": "gatheringNodes",
+     "target": "how-it-works",
+     "scope": "spawned"
+    }
+   ]
+  },
+  {
+   "id": "placed-node-cooldown",
+   "topic": "crafting-and-gathering",
+   "section": "node-availability",
+   "status": "verified",
+   "phrase": "Nodes at fixed spots come back after a fixed time.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-interactable",
+     "method": "InteractableObject.FinalizeGather"
+    },
+    {
+     "evidence": "fixedtick",
+     "method": "InteractableObject.FixedTick"
+    },
+    {
+     "evidence": "ticker",
+     "method": "InteractableObjectTicker.FixedUpdate"
+    }
+   ],
+   "placements": [
+    {
+     "page": "gatheringNodes",
+     "target": "how-it-works",
+     "scope": "placed"
+    }
+   ]
+  },
+  {
+   "id": "node-requirements",
+   "topic": "crafting-and-gathering",
+   "section": "node-availability",
+   "status": "verified",
+   "phrase": "To gather a node, you must meet its requirements, such as a skill level or a tool, and stand close to it.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-interactable",
+     "method": "InteractableObject.Interact"
+    },
+    {
+     "evidence": "ghidra-interactable",
+     "method": "InteractableObject.StartRequirementsMet"
+    }
+   ],
+   "placements": [
+    {
+     "page": "gatheringNodes",
+     "target": "how-it-works",
+     "scope": "all"
+    }
+   ]
+  },
+  {
+   "id": "node-loot-roll",
+   "topic": "crafting-and-gathering",
+   "section": "node-rewards",
+   "status": "verified",
+   "phrase": "Each item of a node has its own chance, and you get a random amount within its range.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-interactable",
+     "method": "InteractableObject.RollGatherLoot"
+    },
+    {
+     "evidence": "ghidra-interactable",
+     "method": "InteractableObject.TriggerActions"
+    }
+   ],
+   "placements": [
+    {
+     "page": "gatheringNodes",
+     "target": "how-it-works",
+     "scope": "all"
+    }
+   ]
+  },
+  {
+   "id": "node-yield-bonus",
+   "topic": "crafting-and-gathering",
+   "section": "node-rewards",
+   "status": "verified",
+   "phrase": "For each level of your gathering skill, you have a {chancePerLevel}% chance to get one extra of each item.",
+   "operands": {
+    "chancePerLevel": 0.15
+   },
+   "links": [],
+   "sources": [
+    {
+     "evidence": "probes",
+     "method": "SkillSystem.ApplyGatherYieldBonus"
+    },
+    {
+     "evidence": "native-constants",
+     "method": "SkillSystem.ApplyGatherYieldBonus"
+    },
+    {
+     "evidence": "ghidra-interactable",
+     "method": "InteractableObject.RollGatherLoot"
+    }
+   ],
+   "placements": [
+    {
+     "page": "gatheringNodes",
+     "target": "how-it-works",
+     "scope": "all"
+    }
+   ]
+  },
+  {
+   "id": "node-experience",
+   "topic": "crafting-and-gathering",
+   "section": "node-rewards",
+   "status": "verified",
+   "phrase": "Each node gives its skill experience and character experience. The skill experience stays the same at every skill level.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-interactable",
+     "method": "InteractableObject.TriggerActions"
+    },
+    {
+     "evidence": "ghidra-progression",
+     "method": "LevelingManager.AddSkillEXP"
+    }
+   ],
+   "placements": [
+    {
+     "page": "gatheringNodes",
+     "target": "how-it-works",
+     "scope": "all"
+    }
+   ]
+  },
+  {
+   "id": "attunement-98",
+   "topic": "crafting-and-gathering",
+   "section": "attunement",
+   "status": "verified",
+   "phrase": "Using {#0} gives Prospecting, which adds {boostWeight} to the relative chance of {#1} and {#2}.",
+   "operands": {
+    "boostWeight": 10
+   },
+   "links": [
+    "items:219",
+    "gatheringNodes:small-iron-vein",
+    "gatheringNodes:large-iron-vein"
+   ],
+   "sources": [
+    {
+     "evidence": "ghidra-gathering",
+     "method": "NodeAttunement..cctor"
+    },
+    {
+     "evidence": "ghidra-gathering",
+     "method": "NodeAttunement.GetBonusWeight"
+    }
+   ],
+   "placements": [
+    {
+     "page": "gatheringNodes",
+     "target": "how-it-works",
+     "scope": "linked"
+    }
+   ]
+  },
+  {
+   "id": "attunement-642",
+   "topic": "crafting-and-gathering",
+   "section": "attunement",
+   "status": "verified",
+   "phrase": "Using {#0} gives Silver Attunement, which adds {boostWeight} to the relative chance of {#1}.",
+   "operands": {
+    "boostWeight": 10
+   },
+   "links": [
+    "items:897",
+    "gatheringNodes:silver-vein"
+   ],
+   "sources": [
+    {
+     "evidence": "ghidra-gathering",
+     "method": "NodeAttunement..cctor"
+    },
+    {
+     "evidence": "ghidra-gathering",
+     "method": "NodeAttunement.GetBonusWeight"
+    }
+   ],
+   "placements": [
+    {
+     "page": "gatheringNodes",
+     "target": "how-it-works",
+     "scope": "linked"
+    }
+   ]
+  },
+  {
+   "id": "attunement-643",
+   "topic": "crafting-and-gathering",
+   "section": "attunement",
+   "status": "verified",
+   "phrase": "Using {#0} gives Gold Attunement, which adds {boostWeight} to the relative chance of {#1}.",
+   "operands": {
+    "boostWeight": 10
+   },
+   "links": [
+    "items:899",
+    "gatheringNodes:gold-vein"
+   ],
+   "sources": [
+    {
+     "evidence": "ghidra-gathering",
+     "method": "NodeAttunement..cctor"
+    },
+    {
+     "evidence": "ghidra-gathering",
+     "method": "NodeAttunement.GetBonusWeight"
+    }
+   ],
+   "placements": [
+    {
+     "page": "gatheringNodes",
+     "target": "how-it-works",
+     "scope": "linked"
+    }
+   ]
+  },
+  {
+   "id": "attunement-644",
+   "topic": "crafting-and-gathering",
+   "section": "attunement",
+   "status": "verified",
+   "phrase": "Using {#0} gives Duskmetal Attunement, which adds {boostWeight} to the relative chance of {#1}.",
+   "operands": {
+    "boostWeight": 20
+   },
+   "links": [
+    "items:904",
+    "gatheringNodes:duskmetal-vein"
+   ],
+   "sources": [
+    {
+     "evidence": "ghidra-gathering",
+     "method": "NodeAttunement..cctor"
+    },
+    {
+     "evidence": "ghidra-gathering",
+     "method": "NodeAttunement.GetBonusWeight"
+    }
+   ],
+   "placements": [
+    {
+     "page": "gatheringNodes",
+     "target": "how-it-works",
+     "scope": "linked"
+    }
+   ]
+  },
+  {
+   "id": "attunement-645",
+   "topic": "crafting-and-gathering",
+   "section": "attunement",
+   "status": "verified",
+   "phrase": "Using {#0} gives Dawnpetal Attunement, which adds {boostWeight} to the relative chance of {#1}.",
+   "operands": {
+    "boostWeight": 10
+   },
+   "links": [
+    "items:898",
+    "gatheringNodes:dawnpetal"
+   ],
+   "sources": [
+    {
+     "evidence": "ghidra-gathering",
+     "method": "NodeAttunement..cctor"
+    },
+    {
+     "evidence": "ghidra-gathering",
+     "method": "NodeAttunement.GetBonusWeight"
+    }
+   ],
+   "placements": [
+    {
+     "page": "gatheringNodes",
+     "target": "how-it-works",
+     "scope": "linked"
+    }
+   ]
+  },
+  {
+   "id": "attunement-646",
+   "topic": "crafting-and-gathering",
+   "section": "attunement",
+   "status": "verified",
+   "phrase": "Using {#0} gives Stormleaf Attunement, which adds {boostWeight} to the relative chance of {#1}.",
+   "operands": {
+    "boostWeight": 10
+   },
+   "links": [
+    "items:905",
+    "gatheringNodes:stormleaf"
+   ],
+   "sources": [
+    {
+     "evidence": "ghidra-gathering",
+     "method": "NodeAttunement..cctor"
+    },
+    {
+     "evidence": "ghidra-gathering",
+     "method": "NodeAttunement.GetBonusWeight"
+    }
+   ],
+   "placements": [
+    {
+     "page": "gatheringNodes",
+     "target": "how-it-works",
+     "scope": "linked"
+    }
+   ]
+  },
+  {
+   "id": "attunement-647",
+   "topic": "crafting-and-gathering",
+   "section": "attunement",
+   "status": "verified",
+   "phrase": "Using {#0} gives Ghostbloom Attunement, which adds {boostWeight} to the relative chance of {#1}.",
+   "operands": {
+    "boostWeight": 20
+   },
+   "links": [
+    "items:909",
+    "gatheringNodes:ghostbloom"
+   ],
+   "sources": [
+    {
+     "evidence": "ghidra-gathering",
+     "method": "NodeAttunement..cctor"
+    },
+    {
+     "evidence": "ghidra-gathering",
+     "method": "NodeAttunement.GetBonusWeight"
+    }
+   ],
+   "placements": [
+    {
+     "page": "gatheringNodes",
+     "target": "how-it-works",
+     "scope": "linked"
+    }
+   ]
+  },
+  {
+   "id": "weapon-skills",
+   "topic": "crafting-and-gathering",
+   "section": "skill-experience",
+   "status": "verified",
+   "phrase": "Auto-attacks train these weapon skills:",
+   "operands": {},
+   "links": [
+    "skills:9",
+    "skills:10",
+    "skills:11",
+    "skills:12",
+    "skills:13",
+    "skills:14",
+    "skills:15",
+    "skills:16",
+    "skills:17"
+   ],
+   "sources": [
+    {
+     "evidence": "ghidra-skill-award",
+     "method": "SkillSystem.OnPlayerAutoAttackHit"
+    },
+    {
+     "evidence": "probes",
+     "method": "SkillSystem.WeaponSkillName"
+    },
+    {
+     "evidence": "probes",
+     "method": "SkillSystem.PlayerWeaponTypeByIndex"
+    }
+   ],
+   "placements": [
+    {
+     "page": "skills",
+     "target": "how-to-gain-experience",
+     "scope": "linked"
+    }
+   ]
+  },
+  {
+   "id": "weapon-skills-untrained",
+   "topic": "crafting-and-gathering",
+   "section": "skill-experience",
+   "status": "verified",
+   "phrase": "Hits with a shield train no skill.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "probes",
+     "method": "SkillSystem.WeaponSkillName"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "crafting-skill-source",
+   "topic": "crafting-and-gathering",
+   "section": "skill-experience",
+   "status": "verified",
+   "phrase": "Crafting trains the recipe's skill, and gathering trains the node's skill.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-gathering",
+     "method": "CraftingManager.GenerateCraftedItem closures"
+    },
+    {
+     "evidence": "ghidra-interactable",
+     "method": "InteractableObject.TriggerActions"
+    },
+    {
+     "evidence": "ghidra-crafting",
+     "method": "CraftingManager.GenerateCraftedItem"
+    }
+   ],
+   "placements": [
+    {
+     "page": "skills",
+     "target": "how-to-gain-experience",
+     "scope": "all"
+    }
+   ]
+  },
+  {
+   "id": "chest-row-rolls",
+   "topic": "loot",
+   "section": "chests",
+   "status": "verified",
+   "phrase": "In chests from a {#1} or a {#0}, the amount of each item varies within its listed range. Some chests give no more than a set number of items.",
+   "operands": {},
+   "links": [
+    "items:142",
+    "items:377"
+   ],
+   "sources": [
+    {
+     "evidence": "ghidra-loot-chests",
+     "method": "Chest.Start"
+    },
+    {
+     "evidence": "ghidra-loot-chests",
+     "method": "Chest.FilterLootByDropChance"
+    },
+    {
+     "evidence": "ghidra-loot-chests",
+     "method": "Chest.CreateLootBagFromChest"
+    },
+    {
+     "evidence": "ghidra-loot-actions",
+     "method": "GameActionsManager.TriggerGameActions"
+    }
+   ],
+   "placements": [
+    {
+     "page": "items",
+     "target": "when-used",
+     "scope": "linked"
+    }
+   ]
+  },
+  {
+   "id": "supply-pack-tables",
+   "topic": "loot",
+   "section": "supply-packs",
+   "status": "verified",
+   "phrase": "The {#0} has a loot table for each class and level range, and gives you items from the one that matches you.",
+   "operands": {},
+   "links": [
+    "items:418"
+   ],
+   "sources": [
+    {
+     "evidence": "ghidra-loot-actions",
+     "method": "GameActionsManager.TriggerGameActions"
+    },
+    {
+     "evidence": "ghidra-loot-packs",
+     "method": "ItemPackLootBag.Open"
+    }
+   ],
+   "placements": [
+    {
+     "page": "items",
+     "target": "when-used",
+     "scope": "linked"
+    }
+   ]
+  },
+  {
+   "id": "supply-pack-picks",
+   "topic": "loot",
+   "section": "supply-packs",
+   "status": "verified",
+   "phrase": "You get {minimumPicks} item, or more if the table says so, and the table's bonus chance can add {bonusPicks} more, up to its maximum. You never get the same item twice. Items with a higher drop rate are more likely, and even items with a drop rate of 0 can drop, because the game counts every rate as at least {weightFloor}.",
+   "operands": {
+    "minimumPicks": 1,
+    "bonusPicks": 1,
+    "weightFloor": 0.01
+   },
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-loot-packs",
+     "method": "ItemPackLootBag.RollPackLoot"
+    },
+    {
+     "evidence": "ghidra-loot-packs",
+     "method": "ItemPackLootBag.PickWeightedIndex"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "supply-pack-world-loot",
+   "topic": "loot",
+   "section": "supply-packs",
+   "status": "verified",
+   "phrase": "Each item can come from world loot instead, at the table's world loot share. World loot is gear from the world's loot tables that your class can use, that matches the table's armor type and stats, and whose level requirement is from {levelsBelow} below to {levelsAbove} above your level. Until your first gear drop, it also skips items above your level.",
+   "operands": {
+    "levelsBelow": 4,
+    "levelsAbove": 2
+   },
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-loot-packs",
+     "method": "ItemPackLootBag.RollPackLoot"
+    },
+    {
+     "evidence": "ghidra-loot-packs",
+     "method": "EconomyUtilities.GetPackWorldLootPool"
+    },
+    {
+     "evidence": "ghidra-loot-packs",
+     "method": "EconomyUtilities.IsPackWorldLootLevelAllowed"
+    },
+    {
+     "evidence": "ghidra-loot-packs",
+     "method": "EconomyUtilities.IsItemSuitedForPack"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "supply-pack-lifecycle",
+   "topic": "loot",
+   "section": "supply-packs",
+   "status": "verified",
+   "phrase": "The pack is gone once you take its last item. Leave anything inside and you keep the pack.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-loot-lifecycle",
+     "method": "ItemPackLootBag.CheckLootState"
+    },
+    {
+     "evidence": "ghidra-loot-lifecycle",
+     "method": "ItemPackLootBag.ConsumeSourceItem"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "cloth-drop-chance",
+   "topic": "loot",
+   "section": "cloth",
+   "status": "verified",
+   "phrase": "Humanoid and Undead creatures have a {dropChance}% chance to drop {minCount} to {maxCount} pieces of {#0}, {#1}, {#2}, {#3}, or {#4}. Heroic creatures with an affix multiply that chance by the Heroic affix loot multiplier, and drop rate world modifiers multiply it again.",
+   "operands": {
+    "dropChance": 75,
+    "minCount": 1,
+    "maxCount": 3
+   },
+   "links": [
+    "items:1059",
+    "items:1060",
+    "items:210",
+    "items:1062",
+    "items:1063"
+   ],
+   "sources": [
+    {
+     "evidence": "ghidra-dropped-loot",
+     "method": "EconomyUtilities.GenerateDroppedLoot"
+    },
+    {
+     "evidence": "ghidra-cloth-roll",
+     "method": "ClothDrops.Roll"
+    },
+    {
+     "evidence": "ghidra-loot-multipliers",
+     "method": "HeroicTierManager.GetLootDropMultiplier"
+    },
+    {
+     "evidence": "ghidra-loot-multipliers",
+     "method": "WorldModifierManager.GetMultiplier"
+    }
+   ],
+   "placements": [
+    {
+     "page": "items",
+     "target": "cloth-loot",
+     "scope": "linked"
+    }
+   ]
+  },
+  {
+   "id": "cloth-tier-weights",
+   "topic": "loot",
+   "section": "cloth",
+   "status": "verified",
+   "phrase": "The creature's level decides which cloth it drops. Below a cloth's start level, that cloth has only a small chance. From its start level, its share changes steadily until it reaches its final value.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-cloth-roll",
+     "method": "ClothDrops.Roll"
+    },
+    {
+     "evidence": "ghidra-loot-multipliers",
+     "method": "EconomyUtilities.GetLootReferenceLevel"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "object-chest",
+   "topic": "loot",
+   "section": "world-objects",
+   "status": "verified",
+   "phrase": "Using an object such as a grave opens a chest. If an object can open several chests, it picks one at random. Each item in the chest rolls its own chance, just like a bag's chest. These chests can give",
+   "operands": {},
+   "links": [
+    "items:30",
+    "items:126",
+    "items:364",
+    "items:458",
+    "items:459",
+    "items:460",
+    "items:461"
+   ],
+   "sources": [
+    {
+     "evidence": "ghidra-interactable-use",
+     "method": "InteractableObject.TriggerActions"
+    },
+    {
+     "evidence": "ghidra-interactable-visual",
+     "method": "VisualEffectsManager.TriggerVisualEffect"
+    },
+    {
+     "evidence": "ghidra-loot-chests",
+     "method": "Chest.FilterLootByDropChance"
+    }
+   ],
+   "placements": [
+    {
+     "page": "items",
+     "target": "collected-from",
+     "scope": "linked"
+    }
+   ]
+  },
+  {
+   "id": "altar-options",
+   "topic": "loot",
+   "section": "world-objects",
+   "status": "verified",
+   "phrase": "A sacrificial altar offers several sacrifices, each with its own cost. The one you choose takes its cost and opens one of its chests or item sets at random, and from an item set you pick one item. Altars can give",
+   "operands": {},
+   "links": [
+    "items:16",
+    "items:17",
+    "items:19",
+    "items:25",
+    "items:27",
+    "items:30",
+    "items:40",
+    "items:59",
+    "items:97",
+    "items:102",
+    "items:110",
+    "items:111",
+    "items:154",
+    "items:155",
+    "items:158",
+    "items:159",
+    "items:162",
+    "items:163",
+    "items:168",
+    "items:169",
+    "items:170",
+    "items:173",
+    "items:174",
+    "items:188",
+    "items:191",
+    "items:203",
+    "items:205",
+    "items:206",
+    "items:207",
+    "items:209",
+    "items:211",
+    "items:236",
+    "items:267",
+    "items:271",
+    "items:274",
+    "items:276",
+    "items:278",
+    "items:282",
+    "items:283",
+    "items:289",
+    "items:297",
+    "items:299",
+    "items:300",
+    "items:302",
+    "items:304",
+    "items:312",
+    "items:327"
+   ],
+   "sources": [
+    {
+     "evidence": "ghidra-interactable-use",
+     "method": "InteractableObject.UseObject"
+    },
+    {
+     "evidence": "ghidra-interactable-use",
+     "method": "InteractableObject.ConsumeRequirements"
+    },
+    {
+     "evidence": "ghidra-interactable-visual",
+     "method": "VisualEffectsManager.TriggerVisualEffect"
+    }
+   ],
+   "placements": [
+    {
+     "page": "items",
+     "target": "collected-from",
+     "scope": "linked"
+    }
+   ]
+  },
+  {
+   "id": "quest-only-loot",
+   "topic": "loot",
+   "section": "quest-items",
+   "status": "verified",
+   "phrase": "Quest items only drop from creatures while one of your quests has an open task for them.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-item-sources",
+     "method": "EconomyUtilities.QuestItemDropAllowed"
+    },
+    {
+     "evidence": "ghidra-dropped-loot",
+     "method": "EconomyUtilities.GenerateDroppedLoot"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "hunt-pickup",
+   "topic": "loot",
+   "section": "quest-items",
+   "status": "verified",
+   "phrase": "During a hunt quest, each creature of the hunt that you or your pet kill drops {pickupCount} pickup, as long as you still need more of the item. You get the item when you use the pickup. Hunt pickups give",
+   "operands": {
+    "pickupCount": 1
+   },
+   "links": [
+    "items:836",
+    "items:838",
+    "items:839"
+   ],
+   "sources": [
+    {
+     "evidence": "ghidra-item-sources",
+     "method": "HuntTanneryDirector.OnDeath"
+    },
+    {
+     "evidence": "ghidra-quest-pickup-helpers",
+     "method": "QuestFieldInteraction.Pending"
+    },
+    {
+     "evidence": "ghidra-quest-pickup-helpers",
+     "method": "EconomyUtilities.ShouldRewardPlayer"
+    },
+    {
+     "evidence": "ghidra-quest-pickup-helpers",
+     "method": "EconomyUtilities.GetTotalItemCount"
+    }
+   ],
+   "placements": [
+    {
+     "page": "items",
+     "target": "quest-pickups",
+     "scope": "linked"
+    }
+   ]
+  },
+  {
+   "id": "quest-pickup-use",
+   "topic": "loot",
+   "section": "quest-items",
+   "status": "verified",
+   "phrase": "A quest pickup only works while its quest task is open and you still need the item. It gives its amount, but never more than you still need, and some pickups also need an earlier task finished or certain items in your bags. Quest pickups give",
+   "operands": {},
+   "links": [
+    "items:837",
+    "items:1214",
+    "items:1215",
+    "items:1218",
+    "items:1220",
+    "items:1221",
+    "items:1223",
+    "items:1224",
+    "items:1228",
+    "items:1232",
+    "items:1233",
+    "items:1236",
+    "items:836",
+    "items:838",
+    "items:839"
+   ],
+   "sources": [
+    {
+     "evidence": "ghidra-item-sources",
+     "method": "QuestFieldInteraction.CanUse"
+    },
+    {
+     "evidence": "ghidra-quest-pickup-state",
+     "method": "QuestFieldInteraction.CompleteInteraction"
+    },
+    {
+     "evidence": "ghidra-item-sources",
+     "method": "QuestFieldInteraction.CompleteAvailableInteraction"
+    },
+    {
+     "evidence": "ghidra-quest-pickup-helpers",
+     "method": "RPGBuilderUtilities.HandleItemLooting"
+    }
+   ],
+   "placements": [
+    {
+     "page": "items",
+     "target": "quest-pickups",
+     "scope": "linked"
+    }
+   ]
+  },
+  {
+   "id": "random-run-supply-pack",
+   "topic": "loot",
+   "section": "dungeon-finder",
+   "status": "verified",
+   "phrase": "Finishing a Random run of the Dungeon Finder, with every required boss defeated, gives you {packCount} {#0}. If your bags are full, you can claim it later. Choosing the dungeon yourself or leaving early gives no pack.",
+   "operands": {
+    "packCount": 1
+   },
+   "links": [
+    "items:418"
+   ],
+   "sources": [
+    {
+     "evidence": "ghidra-item-sources",
+     "method": "DungeonFinderService.EntityDied"
+    },
+    {
+     "evidence": "ghidra-item-sources",
+     "method": "DungeonFinderService.ClaimSupplies"
+    },
+    {
+     "evidence": "ghidra-item-sources",
+     "method": "DungeonFinderService.LeaveDungeon"
+    }
+   ],
+   "placements": [
+    {
+     "page": "items",
+     "target": "dungeon-finder",
+     "scope": "linked"
+    }
+   ]
+  },
+  {
+   "id": "adventurer-friends-panel",
+   "topic": "adventurers",
+   "section": "meeting-and-inviting",
+   "status": "verified",
+   "phrase": "Use Find in the Friends panel to add an adventurer to your friends, then invite them from the Friends tab. Adding a friend does not add them to your party.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "adventurer-party-native",
+     "method": "AdventurerFriendsPanel.Act"
+    },
+    {
+     "evidence": "adventurer-friends-native",
+     "method": "AdventurerFriends.Listings"
+    },
+    {
+     "evidence": "adventurer-friends-native",
+     "method": "AdventurerFriends.Add"
+    }
+   ],
+   "placements": [
+    {
+     "page": "npcs",
+     "target": "adventurers",
+     "scope": "all"
+    }
+   ]
+  },
+  {
+   "id": "adventurer-invite-cap",
+   "topic": "adventurers",
+   "section": "meeting-and-inviting",
+   "status": "verified",
+   "phrase": "Your party has room for up to {partyCompanions} companions and adventurers besides you. Companions you already have and the members of a challenge stone party take up these places.",
+   "operands": {
+    "partyCompanions": 4
+   },
+   "links": [],
+   "sources": [
+    {
+     "evidence": "adventurer-party-native",
+     "method": "CombatManager.IsGroupFull"
+    },
+    {
+     "evidence": "adventurer-party-count",
+     "method": "CombatManager.GetCurrentGroupPetCount"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "adventurer-offline-invite",
+   "topic": "adventurers",
+   "section": "meeting-and-inviting",
+   "status": "verified",
+   "phrase": "An adventurer who has not yet joined the world is offline and cannot be invited.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "adventurer-friends-native",
+     "method": "AdventurerFriends.CanInvite"
+    },
+    {
+     "evidence": "adventurer-settings-probe",
+     "method": "AdventurerFriends.CanInvite read-only probe"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "adventurer-background-jobs",
+   "topic": "adventurers",
+   "section": "jobs-and-progress",
+   "status": "verified",
+   "phrase": "While away, adventurers take jobs automatically. Completing a job gives that adventurer experience and gold, not your character.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "adventurer-world-native",
+     "method": "AdventurerWorldEngine.Process"
+    },
+    {
+     "evidence": "adventurer-world-native",
+     "method": "AdventurerWorldEngine.AddGold"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "adventurer-job-duration",
+   "topic": "adventurers",
+   "section": "jobs-and-progress",
+   "status": "verified",
+   "phrase": "A new job lasts between {minimumJobSeconds} and {maximumJobSeconds} seconds.",
+   "operands": {
+    "minimumJobSeconds": 180,
+    "maximumJobSeconds": 360
+   },
+   "links": [],
+   "sources": [
+    {
+     "evidence": "adventurer-world-native",
+     "method": "AdventurerWorldEngine.NextJob"
+    },
+    {
+     "evidence": "adventurer-settings-probe",
+     "method": "AdventurerWorldSettings read-only probe"
+    },
+    {
+     "evidence": "serialized-settings",
+     "method": "AdventurerWorldSettings.MinimumJobSeconds; AdventurerWorldSettings.MaximumJobSeconds"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "adventurer-job-presence",
+   "topic": "adventurers",
+   "section": "jobs-and-progress",
+   "status": "verified",
+   "phrase": "An adventurer's job timer pauses while that adventurer is present in the world.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "adventurer-world-native",
+     "method": "AdventurerWorldEngine.Process"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "adventurer-gear-chance",
+   "topic": "adventurers",
+   "section": "gear-upgrades",
+   "status": "verified",
+   "phrase": "On completing a job, an adventurer has a {equipmentRewardPercent}% chance to try for an equipment upgrade. A successful upgrade replaces that adventurer's own gear.",
+   "operands": {
+    "equipmentRewardPercent": 40
+   },
+   "links": [],
+   "sources": [
+    {
+     "evidence": "adventurer-world-native",
+     "method": "AdventurerWorldEngine.Process"
+    },
+    {
+     "evidence": "adventurer-world-native",
+     "method": "AdventurerWorldEngine.RewardEquipment"
+    },
+    {
+     "evidence": "adventurer-settings-probe",
+     "method": "AdventurerWorldSettings read-only probe"
+    },
+    {
+     "evidence": "serialized-settings",
+     "method": "AdventurerWorldSettings.EquipmentRewardChance"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "adventurer-gear-list",
+   "topic": "adventurers",
+   "section": "gear-upgrades",
+   "status": "verified",
+   "phrase": "Upgrades come from the reward gear list below. An adventurer can take an item from it only after reaching the item's level. Each try starts at a random item in the list and takes the first one that suits the adventurer, so the items are not equally likely.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "adventurer-reward-native",
+     "method": "AdventurerWorldEngine.RewardEquipment"
+    },
+    {
+     "evidence": "adventurer-band-native",
+     "method": "AdventurerWorldEngine.GearContentLevel"
+    }
+   ],
+   "placements": [
+    {
+     "page": "items",
+     "target": "adventurers",
+     "scope": "all"
+    }
+   ]
+  },
+  {
+   "id": "adventurer-gear-score",
+   "topic": "adventurers",
+   "section": "gear-upgrades",
+   "status": "verified",
+   "phrase": "For an automatic equipment upgrade, an adventurer looks for an item their class can use that fills an empty slot or scores higher than the piece it would replace. Most armor must also match their preferred armor type. The score counts each point of their favoured stat as 2 and each point of another stat as about 0.2, plus a weapon's damage. Adventurers also favour weapons of their preferred types.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "adventurer-world-simulation",
+     "method": "AdventurerWorldEngine.UpgradeEquipment"
+    },
+    {
+     "evidence": "adventurer-world-simulation",
+     "method": "AdventurerWorldEngine.RequirementsMet"
+    },
+    {
+     "evidence": "adventurer-gear-helpers",
+     "method": "AdventurerWorldEngine.EquipmentScore"
+    },
+    {
+     "evidence": "loot-spec-native",
+     "method": "AdventurerWorldEngine.EquipmentScore"
+    },
+    {
+     "evidence": "loot-spec-constants",
+     "method": "AdventurerWorldEngine.EquipmentScore constants"
+    },
+    {
+     "evidence": "loot-spec-weapon-native",
+     "method": "AdventurerWeaponRules.Wants"
+    },
+    {
+     "evidence": "adventurer-reward-native",
+     "method": "AdventurerWorldEngine.RewardEquipment; AdventurerWorldEngine.GearContentLevel"
+    },
+    {
+     "evidence": "combat-growth-followup",
+     "method": "CompanionLootManager.MeetsItemRequirements distinguishes companion roll eligibility from automatic reward upgrades"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "adventurer-gear-arrival",
+   "topic": "adventurers",
+   "section": "gear-upgrades",
+   "status": "verified",
+   "phrase": "An adventurer that starts above level 1 also takes suitable gear from the list when it first appears in the world.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "adventurer-world-simulation",
+     "method": "AdventurerWorldEngine.PrepareArrival"
+    },
+    {
+     "evidence": "adventurer-arrival-native",
+     "method": "AdventurerWorldEngine.PrepareArrival filter"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "adventurer-gear-kits",
+   "topic": "adventurers",
+   "section": "gear-upgrades",
+   "status": "verified",
+   "phrase": "Some adventurers also wear a gear kit of their own, shown below, except where their own gear is better.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "adventurer-kit-native",
+     "method": "AdventurerWorldEngine.ApplyKitUpgrades"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "adventurer-finder-roles",
+   "topic": "adventurers",
+   "section": "dungeon-finder-parties",
+   "status": "verified",
+   "phrase": "The Dungeon Finder fills a tank, a healer, and {damageRoles} damage roles. It starts with your current party and looks for adventurers for the missing roles.",
+   "operands": {
+    "damageRoles": 3
+   },
+   "links": [],
+   "sources": [
+    {
+     "evidence": "adventurer-world-simulation",
+     "method": "DungeonFinderRules.MissingRoles"
+    },
+    {
+     "evidence": "adventurer-world-native",
+     "method": "DungeonFinderService.PlanParty"
+    },
+    {
+     "evidence": "adventurer-finder-probe",
+     "method": "DungeonFinderRules.MatchPartial read-only probe"
+    },
+    {
+     "evidence": "patch-native-branches",
+     "method": "DungeonFinderRules.MissingRoles; DungeonFinderService.PlanParty; DungeonFinderRules.MatchPartial"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "adventurer-finder-levels",
+   "topic": "adventurers",
+   "section": "dungeon-finder-parties",
+   "status": "verified",
+   "phrase": "For a normal match, an adventurer can be up to {levelsBelowMinimum} levels below the dungeon's minimum, but not below level {minimumLevel}. There is no upper recruitment limit. Higher-level party members scale down to the dungeon's highest level for the run, including their gear. If a tank or healer seat is still empty after {waitSeconds} seconds, the Finder can recruit an adventurer below the normal minimum and scale them up to the dungeon's minimum level.",
+   "operands": {
+    "minimumLevel": 1,
+    "levelsBelowMinimum": 2,
+    "waitSeconds": 20
+   },
+   "links": [],
+   "sources": [
+    {
+     "evidence": "patch-native-branches",
+     "method": "DungeonFinderRules.RecruitEligible; DungeonFinderRules.SyncLevel; DungeonFinderService.ScaleUpRecruits; DungeonFinderService.LevelFloorFor"
+    },
+    {
+     "evidence": "finder-loot-followup",
+     "method": "DungeonFinderService.PlanParty candidate filter; DungeonFinderService.ScaleUpRecruits candidate filter; DungeonFinderRules.RoleMayScaleUp; DungeonFinderService.GearScale"
+    },
+    {
+     "evidence": "serialized-settings",
+     "method": "DungeonFinderSettings.ScaleUpAfterSeconds"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "adventurer-roster-joining",
+   "topic": "adventurers",
+   "section": "roster",
+   "status": "verified",
+   "phrase": "An adventurer joins the world after you have played this character for the hours shown below, counted from the start for a new character.",
+   "operands": {},
+   "links": [],
+   "placements": [],
+   "sources": [
+    {
+     "evidence": "adventurer-kit-native",
+     "method": "AdventurerWorldEngine..ctor"
+    },
+    {
+     "evidence": "adventurer-world-native",
+     "method": "AdventurerWorldEngine.IsJoined"
+    },
+    {
+     "evidence": "adventurer-world-simulation",
+     "method": "AdventurerWorldSimulation.Update"
+    }
+   ]
+  },
+  {
+   "id": "adventurer-roster-level",
+   "topic": "adventurers",
+   "section": "roster",
+   "status": "verified",
+   "phrase": "An adventurer starts at the level shown and gains levels from jobs and fights, up to the highest level of their class.",
+   "operands": {},
+   "links": [],
+   "placements": [],
+   "sources": [
+    {
+     "evidence": "adventurer-kit-native",
+     "method": "AdventurerWorldEngine..ctor"
+    },
+    {
+     "evidence": "adventurer-class-native",
+     "method": "AdventurerClassProgression.Initialize"
+    },
+    {
+     "evidence": "adventurer-world-native",
+     "method": "AdventurerExperience.Add"
+    },
+    {
+     "evidence": "adventurer-combat-native",
+     "method": "AdventurerClassProgression.AddExperience"
+    },
+    {
+     "evidence": "adventurer-level-native",
+     "method": "AdventurerClassProgression.MaximumLevel"
+    }
+   ]
+  },
+  {
+   "id": "adventurer-roster-role",
+   "topic": "adventurers",
+   "section": "roster",
+   "status": "verified",
+   "phrase": "The Dungeon Finder places each adventurer in their party role, and an adventurer without a role of their own fills a damage role. In a fight, a healer favours healing abilities and a tank favours abilities that draw enemies to them.",
+   "operands": {},
+   "links": [],
+   "placements": [],
+   "sources": [
+    {
+     "evidence": "adventurer-world-native",
+     "method": "DungeonFinderRules.RoleOf"
+    },
+    {
+     "evidence": "adventurer-specialization-native",
+     "method": "AdventurerSpecialization.For"
+    },
+    {
+     "evidence": "adventurer-world-simulation",
+     "method": "DungeonFinderRules.MissingRoles"
+    },
+    {
+     "evidence": "adventurer-combat-native",
+     "method": "AIStateCombat.GetRandomAbilityID"
+    },
+    {
+     "evidence": "adventurer-abilities-native",
+     "method": "AdventurerSpecialization.CombatPriority"
+    },
+    {
+     "evidence": "finder-loot-followup",
+     "method": "DungeonFinderService.PlanParty role selection"
+    }
+   ]
+  },
+  {
+   "id": "adventurer-roster-talents",
+   "topic": "adventurers",
+   "section": "roster",
+   "status": "verified",
+   "phrase": "As they level, adventurers learn the talents of their class. They spend points in their preferred tree first and learn the abilities on their page first when the requirements allow, and they fight with the abilities they have learned.",
+   "operands": {},
+   "links": [],
+   "placements": [],
+   "sources": [
+    {
+     "evidence": "adventurer-class-native",
+     "method": "AdventurerClassProgression.Rebuild"
+    },
+    {
+     "evidence": "adventurer-class-native",
+     "method": "AdventurerClassBuild..ctor"
+    },
+    {
+     "evidence": "adventurer-class-native",
+     "method": "AdventurerClassBuild.SpendPoints"
+    },
+    {
+     "evidence": "adventurer-abilities-native",
+     "method": "AdventurerSpecialization.TalentPriority"
+    },
+    {
+     "evidence": "adventurer-abilities-native",
+     "method": "AdventurerClassProgression.InstallAbilities"
+    },
+    {
+     "evidence": "adventurer-phases-native",
+     "method": "AIEntity.InitPhaseAbilities"
+    }
+   ]
+  },
+  {
+   "id": "adventurer-roster-stats",
+   "topic": "adventurers",
+   "section": "roster",
+   "status": "verified",
+   "phrase": "An adventurer's race and class decide how their stats grow with their level.",
+   "operands": {},
+   "links": [],
+   "placements": [],
+   "sources": [
+    {
+     "evidence": "adventurer-race-native",
+     "method": "AdventurerStartingStats.Race"
+    },
+    {
+     "evidence": "adventurer-race-native",
+     "method": "AdventurerStartingStats.Groups"
+    },
+    {
+     "evidence": "adventurer-phases-native",
+     "method": "MobCombatEntity.GetCustomStats"
+    },
+    {
+     "evidence": "patch-native-branches",
+     "method": "AdventurerStartingStats.Groups; AdventurerStartingStats.Race"
+    }
+   ]
+  },
+  {
+   "id": "factions-ordered-stances",
+   "topic": "factions",
+   "section": "standing-and-stances",
+   "status": "verified",
+   "phrase": "Standing moves through Hated, Neutral and Honored as you gain points. Points build within your current stance, and reaching its requirement moves you to the next stance.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "factions-stance-native",
+     "method": "FactionManager.AddFactionPoint"
+    },
+    {
+     "evidence": "factions-stance-native",
+     "method": "FactionManager.FactionHasHigherStance"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "factions-standing-can-fall",
+   "topic": "factions",
+   "section": "standing-and-stances",
+   "status": "verified",
+   "phrase": "Standing can also fall. Losing enough points moves you to the previous stance, but standing cannot fall below the first stance or rise beyond the last one.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "factions-mechanics-native",
+     "method": "FactionManager.RemoveFactionPoint"
+    },
+    {
+     "evidence": "factions-mechanics-native",
+     "method": "FactionManager.FactionHasLowerStance"
+    },
+    {
+     "evidence": "factions-stance-native",
+     "method": "FactionManager.FactionHasHigherStance"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "factions-combat-alignment",
+   "topic": "factions",
+   "section": "combat-relations",
+   "status": "verified",
+   "phrase": "Factions at Hated are your enemies, factions at Neutral are neutral, and factions at Honored are your allies.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "factions-hostility-native",
+     "method": "FactionManager.GetCombatNodeAlignment"
+    },
+    {
+     "evidence": "factions-hostility-native",
+     "method": "FactionManager.AttackerCanHitTarget"
+    },
+    {
+     "evidence": "factions-mechanics-native",
+     "method": "FactionManager.GetAlignment"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "factions-standing-rewards",
+   "topic": "factions",
+   "section": "changing-standing",
+   "status": "verified",
+   "phrase": "No creature, quest or item in this version is known to change your standing.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "factions-mechanics-native",
+     "method": "FactionManager.GenerateMobFactionReward"
+    },
+    {
+     "evidence": "factions-mechanics-native",
+     "method": "RPGBAdjustFactionPointsQuestAction.Execute"
+    },
+    {
+     "evidence": "factions-stance-native",
+     "method": "FactionManager.AddFactionPoint"
+    },
+    {
+     "evidence": "factions-mechanics-native",
+     "method": "FactionManager.RemoveFactionPoint"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "factions-reputation-visibility",
+   "topic": "factions",
+   "section": "reputation-display",
+   "status": "verified",
+   "phrase": "You can have a standing with a faction that the Reputation panel does not list.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "factions-ui-native",
+     "method": "CharacterPanel.InitCharFactions"
+    },
+    {
+     "evidence": "factions-stance-native",
+     "method": "CharacterUpdater.AddFaction"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "factions-new-character-standing",
+   "topic": "factions",
+   "section": "new-character-standing",
+   "status": "verified",
+   "phrase": "Every playable race belongs to {#0}, and a new character starts with that faction's stance and points toward each faction.",
+   "operands": {},
+   "links": [
+    "factions:0"
+   ],
+   "sources": [
+    {
+     "evidence": "factions-player-create-native",
+     "method": "MainMenuManager.CreateCharacterAndEnterWorld"
+    },
+    {
+     "evidence": "factions-race-constants",
+     "method": "Race faction ids"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "factions-aggro-depends-on-behavior",
+   "topic": "factions",
+   "section": "combat-relations",
+   "status": "verified",
+   "phrase": "Some enemies don't attack on sight, and some neutral creatures don't wait for you to attack.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "factions-player-aggro-native",
+     "method": "AIEntity.CanAggroTargetInternal"
+    },
+    {
+     "evidence": "factions-player-aggro-native",
+     "method": "AIEntity.CanAggroTarget"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "enchanting-fit-all",
+   "topic": "crafting-and-gathering",
+   "section": "enchanting",
+   "status": "verified",
+   "phrase": "Apply an enchanting item to gear that meets every requirement listed on the item. No enchanting station is required to apply it.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "enchanting-native-a",
+     "method": "ItemSlotHolder.EnchantmentFits"
+    },
+    {
+     "evidence": "enchanting-native-b",
+     "method": "ItemSlotHolder.ApplyOnGearTarget"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "enchanting-cast-and-consume",
+   "topic": "crafting-and-gathering",
+   "section": "enchanting",
+   "status": "verified",
+   "phrase": "Wait for the enchanting bar to finish. Enchanting always works and uses up the enchanting item.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "enchanting-native-a",
+     "method": "EnchantingPanel.ClickEnchant; EnchantingManager.EnchantItem"
+    },
+    {
+     "evidence": "enchanting-native-b",
+     "method": "EnchantingPanel.FixedUpdate"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "enchanting-replace",
+   "topic": "crafting-and-gathering",
+   "section": "enchanting",
+   "status": "verified",
+   "phrase": "An item can hold one enchantment. A new one replaces the old one.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "enchanting-native-a",
+     "method": "EnchantingPanel.DisplayEnchant; EnchantingManager.EnchantItem"
+    },
+    {
+     "evidence": "enchanting-native-b",
+     "method": "StatCalculator.ApplyEquipmentStats"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "enchanting-current-tiers",
+   "topic": "crafting-and-gathering",
+   "section": "enchanting",
+   "status": "verified",
+   "phrase": "Enchanting costs nothing besides the item.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "enchanting-native-a",
+     "method": "EnchantingManager.EnchantItem"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "heroic-gear-creature-drops",
+   "topic": "heroic-tier",
+   "section": "heroic-gear",
+   "status": "verified",
+   "phrase": "While the tier is on, equipment that a creature drops can become Heroic, including world loot rolled when you kill a creature. Chest loot, crafted gear, and quest rewards do not become Heroic this way.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "heroic-drop-native",
+     "method": "EconomyUtilities.GenerateDroppedLoot; EconomyUtilities.ProcessDroppedLootItem"
+    },
+    {
+     "evidence": "heroic-stat-native",
+     "method": "Chest.CreateLootBagFromChest; QuestInteractionPanel.ProcessQuestReward"
+    },
+    {
+     "evidence": "heroic-item-create-native",
+     "method": "RPGBuilderUtilities.HandleNewItemDATA"
+    },
+    {
+     "evidence": "heroic-origin-native",
+     "method": "HeroicTierManager.get_IsLive"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "heroic-gear-base-stats",
+   "topic": "heroic-tier",
+   "section": "heroic-gear",
+   "status": "verified",
+   "phrase": "Heroic gear adds {statBonusPercent}% of each fixed item stat to the stat it provides. Item Power is included. Random stat rolls, socketed gems, and enchantment bonuses are not multiplied.",
+   "operands": {
+    "statBonusPercent": 50
+   },
+   "links": [],
+   "sources": [
+    {
+     "evidence": "heroic-stat-native",
+     "method": "HeroicTierManager.GetHeroicGearStatBonus; StatCalculator.ApplyEquipmentStats"
+    },
+    {
+     "evidence": "heroic-tooltip-native",
+     "method": "ItemTooltip.Show; CompanionLootManager.GetItemStatValue"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "heroic-gear-weapon-damage",
+   "topic": "heroic-tier",
+   "section": "heroic-gear",
+   "status": "verified",
+   "phrase": "A Heroic weapon adds the same {statBonusPercent}% bonus to its weapon damage multiplier. Its tooltip rounds the minimum and maximum damage to whole numbers and calculates damage per second from them.",
+   "operands": {
+    "statBonusPercent": 50
+   },
+   "links": [],
+   "sources": [
+    {
+     "evidence": "heroic-weapon-native",
+     "method": "CorruptionGearBonus.WeaponDamageMultiplier"
+    },
+    {
+     "evidence": "heroic-weapon-text-native",
+     "method": "WeaponTooltipText.DamageBlock"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "travel-route-connections",
+   "topic": "travel",
+   "section": "taking-flight",
+   "status": "verified",
+   "phrase": "A flight can pass through other stops on the way.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "travel-native-network",
+     "method": "FlightPathNetwork.Plan"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "travel-flight-duration",
+   "topic": "travel",
+   "section": "taking-flight",
+   "status": "verified",
+   "phrase": "The game shows the remaining time during the flight.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "travel-native-network",
+     "method": "FlightPathNetwork.PathLength"
+    },
+    {
+     "evidence": "travel-native-details",
+     "method": "Leg.get_Seconds"
+    },
+    {
+     "evidence": "travel-native-network",
+     "method": "FlightPathRide.get_RemainingSeconds"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "world-quest-first-roll",
+   "topic": "world-quests",
+   "section": "availability",
+   "status": "verified",
+   "phrase": "A World Quest stays for the time on its quest page. Finish it before then.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "world-quest-lifecycle-native",
+     "method": "WorldQuestManager.Register"
+    },
+    {
+     "evidence": "world-quest-lifecycle-native",
+     "method": "WorldQuestManager.Activate"
+    },
+    {
+     "evidence": "world-quest-lifecycle-native",
+     "method": "WorldQuestManager.Update"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "world-quest-simultaneous",
+   "topic": "world-quests",
+   "section": "availability",
+   "status": "verified",
+   "phrase": "Each zone has at most one World Quest at a time, but several zones can have one at once.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "world-quest-lifecycle-native",
+     "method": "WorldQuestManager.CountActive"
+    },
+    {
+     "evidence": "world-quest-lifecycle-native",
+     "method": "WorldQuestManager.TryFillVacantSlot"
+    },
+    {
+     "evidence": "world-quest-lifecycle-native",
+     "method": "WorldQuestZone.PickNewCurrent"
+    },
+    {
+     "evidence": "world-quest-zone-native",
+     "method": "WorldQuestZone.ApplyPoolSuspension"
+    },
+    {
+     "evidence": "world-quest-concurrency-native",
+     "method": "WorldQuestManager..ctor"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "world-quest-cooldowns",
+   "topic": "world-quests",
+   "section": "availability",
+   "status": "verified",
+   "phrase": "The same World Quest can come back later. Its page shows how long that takes.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "world-quest-lifecycle-native",
+     "method": "WorldQuestManager.OnQuestCompleted"
+    },
+    {
+     "evidence": "world-quest-lifecycle-native",
+     "method": "WorldQuestManager.Expire"
+    },
+    {
+     "evidence": "world-quest-lifecycle-native",
+     "method": "WorldQuestManager.Register"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "world-quest-zone-delay",
+   "topic": "world-quests",
+   "section": "availability",
+   "status": "verified",
+   "phrase": "After a zone's World Quest ends, the next one follows after a short wait.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "world-quest-zone-native",
+     "method": "WorldQuestZone.OnWorldQuestEnded"
+    },
+    {
+     "evidence": "world-quest-lifecycle-native",
+     "method": "WorldQuestZone.Update"
+    },
+    {
+     "evidence": "world-quest-lifecycle-native",
+     "method": "WorldQuestZone.PickNewCurrent"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "world-quest-join-leave",
+   "topic": "world-quests",
+   "section": "participation",
+   "status": "verified",
+   "phrase": "Entering a zone while its World Quest is active adds that quest automatically. If the quest activates while you are already in its zone, it is added then. Leaving the zone abandons an unfinished quest.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "world-quest-lifecycle-native",
+     "method": "WorldQuestZone.OnTriggerEnter"
+    },
+    {
+     "evidence": "world-quest-zone-native",
+     "method": "WorldQuestZone.OnWorldQuestActivated"
+    },
+    {
+     "evidence": "world-quest-lifecycle-native",
+     "method": "WorldQuestZone.OnTriggerExit"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "world-quest-finish",
+   "topic": "world-quests",
+   "section": "participation",
+   "status": "verified",
+   "phrase": "When an active World Quest ends, completed objectives turn it in automatically and grant its rewards. Unfinished objectives are abandoned when the quest expires.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "world-quest-zone-native",
+     "method": "WorldQuestZone.OnWorldQuestEnded"
+    },
+    {
+     "evidence": "world-quest-lifecycle-native",
+     "method": "WorldQuestAutomation.AutoTurnInQuest"
+    },
+    {
+     "evidence": "world-quest-lifecycle-native",
+     "method": "WorldQuestManager.Expire"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "world-quest-reward-types",
+   "topic": "world-quests",
+   "section": "rewards",
+   "status": "verified",
+   "phrase": "World Quests can give items, currency and experience. Each quest page lists its rewards.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "world-quest-lifecycle-native",
+     "method": "WorldQuestAutomation.GrantReward"
+    },
+    {
+     "evidence": "world-quest-lifecycle-native",
+     "method": "WorldQuestAutomation.AutoTurnInQuest"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "world-quest-heroic-cache",
+   "topic": "world-quests",
+   "section": "rewards",
+   "status": "verified",
+   "phrase": "World Quests pay more currency while the Heroic tier is on. The experience stays the same.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "world-quest-lifecycle-native",
+     "method": "HeroicTierManager.ApplyWorldQuestCurrency"
+    },
+    {
+     "evidence": "world-quest-zone-native",
+     "method": "HeroicTierManager.get_IsLive"
+    },
+    {
+     "evidence": "world-quest-lifecycle-native",
+     "method": "WorldQuestAutomation.GrantReward"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "combat-flat-and-percent-bonuses",
+   "topic": "combat",
+   "section": "building-stats",
+   "status": "verified",
+   "phrase": "Fixed bonuses to a stat are added first. Percentage bonuses are added together and then raise the result.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-equipment-stats-27015156",
+     "method": "StatCalculator.ApplyEquipmentStats"
+    },
+    {
+     "evidence": "ghidra-stat-composition-27015156",
+     "method": "StatCalculator.HandleStat"
+    },
+    {
+     "evidence": "ghidra-stat-composition-27015156",
+     "method": "StatCalculator.RecomputeStatPercents"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "combat-resistance-penetration",
+   "topic": "combat",
+   "section": "damage-and-defense",
+   "status": "verified",
+   "phrase": "Armor and resistances reduce the damage you take. Penetration cancels them, but it never adds damage beyond that.",
+   "operands": {},
+   "links": [
+    "stats:5",
+    "stats:6",
+    "stats:7",
+    "stats:8",
+    "stats:10",
+    "stats:11",
+    "stats:13",
+    "stats:14",
+    "stats:16",
+    "stats:17",
+    "stats:19",
+    "stats:20",
+    "stats:21",
+    "stats:22",
+    "stats:45",
+    "stats:80",
+    "stats:92",
+    "stats:98",
+    "stats:100"
+   ],
+   "sources": [
+    {
+     "evidence": "ghidra-combat-stats-27015156",
+     "method": "CombatCalculations.HandleResistances"
+    },
+    {
+     "evidence": "ghidra-combat-stats-27015156",
+     "method": "CombatCalculations.GetArmorPenetrationPercent"
+    },
+    {
+     "evidence": "ghidra-combat-stats-27015156",
+     "method": "CombatCalculations.GetElementalResistancePercent"
+    },
+    {
+     "evidence": "ghidra-combat-stats-27015156",
+     "method": "CombatCalculations.GetElementalPenetrationPercent"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "combat-critical-chance",
+   "topic": "combat",
+   "section": "critical-hits",
+   "status": "verified",
+   "phrase": "More Critical Hit Chance gives you more critical hits, but you need more of it at higher levels. The target's defense and level also count.",
+   "operands": {},
+   "links": [
+    "stats:25"
+   ],
+   "sources": [
+    {
+     "evidence": "ghidra-combat-stats-27015156",
+     "method": "CombatCalculations.GetCriticalHitChance"
+    },
+    {
+     "evidence": "ghidra-healing-stats-27015156",
+     "method": "WoWStatRules.RatingToPercent"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "combat-critical-damage",
+   "topic": "combat",
+   "section": "critical-hits",
+   "status": "verified",
+   "phrase": "A critical hit deals more damage. For {shadowAmbushSeconds} seconds after leaving stealth, the Assassin's Shadow Ambush adds {shadowAmbushBonus} percentage points to critical hit damage.",
+   "operands": {
+    "shadowAmbushSeconds": 4,
+    "shadowAmbushBonus": 50
+   },
+   "links": [
+    "stats:25"
+   ],
+   "sources": [
+    {
+     "evidence": "ghidra-combat-stats-27015156",
+     "method": "CombatCalculations.DamageCalculation"
+    },
+    {
+     "evidence": "ghidra-combat-stats-27015156",
+     "method": "CombatCalculations.HandleCriticalDamage"
+    },
+    {
+     "evidence": "combat-growth-followup",
+     "method": "StealthTalents.OnStealthEnded; StealthTalents.CritPowerBonus"
+    },
+    {
+     "evidence": "shadow-ambush-assembly",
+     "method": "CombatCalculations.DamageCalculation critical damage branch at RVA 0x51e743; StealthTalents.CritPowerBonus float operand"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "combat-gear-set-tier-bonuses-stack",
+   "topic": "combat",
+   "section": "building-stats",
+   "status": "verified",
+   "phrase": "You keep the earlier bonuses of a gear set when you add pieces. Two of the same piece count once.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-gear-set-activation-27015156",
+     "method": "StatCalculator.getActiveGearSets"
+    },
+    {
+     "evidence": "ghidra-gear-set-stats-27015156",
+     "method": "StatCalculator.ApplyEquipmentStats"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "effect-timed-pulses",
+   "topic": "combat",
+   "section": "effects",
+   "status": "verified",
+   "phrase": "Damage and healing over time come in evenly spaced pulses.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-effects-application",
+     "method": "CombatManager.ApplyPulseTiming"
+    },
+    {
+     "evidence": "ghidra-effects-application",
+     "method": "CombatManager.GetEffectivePulses"
+    },
+    {
+     "evidence": "ghidra-effects-state",
+     "method": "CombatEntity.HandleStates"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "effect-over-time-amount",
+   "topic": "combat",
+   "section": "effects",
+   "status": "verified",
+   "phrase": "The listed amount of damage or healing over time is split across the pulses.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-effects-application",
+     "method": "CombatManager.ExecuteDOTPulse"
+    },
+    {
+     "evidence": "ghidra-effects-application",
+     "method": "CombatManager.ExecuteHOTPulse"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "effect-stat-changes",
+   "topic": "combat",
+   "section": "effects",
+   "status": "verified",
+   "phrase": "Effects that change your stats do so only while they are active.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-effects-state",
+     "method": "CombatEntity.HandleStates"
+    },
+    {
+     "evidence": "ghidra-effects-state",
+     "method": "PlayerCombatEntity.EndStateEffect"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "heroic-tier-console-activation",
+   "topic": "heroic-tier",
+   "section": "entering",
+   "status": "verified",
+   "phrase": "Use a Heroic Console and confirm in its panel to enter the Heroic World Tier. You must be alive and within {reach} m of the console when you confirm.",
+   "operands": {
+    "reach": 4
+   },
+   "links": [],
+   "sources": [
+    {
+     "evidence": "heroic-entry-native",
+     "method": "HeroicConsole.Interact; HeroicConsole.TryInteract; HeroicConsolePanel.OpenForConsole; HeroicConsolePanel.ClickConfirm; HeroicConsolePanel.HasConsoleAccess"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "heroic-tier-console-locations",
+   "topic": "heroic-tier",
+   "section": "entering",
+   "status": "verified",
+   "phrase": "Heroic Consoles stand in {#0}, {#1}, and {#2}.",
+   "operands": {},
+   "links": [
+    "scenes:3",
+    "scenes:9",
+    "scenes:11"
+   ],
+   "sources": [
+    {
+     "evidence": "heroic-consoles-scan",
+     "method": "World-sources HeroicConsole observations"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "heroic-tier-recommended-level",
+   "topic": "heroic-tier",
+   "section": "entering",
+   "status": "verified",
+   "phrase": "The console recommends level {level} or higher. A lower-level character sees a warning but can still enter.",
+   "operands": {
+    "level": 25
+   },
+   "links": [],
+   "sources": [
+    {
+     "evidence": "heroic-entry-native",
+     "method": "HeroicConsolePanel.UpdateTexts; HeroicConsolePanel.ClickConfirm"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "heroic-tier-leave-tier",
+   "topic": "heroic-tier",
+   "section": "entering",
+   "status": "verified",
+   "phrase": "To leave, use a Heroic Console again or right-click the Heroic World Tier buff.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "heroic-entry-native",
+     "method": "HeroicConsole.TryInteract; EntityStateSlot.OnPointerClick; HeroicTierManager.SetActive"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "heroic-tier-tier-effect",
+   "topic": "heroic-tier",
+   "section": "entering",
+   "status": "verified",
+   "phrase": "The {#0} buff appears when you turn the tier on. After you die, it returns when you respawn. It can stay visible in a place where the tier is paused.",
+   "operands": {},
+   "links": [
+    "effects:638"
+   ],
+   "sources": [
+    {
+     "evidence": "heroic-entry-native",
+     "method": "HeroicTierManager.SyncTierBuff"
+    },
+    {
+     "evidence": "heroic-buff-runtime-native",
+     "method": "HeroicTierRuntime.LateUpdate"
+    },
+    {
+     "evidence": "ghidra-effects-application",
+     "method": "PlayerCombatEntity.EntityDeath state cleanup and later HeroicTierManager.SyncTierBuff"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "heroic-tier-saved-choice",
+   "topic": "heroic-tier",
+   "section": "entering",
+   "status": "verified",
+   "phrase": "Your choice stays with that character until you turn the tier off.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "heroic-entry-native",
+     "method": "HeroicTierManager.SetActiveInternal; HeroicTierManager.get_IsActive; HeroicTierManager.get_IsLive; HeroicTierManager.IsSceneEligible"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "heroic-tier-excluded-areas",
+   "topic": "heroic-tier",
+   "section": "entering",
+   "status": "verified",
+   "phrase": "The tier pauses in {#0}, {#1}, {#2}, {#3}, and {#4}, and in any dungeon with a timer or corruption. It resumes when you leave. A challenge-stone clock alone does not pause it.",
+   "operands": {},
+   "links": [
+    "scenes:46",
+    "scenes:10",
+    "scenes:36",
+    "scenes:45",
+    "scenes:39"
+   ],
+   "sources": [
+    {
+     "evidence": "heroic-entry-native",
+     "method": "HeroicTierManager.IsSceneEligible"
+    },
+    {
+     "evidence": "heroic-exclusion-native",
+     "method": "HeroicTierZoneExclusion.OnEnable; HeroicTierZoneExclusion.OnDisable; HeroicTierZoneExclusion.get_AnyActive"
+    },
+    {
+     "evidence": "heroic-gate-native",
+     "method": "DungeonTimerManager.get_Instance; DungeonCorruptionManager.get_Instance"
+    },
+    {
+     "evidence": "heroic-gate-xrefs",
+     "method": "HeroicTierManager.IsSceneEligible singleton cross-references"
+    },
+    {
+     "evidence": "heroic-exclusion-native",
+     "method": "HeroicTierZoneExclusion.get_AnyActive"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "heroic-tier-eligible-enemies",
+   "topic": "heroic-tier",
+   "section": "empowered-creatures",
+   "status": "verified",
+   "phrase": "While the tier is on, some ordinary, Elite, Rare, and Boss creatures become Heroic. Pets and allied creatures do not. A Heroic creature can have no affix.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "heroic-affixes-native",
+     "method": "HeroicTierManager.TryEmpowerNPCInternal; HeroicTierManager.RollAffixes"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "heroic-tier-creature-health-scaling",
+   "topic": "heroic-tier",
+   "section": "empowered-creatures",
+   "status": "verified",
+   "phrase": "A Heroic creature has {health} times its normal maximum health. Your gear bonus raises this, and each affix multiplies it again.",
+   "operands": {
+    "health": 3
+   },
+   "links": [],
+   "sources": [
+    {
+     "evidence": "heroic-affixes-native",
+     "method": "HeroicTierManager.GetCurrentHealthMultiplier; HeroicTierManager.TryEmpowerNPCInternal"
+    },
+    {
+     "evidence": "heroic-scaling-native",
+     "method": "HeroicTierManager.ApplyHealthMultiplier; HeroicTierManager.GetGearBonus"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "heroic-tier-creature-damage-scaling",
+   "topic": "heroic-tier",
+   "section": "empowered-creatures",
+   "status": "verified",
+   "phrase": "A Heroic creature deals {damage} times its normal damage, also raised by your gear bonus.",
+   "operands": {
+    "damage": 2
+   },
+   "links": [],
+   "sources": [
+    {
+     "evidence": "heroic-affixes-native",
+     "method": "HeroicTierManager.GetCurrentDamageMultiplier; HeroicTierManager.ApplyOutgoingNpcDamage"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "heroic-tier-gear-bonus-cap",
+   "topic": "heroic-tier",
+   "section": "empowered-creatures",
+   "status": "verified",
+   "phrase": "Your gear bonus grows by {percentPerPoint}% for each point of gear score and stops at +{capPercent}% from a gear score of {capScore}. At that cap, Heroic creatures have twice the health and damage above, before affixes.",
+   "operands": {
+    "percentPerPoint": 0.08,
+    "capPercent": 100,
+    "capScore": 1250
+   },
+   "links": [],
+   "sources": [
+    {
+     "evidence": "heroic-scaling-native",
+     "method": "HeroicTierManager.GetGearScore; HeroicTierManager.GetGearBonus"
+    },
+    {
+     "evidence": "heroic-affixes-native",
+     "method": "HeroicTierManager.GetCurrentHealthMultiplier; HeroicTierManager.GetCurrentDamageMultiplier"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "heroic-tier-equipped-gear-score",
+   "topic": "heroic-tier",
+   "section": "empowered-creatures",
+   "status": "verified",
+   "phrase": "Heroic creatures get tougher as your gear score rises, up to a cap. Only the fixed stats on your gear and your weapons' base damage count. Random stats, gems, enchantments, set bonuses and percentage stats don't, so they make you stronger without making Heroic creatures tougher.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "heroic-item-score-assembly",
+     "method": "HeroicTierManager.GetItemScore"
+    },
+    {
+     "evidence": "heroic-scaling-native",
+     "method": "HeroicTierManager.GetGearScore"
+    },
+    {
+     "evidence": "session-one-d04",
+     "method": "HeroicTierManager.GetGearScore read-only equipped score observation"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "heroic-tier-affix-rolls",
+   "topic": "heroic-tier",
+   "section": "affixes",
+   "status": "verified",
+   "phrase": "Rare and Boss creatures always get at least {guaranteed} affix. Other Heroic creatures have a {firstChance}% chance of one. Each affix has an {extraChance}% chance of adding another, up to {maximum} different affixes.",
+   "operands": {
+    "firstChance": 25,
+    "guaranteed": 1,
+    "extraChance": 8,
+    "maximum": 4
+   },
+   "links": [],
+   "sources": [
+    {
+     "evidence": "heroic-affixes-native",
+     "method": "HeroicTierManager.RollAffixes"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "heroic-tier-beacon-of-chaos",
+   "topic": "heroic-tier",
+   "section": "affixes",
+   "status": "verified",
+   "phrase": "{#0} gives the creature {healthPercent}% more health. In combat it summons up to {summonCount} Vehlari Minions every {interval} seconds while fewer than {aliveCap} of its summons are alive.",
+   "operands": {
+    "healthPercent": 10,
+    "summonCount": 2,
+    "interval": 20,
+    "aliveCap": 4
+   },
+   "links": [
+    "effects:515"
+   ],
+   "sources": [
+    {
+     "evidence": "heroic-affixes-native",
+     "method": "HeroicTierManager.TryEmpowerNPCInternal; HeroicMobStatus.HandleBeaconSummons; HeroicMobStatus.ApplyAffixStates"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "heroic-tier-engorged-blast",
+   "topic": "heroic-tier",
+   "section": "affixes",
+   "status": "verified",
+   "phrase": "{#0} gives the creature {healthPercent}% more health. When it dies it can explode, hitting you and your pets within {radius} m for {blastPercent}% of each one's maximum health. It does not explode if it is stunned, asleep, or rooted when it dies.",
+   "operands": {
+    "healthPercent": 10,
+    "radius": 8,
+    "blastPercent": 30
+   },
+   "links": [
+    "effects:516"
+   ],
+   "sources": [
+    {
+     "evidence": "heroic-affixes-native",
+     "method": "HeroicTierManager.TryEmpowerNPCInternal; HeroicTierRuntime.TriggerEngorgedExplosion; HeroicTierRuntime.GetExplosionTargets"
+    },
+    {
+     "evidence": "heroic-explosion-damage-native",
+     "method": "HeroicTierRuntime.DealPercentDamage"
+    },
+    {
+     "evidence": "heroic-scaling-native",
+     "method": "HeroicTierManager.OnMobDeath"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "heroic-tier-engorged-toxin",
+   "topic": "heroic-tier",
+   "section": "affixes",
+   "status": "verified",
+   "phrase": "When an {#0} creature explodes, it also applies {#1}, which deals {baseDamage} magic damage {pulses} times over {duration} seconds before damage reductions.",
+   "operands": {
+    "pulses": 5,
+    "duration": 10,
+    "baseDamage": 15
+   },
+   "links": [
+    "effects:516",
+    "effects:520"
+   ],
+   "sources": [
+    {
+     "evidence": "heroic-affixes-native",
+     "method": "HeroicTierRuntime.TriggerEngorgedExplosion"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "heroic-tier-fel-raiser",
+   "topic": "heroic-tier",
+   "section": "affixes",
+   "status": "verified",
+   "phrase": "{#0} multiplies the creature's health and damage by {multiplier}.",
+   "operands": {
+    "multiplier": 1.4
+   },
+   "links": [
+    "effects:517"
+   ],
+   "sources": [
+    {
+     "evidence": "heroic-affixes-native",
+     "method": "HeroicTierManager.TryEmpowerNPCInternal; HeroicTierManager.ApplyOutgoingNpcDamage; HeroicMobStatus.ApplyAffixStates"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "heroic-tier-imperious",
+   "topic": "heroic-tier",
+   "section": "affixes",
+   "status": "verified",
+   "phrase": "{#0} gives the creature {healthPercent}% more health. In combat it pulses every {interval} seconds, granting {#1} to every other Heroic creature within {radius} m. They deal {damagePercent}% more damage for {duration} seconds.",
+   "operands": {
+    "healthPercent": 25,
+    "interval": 15,
+    "radius": 15,
+    "duration": 10,
+    "damagePercent": 30
+   },
+   "links": [
+    "effects:518",
+    "effects:519"
+   ],
+   "sources": [
+    {
+     "evidence": "heroic-affixes-native",
+     "method": "HeroicTierManager.TryEmpowerNPCInternal; HeroicMobStatus.HandleImperiousPulse; HeroicMobStatus.ApplyAffixStates; HeroicTierManager.ApplyOutgoingNpcDamage"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "heroic-tier-affix-loot",
+   "topic": "heroic-tier",
+   "section": "affixes",
+   "status": "verified",
+   "phrase": "Creatures with at least one affix drop items at {multiplier} times the usual rate. More affixes do not raise it further.",
+   "operands": {
+    "multiplier": 1.5
+   },
+   "links": [],
+   "sources": [
+    {
+     "evidence": "heroic-affix-loot-native",
+     "method": "HeroicTierManager.GetLootDropMultiplier; HeroicMobStatus.get_HasAnyAffix"
+    },
+    {
+     "evidence": "heroic-drop-native",
+     "method": "EconomyUtilities.GenerateDroppedLoot"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "heroic-tier-boss-currency",
+   "topic": "heroic-tier",
+   "section": "currency",
+   "status": "verified",
+   "phrase": "Killing a Boss while the tier is on pays {multiplier} times its usual currency.",
+   "operands": {
+    "multiplier": 2
+   },
+   "links": [],
+   "sources": [
+    {
+     "evidence": "heroic-boss-caller-native",
+     "method": "EconomyUtilities.HandleBossKillReward"
+    },
+    {
+     "evidence": "heroic-boss-currency-native",
+     "method": "HeroicTierManager.ApplyBossCurrency"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "heroic-tier-world-quest-currency",
+   "topic": "heroic-tier",
+   "section": "currency",
+   "status": "verified",
+   "phrase": "World Quests pay {multiplier} times their currency while the tier is on. Their experience stays the same.",
+   "operands": {
+    "multiplier": 2
+   },
+   "links": [],
+   "sources": [
+    {
+     "evidence": "world-quest-lifecycle-native",
+     "method": "WorldQuestAutomation.GrantReward; HeroicTierManager.ApplyWorldQuestCurrency"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "heroic-tier-essence-reward",
+   "topic": "heroic-tier",
+   "section": "essence",
+   "status": "verified",
+   "phrase": "A Heroic kill starts from {base} Essence, plus {perAffix} for each affix, and the rank and health factors then scale it.",
+   "operands": {
+    "base": 3,
+    "perAffix": 3
+   },
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-progression",
+     "method": "HeroicTierManager.HandleKillEssenceInternal"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "heroic-tier-essence-ascension-trees",
+   "topic": "heroic-tier",
+   "section": "essence",
+   "status": "verified",
+   "phrase": "Spend Heroic Essence in the Heroic Ascension talent tree of your class.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "heroic-essence-trees-runtime",
+     "method": "HeroicTierSettings.Get; GameDatabase.GetPoints; GameDatabase.GetTalentTrees"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "chance-random-item-stat-entries",
+   "topic": "combat",
+   "section": "building-stats",
+   "status": "verified",
+   "phrase": "Each possible random stat of an item has its own chance to appear, up to the item's maximum number of random stats. Its value is random within the listed range.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "chance-spawn-and-random-stat-native",
+     "method": "RPGBuilderUtilities.GenerateRandomItemStats"
+    },
+    {
+     "evidence": "chance-spawn-timing-native",
+     "method": "RandomStat_RoundingHelper"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "chance-onhit-two-rolls",
+   "topic": "combat",
+   "section": "on-hit-effects",
+   "status": "verified",
+   "phrase": "Each point of such a stat gives your hits a 1% chance to trigger it. After it triggers, it can't trigger again for a short time. Each effect it causes can have its own chance too.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "chance-onhit-native",
+     "method": "OnHitProcSystem.ProcessHit; OnHitProcSystem.IsProc"
+    },
+    {
+     "evidence": "chance-spawn-and-random-stat-native",
+     "method": "OnHitProcSystem.Roll"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "chance-ability-application-attempt",
+   "topic": "combat",
+   "section": "effects",
+   "status": "verified",
+   "phrase": "The chance of an effect applies to each target and each hit. An ability that hits several targets, or hits several times, has several chances.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "chance-ability-effects-native",
+     "method": "CombatManager.ExecuteAbilityEffects; CombatManager.ExecuteCasterEffects"
+    },
+    {
+     "evidence": "chance-effect-entry-native",
+     "method": "CombatManager.ApplyEffectEntry; CombatManager.ApplyCasterEffectEntry"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "chance-chest-entry-per-open",
+   "topic": "loot",
+   "section": "chests",
+   "status": "verified",
+   "phrase": "Each item in a chest has its own chance each time a chest opens. Some chests limit how many items you get.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "chance-chest-native",
+     "method": "Chest.FilterLootByDropChance"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "chance-gather-entry-per-use",
+   "topic": "crafting-and-gathering",
+   "section": "node-rewards",
+   "status": "verified",
+   "phrase": "Each item has its own chance every time you gather.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "chance-gather-native",
+     "method": "InteractableObject.RollGatherLoot"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "creature-loot-table-gate",
+   "topic": "loot",
+   "section": "creature-drops",
+   "status": "verified",
+   "phrase": "A creature can have several loot lists, and each list has its own chance to give anything.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "creature-loot-roll-native",
+     "method": "EconomyUtilities.GenerateDroppedLoot"
+    },
+    {
+     "evidence": "creature-loot-assembly",
+     "method": "EconomyUtilities.GenerateDroppedLoot: creature table gate"
+    },
+    {
+     "evidence": "creature-loot-modifier-native",
+     "method": "GameModifierManager.GetValueAfterGameModifier"
+    }
+   ],
+   "placements": [
+    {
+     "page": "npcs",
+     "target": "drops",
+     "scope": "all"
+    },
+    {
+     "page": "items",
+     "target": "dropped-by",
+     "scope": "all"
+    }
+   ]
+  },
+  {
+   "id": "creature-loot-entry-rolls",
+   "topic": "loot",
+   "section": "creature-drops",
+   "status": "verified",
+   "phrase": "Each item in a list has its own chance. Some lists stop after a set number of items.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "creature-loot-roll-native",
+     "method": "EconomyUtilities.GenerateDroppedLoot"
+    },
+    {
+     "evidence": "creature-loot-helpers-native",
+     "method": "EconomyUtilities.LootItemLevelAllowed"
+    },
+    {
+     "evidence": "creature-loot-helpers-native",
+     "method": "EconomyUtilities.QuestItemDropAllowed"
+    }
+   ],
+   "placements": [
+    {
+     "page": "npcs",
+     "target": "drops",
+     "scope": "all"
+    },
+    {
+     "page": "items",
+     "target": "dropped-by",
+     "scope": "all"
+    }
+   ]
+  },
+  {
+   "id": "creature-loot-minimum",
+   "topic": "loot",
+   "section": "creature-drops",
+   "status": "verified",
+   "phrase": "Some lists always give a minimum number of items. If too few drop, the list picks more, and likelier items are picked more often.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "creature-loot-roll-native",
+     "method": "EconomyUtilities.GenerateDroppedLoot"
+    },
+    {
+     "evidence": "creature-loot-helpers-native",
+     "method": "EconomyUtilities.PickMinimumDrops"
+    }
+   ],
+   "placements": [
+    {
+     "page": "npcs",
+     "target": "drops",
+     "scope": "all"
+    },
+    {
+     "page": "items",
+     "target": "dropped-by",
+     "scope": "all"
+    }
+   ]
+  },
+  {
+   "id": "creature-world-loot-gates",
+   "topic": "loot",
+   "section": "creature-drops",
+   "status": "verified",
+   "phrase": "World Loot comes on top of a creature's own drops. The creature's rank and level decide what it can give.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "creature-loot-roll-native",
+     "method": "EconomyUtilities.GenerateDroppedLoot"
+    },
+    {
+     "evidence": "creature-loot-assembly",
+     "method": "EconomyUtilities.GenerateDroppedLoot: world gate"
+    },
+    {
+     "evidence": "creature-loot-helpers-native",
+     "method": "EconomyUtilities.LootItemLevelAllowed"
+    }
+   ],
+   "placements": [
+    {
+     "page": "npcs",
+     "target": "drops",
+     "scope": "all"
+    },
+    {
+     "page": "items",
+     "target": "dropped-by",
+     "scope": "all"
+    }
+   ]
+  },
+  {
+   "id": "creature-loot-level-band",
+   "topic": "loot",
+   "section": "creature-drops",
+   "status": "verified",
+   "phrase": "World Loot with a level requirement only drops from creatures within {levels} levels of that requirement.",
+   "operands": {
+    "levels": 4
+   },
+   "links": [],
+   "sources": [
+    {
+     "evidence": "creature-loot-helpers-native",
+     "method": "EconomyUtilities.LootItemLevelAllowed"
+    },
+    {
+     "evidence": "creature-loot-multipliers-native",
+     "method": "EconomyUtilities.GetLootReferenceLevel"
+    },
+    {
+     "evidence": "creature-loot-level-assembly",
+     "method": "EconomyUtilities.LootItemLevelAllowed: nonpositive requirement branch"
+    }
+   ],
+   "placements": [
+    {
+     "page": "items",
+     "target": "dropped-by",
+     "scope": "all"
+    }
+   ]
+  },
+  {
+   "id": "creature-loot-chance-inversion",
+   "topic": "loot",
+   "section": "creature-drops",
+   "status": "verified",
+   "phrase": "In this version, raising {#0}, for example with {#1}, makes ordinary creature drops rarer instead of more common.",
+   "operands": {},
+   "links": [
+    "stats:32",
+    "stats:139"
+   ],
+   "sources": [
+    {
+     "evidence": "creature-loot-assembly",
+     "method": "EconomyUtilities.GenerateDroppedLoot: entry rolls"
+    },
+    {
+     "evidence": "creature-loot-helpers-native",
+     "method": "CombatUtilities.GetTotalOfStatType"
+    }
+   ],
+   "placements": [
+    {
+     "page": "items",
+     "target": "dropped-by",
+     "scope": "all"
+    }
+   ]
+  },
+  {
+   "id": "creature-loot-player-reward",
+   "topic": "loot",
+   "section": "creature-drops",
+   "status": "verified",
+   "phrase": "A bigger party does not raise a table's or an item's drop chance.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "creature-loot-death-native",
+     "method": "MobCombatEntity.EntityDeath"
+    },
+    {
+     "evidence": "creature-loot-eligibility-native",
+     "method": "EconomyUtilities.ShouldRewardPlayer"
+    },
+    {
+     "evidence": "creature-loot-roll-native",
+     "method": "EconomyUtilities.GenerateDroppedLoot"
+    },
+    {
+     "evidence": "finder-loot-followup",
+     "method": "CompanionLootManager.CreateRollEntry; CompanionLootManager.GiveItemToPlayer"
+    },
+    {
+     "evidence": "patch-native-branches",
+     "method": "CompanionLootManager.PlayerGreed; CompanionLootManager.ResolveRoll"
+    }
+   ],
+   "placements": [
+    {
+     "page": "npcs",
+     "target": "drops",
+     "scope": "all"
+    }
+   ]
+  },
+  {
+   "id": "talent-node-purchase-conditions",
+   "topic": "character-progression",
+   "section": "talent-points",
+   "status": "verified",
+   "phrase": "A talent can ask for other talents or a level first. The talent tree of your class shows what each one needs.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "planner-requirements-native",
+     "method": "RequirementsManager.EvaluateRequirements; RequirementsManager.IsRequirementMet"
+    },
+    {
+     "evidence": "planner-manager-native",
+     "method": "AbilityManager.CheckRequirements; BonusManager.CheckRequirements; AbilityManager.RankUpAbility; BonusManager.RankUpBonus"
+    },
+    {
+     "evidence": "planner-assembly",
+     "method": "RequirementsManager.EvaluateRequirements"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "talent-next-rank-cost",
+   "topic": "character-progression",
+   "section": "talent-points",
+   "status": "verified",
+   "phrase": "Each rank of a talent costs points, and later ranks can cost more.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "planner-manager-native",
+     "method": "AbilityManager.RankUpAbility; BonusManager.RankUpBonus"
+    },
+    {
+     "evidence": "planner-cost-native",
+     "method": "TalentWebPanel.ShowAbilityCost; TalentWebPanel.ShowBonusCost; RPGBuilderUtilities.alterPointSpentToTree"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "talent-default-first-rank",
+   "topic": "character-progression",
+   "section": "talent-points",
+   "status": "verified",
+   "phrase": "Abilities that your class starts with cost no points, and you can't remove them.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "planner-default-native",
+     "method": "CharacterUpdater.AddAbility; CharacterUpdater.NormalizeRankEntries"
+    },
+    {
+     "evidence": "planner-manager-native",
+     "method": "AbilityManager.RankDownAbility"
+    },
+    {
+     "evidence": "planner-assembly",
+     "method": "CharacterUpdater.AddAbility"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "creature-health-per-level",
+   "topic": "combat",
+   "section": "building-stats",
+   "status": "verified",
+   "phrase": "A creature's {#0} is {baseHealth} plus its bonus, plus its gain for each of its levels.",
+   "operands": {
+    "baseHealth": 100
+   },
+   "links": [
+    "stats:0"
+   ],
+   "sources": [
+    {
+     "evidence": "creature-scaling-level-native",
+     "method": "CombatEntity.InitStats"
+    },
+    {
+     "evidence": "creature-scaling-stats-native",
+     "method": "MobCombatEntity.InitStats; MobCombatEntity.RelevelStats"
+    },
+    {
+     "evidence": "creature-scaling-custom-stats-native",
+     "method": "MobCombatEntity.GetCustomStats"
+    },
+    {
+     "evidence": "creature-scaling-assembly",
+     "method": "CombatEntity.InitStats; MobCombatEntity.InitStats"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "creature-level-with-player",
+   "topic": "combat",
+   "section": "building-stats",
+   "status": "verified",
+   "phrase": "Many creatures match your level within the limits of their area, from {minOffset} to +{maxOffset} levels.",
+   "operands": {
+    "minOffset": -3,
+    "maxOffset": 3
+   },
+   "links": [],
+   "sources": [
+    {
+     "evidence": "creature-scaling-level-native",
+     "method": "MobCombatEntity.GetScaledPlayerLevel"
+    },
+    {
+     "evidence": "creature-scaling-spawn-native",
+     "method": "MobCombatEntity.InitNPCLevel"
+    },
+    {
+     "evidence": "creature-scaling-assembly",
+     "method": "MobCombatEntity.GetScaledPlayerLevel; MobCombatEntity.InitNPCLevel"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "creature-fixed-encounter-level",
+   "topic": "combat",
+   "section": "building-stats",
+   "status": "verified",
+   "phrase": "Some creatures always have the same level, whatever your own is.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "creature-scaling-spawn-native",
+     "method": "MobCombatEntity.InitNPCLevel"
+    },
+    {
+     "evidence": "creature-scaling-assembly",
+     "method": "MobCombatEntity.InitNPCLevel"
+    },
+    {
+     "evidence": "creature-scaling-doorway-visit",
+     "method": "SceneVisit.start"
+    },
+    {
+     "evidence": "creature-scaling-doorway-restored",
+     "method": "SceneVisit.restore"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "creature-physical-attack-stat",
+   "topic": "combat",
+   "section": "damage-and-defense",
+   "status": "verified",
+   "phrase": "Creatures deal more physical damage the more {#0} they have.",
+   "operands": {},
+   "links": [
+    "stats:27"
+   ],
+   "sources": [
+    {
+     "evidence": "creature-scaling-attack-native",
+     "method": "CombatCalculations.AddBaseDamage; CombatCalculations.GetInitialDamageValue"
+    },
+    {
+     "evidence": "creature-scaling-tooltip-native",
+     "method": "CombatCalculations.ComposeTooltipAmount; CombatCalculations.GetTooltipAmounts"
+    },
+    {
+     "evidence": "creature-scaling-hit-native",
+     "method": "CombatCalculations.DamageCalculation"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "combat-damage-stat-scaling",
+   "topic": "combat",
+   "section": "damage-and-defense",
+   "status": "verified",
+   "phrase": "Each point of {#0} adds 1 to Physical damage, and each point of {#1} adds 1 to Magical damage.",
+   "operands": {},
+   "links": [
+    "stats:27",
+    "stats:28"
+   ],
+   "sources": [
+    {
+     "evidence": "creature-scaling-attack-native",
+     "method": "CombatCalculations.AddBaseDamage; CombatCalculations.DamageCalculation"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "combat-explicit-stat-scaling",
+   "topic": "combat",
+   "section": "damage-and-defense",
+   "status": "verified",
+   "phrase": "Some abilities also add a percentage of another stat. Their pages list it.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ability-scaling-native-terms",
+     "method": "CombatCalculations.AddStatBonusBonus"
+    },
+    {
+     "evidence": "creature-scaling-hit-native",
+     "method": "CombatCalculations.DamageCalculation"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "combat-weapon-scaling",
+   "topic": "combat",
+   "section": "damage-and-defense",
+   "status": "verified",
+   "phrase": "Some abilities add a percentage of your weapon damage, from the main hand, the off hand or the ranged weapon.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ability-scaling-native-terms",
+     "method": "CombatCalculations.AddWeaponBonus; CombatCalculations.GetAverageWeaponBonus"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "combat-healing-stat-scaling",
+   "topic": "combat",
+   "section": "damage-and-defense",
+   "status": "verified",
+   "phrase": "Each point of {#0} and each point of {#1} adds 1 to a heal.",
+   "operands": {},
+   "links": [
+    "stats:28",
+    "stats:41"
+   ],
+   "sources": [
+    {
+     "evidence": "ghidra-healing-stats-27015156",
+     "method": "CombatCalculations.AddBaseHealing; CombatCalculations.HealingCalculation"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "combat-periodic-live-stats",
+   "topic": "combat",
+   "section": "effects",
+   "status": "verified",
+   "phrase": "Damage and healing over time use the caster's stats at the moment of each pulse, not those from when the effect began.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-effects-state",
+     "method": "CombatEntity.HandleStates"
+    },
+    {
+     "evidence": "ability-scaling-native-periodic",
+     "method": "CombatManager.ExecuteDOTPulse; CombatManager.ExecuteHOTPulse"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "combat-hit-value-basis",
+   "topic": "combat",
+   "section": "damage-and-defense",
+   "status": "verified",
+   "phrase": "Some effects deal or heal a fixed amount, and others a percentage of one of the target's stats.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "creature-scaling-attack-native",
+     "method": "CombatCalculations.GetInitialDamageValue"
+    },
+    {
+     "evidence": "ghidra-healing-stats-27015156",
+     "method": "CombatCalculations.HealingCalculation"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "combat-scaling-example-assassin",
+   "topic": "combat",
+   "section": "damage-and-defense",
+   "status": "verified",
+   "phrase": "{#0} deals {mainHandPercent}% of main-hand weapon damage plus {slicingDamage}, and adds your {#1}. {#2} works the same way with {bothHandsPercent}% of both weapons' damage.",
+   "operands": {
+    "mainHandPercent": 200,
+    "slicingDamage": 25,
+    "bothHandsPercent": 250
+   },
+   "links": [
+    "abilities:223",
+    "stats:27",
+    "abilities:283"
+   ],
+   "sources": [
+    {
+     "evidence": "creature-scaling-attack-native",
+     "method": "CombatCalculations.AddBaseDamage"
+    },
+    {
+     "evidence": "ability-scaling-native-terms",
+     "method": "CombatCalculations.AddWeaponBonus"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "combat-scaling-example-periodic",
+   "topic": "combat",
+   "section": "damage-and-defense",
+   "status": "verified",
+   "phrase": "{#0}'s burn adds {#1}, and {#2} adds {#3}. The heal of {#4} adds Intellect and {#5}.",
+   "operands": {},
+   "links": [
+    "effects:19",
+    "stats:28",
+    "effects:2",
+    "stats:27",
+    "effects:498",
+    "stats:41"
+   ],
+   "sources": [
+    {
+     "evidence": "ability-scaling-native-periodic",
+     "method": "CombatManager.ExecuteDOTPulse; CombatManager.ExecuteHOTPulse"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "combat-scaling-example-flat",
+   "topic": "combat",
+   "section": "damage-and-defense",
+   "status": "verified",
+   "phrase": "Some effects ignore the caster's stats. {#0} always restores {minimumHealing} to {maximumHealing} {#1} by rank, and {#2} always deals {frostDamage} Frost damage.",
+   "operands": {
+    "minimumHealing": 150,
+    "maximumHealing": 800,
+    "frostDamage": 44
+   },
+   "links": [
+    "effects:640",
+    "stats:0",
+    "effects:832"
+   ],
+   "sources": [
+    {
+     "evidence": "creature-scaling-attack-native",
+     "method": "CombatCalculations.DamageCalculation"
+    },
+    {
+     "evidence": "ghidra-healing-stats-27015156",
+     "method": "CombatCalculations.HealingCalculation"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "combat-weapon-auto-attack-mode",
+   "topic": "combat",
+   "section": "damage-and-defense",
+   "status": "verified",
+   "phrase": "Your weapon decides how you auto-attack. Bows, crossbows, staffs and other ranged-slot weapons attack from range, and other weapons attack in melee. A weapon's page shows whether it attacks in melee or at range.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "session-one-d10",
+     "method": "WeaponAutoAttackResolver.Plan read-only sword and shield observation"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "combat-weapon-auto-attack-stat-scaling",
+   "topic": "combat",
+   "section": "damage-and-defense",
+   "status": "verified",
+   "phrase": "Slow two-handed and ranged weapons get more out of your stats. If such a weapon is slower than {referenceSeconds} seconds, each auto-attack adds more of your stat damage: a 3-second weapon adds 1.5 times as much.",
+   "operands": {
+    "referenceSeconds": 2
+   },
+   "links": [],
+   "sources": [
+    {
+     "evidence": "weapon-auto-damage-caller",
+     "method": "CombatCalculations.DamageCalculation"
+    },
+    {
+     "evidence": "session-one-d10",
+     "method": "WeaponAutoAttackStatNormalisation.ForWeapon read-only one-handed control"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "adventurer-finder-class-roles",
+   "topic": "adventurers",
+   "section": "dungeon-finder-parties",
+   "status": "verified",
+   "phrase": "{#0}s can only queue as Damage. Every other class can choose Tank, Healer or Damage.",
+   "operands": {},
+   "links": [
+    "classes:7"
+   ],
+   "sources": [
+    {
+     "evidence": "serialized-settings",
+     "method": "DungeonFinderSettings.DamageOnlyClassIDs"
+    },
+    {
+     "evidence": "session-one-d07",
+     "method": "DungeonFinderRules.RoleAllowed read-only class matrix"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "adventurer-finder-tank-item-power",
+   "topic": "adventurers",
+   "section": "dungeon-finder-parties",
+   "status": "verified",
+   "phrase": "When the Dungeon Finder recruits an adventurer to tank for you, it only picks one whose gear is good enough for the dungeon. Higher-level dungeons need better-geared tanks.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "finder-loot-followup",
+     "method": "DungeonFinderService.PlanParty candidate predicate b__3"
+    },
+    {
+     "evidence": "adventurer-world-native",
+     "method": "DungeonFinderService.PlanParty"
+    },
+    {
+     "evidence": "adventurer-world-simulation",
+     "method": "DungeonFinderService.AverageItemPower"
+    },
+    {
+     "evidence": "serialized-settings",
+     "method": "DungeonFinderSettings.TankGearPieces and TankItemPowerShare"
+    },
+    {
+     "evidence": "session-one-d08",
+     "method": "Dungeon Finder Item Power read-only observations"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "combat-player-race-and-class-stats",
+   "topic": "combat",
+   "section": "building-stats",
+   "status": "verified",
+   "phrase": "Your race and class stat bonuses grow with your level. Each bonus is its starting value plus its per-level gain times your level. A Druid's class adds 20 Health per level, so a level 10 Druid gets 200 Health from their class.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "ghidra-stat-composition-27015156",
+     "method": "StatCalculator.InitCharacterStats"
+    },
+    {
+     "evidence": "session-one-d05-level-one",
+     "method": "Dwarf Druid race and class custom stats at level one"
+    },
+    {
+     "evidence": "session-one-d05-level-two",
+     "method": "Dwarf Druid race and class custom stats at level two"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "combat-linked-vitality-stats",
+   "topic": "combat",
+   "section": "building-stats",
+   "status": "verified",
+   "phrase": "Each point of {#0} adds {healthPerStamina} maximum {#1}.",
+   "operands": {
+    "healthPerStamina": 10
+   },
+   "links": [
+    "stats:136",
+    "stats:0"
+   ],
+   "sources": [
+    {
+     "evidence": "ghidra-stat-composition-27015156",
+     "method": "StatCalculator.InitCharacterStats"
+    },
+    {
+     "evidence": "session-one-d06",
+     "method": "Stamina-to-Health vitality link and distinct Health current and maximum values"
+    }
+   ],
+   "placements": []
+  },
+  {
+   "id": "adventurer-invitation-lifetime",
+   "topic": "adventurers",
+   "section": "meeting-and-inviting",
+   "status": "verified",
+   "phrase": "Invited adventurers travel with you to other areas and are still in your party when you load a save made while they were in it.",
+   "operands": {},
+   "links": [],
+   "sources": [
+    {
+     "evidence": "adventurer-friends-native",
+     "method": "AdventurerFriends.Invite"
+    },
+    {
+     "evidence": "adventurer-world-native",
+     "method": "CombatManager.RecruitAdventurer"
+    },
+    {
+     "evidence": "ghidra-effects-state",
+     "method": "CombatEntity.HandleStates"
+    },
+    {
+     "evidence": "ghidra-effects-save",
+     "method": "RPGBuilderJsonSaver.SaveStates"
+    },
+    {
+     "evidence": "ghidra-effects-application",
+     "method": "CombatManager.InitializePersistentState"
+    }
+   ],
+   "placements": []
+  }
+ ]
+}

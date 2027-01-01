@@ -1,0 +1,72 @@
+{
+  "schemaVersion": "compendium.capture-plan.v9",
+  "sceneNativeId": 47,
+  "scenePath": "Assets/SCENES/Coalway outdoors.unity",
+  "mapSpaceId": "world-surface",
+  "survey": {
+    "path": "../../artifacts/objects/sha256/db/4b1638aafef002790316b91a87d3c4c32ac0f9d7bc26ce344271179ec1ef23",
+    "sha256": "db4b1638aafef002790316b91a87d3c4c32ac0f9d7bc26ce344271179ec1ef23"
+  },
+  "standing": {
+    "minX": 0,
+    "maxX": 1000,
+    "minZ": -1000,
+    "maxZ": 0
+  },
+  "width": 1024,
+  "height": 1024,
+  "cullingMask": -1,
+  "lighting": {
+    "ambient": {
+      "r": 0.65,
+      "g": 0.65,
+      "b": 0.65
+    },
+    "directionalIntensity": 1.2,
+    "directionalEuler": {
+      "x": 65,
+      "y": -30,
+      "z": 0
+    }
+  },
+  "readiness": {
+    "timeoutMs": 900000,
+    "stableFrames": 3,
+    "settleFrames": 300,
+    "boundaryOverlap": 256
+  },
+  "tiles": [
+    {
+      "id": "world-surface-terrain-0-00-0-00-1000-00-9-4-4-27015156",
+      "frame": {
+        "center": {
+          "x": 768,
+          "z": -768
+        },
+        "worldSize": {
+          "x": 512,
+          "z": 512
+        },
+        "cameraY": 400,
+        "nearClip": 0.1,
+        "farClip": 2000
+      }
+    },
+    {
+      "id": "world-surface-terrain-0-00-0-00-1000-00-9-4-5-27015156",
+      "frame": {
+        "center": {
+          "x": 768,
+          "z": -256
+        },
+        "worldSize": {
+          "x": 512,
+          "z": 512
+        },
+        "cameraY": 400,
+        "nearClip": 0.1,
+        "farClip": 2000
+      }
+    }
+  ]
+}

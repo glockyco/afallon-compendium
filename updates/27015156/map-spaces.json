@@ -1,0 +1,962 @@
+{
+  "schemaVersion": "compendium.map-space-profile.v2",
+  "buildId": "27015156",
+  "mapSpaces": [
+    {
+      "id": "duskfall-depths",
+      "label": "Duskfall Depths"
+    },
+    {
+      "id": "world-surface",
+      "label": "Afallon surface"
+    },
+    {
+      "id": "abandoned-mine-swamp",
+      "label": "Abandoned mine swamp"
+    },
+    {
+      "id": "tutorial-cave",
+      "label": "Tutorial cave"
+    },
+    {
+      "id": "nighthorn-sanctum",
+      "label": "Nighthorn Sanctum"
+    },
+    {
+      "id": "abandoned-quarry",
+      "label": "Abandoned quarry"
+    },
+    {
+      "id": "ancient-cave-swamp",
+      "label": "Ancient cave swamp"
+    },
+    {
+      "id": "the-emberstone-vault",
+      "label": "The Emberstone Vault"
+    },
+    {
+      "id": "castle-ruins-swamp",
+      "label": "Castle Ruins swamp"
+    },
+    {
+      "id": "castle-dungeons-swamp",
+      "label": "Castle dungeons swamp"
+    },
+    {
+      "id": "sanctum-of-the-veilpiercer",
+      "label": "Sanctum of the Veilpiercer"
+    },
+    {
+      "id": "cave-coalway-woods-1",
+      "label": "Cave coalway woods 1"
+    },
+    {
+      "id": "cave-coalway-woods-2",
+      "label": "Cave coalway woods 2"
+    },
+    {
+      "id": "cellar-cave-coalway-woods",
+      "label": "Cellar cave coalway woods"
+    },
+    {
+      "id": "skittershade-mine",
+      "label": "Skittershade mine"
+    },
+    {
+      "id": "felheart-crucible",
+      "label": "Felheart Crucible"
+    },
+    {
+      "id": "coalway-catacombs",
+      "label": "Coalway catacombs"
+    },
+    {
+      "id": "tidefallen-grotto",
+      "label": "Tidefallen Grotto"
+    },
+    {
+      "id": "ice-cave-1-chillwind",
+      "label": "Ice cave 1 chillwind"
+    },
+    {
+      "id": "the-underglow",
+      "label": "The Underglow"
+    },
+    {
+      "id": "barrowdeep",
+      "label": "Barrowdeep"
+    }
+  ],
+  "bindings": [
+    {
+      "id": "duskfall-depths",
+      "mapSpaceId": "duskfall-depths",
+      "sceneNativeId": 10,
+      "scenePath": "Assets/SCENES/Dungeons/Duskfall Depths (Dungeon).unity",
+      "frame": {
+        "origin": {
+          "x": 0,
+          "z": 0
+        },
+        "xAxis": {
+          "x": 1,
+          "z": 0
+        },
+        "yAxis": {
+          "x": 0,
+          "z": 1
+        }
+      },
+      "domain": {
+        "kind": "scene"
+      },
+      "evidence": [
+        {
+          "path": "../artifacts/objects/sha256/2d/bcd8646db8dba7b2756c393523b8d1f7311e3410d122537974007f40a0fa35",
+          "sha256": "2dbcd8646db8dba7b2756c393523b8d1f7311e3410d122537974007f40a0fa35",
+          "pointer": "/mapZones/0/calibration"
+        }
+      ]
+    },
+    {
+      "id": "coalway-swamp-challenge-stone-poison",
+      "mapSpaceId": "world-surface",
+      "sceneNativeId": 14,
+      "scenePath": "Assets/SCENES/Coalway swamp challenge stone poison.unity",
+      "frame": {
+        "origin": {
+          "x": 0,
+          "z": 0
+        },
+        "xAxis": {
+          "x": 1,
+          "z": 0
+        },
+        "yAxis": {
+          "x": 0,
+          "z": 1
+        }
+      },
+      "domain": {
+        "kind": "scene"
+      },
+      "evidence": [
+        {
+          "path": "../artifacts/objects/sha256/7b/68ffdd191d6fceaabfc6412a1b5d03fd9ea017085d6dc61ba041b9b20cc5ba",
+          "sha256": "7b68ffdd191d6fceaabfc6412a1b5d03fd9ea017085d6dc61ba041b9b20cc5ba",
+          "pointer": "/mapZones/0/calibration"
+        }
+      ]
+    },
+    {
+      "id": "coalway-swamp-challenge-stone-blood",
+      "mapSpaceId": "world-surface",
+      "sceneNativeId": 15,
+      "scenePath": "Assets/SCENES/Coalway swamp challenge stone blood.unity",
+      "frame": {
+        "origin": {
+          "x": 0,
+          "z": 0
+        },
+        "xAxis": {
+          "x": 1,
+          "z": 0
+        },
+        "yAxis": {
+          "x": 0,
+          "z": 1
+        }
+      },
+      "domain": {
+        "kind": "scene"
+      },
+      "evidence": [
+        {
+          "path": "../artifacts/objects/sha256/3d/a4da971c78dc5e32d5d62c6e314c0a193fdd31f9437d199754dd745050c214",
+          "sha256": "3da4da971c78dc5e32d5d62c6e314c0a193fdd31f9437d199754dd745050c214",
+          "pointer": "/mapZones/0/calibration"
+        }
+      ]
+    },
+    {
+      "id": "coalway-swamp-challenge-stone-poison-corrupted",
+      "mapSpaceId": "world-surface",
+      "sceneNativeId": 16,
+      "scenePath": "Assets/SCENES/Coalway swamp challenge stone poison corrupted.unity",
+      "frame": {
+        "origin": {
+          "x": 0,
+          "z": 0
+        },
+        "xAxis": {
+          "x": 1,
+          "z": 0
+        },
+        "yAxis": {
+          "x": 0,
+          "z": 1
+        }
+      },
+      "domain": {
+        "kind": "scene"
+      },
+      "evidence": [
+        {
+          "path": "../artifacts/objects/sha256/75/3e320a9b1a7cc1f0e16f61a01845354039c06efd3914f210e1eb53bab41a85",
+          "sha256": "753e320a9b1a7cc1f0e16f61a01845354039c06efd3914f210e1eb53bab41a85",
+          "pointer": "/mapZones/0/calibration"
+        }
+      ]
+    },
+    {
+      "id": "coalway-swamp-challenge-stone-blood-corrupted",
+      "mapSpaceId": "world-surface",
+      "sceneNativeId": 20,
+      "scenePath": "Assets/SCENES/Coalway swamp challenge stone blood corrupted.unity",
+      "frame": {
+        "origin": {
+          "x": 0,
+          "z": 0
+        },
+        "xAxis": {
+          "x": 1,
+          "z": 0
+        },
+        "yAxis": {
+          "x": 0,
+          "z": 1
+        }
+      },
+      "domain": {
+        "kind": "scene"
+      },
+      "evidence": [
+        {
+          "path": "../artifacts/objects/sha256/fa/423d64281013d72e67cacfa85c37d37cc807bc7e985d2b44a693e561b18340",
+          "sha256": "fa423d64281013d72e67cacfa85c37d37cc807bc7e985d2b44a693e561b18340",
+          "pointer": "/mapZones/0/calibration"
+        }
+      ]
+    },
+    {
+      "id": "challenge-stone-cemetary",
+      "mapSpaceId": "world-surface",
+      "sceneNativeId": 38,
+      "scenePath": "Assets/SCENES/Coalway woods challenge stones/Challenge stone Cemetary.unity",
+      "frame": {
+        "origin": {
+          "x": 0,
+          "z": 0
+        },
+        "xAxis": {
+          "x": 1,
+          "z": 0
+        },
+        "yAxis": {
+          "x": 0,
+          "z": 1
+        }
+      },
+      "domain": {
+        "kind": "scene"
+      },
+      "evidence": [
+        {
+          "path": "../artifacts/objects/sha256/77/d3662a018e45f7ae6b91e0a981c5a3ce4fd7ced6d321ba6311b25712a3f5db",
+          "sha256": "77d3662a018e45f7ae6b91e0a981c5a3ce4fd7ced6d321ba6311b25712a3f5db",
+          "pointer": "/mapZones/0/calibration"
+        }
+      ]
+    },
+    {
+      "id": "challenge-stone-logging-camp",
+      "mapSpaceId": "world-surface",
+      "sceneNativeId": 40,
+      "scenePath": "Assets/SCENES/Coalway woods challenge stones/Challenge stone logging camp.unity",
+      "frame": {
+        "origin": {
+          "x": 0,
+          "z": 0
+        },
+        "xAxis": {
+          "x": 1,
+          "z": 0
+        },
+        "yAxis": {
+          "x": 0,
+          "z": 1
+        }
+      },
+      "domain": {
+        "kind": "scene"
+      },
+      "evidence": [
+        {
+          "path": "../artifacts/objects/sha256/09/73a5cf6c8cba281532331616653c87dfc0432370e04114877c44c1f83a1124",
+          "sha256": "0973a5cf6c8cba281532331616653c87dfc0432370e04114877c44c1f83a1124",
+          "pointer": "/mapZones/0/calibration"
+        }
+      ]
+    },
+    {
+      "id": "challenge-stone-pyromancer",
+      "mapSpaceId": "world-surface",
+      "sceneNativeId": 41,
+      "scenePath": "Assets/SCENES/Coalway woods challenge stones/Challenge stone Pyromancer.unity",
+      "frame": {
+        "origin": {
+          "x": 0,
+          "z": 0
+        },
+        "xAxis": {
+          "x": 1,
+          "z": 0
+        },
+        "yAxis": {
+          "x": 0,
+          "z": 1
+        }
+      },
+      "domain": {
+        "kind": "scene"
+      },
+      "evidence": [
+        {
+          "path": "../artifacts/objects/sha256/13/8d946c5cedc4daa71f53431115bfd79f2d0254fa45616aa087891fe771fbb5",
+          "sha256": "138d946c5cedc4daa71f53431115bfd79f2d0254fa45616aa087891fe771fbb5",
+          "pointer": "/mapZones/0/calibration"
+        }
+      ]
+    },
+    {
+      "id": "challenge-stone-lumberjack",
+      "mapSpaceId": "world-surface",
+      "sceneNativeId": 42,
+      "scenePath": "Assets/SCENES/Coalway woods challenge stones/Challenge stone Lumberjack.unity",
+      "frame": {
+        "origin": {
+          "x": 0,
+          "z": 0
+        },
+        "xAxis": {
+          "x": 1,
+          "z": 0
+        },
+        "yAxis": {
+          "x": 0,
+          "z": 1
+        }
+      },
+      "domain": {
+        "kind": "scene"
+      },
+      "evidence": [
+        {
+          "path": "../artifacts/objects/sha256/b2/763e58c777cd5ab2298582dbd57e746b4ffca06d5b5e4f10006eddb13182f8",
+          "sha256": "b2763e58c777cd5ab2298582dbd57e746b4ffca06d5b5e4f10006eddb13182f8",
+          "pointer": "/mapZones/0/calibration"
+        }
+      ]
+    },
+    {
+      "id": "coalway-outdoors",
+      "mapSpaceId": "world-surface",
+      "sceneNativeId": 47,
+      "scenePath": "Assets/SCENES/Coalway outdoors.unity",
+      "frame": {
+        "origin": {
+          "x": 0,
+          "z": 0
+        },
+        "xAxis": {
+          "x": 1,
+          "z": 0
+        },
+        "yAxis": {
+          "x": 0,
+          "z": 1
+        }
+      },
+      "domain": {
+        "kind": "scene"
+      },
+      "evidence": [
+        {
+          "path": "../artifacts/objects/sha256/15/03d3c881d9d720b851a83e10ce8d3a0e0cdbe013e15cec31e393c32cd2f6ac",
+          "sha256": "1503d3c881d9d720b851a83e10ce8d3a0e0cdbe013e15cec31e393c32cd2f6ac",
+          "pointer": "/mapZones/2/calibration"
+        }
+      ]
+    },
+    {
+      "id": "abandoned-mine-swamp",
+      "mapSpaceId": "abandoned-mine-swamp",
+      "sceneNativeId": 21,
+      "scenePath": "Assets/SCENES/Abandoned mine swamp.unity",
+      "frame": {
+        "origin": {
+          "x": 0,
+          "z": 0
+        },
+        "xAxis": {
+          "x": 1,
+          "z": 0
+        },
+        "yAxis": {
+          "x": 0,
+          "z": 1
+        }
+      },
+      "domain": {
+        "kind": "scene"
+      },
+      "evidence": [
+        {
+          "path": "../artifacts/objects/sha256/ce/c19aabc07f40a75e9eed2315731e8e59fe894fe4849682089c8e2f02c06a05",
+          "sha256": "cec19aabc07f40a75e9eed2315731e8e59fe894fe4849682089c8e2f02c06a05",
+          "pointer": "/mapZones/0/calibration"
+        }
+      ]
+    },
+    {
+      "id": "tutorial-cave",
+      "mapSpaceId": "tutorial-cave",
+      "sceneNativeId": 22,
+      "scenePath": "Assets/SCENES/Tutorial cave.unity",
+      "frame": {
+        "origin": {
+          "x": 0,
+          "z": 0
+        },
+        "xAxis": {
+          "x": 1,
+          "z": 0
+        },
+        "yAxis": {
+          "x": 0,
+          "z": 1
+        }
+      },
+      "domain": {
+        "kind": "scene"
+      },
+      "evidence": [
+        {
+          "path": "../artifacts/objects/sha256/9e/656f611fe3652e80dd961f14cedde46e8e718fddbb8a41aa442d655aa6f8e1",
+          "sha256": "9e656f611fe3652e80dd961f14cedde46e8e718fddbb8a41aa442d655aa6f8e1",
+          "pointer": "/mapZones/0/calibration"
+        }
+      ]
+    },
+    {
+      "id": "nighthorn-sanctum",
+      "mapSpaceId": "nighthorn-sanctum",
+      "sceneNativeId": 23,
+      "scenePath": "Assets/SCENES/Nighthorn Sanctum.unity",
+      "frame": {
+        "origin": {
+          "x": 0,
+          "z": 0
+        },
+        "xAxis": {
+          "x": 1,
+          "z": 0
+        },
+        "yAxis": {
+          "x": 0,
+          "z": 1
+        }
+      },
+      "domain": {
+        "kind": "scene"
+      },
+      "evidence": [
+        {
+          "path": "../artifacts/objects/sha256/35/746875930fb171f0fe2ea7f890c12c2886b293383e72b53103eba2c513f701",
+          "sha256": "35746875930fb171f0fe2ea7f890c12c2886b293383e72b53103eba2c513f701",
+          "pointer": "/mapZones/0/calibration"
+        }
+      ]
+    },
+    {
+      "id": "abandoned-quarry",
+      "mapSpaceId": "abandoned-quarry",
+      "sceneNativeId": 24,
+      "scenePath": "Assets/SCENES/Abandoned quarry.unity",
+      "frame": {
+        "origin": {
+          "x": 0,
+          "z": 0
+        },
+        "xAxis": {
+          "x": 1,
+          "z": 0
+        },
+        "yAxis": {
+          "x": 0,
+          "z": 1
+        }
+      },
+      "domain": {
+        "kind": "scene"
+      },
+      "evidence": [
+        {
+          "path": "../artifacts/objects/sha256/e7/56d443eb08a86037b947125ccf27349ebf8af2b8e476ce94bd7913759a76a3",
+          "sha256": "e756d443eb08a86037b947125ccf27349ebf8af2b8e476ce94bd7913759a76a3",
+          "pointer": "/mapZones/0/calibration"
+        }
+      ]
+    },
+    {
+      "id": "ancient-cave-swamp",
+      "mapSpaceId": "ancient-cave-swamp",
+      "sceneNativeId": 25,
+      "scenePath": "Assets/SCENES/Ancient cave swamp.unity",
+      "frame": {
+        "origin": {
+          "x": 0,
+          "z": 0
+        },
+        "xAxis": {
+          "x": 1,
+          "z": 0
+        },
+        "yAxis": {
+          "x": 0,
+          "z": 1
+        }
+      },
+      "domain": {
+        "kind": "scene"
+      },
+      "evidence": [
+        {
+          "path": "../artifacts/objects/sha256/38/7a434053c271b943b6c18f4a368dc1008c4fa3757432debde0881831c4708c",
+          "sha256": "387a434053c271b943b6c18f4a368dc1008c4fa3757432debde0881831c4708c",
+          "pointer": "/mapZones/0/calibration"
+        }
+      ]
+    },
+    {
+      "id": "the-emberstone-vault",
+      "mapSpaceId": "the-emberstone-vault",
+      "sceneNativeId": 26,
+      "scenePath": "Assets/SCENES/The Emberstone Vault.unity",
+      "frame": {
+        "origin": {
+          "x": 0,
+          "z": 0
+        },
+        "xAxis": {
+          "x": 1,
+          "z": 0
+        },
+        "yAxis": {
+          "x": 0,
+          "z": 1
+        }
+      },
+      "domain": {
+        "kind": "scene"
+      },
+      "evidence": [
+        {
+          "path": "../artifacts/objects/sha256/07/1941f53fb61ed48a648e20fa1764deb08d3159077610613623820895b8676a",
+          "sha256": "071941f53fb61ed48a648e20fa1764deb08d3159077610613623820895b8676a",
+          "pointer": "/mapZones/0/calibration"
+        }
+      ]
+    },
+    {
+      "id": "castle-ruins-swamp",
+      "mapSpaceId": "castle-ruins-swamp",
+      "sceneNativeId": 27,
+      "scenePath": "Assets/SCENES/Interiors Dungeon/Castle Ruins swamp.unity",
+      "frame": {
+        "origin": {
+          "x": 0,
+          "z": 0
+        },
+        "xAxis": {
+          "x": 1,
+          "z": 0
+        },
+        "yAxis": {
+          "x": 0,
+          "z": 1
+        }
+      },
+      "domain": {
+        "kind": "scene"
+      },
+      "evidence": [
+        {
+          "path": "../artifacts/objects/sha256/f5/9421f0bfa995e7a634adcea13e9d5d0a4def663bc3dc310d1a70f18f18927d",
+          "sha256": "f59421f0bfa995e7a634adcea13e9d5d0a4def663bc3dc310d1a70f18f18927d",
+          "pointer": "/mapZones/0/calibration"
+        }
+      ]
+    },
+    {
+      "id": "castle-dungeons-swamp",
+      "mapSpaceId": "castle-dungeons-swamp",
+      "sceneNativeId": 28,
+      "scenePath": "Assets/SCENES/Interiors Dungeon/Castle dungeons swamp.unity",
+      "frame": {
+        "origin": {
+          "x": 0,
+          "z": 0
+        },
+        "xAxis": {
+          "x": 1,
+          "z": 0
+        },
+        "yAxis": {
+          "x": 0,
+          "z": 1
+        }
+      },
+      "domain": {
+        "kind": "scene"
+      },
+      "evidence": [
+        {
+          "path": "../artifacts/objects/sha256/e1/094e04ee68ce27cddf1522680559b2e84324edf083a29c9a6ca60f1da13061",
+          "sha256": "e1094e04ee68ce27cddf1522680559b2e84324edf083a29c9a6ca60f1da13061",
+          "pointer": "/mapZones/0/calibration"
+        }
+      ]
+    },
+    {
+      "id": "sanctum-of-the-veilpiercer",
+      "mapSpaceId": "sanctum-of-the-veilpiercer",
+      "sceneNativeId": 30,
+      "scenePath": "Assets/SCENES/Sanctum of the Veilpiercer.unity",
+      "frame": {
+        "origin": {
+          "x": 0,
+          "z": 0
+        },
+        "xAxis": {
+          "x": 1,
+          "z": 0
+        },
+        "yAxis": {
+          "x": 0,
+          "z": 1
+        }
+      },
+      "domain": {
+        "kind": "scene"
+      },
+      "evidence": [
+        {
+          "path": "../artifacts/objects/sha256/1e/0156be98b1e008d5ce4294f7ba7acc85a5d9c4315c5c61efd97b67db8a7c0b",
+          "sha256": "1e0156be98b1e008d5ce4294f7ba7acc85a5d9c4315c5c61efd97b67db8a7c0b",
+          "pointer": "/mapZones/0/calibration"
+        }
+      ]
+    },
+    {
+      "id": "cave-coalway-woods-1",
+      "mapSpaceId": "cave-coalway-woods-1",
+      "sceneNativeId": 31,
+      "scenePath": "Assets/SCENES/Caves/Cave coalway woods 1.unity",
+      "frame": {
+        "origin": {
+          "x": 0,
+          "z": 0
+        },
+        "xAxis": {
+          "x": 1,
+          "z": 0
+        },
+        "yAxis": {
+          "x": 0,
+          "z": 1
+        }
+      },
+      "domain": {
+        "kind": "scene"
+      },
+      "evidence": [
+        {
+          "path": "../artifacts/objects/sha256/96/ed3f9df0345e54647212e6ee0f0d0cb892eaaa85a7f48303d30049d9825c4d",
+          "sha256": "96ed3f9df0345e54647212e6ee0f0d0cb892eaaa85a7f48303d30049d9825c4d",
+          "pointer": "/mapZones/0/calibration"
+        }
+      ]
+    },
+    {
+      "id": "cave-coalway-woods-2",
+      "mapSpaceId": "cave-coalway-woods-2",
+      "sceneNativeId": 32,
+      "scenePath": "Assets/SCENES/Caves/Cave coalway woods 2.unity",
+      "frame": {
+        "origin": {
+          "x": 0,
+          "z": 0
+        },
+        "xAxis": {
+          "x": 1,
+          "z": 0
+        },
+        "yAxis": {
+          "x": 0,
+          "z": 1
+        }
+      },
+      "domain": {
+        "kind": "scene"
+      },
+      "evidence": [
+        {
+          "path": "../artifacts/objects/sha256/7c/ce80346b0d7f8b24e5f5e4bec378eba85701b2330515f17aef7df7eec4d652",
+          "sha256": "7cce80346b0d7f8b24e5f5e4bec378eba85701b2330515f17aef7df7eec4d652",
+          "pointer": "/mapZones/0/calibration"
+        }
+      ]
+    },
+    {
+      "id": "cellar-cave-coalway-woods",
+      "mapSpaceId": "cellar-cave-coalway-woods",
+      "sceneNativeId": 34,
+      "scenePath": "Assets/SCENES/Caves/Cellar cave coalway woods.unity",
+      "frame": {
+        "origin": {
+          "x": 0,
+          "z": 0
+        },
+        "xAxis": {
+          "x": 1,
+          "z": 0
+        },
+        "yAxis": {
+          "x": 0,
+          "z": 1
+        }
+      },
+      "domain": {
+        "kind": "scene"
+      },
+      "evidence": [
+        {
+          "path": "../artifacts/objects/sha256/eb/a086b9dac0db9fd1082eb2dc82d671a19b55a1aa48ea43c677282522f361cc",
+          "sha256": "eba086b9dac0db9fd1082eb2dc82d671a19b55a1aa48ea43c677282522f361cc",
+          "pointer": "/mapZones/0/calibration"
+        }
+      ]
+    },
+    {
+      "id": "skittershade-mine",
+      "mapSpaceId": "skittershade-mine",
+      "sceneNativeId": 35,
+      "scenePath": "Assets/SCENES/Caves/Skittershade mine.unity",
+      "frame": {
+        "origin": {
+          "x": 0,
+          "z": 0
+        },
+        "xAxis": {
+          "x": 1,
+          "z": 0
+        },
+        "yAxis": {
+          "x": 0,
+          "z": 1
+        }
+      },
+      "domain": {
+        "kind": "scene"
+      },
+      "evidence": [
+        {
+          "path": "../artifacts/objects/sha256/9e/bed498de17cbfcc781ff49c7a2840b61ebaf327ed5753533b83018e9dc9ec7",
+          "sha256": "9ebed498de17cbfcc781ff49c7a2840b61ebaf327ed5753533b83018e9dc9ec7",
+          "pointer": "/mapZones/0/calibration"
+        }
+      ]
+    },
+    {
+      "id": "felheart-crucible",
+      "mapSpaceId": "felheart-crucible",
+      "sceneNativeId": 36,
+      "scenePath": "Assets/SCENES/Dungeons/Felheart Crucible (Dungeon).unity",
+      "frame": {
+        "origin": {
+          "x": 0,
+          "z": 0
+        },
+        "xAxis": {
+          "x": 1,
+          "z": 0
+        },
+        "yAxis": {
+          "x": 0,
+          "z": 1
+        }
+      },
+      "domain": {
+        "kind": "scene"
+      },
+      "evidence": [
+        {
+          "path": "../artifacts/objects/sha256/e4/1999e4822eaf43bc20947fccd38f390f856f15d82dec35a0120c3f7ce9c9da",
+          "sha256": "e41999e4822eaf43bc20947fccd38f390f856f15d82dec35a0120c3f7ce9c9da",
+          "pointer": "/mapZones/0/calibration"
+        }
+      ]
+    },
+    {
+      "id": "coalway-catacombs",
+      "mapSpaceId": "coalway-catacombs",
+      "sceneNativeId": 37,
+      "scenePath": "Assets/SCENES/Coalway catacombs.unity",
+      "frame": {
+        "origin": {
+          "x": 0,
+          "z": 0
+        },
+        "xAxis": {
+          "x": 1,
+          "z": 0
+        },
+        "yAxis": {
+          "x": 0,
+          "z": 1
+        }
+      },
+      "domain": {
+        "kind": "scene"
+      },
+      "evidence": [
+        {
+          "path": "../artifacts/objects/sha256/47/89fc1083b39cbf10b646636d4fd8b83b7da6904726313ab18c1b6e04938497",
+          "sha256": "4789fc1083b39cbf10b646636d4fd8b83b7da6904726313ab18c1b6e04938497",
+          "pointer": "/mapZones/0/calibration"
+        }
+      ]
+    },
+    {
+      "id": "tidefallen-grotto",
+      "mapSpaceId": "tidefallen-grotto",
+      "sceneNativeId": 39,
+      "scenePath": "Assets/SCENES/Dungeons/Tidefallen Grotto (Dungeon).unity",
+      "frame": {
+        "origin": {
+          "x": 0,
+          "z": 0
+        },
+        "xAxis": {
+          "x": 1,
+          "z": 0
+        },
+        "yAxis": {
+          "x": 0,
+          "z": 1
+        }
+      },
+      "domain": {
+        "kind": "scene"
+      },
+      "evidence": [
+        {
+          "path": "../artifacts/objects/sha256/0a/5dd8285ae510061cb1d8543d953b81948ab370b8575d6c34c57aeb16a65c64",
+          "sha256": "0a5dd8285ae510061cb1d8543d953b81948ab370b8575d6c34c57aeb16a65c64",
+          "pointer": "/mapZones/0/calibration"
+        }
+      ]
+    },
+    {
+      "id": "ice-cave-1-chillwind",
+      "mapSpaceId": "ice-cave-1-chillwind",
+      "sceneNativeId": 44,
+      "scenePath": "Assets/SCENES/Ice cave 1 chillwind.unity",
+      "frame": {
+        "origin": {
+          "x": 0,
+          "z": 0
+        },
+        "xAxis": {
+          "x": 1,
+          "z": 0
+        },
+        "yAxis": {
+          "x": 0,
+          "z": 1
+        }
+      },
+      "domain": {
+        "kind": "scene"
+      },
+      "evidence": [
+        {
+          "path": "../artifacts/objects/sha256/3b/fbcf8612c95dde39d7ea38d54ad8323706e17871bf09741ea2a691f3900238",
+          "sha256": "3bfbcf8612c95dde39d7ea38d54ad8323706e17871bf09741ea2a691f3900238",
+          "pointer": "/mapZones/0/calibration"
+        }
+      ]
+    },
+    {
+      "id": "the-underglow",
+      "mapSpaceId": "the-underglow",
+      "sceneNativeId": 45,
+      "scenePath": "Assets/SCENES/Dungeons/The Underglow (Dungeon).unity",
+      "frame": {
+        "origin": {
+          "x": 0,
+          "z": 0
+        },
+        "xAxis": {
+          "x": 1,
+          "z": 0
+        },
+        "yAxis": {
+          "x": 0,
+          "z": 1
+        }
+      },
+      "domain": {
+        "kind": "scene"
+      },
+      "evidence": [
+        {
+          "path": "../artifacts/objects/sha256/25/ac5c583d581ade2e4bf992946c01250c7cd745eb0222d18b98eab0c695bdfe",
+          "sha256": "25ac5c583d581ade2e4bf992946c01250c7cd745eb0222d18b98eab0c695bdfe",
+          "pointer": "/mapZones/0/calibration"
+        }
+      ]
+    },
+    {
+      "id": "barrowdeep",
+      "mapSpaceId": "barrowdeep",
+      "sceneNativeId": 46,
+      "scenePath": "Assets/SCENES/Dungeons/Barrowdeep (Dungeon).unity",
+      "frame": {
+        "origin": {
+          "x": 0,
+          "z": 0
+        },
+        "xAxis": {
+          "x": 1,
+          "z": 0
+        },
+        "yAxis": {
+          "x": 0,
+          "z": 1
+        }
+      },
+      "domain": {
+        "kind": "scene"
+      },
+      "evidence": [
+        {
+          "path": "../artifacts/objects/sha256/be/37428fd5c38c5105c698c964a715b9bd9168c467199856c9d4499dca4130d6",
+          "sha256": "be37428fd5c38c5105c698c964a715b9bd9168c467199856c9d4499dca4130d6",
+          "pointer": "/mapZones/0/calibration"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "schemaVersion": "compendium.capture-plan.v9",
+  "sceneNativeId": 47,
+  "scenePath": "Assets/SCENES/Coalway outdoors.unity",
+  "mapSpaceId": "world-surface",
+  "survey": {
+    "path": "../../artifacts/objects/sha256/db/4b1638aafef002790316b91a87d3c4c32ac0f9d7bc26ce344271179ec1ef23",
+    "sha256": "db4b1638aafef002790316b91a87d3c4c32ac0f9d7bc26ce344271179ec1ef23"
+  },
+  "standing": {
+    "minX": -1000.00006,
+    "maxX": -0.0000599999999622014,
+    "minZ": -3000.0005,
+    "maxZ": -2000.0005
+  },
+  "width": 1024,
+  "height": 1024,
+  "cullingMask": -1,
+  "lighting": {
+    "ambient": {
+      "r": 0.65,
+      "g": 0.65,
+      "b": 0.65
+    },
+    "directionalIntensity": 1.2,
+    "directionalEuler": {
+      "x": 65,
+      "y": -30,
+      "z": 0
+    }
+  },
+  "readiness": {
+    "timeoutMs": 900000,
+    "stableFrames": 3,
+    "settleFrames": 300,
+    "boundaryOverlap": 256
+  },
+  "tiles": [
+    {
+      "id": "world-surface-terrain-3-2-new-3-1-0-27015156",
+      "frame": {
+        "center": {
+          "x": -768,
+          "z": -2816
+        },
+        "worldSize": {
+          "x": 512,
+          "z": 512
+        },
+        "cameraY": 400,
+        "nearClip": 0.1,
+        "farClip": 2000
+      }
+    },
+    {
+      "id": "world-surface-terrain-3-2-new-3-1-1-27015156",
+      "frame": {
+        "center": {
+          "x": -768,
+          "z": -2304
+        },
+        "worldSize": {
+          "x": 512,
+          "z": 512
+        },
+        "cameraY": 400,
+        "nearClip": 0.1,
+        "farClip": 2000
+      }
+    },
+    {
+      "id": "world-surface-terrain-3-2-new-3-2-0-27015156",
+      "frame": {
+        "center": {
+          "x": -256,
+          "z": -2816
+        },
+        "worldSize": {
+          "x": 512,
+          "z": 512
+        },
+        "cameraY": 400,
+        "nearClip": 0.1,
+        "farClip": 2000
+      }
+    },
+    {
+      "id": "world-surface-terrain-3-2-new-3-2-1-27015156",
+      "frame": {
+        "center": {
+          "x": -256,
+          "z": -2304
+        },
+        "worldSize": {
+          "x": 512,
+          "z": 512
+        },
+        "cameraY": 400,
+        "nearClip": 0.1,
+        "farClip": 2000
+      }
+    }
+  ]
+}
