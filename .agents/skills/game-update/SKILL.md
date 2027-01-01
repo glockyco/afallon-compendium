@@ -44,7 +44,7 @@ Time the steps from the run manifests (`timestamps`) and, inside a scan, from th
 ## 4. Map spaces and imagery
 
 1. `author-map-profile.ts` and `verify-map-profile.ts` author and check the map-space profile. Register it.
-2. `sweep-map-zones.ts`, `author-game-map-plans.ts`, then `bun run compendium game-map` produce the game maps. `extract-overworld-texture.py` needs `UnityPy` (`uv run --with UnityPy`); `author-overworld-plan.ts` uses its image.
+2. `sweep-map-zones.ts`, `author-game-map-plans.ts`, then `bun run compendium game-map` produce the game maps. `extract-overworld-texture.py` needs `UnityPy` (`uv run --with UnityPy`); `author-overworld-plan.ts` uses its image. The sweep of build 27015156 is kept in `~/.local/share/afallon-scan/mapzones-27015156`, so a correction of that build needs no new sweep.
 3. `author-capture-plans.ts` re-authors the reviewed terrain plans, `capture-plans.ts` captures each plan in its own sweep, and `bun run compendium pyramid` builds the tiles. The twelve world-surface plans of build 25434619 captured in about 10 minutes; run them in the background and record each run.
 
 A correction of the accepted build needs no new photographs. Put the captured tiles of the accepted publication into the store, register its `compendium.static-imagery.v2` file of the world map, and name it in `publishedImagery` of the publish plan. Staging fails when a map loses its game map or its photographs.
