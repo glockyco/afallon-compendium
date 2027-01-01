@@ -9,7 +9,7 @@ import { connect } from "node:net";
 import { basename, dirname, join, resolve } from "node:path";
 import { loadConfig } from "../../apps/compendium-cli/src/config";
 
-const MAX_GAME_GB = 20, MIN_FREE_PERCENT = 25, START_FREE_PERCENT = 40, WINE = "/Applications/CrossOver.app/Contents/SharedSupport/CrossOver/bin/wine";
+const MAX_GAME_GB = 20, START_FREE_PERCENT = 35, WINE = "/Applications/CrossOver.app/Contents/SharedSupport/CrossOver/bin/wine";
 const [configPath, ...plans] = Bun.argv.slice(2);
 if (!configPath || plans.length === 0) throw new Error("usage: scan-plans CONFIG PLAN...");
 const config = await loadConfig(configPath);
@@ -64,10 +64,10 @@ for (const [index, plan] of plans.entries()) {
   const guard = setInterval(async () => {
     const pid = await gamePid();
     if (!pid || stopped) return;
-    const used = await gameGigabytes(pid), free = await freePercent();
+    const used = await gameGigabytes(pid);
     peak = Math.max(peak, used);
-    if (used < MAX_GAME_GB && free >= MIN_FREE_PERCENT) return;
-    stopped = ` The guard ended the game at ${used} GB with ${free} % of memory free.`;
+    if (used < MAX_GAME_GB) return;
+    stopped = ` The guard ended the game at ${used} GB.`;
     process.kill(Number(pid), "SIGKILL");
   }, 5000);
   const started = Date.now();
