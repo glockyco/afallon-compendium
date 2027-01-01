@@ -15,3 +15,11 @@ export const QUEST_SPOT_NOTES: Readonly<Record<string, { title: string; summary:
   [questSpots.castlePlate]: { title: 'Pressure Plate', summary: 'Step on it to open the gate one floor below. It looks like the rest of the floor.' },
   [questSpots.chamberGate]: { title: 'Chamber Gate', summary: 'With the quest The Sealed Chambers, walk over this spot to open the gate to the chamber.' },
 };
+
+/** What the objects do that the publication names, because the game gives them no name. By their label on the map. */
+export const OBJECT_NOTES: Readonly<Record<string, string>> = {
+  'Exploding Mushroom': 'It bursts when you come close and slows you by 40% for 6 seconds.',
+  'Warm Fire': 'Stand beside it to get rid of Frostbite and Wet.',
+  'World Quest Area': 'World Quests can appear here.',
+  'Random Buffs': 'Three random buffs appear here.',
+};

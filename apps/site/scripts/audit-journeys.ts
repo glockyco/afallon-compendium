@@ -46,6 +46,8 @@ for (const [slug, id] of [['toadstalker-merchant', camp.merchant], ['lysander-bl
 const pickaxe = await loader.loadDocument('items', 'pickaxe');
 assert(pickaxe.kind === 'items' && pickaxe.document.collectedFrom.some(source => source.chance === 100 && source.places.some(place =>
   place.label === 'Abandoned Quarry (Level 1–5)' && place.placementIds.includes(camp.freePickaxe))), 'Check the free pickaxe in the quarry');
+const venom = await loader.loadDocument('effects', 'numbing-venom');
+assert(venom.kind === 'effects' && venom.document.durationSeconds === 6 && venom.document.ranks[0]?.actions.some((action) => action.amount === -40), 'Check what an Exploding Mushroom does');
 const surface = new Set<string>();
 for (const map of root.maps) for (const spot of (await loader.loadMap(map.mapSpaceId)).placements) surface.add(spot.placementId);
 for (const [name, id] of Object.entries(questSpots)) assert(surface.has(id), 'The map does not show the quest spot ' + name);

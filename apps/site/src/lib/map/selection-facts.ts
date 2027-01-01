@@ -1,5 +1,5 @@
 import { spawnerChances, spawnerWeight } from '@afallon/contracts/public/helpers';
-import { QUEST_SPOT_NOTES } from '../quest-spots';
+import { OBJECT_NOTES, QUEST_SPOT_NOTES } from '../quest-spots';
 import type { ArtRef, ContainerRow, EntityRef, GatherRow, PublicPlacement, PublicationData, Ref, SpawnerGroup, StaticDocument } from '@afallon/contracts/public';
 import type { SearchIndexes } from '../map-search';
 import { alternativeText, durationRangeText, eventChanceText, formatDuration, formatNumber, nameOf, npcLevelText, rangeText } from '../format';
@@ -417,6 +417,7 @@ export function deriveSelectionFacts({ selected, page, itemPage = null, itemSour
   }
   const note = QUEST_SPOT_NOTES[selected.placementId];
   if (note) Object.assign(result, note);
+  else result.summary ??= OBJECT_NOTES[selected.label] ?? null;
   if (kind === 'property' && !result.answerRows.length) add('Property', 'Property sign here.');
   if (!result.stepperPlacementIds.length) {
     const entityKey = selected.entityKeys.find((key) => indexes.placementsByEntryKey.get(key)?.some((spot) => spot.placementId === selected.placementId));
