@@ -1,6 +1,6 @@
 {
  "baseline": "ec8a9526d1ec5b1ad971b7d0bd973e2f872aceedb64968dcfc634f670d9b28fd",
- "candidate": "02dca90332aa1d863d7dfef52a8b0f6111839e9f78ffc69ceb562909a587e89e",
+ "candidate": "889e3b741a0988d0023644432ecd1a443cfde9c76c46db0fcd24c1b11970d492",
  "changes": [
   {
    "id": "removed map spots:world-surface",
