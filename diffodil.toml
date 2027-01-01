@@ -1,0 +1,18 @@
+# What `diffodil check` compares after an update of the game. `diffodil guide` explains each key.
+[game]
+app = 2597810 # Afallon in Steam
+
+# The rules name the method that each of them rests on, and the probes read the game's fields.
+[text]
+files = [
+  "*.md",
+  ".agents/**/*.md",
+  "apps/**/*.md",
+  "apps/**/*.svelte",
+  "packages/**/*.csx",
+  "packages/**/*.ts",
+  "tools/**/*.csx",
+  "tools/**/*.ts",
+  "updates/*/mechanics-rules.json",
+]
+exclude = ["**/*.test.ts"]
