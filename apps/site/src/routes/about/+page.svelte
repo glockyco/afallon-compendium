@@ -2,7 +2,7 @@
   import { base } from '$app/paths';
   import PageShell from '$lib/PageShell.svelte';
   import SeoHead from '$lib/SeoHead.svelte';
-  import { iconUrl, OTHER_COMPENDIUMS } from '$lib/compendiums';
+  import { iconUrl, COMPENDIUMS_URL, OTHER_COMPENDIUMS } from '$lib/compendiums';
   import { formatCalendarDate } from '$lib/format';
   import { GITHUB_URL, KOFI_URL } from '$lib/site-navigation';
   import { STEAM_URL, STEAM_GUIDE_URL } from '$lib/seo';
@@ -33,7 +33,7 @@
         <section aria-labelledby="disclaimer"><h2 id="disclaimer">Unofficial Fan Project</h2>
           <p>Afallon Compendium is an unofficial fan project and is not affiliated with Stargazing interactive. Afallon and its names, artwork, and assets belong to their owners.</p>
         </section>
-        <section class="more-compendiums" aria-labelledby="compendiums"><h2 id="compendiums">More Compendiums</h2>
+        <section class="more-compendiums" aria-labelledby="compendiums"><h2 id="compendiums"><a href={COMPENDIUMS_URL} rel="external">More Compendiums</a></h2>
           <ul class="compendiums">
             {#each OTHER_COMPENDIUMS as compendium (compendium.url)}
               <li><a href={compendium.url} rel="external"><img src={iconUrl(compendium)} alt="" width="128" height="128" loading="lazy" />{compendium.name}</a></li>
@@ -68,6 +68,8 @@
   aside { padding: 1.2rem; border: 1px solid var(--c-line); border-radius: var(--c-radius); background: var(--c-surface-1); }
   aside h2 { font-size: 1.2rem; }
   ul { display: grid; gap: .65rem; margin: 0; padding: 0; list-style: none; }
+  h2 a { color: inherit; text-decoration-color: var(--c-line); text-underline-offset: .2em; }
+  h2 a:hover { color: var(--c-accent); text-decoration-color: currentColor; }
   li a { color: var(--c-accent); text-underline-offset: .2em; }
   @media (max-width: 700px) { .columns { grid-template-columns: minmax(0, 1fr); } header { padding-top: .5rem; } }
   /* Each other compendium as an equal tile, two in a row with the logo above the name, styled like the home page's

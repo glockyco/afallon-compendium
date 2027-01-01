@@ -1,6 +1,9 @@
 /** A game compendium, with the logo that compendiums.org shows for it. */
 export interface Compendium { name: string; url: string; icon: string }
 
+/** The list of all game compendiums. */
+export const COMPENDIUMS_URL = 'https://compendiums.org/';
+
 /** The game compendiums, in the order compendiums.org lists them. */
 export const COMPENDIUMS: readonly Compendium[] = [
   { name: 'Afallon', url: 'https://afallon.compendiums.org/', icon: 'afallon' },
