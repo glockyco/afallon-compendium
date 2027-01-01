@@ -17,8 +17,7 @@ This list holds only open work, in order. Start at the top. Change the order whe
 
 ## Maintenance
 
-- **Build the catalog with less memory.** It needs up to 17 GB, probably because it keeps every scan file in memory at once.
-- **Unblock the Python updates.** One Python setting holds back 15 dependency updates.
+- **Measure the memory of the catalog build** at the next update. It needed up to 17 GB while it kept every scan file in memory. It now drops most files after checking them, which has only been measured on generated scans. The world sources, NPC producers, roles and identities of all scenes, about 415 MB of JSON in build 27015156, still stay in memory together because each step of `normalizeCatalog` goes through all scenes. Changing that means collecting all rows scene by scene.
 
 ## Later
 

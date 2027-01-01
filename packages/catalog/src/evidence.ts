@@ -64,6 +64,20 @@ export function assertEvidencePointer(document: unknown, pointer: string, label:
   }
 }
 
+/** The JSON pointers that facts cite, by the SHA-256 of their file. */
+export type CitedPointers = ReadonlyMap<string, ReadonlySet<string>>;
+
+/** Each cited pointer must lead to a value. This reads one file at a time, because all files together need gigabytes. */
+export async function verifyCitedPointers(store: ArtifactStore, documents: AdmittedCatalog["documents"], cited: CitedPointers): Promise<void> {
+  for (const [sha256, pointers] of cited) {
+    const document: unknown = JSON.parse((await store.readVerified(documents.get(sha256)!)).toString("utf8"));
+    for (const pointer of pointers) assertEvidencePointer(document, pointer, `${sha256}:${pointer}`);
+  }
+}
+
+// Normalization reads these source files as a whole. Every other source record drops its parsed file after validation.
+const KEPT_SOURCE_KINDS: ReadonlySet<string> = new Set(["target-envelope", "compendium.coverage.v2", "compendium.scan-coverage.v1", "compendium.corruption-capture.v1", "compendium.corruption-capture.v2", "compendium.corruption-capture.v3"]);
+
 export interface AdmittedTarget { manifest: ContentIdentity; run: ArtifactRunManifest; envelope: ScanTargetEnvelope; reference: ContentIdentity }
 export interface AdmittedObject<T> { value: T; reference: ArtifactReference; content: ContentIdentity }
 export interface AdmittedCatalog {
@@ -82,6 +96,8 @@ export interface AdmittedCatalog {
   /** The scene of the canonical target, which every plan points at the overworld. */
   overworldSceneId: number;
   sources: SourceRecord[];
+  /** The JSON files that facts may cite, by SHA-256. */
+  documents: ReadonlyMap<string, ContentIdentity>;
   imagery: Array<{ reference: ContentIdentity; document: CatalogImagery }>;
   inventories: CoverageAccountingInput["inventories"];
   evidence: VerifiedCoverageEvidence[];
@@ -110,13 +126,17 @@ export async function admitCatalogPlan(store: ArtifactStore, input: CatalogPlan)
   const inventories: Array<{ reference: ContentIdentity; manifest: ContentIdentity; runId: string; targetIdentity: string; inventory: WorldInventory }> = [];
   const targets: AdmittedTarget[] = [];
   const sourceIndex = new Map<string, SourceRecord>();
+  const documents = new Map<string, ContentIdentity>();
+  const review = { reference: plan.coverageReview, document: await readObject(store, plan.coverageReview, CoverageReviewSchema, "coverage review") };
+  const reviewedArtifacts = new Set([review.document.closure, ...review.document.decisions].flatMap((row) => row.evidence.map((pointer) => pointer.artifact.sha256)));
   const register = (kind: string, identity: ContentIdentity, value: unknown, runId: string, targetIdentity: string) => {
+    if (value !== null) documents.set(identity.sha256, identity);
     const key = `${kind}:${identity.sha256}`;
     const previous = sourceIndex.get(key);
     if (previous) {
       if (!previous.origins.some((origin) => origin.runId === runId && origin.targetIdentity === targetIdentity)) previous.origins.push({ runId, targetIdentity });
     } else {
-      const source = { key, kind, reference: evidenceReference(identity), value, bytes: identity.bytes, runId, targetIdentity, origins: [{ runId, targetIdentity }] };
+      const source = { key, kind, reference: evidenceReference(identity), value: KEPT_SOURCE_KINDS.has(kind) ? value : null, bytes: identity.bytes, runId, targetIdentity, origins: [{ runId, targetIdentity }] };
       sourceIndex.set(key, source); sources.push(source);
     }
   };
@@ -177,7 +197,8 @@ export async function admitCatalogPlan(store: ArtifactStore, input: CatalogPlan)
           register("observation-context", artifact.observationContext, context, sourceRunId, envelope.targetIdentity);
         }
         register(artifact.schema.id, artifact.content, document, sourceRunId, envelope.targetIdentity);
-        evidence.push({ family: artifact.family, subjectKeys: [], reference: artifact.content, manifest: manifestIdentity, runId: sourceRunId, targetIdentity: envelope.targetIdentity, document });
+        // Coverage accounting follows only the pointers of the review and of excluded placement identities.
+        evidence.push({ family: artifact.family, subjectKeys: [], reference: artifact.content, manifest: manifestIdentity, runId: sourceRunId, targetIdentity: envelope.targetIdentity, document: reviewedArtifacts.has(artifact.content.sha256) ? document : null });
         if (artifact.schema.id === "compendium.world-inventory.v2") {
           Assert(WorldInventorySchema, document);
           inventories.push({ reference: artifact.content, manifest: manifestIdentity, runId: sourceRunId, targetIdentity: envelope.targetIdentity, inventory: document });
@@ -290,13 +311,14 @@ export async function admitCatalogPlan(store: ArtifactStore, input: CatalogPlan)
       interactions: world.value.interactions.map((row) => "requirementsTemplate" in row ? { ...row, visualEffects: [] } : row),
       totals: { ...world.value.totals, source: { ...world.value.totals.source, questFieldInteractions: 0, huntTanneryDirectors: 0 }, exported: { ...world.value.totals.exported, questFieldInteractions: 0, huntTanneryDirectors: 0 } },
     };
-    contexts.push({ roleEvidenceReferences, role: roles.value, identities: identities.value, npc: npc.value, world: upgradedWorld, mapGeometry: geometry.value, mapGeometryReference: geometry.reference, sceneNativeId: scene.gameSceneNativeId, scenePath: scene.scene.path, sourceByComponent, sourceById, roleReference: roles.reference, identityReference: identities.reference, npcReference: npc.reference, worldReference: world.reference, snapshotReference: snapshot.reference, snapshotRunId: target.envelope.sourceRunId, snapshotPrefix: target.envelope.targetIdentity, identityResult: identities.value, sceneHandle: scene.scene.handle, character: scene.character, snapshotId: identitySnapshotId(target.envelope.sourceRunId, target.envelope.targetIdentity) });
+    contexts.push({ roleEvidenceReferences, role: roles.value, identities: identities.value, npc: npc.value, world: upgradedWorld, mapGeometry: { regions: geometry.value.regions }, mapGeometryReference: geometry.reference, sceneNativeId: scene.gameSceneNativeId, scenePath: scene.scene.path, sourceByComponent, sourceById, roleReference: roles.reference, identityReference: identities.reference, npcReference: npc.reference, worldReference: world.reference, snapshotReference: snapshot.reference, snapshotRunId: target.envelope.sourceRunId, snapshotPrefix: target.envelope.targetIdentity, identityResult: identities.value, sceneHandle: scene.scene.handle, character: scene.character, snapshotId: identitySnapshotId(target.envelope.sourceRunId, target.envelope.targetIdentity) });
   }
   for (const item of evidence) {
     if (item.family === "inventory") continue;
     const target = targets.find((target) => target.manifest.sha256 === item.manifest.sha256 && target.envelope.sourceRunId === item.runId && target.envelope.targetIdentity === item.targetIdentity);
     const context = contexts.find((context) => context.snapshotRunId === item.runId && context.snapshotPrefix === item.targetIdentity);
     if (!target || !context || target.envelope.outcome !== "succeeded") continue;
+    if (item.reference.sha256 === context.identityReference.sha256) item.document = context.identities;
     const sourceKey = target.envelope.target.kind === "streamed-source" ? target.envelope.target.sourceKey : null;
     item.subjectKeys = [...new Set(inventories.flatMap(({ inventory }) => coverageTargetSubjects(inventory, context.sceneNativeId, context.scenePath, sourceKey)))];
   }
@@ -334,7 +356,6 @@ export async function admitCatalogPlan(store: ArtifactStore, input: CatalogPlan)
     register("imagery", reference, document, canonicalTarget.envelope.sourceRunId, "imagery");
     imagery.push({ reference, document });
   }
-  const review = { reference: plan.coverageReview, document: await readObject(store, plan.coverageReview, CoverageReviewSchema, "coverage review") };
   const policy = { reference: review.document.policy, document: await readObject(store, review.document.policy, CoveragePolicySchema, "coverage policy") };
   register("coverage-review", review.reference, review.document, canonicalTarget.envelope.sourceRunId, "review");
   register("coverage-policy", policy.reference, policy.document, canonicalTarget.envelope.sourceRunId, "review");
@@ -351,6 +372,6 @@ export async function admitCatalogPlan(store: ArtifactStore, input: CatalogPlan)
   const mechanicsRules = { reference: evidenceReference(plan.mechanicsRules), document: rules };
   const overworld = contexts.find((context) => context.snapshotRunId === canonicalTarget.envelope.sourceRunId && context.snapshotPrefix === canonicalTarget.envelope.targetIdentity);
   if (!overworld) throw new Error("The canonical target has no scene observation.");
-  return { plan, canonical, relationships, lootRules, support, artwork, localization, questLevels, sceneCatalog, profile, contexts, overworldSceneId: overworld.sceneNativeId, sources, imagery, inventories, evidence, review, policy, mechanicsRules };
+  return { plan, canonical, relationships, lootRules, support, artwork, localization, questLevels, sceneCatalog, profile, contexts, overworldSceneId: overworld.sceneNativeId, sources, documents, imagery, inventories, evidence, review, policy, mechanicsRules };
 }
 

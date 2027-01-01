@@ -5,6 +5,7 @@ import { entityKey, publicEntityDetails, stableJson } from "@afallon/contracts/c
 export type JsonRecord = Record<string, unknown>;
 export type JsonArray = unknown[];
 export type ResolvedReference = { reference: ArtifactReference; value: unknown; bytes: number; runId: string; targetIdentity: string };
+// `value` is the parsed file only for the kinds that normalization reads as a whole. It is null for every other kind.
 export type SourceRecord = { key: string; kind: string; reference: ArtifactReference; value: unknown; bytes: number; runId: string; targetIdentity: string; origins: Array<{ runId: string; targetIdentity: string }> };
 export type Blocker = CatalogCoverageState["blockers"][number];
 export type Exclusion = CatalogCoverageState["exclusions"][number];
@@ -30,7 +31,7 @@ export type SceneContext = {
   identities: PlacementIdentityResult;
   npc: NpcProducersInput;
   world: WorldSources | WorldSourcesV10;
-  mapGeometry: MapGeometry;
+  mapGeometry: Pick<MapGeometry, "regions">;
   mapGeometryReference: ArtifactReference;
   sceneNativeId: number;
   scenePath: string;

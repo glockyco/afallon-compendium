@@ -1,6 +1,10 @@
 import { expect, test } from "bun:test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { ArtifactStore } from "@afallon/artifacts";
 import { ArtworkV1Schema, decodeContract, schemaRegistry, SupportSchema, SupportV4Schema, SupportV5Schema } from "@afallon/contracts";
-import { admittedArtifactSchema, requiredTargetArtifact } from "./evidence";
+import { admittedArtifactSchema, requiredTargetArtifact, verifyCitedPointers } from "./evidence";
 
 const support = (version: "v1" | "v2" | "v3" | "v4" | "v5" | "v6") => ({ family: "relationships" as const, name: "support.json", schema: { id: `compendium.support.${version}`, sha256: schemaRegistry.require(`compendium.support.${version}`).sha256 } });
 
@@ -43,4 +47,15 @@ test("artwork evidence retains absent tree and bonus sprites with their source r
     { family: "bonuses", nativeId: 7, status: "unsupported", image: null },
   ]);
   expect(() => decodeContract(ArtworkV1Schema, { ...document, records: [{ ...records[0], image: { sha256: "invalid", bytes: 4, width: 2, height: 2, file: "artwork/bad.png" } }] }, { objectId: "fixture", target: "artwork" })).toThrow();
+});
+
+test("a cited pointer that leads to no value in its stored file is an error", async () => {
+  const root = await mkdtemp(join(tmpdir(), "afallon-cited-pointers-"));
+  try {
+    const store = new ArtifactStore(root);
+    const { sha256, bytes } = await store.putBytes(Buffer.from(JSON.stringify({ regions: [{ "a/b": null }] })));
+    const verify = (pointer: string) => verifyCitedPointers(store, new Map([[sha256, { sha256, bytes }]]), new Map([[sha256, new Set(["/regions", pointer])]]));
+    await verify("/regions/0/a~1b");
+    await expect(verify("/regions/1")).rejects.toThrow(`${sha256}:/regions/1 has an unresolved JSON pointer /regions/1`);
+  } finally { await rm(root, { recursive: true, force: true }); }
 });

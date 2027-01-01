@@ -6,7 +6,7 @@ import { ArtifactStore, beginArtifactRun, createArtifactLease, fingerprintStep, 
 import { canonicalJson, schemaRegistry, MapSpaceProfileSchema, type ArtifactRunManifest, type ContentIdentity } from "@afallon/contracts";
 import { CatalogPlanSchema, CatalogImagerySchema, CoverageReviewSchema, CoveragePolicySchema, MechanicsRulesSchema, type CatalogPlan } from "@afallon/contracts/catalog";
 import { assembleCatalog } from "./assembly";
-import { admitCatalogPlan, coverageExclusionSubjects, evidenceReference } from "./evidence";
+import { admitCatalogPlan, coverageExclusionSubjects, evidenceReference, verifyCitedPointers } from "./evidence";
 import { normalizeCatalog } from "./normalize";
 import { computeCoverageAccounting } from "./coverage-accounting";
 import type { NormalizedOutputCounts } from "./database";
@@ -47,7 +47,8 @@ export async function assembleCatalogFromPlan(store: ArtifactStore, input: Catal
     const references = sources.map((source) => ({ kind: source.kind === "scan-manifest" || source.kind === "run-manifest" ? "run-manifest" as const : "object" as const, content: source.identity }));
     const preparation = await run.putBytes(new TextEncoder().encode(canonicalJson({ buildId: plan.buildId, plan: planObject, sources })));
     await run.addArtifact("admitted-inputs.json", preparation, { mediaType: "application/json", references });
-    const normalized = normalizeCatalog(admitted, evidenceReference(planObject));
+    const { normalized, cited } = normalizeCatalog(admitted, evidenceReference(planObject));
+    await verifyCitedPointers(store, admitted.documents, cited);
     const accounting = computeCoverageAccounting({ buildId: plan.buildId, inventories: admitted.inventories, review: admitted.review, policy: admitted.policy, evidence: admitted.evidence, discoveredSubjects: coverageExclusionSubjects(admitted, normalized) });
     await run.setPhase("execution");
     const sealed = await assembleCatalog(store, candidate, { normalized, sources, accounting, identity: { schemaVersion: "compendium.catalog.v2", settings, assemblerFingerprint: implementation } }, run);
