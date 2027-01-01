@@ -30,18 +30,25 @@ export async function generateImageryResources(db: Database, store: ArtifactStor
   for (const mapSpaceId of mapIds) {
     const rows = imagery.records.filter((record) => record.mapSpaceId === mapSpaceId);
     const layers: StaticImagery["layers"] = [];
+    const shown = published.filter((entry) => entry.mapSpaceId === mapSpaceId).flatMap((entry) => entry.layers);
     for (const row of rows) {
+      Assert(PublicTileLayerSchema, row.metadata);
+      const own = contentAddressedLayer(row.metadata), same = shown.find((layer) => layer.kind === "game-map" && canonicalJson(layer) === canonicalJson(own));
+      if (same) {
+        for (const tile of same.tiles) await store.verify({ sha256: tile.sha256, bytes: tile.bytes });
+        layers.push(same);
+        continue;
+      }
       await store.verify({ sha256: row.sha256, bytes: row.bytes });
       const registration: unknown = JSON.parse(await readFile(store.objectPath(row.sha256), "utf8"));
       Assert(CatalogImagerySchema, registration);
       if (registration.buildId !== imagery.buildId || canonicalJson(registration.layer) !== canonicalJson(row.metadata)) throw new Error(`Imagery object differs from sealed catalog metadata: ${row.assetId}.`);
       for (const input of registration.inputs) await store.verify(input);
-      Assert(PublicTileLayerSchema, row.metadata);
       if (row.metadata.mapSpaceId !== mapSpaceId || row.metadata.kind !== row.kind) throw new Error(`Imagery registration mismatch: ${row.assetId}.`);
       for (const tile of row.metadata.tiles) await store.verify({ sha256: tile.sha256, bytes: tile.bytes });
-      layers.push(contentAddressedLayer(row.metadata));
+      layers.push(own);
     }
-    const carried = published.filter((entry) => entry.mapSpaceId === mapSpaceId).flatMap((entry) => entry.layers).filter((layer) => layer.kind === "captured");
+    const carried = shown.filter((layer) => layer.kind === "captured");
     if (carried.length && layers.some((layer) => layer.kind === "captured")) throw new Error(`The catalog already has captured imagery for ${mapSpaceId}.`);
     for (const layer of carried) {
       for (const tile of layer.tiles) await store.verify({ sha256: tile.sha256, bytes: tile.bytes });

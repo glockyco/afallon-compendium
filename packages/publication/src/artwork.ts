@@ -1,7 +1,7 @@
 import sharp from "sharp";
 import { ArtifactStore, type ObjectWriteProtection } from "@afallon/artifacts";
 import type { CatalogArtworkBinding, CatalogEntityRow } from "@afallon/contracts/catalog";
-import type { Art, ArtRef } from "@afallon/contracts/public";
+import type { Art, ArtRef, PublishedArtwork } from "@afallon/contracts/public";
 import type { PublicationCandidateAsset } from "./selection";
 
 export interface GeneratedArtworkResources {
@@ -22,8 +22,10 @@ export async function generateArtworkResources(
   store: ArtifactStore,
   entities: ReadonlyArray<Pick<CatalogEntityRow, "entityKey" | "artwork">>,
   protection?: ObjectWriteProtection,
+  published?: PublishedArtwork,
 ): Promise<GeneratedArtworkResources> {
   const variants = new Map<string, ArtRef>();
+  const carried = published && new Map<string, ArtRef>(published.pictures.map(({ source, width, picture }) => [`${source}:${width}`, picture]));
   const assetsByPath = new Map<string, PublicationCandidateAsset>();
   const artByEntity = new Map<string, Art>();
   for (const entity of entities) {
@@ -33,6 +35,14 @@ export async function generateArtworkResources(
       for (const [field, width] of Object.entries(WIDTHS_BY_ROLE[binding.role]) as Array<[keyof Art, number]>) {
         const variantKey = `${binding.sha256}:${width}`;
         let ref = variants.get(variantKey);
+        if (!ref && carried) {
+          ref = carried.get(variantKey);
+          // The accepted publication shows no such picture, and its original is gone.
+          if (!ref) continue;
+          await store.verify({ sha256: ref.sha256, bytes: ref.bytes });
+          variants.set(variantKey, ref);
+          assetsByPath.set(ref.url, { path: ref.url, identity: { sha256: ref.sha256, bytes: ref.bytes } });
+        }
         if (!ref) {
           await store.verify({ sha256: binding.sha256, bytes: binding.bytes });
           // Entity art is decorative and displayed below its encoded size, so q86 avoids a large

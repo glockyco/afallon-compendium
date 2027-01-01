@@ -2,7 +2,7 @@ import type { Database } from "bun:sqlite";
 import { Assert, AssertError } from "typebox/value";
 import { ArtifactStore, type ObjectWriteProtection } from "@afallon/artifacts";
 import { queryCatalogEntities, queryCatalogFacts, queryCatalogFullEntities, queryCatalogRegionTemplates, queryCatalogRelations, queryChallengeStoneRoutes, queryQuestRewardTypes, querySpawnCandidateNpcs, queryWorldLootTables, type CatalogQueryResult, type CatalogRegionTemplate } from "@afallon/catalog";
-import { PUBLICATION_DOCUMENT_BUDGET,
+import { type PublishedArtwork, PUBLICATION_DOCUMENT_BUDGET,
   STATIC_DOCUMENT_SCHEMA_IDS,
   STATIC_DOCUMENT_SCHEMAS,
   StaticKindListSchema,
@@ -290,6 +290,7 @@ export async function generateIndexResources(
   unreleased: readonly UnreleasedExclusion[] = [],
   catalog: CatalogSnapshot = queryCatalogSnapshot(db),
   placeMerges: readonly PlaceMerge[] = [],
+  publishedArtwork?: PublishedArtwork,
 ): Promise<GeneratedIndexResources> {
   const { entities, facts, relations: catalogRelations, spawnCandidates } = catalog;
   // Place names and place pages read only the teleports that a player can use.
@@ -303,7 +304,7 @@ export async function generateIndexResources(
   // Talent bonuses are not entities, but class pages show their icons.
   const bonusArtwork = facts.records.progression.facts.flatMap((fact) => fact.kind === "bonuses" && fact.artwork?.length ? [{ entityKey: fact.entityKey, artwork: fact.artwork }] : []);
   const effectWorldSources = worldEffectSources(db);
-  const artwork = await generateArtworkResources(store, [...entities.records, ...bonusArtwork], protection);
+  const artwork = await generateArtworkResources(store, [...entities.records, ...bonusArtwork], protection, publishedArtwork);
   const levelsByRecord = new Map<string, PublicLevel[]>();
   for (const levels of npcLevels.values()) for (const [key, level] of levels) levelsByRecord.set(key, [...levelsByRecord.get(key) ?? [], level]);
   const spawnedLevels = new Map([...levelsByRecord].map(([key, levels]) => [key, levelUnion(levels)!] as const));

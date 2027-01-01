@@ -7,7 +7,7 @@ import { Assert } from "typebox/value";
 import { ArtifactStore, type ObjectWriteProtection } from "@afallon/artifacts";
 import { queryCatalogMaps, type CatalogGateResult } from "@afallon/catalog";
 import type { ComparisonSource, ContentIdentity } from "@afallon/contracts";
-import { StaticCoverageSchema,
+import { type PublishedArtwork, StaticCoverageSchema,
   StaticExclusionsSchema,
   StaticRootManifestSchema,
   type PublicationExclusion,
@@ -67,6 +67,7 @@ export async function buildStaticPublication(
   placeMerges: readonly PublicationPlaceMerge[] = [],
   publishedUpdates: readonly StaticUpdate[] = [],
   publishedImagery: readonly StaticImagery[] = [],
+  publishedArtwork?: PublishedArtwork,
 ): Promise<StaticPublicationBuildResult> {
   if (!gate.accepted) throw new Error("Publication candidate failed its catalog gate.");
   const imagery = await generateImageryResources(db, store, publishedImagery, protection);
@@ -127,7 +128,7 @@ export async function buildStaticPublication(
   // A page that names a placement that a fold merged links the marker that shows it.
   const spots = new Map(placements);
   for (const entry of mapShards) for (const [placementId, target] of entry.mergedInto) spots.set(placementId, placements.get(target)!);
-  const indexes = await generateIndexResources(db, store, spots, placementIdsByKey, regionIdsByMapSpace, npcLevels, publishedExtents, exclusions, protection, variants.byScene, new Set(capturedMapSpaceIds), effectDisplayNames, unreleased, catalog, placeMerges);
+  const indexes = await generateIndexResources(db, store, spots, placementIdsByKey, regionIdsByMapSpace, npcLevels, publishedExtents, exclusions, protection, variants.byScene, new Set(capturedMapSpaceIds), effectDisplayNames, unreleased, catalog, placeMerges, publishedArtwork);
   const identity = queryCatalogMaps(db);
   assertCompleteTooltipCoverage(gate.complete, indexes.publicationIssues);
   const coverage: StaticCoverage = {

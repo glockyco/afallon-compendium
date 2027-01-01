@@ -11,7 +11,7 @@ import { PublicationPlanSchema, assertPublicationPresentation, assertStaticResou
 import { buildStaticPublication, type StaticPublicationBuildResult } from "./build";
 import { publicationRelease } from "./release";
 import { materializePublication, selectPublication, type SelectedPublication } from "./selection";
-import { COMPARISON_INPUTS_ARTIFACT, comparisonSourcesForPlan, publishedImagery, publishedUpdates, readAcceptedComparisonDescriptor } from "./update-inputs";
+import { COMPARISON_INPUTS_ARTIFACT, comparisonSourcesForPlan, publishedArtwork, publishedImagery, publishedUpdates, readAcceptedComparisonDescriptor } from "./update-inputs";
 
 export interface PublicationApplicationOptions {
   publicationRoot: string;
@@ -236,7 +236,7 @@ export async function publishFromPlan(store: ArtifactStore, plan: PublicationPla
       assertStaticResourceIdentity({ buildId: plan.buildId, catalogId: plan.catalog.catalogId }, identity);
       gate = evaluateCatalogGate(db, { mode: plan.mode, expectedBuildId: plan.buildId, expectedCatalogId: plan.catalog.catalogId, referenceIntegrity: { verified: true, failures: [] }, spatialBounds: presentation.spatialBounds });
       const comparisons = await comparisonSourcesForPlan(store, plan, await readAcceptedComparisonDescriptor(store));
-      result = await buildStaticPublication(db, store, plan.mode, gate, release, presentation.worldOffsets, presentation.capturedMapSpaceIds, presentation.exclusions, lease, presentation.effectDisplayNames, presentation.unreleasedContent, comparisons, presentation.placeMerges, await publishedUpdates(store, plan), await publishedImagery(store, plan));
+      result = await buildStaticPublication(db, store, plan.mode, gate, release, presentation.worldOffsets, presentation.capturedMapSpaceIds, presentation.exclusions, lease, presentation.effectDisplayNames, presentation.unreleasedContent, comparisons, presentation.placeMerges, await publishedUpdates(store, plan), await publishedImagery(store, plan), await publishedArtwork(store, plan));
       db.close();
       db = undefined;
       await store.verify(plan.catalog.object);

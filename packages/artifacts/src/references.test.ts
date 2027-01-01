@@ -3,7 +3,7 @@ import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ArtifactRunInput } from "@afallon/contracts";
-import { readLatestSuccess, selectLatestSuccess } from "./references";
+import { readLatestSuccess, resolveArtifactRun, SEALED_RUNS_FILE, selectLatestSuccess } from "./references";
 import { beginArtifactRun, type ArtifactRun } from "./runs";
 import { ArtifactStore } from "./store";
 import { cleanArtifactStore } from "./clean";
@@ -87,4 +87,19 @@ test("a selector write failure leaves terminal success and the previous selector
   await expect(next.fail(new Error("selection failed"))).rejects.toMatchObject({ name: "RunStateError" });
   await selectLatestSuccess(store, next.manifestPath);
   expect((await readLatestSuccess(store, input.buildId, input.operation))?.manifest.runId).toBe(next.runId);
+}));
+
+test("a sealed run stands without the files it was made from, and any other run needs them", async () => fixture(async (store, begin) => {
+  const scan = await begin();
+  const raw = await store.putBytes(new TextEncoder().encode("raw scan"));
+  await scan.addArtifact("scan.json", raw, { mediaType: "application/json" });
+  await scan.succeed();
+  const manifest = await store.putBytes(await readFile(scan.manifestPath));
+  await rm(store.objectPath(raw.sha256), { force: true });
+  const scope = { buildId: input.buildId, operation: input.operation };
+  await expect(resolveArtifactRun(store, manifest, scope)).rejects.toThrow("Broken artifact reference");
+  await writeFile(join(store.root, SEALED_RUNS_FILE), JSON.stringify([manifest.sha256]));
+  expect((await resolveArtifactRun(store, manifest, scope)).runId).toBe(scan.runId);
+  await writeFile(join(store.root, SEALED_RUNS_FILE), JSON.stringify(["f".repeat(64)]));
+  await expect(resolveArtifactRun(store, manifest, scope)).rejects.toThrow("Broken artifact reference");
 }));

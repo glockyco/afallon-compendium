@@ -41,13 +41,27 @@ export interface ArtifactRunScope {
   readonly operation: string;
 }
 
+/**
+ * The run manifests that an accepted release brought into this store without the files they were made from, such as raw
+ * scans. Acceptance verified them completely before the files went, so a closure check stops at them.
+ */
+export async function sealedRunManifests(store: ArtifactStore): Promise<ReadonlySet<string>> {
+  let text: string;
+  try { text = await readFile(path.join(store.root, SEALED_RUNS_FILE), "utf8"); }
+  catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return new Set(); throw error; }
+  const value: unknown = JSON.parse(text);
+  if (!Array.isArray(value) || !value.every((hash) => typeof hash === "string" && /^[0-9a-f]{64}$/.test(hash))) throw new Error(`Invalid list of sealed runs in ${store.root}.`);
+  return new Set(value as string[]);
+}
+export const SEALED_RUNS_FILE = "sealed-runs.json";
+
 export async function resolveArtifactRun(store: ArtifactStore, identity: ContentIdentity, scope: ArtifactRunScope): Promise<ArtifactRunManifest> {
   await store.verify(identity);
   const manifest = await readManifestObject(store, identity);
   if (manifest.status !== "succeeded" || manifest.input.buildId !== scope.buildId || manifest.input.operation !== scope.operation) {
     throw new Error(`Manifest ${identity.sha256} is not a successful ${scope.buildId}/${scope.operation} run.`);
   }
-  await verifyArtifactRunClosure(store, manifest);
+  if (!(await sealedRunManifests(store)).has(identity.sha256)) await verifyArtifactRunClosure(store, manifest);
   return manifest;
 }
 
@@ -57,7 +71,7 @@ export async function verifyArtifactRunClosure(
   visit: (identity: ContentIdentity, attribution: string) => void | Promise<void> = () => {},
 ): Promise<void> {
   assertArtifactRunManifest(manifest);
-  const verified = new Map<string, number>();
+  const verified = new Map<string, number>(), sealed = await sealedRunManifests(store);
   const expanded = new Set<string>();
   const active = new Set<string>();
   const object = async (identity: ContentIdentity, attribution: string): Promise<void> => {
@@ -80,6 +94,7 @@ export async function verifyArtifactRunClosure(
     if (source.status !== "succeeded" || source.input.buildId !== manifest.input.buildId) {
       throw new Error(`Manifest dependency at ${attribution} is not successful evidence for build ${manifest.input.buildId}.`);
     }
+    if (sealed.has(identity.sha256)) { expanded.add(identity.sha256); return; }
     active.add(identity.sha256);
     await walk(source, `${attribution}/run:${source.runId}`);
     active.delete(identity.sha256);

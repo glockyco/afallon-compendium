@@ -3,7 +3,7 @@ import { Assert } from "typebox/value";
 import { schemaRegistry } from "../schema-registry";
 import { ContentIdentitySchema } from "../lifecycle";
 import { ComparisonPlanSchema } from "../comparison-inputs";
-import { EntityRefSchema, PublicKindEntrySchema, PublicPageKindSchema, STATIC_COMPENDIUM_SCHEMAS, artEdges, isStaticDocument, type EntityRef, type StaticCompendiumResource } from "./documents";
+import { ArtRefSchema, EntityRefSchema, PublicKindEntrySchema, PublicPageKindSchema, STATIC_COMPENDIUM_SCHEMAS, artEdges, isStaticDocument, type EntityRef, type StaticCompendiumResource } from "./documents";
 import { StaticUpdateIndexSchema, StaticUpdateSchema, type StaticUpdate } from "./updates";
 import { calendarDate, count, hash, number, point, position, publicMarkerCategory, resourceReference, steamArticleUrl, text, url, PublicAlternativeSchema, PublicLevelRangeSchema, PublicLevelSchema, StaticResourceIdentityFields, StaticResourceReferenceSchema, type StaticResourceReference } from "./primitives";
 import { PUBLIC_MARKER_CATEGORY_LABELS } from "./marker-categories";
@@ -391,9 +391,19 @@ export const PublicationPlanSchema = Type.Object({
   // describe two finished game versions, so a later publication carries them over instead of comparing the old catalogs again.
   publishedUpdates: Type.Optional(Type.Array(ContentIdentitySchema, { minItems: 1, uniqueItems: true })),
   // Map imagery of the accepted publication, as registered `compendium.static-imagery.v2` files. Photographing a map takes
-  // over an hour in the game, so a correction of the same build carries over its captured layers.
+  // over an hour in the game, so a correction of the same build carries over its captured layers. A game map that matches
+  // the catalog is carried over too, because its source files may have gone with the raw scans.
   publishedImagery: Type.Optional(Type.Array(ContentIdentitySchema, { minItems: 1, uniqueItems: true })),
+  // The finished pictures of the accepted publication, as a registered `compendium.published-artwork.v1` file, for a
+  // correction whose original pictures went with the raw scans.
+  publishedArtwork: Type.Optional(ContentIdentitySchema),
 }, { additionalProperties: false });
+// `source` is the catalog's original picture, and `picture` what the accepted publication made of it at this width.
+export const PublishedArtworkSchema = Type.Object({
+  schemaVersion: Type.Literal("compendium.published-artwork.v1"), buildId: text, catalogId: hash,
+  pictures: Type.Array(Type.Object({ source: hash, width: Type.Integer({ minimum: 1 }), picture: ArtRefSchema }, { additionalProperties: false }), { minItems: 1 }),
+}, { additionalProperties: false });
+export type PublishedArtwork = Static<typeof PublishedArtworkSchema>;
 export type PublicationPlan = Static<typeof PublicationPlanSchema>;
 
 // One reviewed exclusion: the catalog key of the record, the reason, and the evidence that supports the reason.
@@ -457,6 +467,7 @@ export function assertPublicationPresentation(value: unknown): asserts value is 
 }
 
 schemaRegistry.register("compendium.publish-plan.v3", PublicationPlanSchema);
+schemaRegistry.register("compendium.published-artwork.v1", PublishedArtworkSchema);
 schemaRegistry.register("compendium.publication-presentation.v3", PublicationPresentationSchema);
 
 // An explicit type that names each schema keeps the declaration small enough for the compiler to emit.

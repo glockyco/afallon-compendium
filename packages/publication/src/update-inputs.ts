@@ -6,7 +6,7 @@ import { Assert } from "typebox/value";
 import { assertArtifactRunManifest, type ArtifactStore } from "@afallon/artifacts";
 import { queryCatalogMaps } from "@afallon/catalog";
 import { AcceptedBuildDescriptorSchema, ComparisonSourcesSchema, canonicalJson, type AcceptedBuildDescriptor, type ArtifactRunManifest, type ComparisonCatalog, type ComparisonInput, type ComparisonSource, type ContentIdentity } from "@afallon/contracts";
-import { EntityRefSchema, PublicReleaseSchema, STATIC_DOCUMENT_SCHEMA_IDS, StaticExclusionsSchema, StaticImagerySchema, type StaticImagery, StaticResourceReferenceSchema, StaticRootManifestSchema, StaticSearchIndexSchema, StaticUpdateSchema, type StaticUpdate, assertStaticResourceIdentity, assertStaticResourceReference, assertUpdateResourceIdentity, isPublicPageKind, resourceReference, type PublicationPlan, type PublicRelease, type StaticResourceReference } from "@afallon/contracts/public";
+import { EntityRefSchema, PublicReleaseSchema, PublishedArtworkSchema, type PublishedArtwork, STATIC_DOCUMENT_SCHEMA_IDS, StaticExclusionsSchema, StaticImagerySchema, type StaticImagery, StaticResourceReferenceSchema, StaticRootManifestSchema, StaticSearchIndexSchema, StaticUpdateSchema, type StaticUpdate, assertStaticResourceIdentity, assertStaticResourceReference, assertUpdateResourceIdentity, isPublicPageKind, resourceReference, type PublicationPlan, type PublicRelease, type StaticResourceReference } from "@afallon/contracts/public";
 import { queryCatalogSnapshot } from "./index-resources";
 import { comparisonPage, type ComparisonCohort } from "./update-comparison";
 
@@ -174,6 +174,15 @@ export async function publishedImagery(store: ArtifactStore, plan: PublicationPl
     if (value.buildId !== plan.buildId) throw new Error(`The published imagery of ${value.mapSpaceId} shows build ${value.buildId}, not ${plan.buildId}.`);
     return value;
   }));
+}
+
+/** The finished pictures that the plan carries over from the accepted publication of the same catalog. */
+export async function publishedArtwork(store: ArtifactStore, plan: PublicationPlan): Promise<PublishedArtwork | undefined> {
+  if (!plan.publishedArtwork) return undefined;
+  const value: unknown = JSON.parse((await store.readVerified(plan.publishedArtwork)).toString());
+  Assert(PublishedArtworkSchema, value);
+  if (value.catalogId !== plan.catalog.catalogId) throw new Error("The published pictures belong to another catalog.");
+  return value;
 }
 
 async function openComparisonCatalog(store: ArtifactStore, input: ComparisonCatalog): Promise<Database> {
