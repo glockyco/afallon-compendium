@@ -1,6 +1,7 @@
 // Operator tool: copies what a deployment and the next update need from the store of an accepted build into a new, small
 // store: the accepted descriptor, the catalogs, the pages of the publication, and the run record and content of each
-// reviewed input. It also keeps the original pictures and maps, which a correction of the published data reads again. The
+// reviewed input. It also keeps the original pictures and maps, which a correction of the published data reads again, and the evidence of
+// the mechanics rules. The
 // raw scans stay behind, because they take several GB and only a new catalog reads them.
 // usage: bun tools/update/keep-release.ts STORE TARGET     TARGET must not exist.
 import { copyFile, mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
@@ -8,6 +9,7 @@ import { dirname, join, resolve } from "node:path";
 import { Database } from "bun:sqlite";
 import { ArtifactStore, SEALED_RUNS_FILE } from "@afallon/artifacts";
 import type { AcceptedBuildDescriptor } from "@afallon/contracts";
+import type { MechanicsRules } from "@afallon/contracts/catalog";
 import { acceptedReleaseRoots } from "../../apps/compendium-cli/src/accept-update";
 
 const [source, target] = Bun.argv.slice(2).map((path) => resolve(path));
@@ -59,6 +61,11 @@ catalog.close();
 let lost = 0;
 for (const { sha256, bytes: size } of originals) { if (await exists(store.objectPath(sha256))) await keep({ sha256, bytes: size }); else lost++; }
 if (lost) warnings.push(`${lost} original pictures and maps are gone. A correction needs publishedArtwork and publishedImagery in its publish plan.`);
+// The next update checks each rule against its evidence. These files are small, and the game they came from is gone by then.
+const rules = JSON.parse(await readFile(join(import.meta.dir, "../..", "updates", descriptor.buildId, "mechanics-rules.json"), "utf8")) as MechanicsRules;
+let unproven = 0;
+for (const { object } of rules.evidence) { if (await exists(store.objectPath(object.sha256))) await keep(object); else unproven++; }
+if (unproven) warnings.push(`${unproven} evidence files of the mechanics rules are gone.`);
 // The comparison of the next update reads the pages of this publication from the store.
 const pages = join(import.meta.dir, "../..", descriptor.publicationRoot, "publications", descriptor.publication.root.sha256, "resources");
 for (const name of await readdir(pages)) await keep({ sha256: name.slice(0, 64), bytes: (await stat(join(pages, name))).size });
