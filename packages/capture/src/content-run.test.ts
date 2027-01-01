@@ -8,7 +8,7 @@ import { beginCaptureWorkspace, type CaptureWorkspace } from "./content-run";
 
 const input: ArtifactRunInput = {
   buildId: "25153357", operation: "capture", settings: { policy: "test" }, schemas: [],
-  implementationFingerprint: "a".repeat(64), cacheKey: "b".repeat(64), probeHashes: {}, diagnosticRevision: "test", inputs: {},
+  implementationFingerprint: "a".repeat(64), probeHashes: {}, diagnosticRevision: "test", inputs: {},
 };
 
 test("an interrupted capture retains available evidence after scratch removal without replacing selection", async () => {
@@ -25,7 +25,7 @@ test("an interrupted capture retains available evidence after scratch removal wi
     await successful.dispose();
     const selected = await readLatestSuccess(store, input.buildId, input.operation);
 
-    const interrupted = await beginCaptureWorkspace(store, { ...input, cacheKey: "c".repeat(64) });
+    const interrupted = await beginCaptureWorkspace(store, input);
     workspaces.push(interrupted);
     await writeFile(join(interrupted.directory, "tile.png"), "partial tile");
     await writeFile(join(interrupted.directory, "cleanup.json"), '{"state":"uncertain"}');

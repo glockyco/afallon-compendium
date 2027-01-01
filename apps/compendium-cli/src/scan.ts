@@ -55,10 +55,10 @@ export async function runScanCommand(runtime: Runtime, input: ScanCommandInput):
     const stateBundle = await createRuntimeStateProbeBundle();
     const traversalBundles = await createTraversalProbeBundles();
     const schemas = scanSchemaIdentities(collectorBundles);
-    const fingerprint = await fingerprintStep({ entrypoint: import.meta.path, buildId: input.buildId, settings: { character: input.config.character, targetTimeoutMs: requestedPlan.targetTimeoutMs }, schemas, inputs: { plan: planIdentity } });
+    const fingerprint = await fingerprintStep(import.meta.path);
     run = await beginArtifactRun(store, {
       buildId: input.buildId, operation: "scan", settings: { character: input.config.character, targetTimeoutMs: requestedPlan.targetTimeoutMs }, schemas,
-      implementationFingerprint: fingerprint.implementation, cacheKey: fingerprint.cacheKey, probeHashes: fingerprint.probeHashes,
+      implementationFingerprint: fingerprint.implementation, probeHashes: fingerprint.probeHashes,
       diagnosticRevision: input.diagnosticRevision, inputs: { plan: planIdentity },
     });
     await run.addArtifact("plan.json", planObject, { mediaType: "application/json", schemaId: schemaRegistry.identify(ScanPlanSchema).id });

@@ -76,7 +76,7 @@ type FixtureOptions = { priorVersion?: "v1" | "v2"; priorBuildId?: string; publi
 // The update workflow registers its release notes: a register run whose input is the Steam news item.
 async function registerReleaseNotes(store: ArtifactStore, title: string): Promise<{ object: ContentIdentity; manifest: ContentIdentity }> {
   const object = await store.putBytes(bytes(JSON.stringify({ gid: "1844115010498690", title, appid: 2597810, date: 1789900462 })));
-  const run = await beginArtifactRun(store, { buildId: BUILD_ID, operation: "register", settings: {}, schemas: [], implementationFingerprint: "5".repeat(64), cacheKey: "6".repeat(64), probeHashes: {}, diagnosticRevision: "test", inputs: {} });
+  const run = await beginArtifactRun(store, { buildId: BUILD_ID, operation: "register", settings: {}, schemas: [], implementationFingerprint: "5".repeat(64), probeHashes: {}, diagnosticRevision: "test", inputs: {} });
   await run.addArtifact("input", object, { mediaType: "application/octet-stream" });
   await run.succeed();
   const manifest = run.manifestIdentity;
@@ -133,7 +133,6 @@ async function fixture(options: FixtureOptions = {}): Promise<Fixture> {
       release: { version: options.publishedVersion ?? "0.16.2", dataDate, releaseNotes: options.publishedReleaseNotes === "other" ? otherNotes.object : releaseNotes.object } } },
     schemas: [],
     implementationFingerprint: "1".repeat(64),
-    cacheKey: "2".repeat(64),
     probeHashes: {},
     diagnosticRevision: "test",
     inputs: {},

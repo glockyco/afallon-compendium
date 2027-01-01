@@ -123,8 +123,6 @@ function namedIdentities(document: Record<string, unknown>): { objects: ContentI
     const identity = identityOf(value);
     if (identity) (manifestNames.has(name) ? manifests : objects).push(identity);
   }
-  const reuse = identityOf(record(document.reuse)?.sourceManifest);
-  if (reuse) manifests.push(reuse);
   for (const output of Array.isArray(document.outputs) ? document.outputs : []) {
     const content = identityOf(record(output)?.content);
     if (content) objects.push(content);

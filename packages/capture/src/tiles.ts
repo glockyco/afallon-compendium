@@ -202,8 +202,8 @@ export async function generateTiles(store: ArtifactStore, plan: TilePlan, option
     const inputs = { plan: planIdentity, profile: plan.profile, ...Object.fromEntries(plan.sources.map((source, index) => [`capture:${index}`, source])) };
     const schemas = [TilePlanSchema, TilePyramidSchema].map(schema => schemaRegistry.identify(schema)).map(({ id, sha256 }) => ({ id, sha256 }));
     const settings = { mapSpaceId: plan.mapSpaceId, tileSize: plan.tileSize ?? 256, zoomConvention: "global-lattice-fine-max" };
-    const fingerprint = await fingerprintStep({ entrypoint: resolve(import.meta.dir, "tiles.ts"), buildId: plan.buildId, settings, schemas, inputs });
-    run = await beginArtifactRun(store, { buildId: plan.buildId, operation: "tiles", settings, schemas, implementationFingerprint: fingerprint.implementation, cacheKey: fingerprint.cacheKey, probeHashes: fingerprint.probeHashes, diagnosticRevision: options.diagnosticRevision, inputs, inputManifests: plan.sources.map((_, index) => `capture:${index}`) });
+    const fingerprint = await fingerprintStep(resolve(import.meta.dir, "tiles.ts"));
+    run = await beginArtifactRun(store, { buildId: plan.buildId, operation: "tiles", settings, schemas, implementationFingerprint: fingerprint.implementation, probeHashes: fingerprint.probeHashes, diagnosticRevision: options.diagnosticRevision, inputs, inputManifests: plan.sources.map((_, index) => `capture:${index}`) });
   } finally { await lease.release(); }
   let result: TileGenerationResult;
   try {

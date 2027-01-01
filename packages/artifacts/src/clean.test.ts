@@ -14,7 +14,7 @@ const CURRENT = "200", OLD = "100";
 const encode = (value: string) => new TextEncoder().encode(value);
 
 function input(buildId: string, operation: string, inputs: Record<string, ContentIdentity> = {}): ArtifactRunInput {
-  return { buildId, operation, settings: {}, schemas: [], implementationFingerprint: "a".repeat(64), cacheKey: "b".repeat(64), probeHashes: {}, diagnosticRevision: "test", inputs };
+  return { buildId, operation, settings: {}, schemas: [], implementationFingerprint: "a".repeat(64), probeHashes: {}, diagnosticRevision: "test", inputs };
 }
 
 function policy(overrides: Partial<CleanPolicy> = {}): CleanPolicy {

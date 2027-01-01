@@ -129,22 +129,14 @@ const LogicalArtifactDefinition = Type.Object({
 export const LogicalArtifactSchema = schemaRegistry.register("compendium.logical-artifact.v2", LogicalArtifactDefinition).schema;
 export type LogicalArtifact = Static<typeof LogicalArtifactSchema>;
 
-const StepFingerprintDefinition = Type.Object({
-  implementation: Sha256,
-  cacheKey: Sha256,
-  transitiveModuleCount: Type.Integer({ minimum: 1 }),
-  probeHashes: Type.Record(Type.String(), Sha256),
-}, { additionalProperties: false });
-export const StepFingerprintSchema = schemaRegistry.register("compendium.step-fingerprint.v1", StepFingerprintDefinition).schema;
-export type StepFingerprint = Static<typeof StepFingerprintSchema>;
-
 const ArtifactRunInputDefinition = Type.Object({
   buildId: NonEmptyString,
   operation: NonEmptyString,
   settings: UnknownRecord,
   schemas: Type.Array(SchemaIdentityReferenceSchema),
   implementationFingerprint: Sha256,
-  cacheKey: Sha256,
+  // Runs up to January 2027 store this hash and the `reuse` below. Nothing reads them.
+  cacheKey: Type.Optional(Sha256),
   probeHashes: Type.Record(Type.String(), Sha256),
   diagnosticRevision: NonEmptyString,
   inputs: Type.Record(Type.String({ minLength: 1 }), ContentIdentitySchema),
@@ -176,7 +168,7 @@ const ArtifactRunManifestDefinition = Type.Object({
   execution: Type.Object({ host: NonEmptyString, pid: Type.Integer({ minimum: 1 }) }, { additionalProperties: false }),
   input: ArtifactRunInputSchema,
   outputs: Type.Array(LogicalArtifactSchema),
-  reuse: Type.Union([Type.Null(), Type.Object({ sourceRunId: NonEmptyString, sourceManifest: ContentIdentitySchema, outputNames: Type.Array(NonEmptyString) }, { additionalProperties: false })]),
+  reuse: Type.Optional(Type.Null()),
   timestamps: Type.Object({
     createdAt: NonEmptyString,
     updatedAt: NonEmptyString,

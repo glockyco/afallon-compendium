@@ -26,7 +26,7 @@ import { beginCaptureWorkspace } from "./content-run";
 test.each(["poll", "start-context"] as const)("early %s failure releases acquired stream holds and retains cleanup instead of empty readiness", async failurePoint => {
   const root = await realpath(await mkdtemp(join(tmpdir(), "afallon-readiness-")));
   const store = new ArtifactStore(root);
-  const runInput: ArtifactRunInput = { buildId: "build", operation: "capture", settings: {}, schemas: [], implementationFingerprint: "a".repeat(64), cacheKey: "b".repeat(64), probeHashes: {}, diagnosticRevision: "test", inputs: {} };
+  const runInput: ArtifactRunInput = { buildId: "build", operation: "capture", settings: {}, schemas: [], implementationFingerprint: "a".repeat(64), probeHashes: {}, diagnosticRevision: "test", inputs: {} };
   const workspace = await beginCaptureWorkspace(store, runInput);
   const config: CompendiumConfig = { gamePath: root, outputRoot: root, runtimeOutputRoot: root, hotreplUrl: "http://test", character: "research", finalSceneNativeId: 1, finalScenePath: "Assets/World.unity", timeoutMs: 1000 };
   const frame = { center: { x: 0, z: 0 }, worldSize: { x: 10, z: 10 }, cameraY: 20, nearClip: 1, farClip: 30 };

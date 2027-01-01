@@ -33,7 +33,7 @@ export async function publicationFixture(root: string, buildId = "build", includ
     }
   } finally { db.close(); }
   const catalog = await store.putFile(databasePath);
-  const catalogRun = await beginArtifactRun(store, { buildId, operation: "catalog", inputs: {}, settings: {}, schemas: [], implementationFingerprint: "a".repeat(64), cacheKey: "b".repeat(64), probeHashes: {}, diagnosticRevision: "test" });
+  const catalogRun = await beginArtifactRun(store, { buildId, operation: "catalog", inputs: {}, settings: {}, schemas: [], implementationFingerprint: "a".repeat(64), probeHashes: {}, diagnosticRevision: "test" });
   try {
     await catalogRun.addArtifact("catalog.sqlite", catalog, { mediaType: "application/vnd.sqlite3", schemaId: "compendium.catalog.v2", references: [imagery, emptyImagery, tile].map(({ sha256, bytes }) => ({ kind: "object" as const, content: { sha256, bytes } })) });
     await catalogRun.succeed();

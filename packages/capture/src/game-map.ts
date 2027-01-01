@@ -153,8 +153,8 @@ export async function generateGameMap(store: ArtifactStore, planPath: string, op
   const inputs = { plan: planIdentity, image: imageIdentity, profile: profileIdentity, ...Object.fromEntries(reviewIdentities.map((identity, index) => [`review:${index}`, identity])) };
   const schemas = [IllustrationPlanSchema, CatalogImagerySchema].map(schema => schemaRegistry.identify(schema)).map(({ id, sha256 }) => ({ id, sha256 }));
   const settings = { tileSize: TILE_SIZE, coordinateSystem: "map-space-xy", pixelConvention: "top-left-edges" };
-  const fingerprint = await fingerprintStep({ entrypoint: resolve(import.meta.dir, "game-map.ts"), buildId: plan.buildId, settings, schemas, inputs });
-  const run = await beginArtifactRun(store, { buildId: plan.buildId, operation: "game-map", settings, schemas, implementationFingerprint: fingerprint.implementation, cacheKey: fingerprint.cacheKey, probeHashes: fingerprint.probeHashes, diagnosticRevision: options.diagnosticRevision, inputs, inputManifests: [] });
+  const fingerprint = await fingerprintStep(resolve(import.meta.dir, "game-map.ts"));
+  const run = await beginArtifactRun(store, { buildId: plan.buildId, operation: "game-map", settings, schemas, implementationFingerprint: fingerprint.implementation, probeHashes: fingerprint.probeHashes, diagnosticRevision: options.diagnosticRevision, inputs, inputManifests: [] });
   try {
     await run.setPhase("execution");
     const frame = plan.registration.mapFromPixelEdge, toPixel = inverse(frame), maxZoom = chooseMaxZoom(frame);
@@ -187,8 +187,8 @@ export async function generateGameMap(store: ArtifactStore, planPath: string, op
     const sourceManifest = run.manifestIdentity!;
     const sourceImagery = { sha256: imageryObject.sha256, bytes: imageryObject.bytes };
     const catalogInputs = { sourceImagery, sourceManifest };
-    const catalogFingerprint = await fingerprintStep({ entrypoint: resolve(import.meta.dir, "game-map.ts"), buildId: plan.buildId, settings: { stage: "catalog-evidence" }, schemas, inputs: catalogInputs });
-    const catalogRun = await beginArtifactRun(store, { buildId: plan.buildId, operation: "game-map-catalog", settings: { stage: "catalog-evidence" }, schemas, implementationFingerprint: catalogFingerprint.implementation, cacheKey: catalogFingerprint.cacheKey, probeHashes: catalogFingerprint.probeHashes, diagnosticRevision: options.diagnosticRevision, inputs: catalogInputs, inputManifests: ["sourceManifest"] });
+    const catalogFingerprint = await fingerprintStep(resolve(import.meta.dir, "game-map.ts"));
+    const catalogRun = await beginArtifactRun(store, { buildId: plan.buildId, operation: "game-map-catalog", settings: { stage: "catalog-evidence" }, schemas, implementationFingerprint: catalogFingerprint.implementation, probeHashes: catalogFingerprint.probeHashes, diagnosticRevision: options.diagnosticRevision, inputs: catalogInputs, inputManifests: ["sourceManifest"] });
     try {
       await catalogRun.setPhase("execution");
       const catalogImagery: CatalogImagery = { ...imagery, inputs: [...imagery.inputs, sourceImagery], manifests: [sourceManifest] };

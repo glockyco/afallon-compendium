@@ -47,7 +47,7 @@ export async function runGameUpdate(input: {
     previousBuildId: previousIdentity.buildId,
     currentBuildId: currentIdentity.buildId,
   };
-  const fingerprint = await fingerprintStep({ entrypoint: import.meta.path, buildId: currentIdentity.buildId, settings, schemas: [schema], inputs: {} });
+  const fingerprint = await fingerprintStep(import.meta.path);
   const run = await beginArtifactRun(store, {
     buildId: currentIdentity.buildId,
     operation: "update",
@@ -56,7 +56,6 @@ export async function runGameUpdate(input: {
     inputs: {},
     diagnosticRevision: await (input.revision ?? toolRevision)(),
     implementationFingerprint: fingerprint.implementation,
-    cacheKey: fingerprint.cacheKey,
     probeHashes: fingerprint.probeHashes,
   });
   try {

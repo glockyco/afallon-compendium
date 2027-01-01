@@ -26,7 +26,7 @@ async function cli(args: string[]): Promise<{ exitCode: number; stdout: string; 
 }
 
 async function succeededRun(store: ArtifactStore, content: string) {
-  const run = await beginArtifactRun(store, { buildId: "25653798", operation: "scan", settings: {}, schemas: [], implementationFingerprint: "a".repeat(64), cacheKey: "b".repeat(64), probeHashes: {}, diagnosticRevision: "test", inputs: {} });
+  const run = await beginArtifactRun(store, { buildId: "25653798", operation: "scan", settings: {}, schemas: [], implementationFingerprint: "a".repeat(64), probeHashes: {}, diagnosticRevision: "test", inputs: {} });
   try {
     const object = await run.putBytes(new TextEncoder().encode(content));
     await run.addArtifact("result.bin", object, { mediaType: "application/octet-stream" });

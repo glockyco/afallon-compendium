@@ -101,7 +101,6 @@ export async function verifyArtifactRunClosure(
     expanded.add(identity.sha256);
   };
   const walk = async (current: ArtifactRunManifest, prefix: string): Promise<void> => {
-    if (current.reuse !== null) await dependency(current.reuse.sourceManifest, `${prefix}/reuse:${current.reuse.sourceRunId}`, current.reuse.sourceRunId);
     const manifests = new Set(current.input.inputManifests ?? []);
     for (const [name, identity] of Object.entries(current.input.inputs)) {
       const attribution = `${prefix}/input:${name}`;

@@ -36,7 +36,7 @@ test("catalog warnings name the accepted unreleased group and seed that gains a 
         catalog: { catalogId, manifest: content, object: content }, presentation: content,
         release: { version: "0.16.1", dataDate: "2026-01-01", releaseNotes: content },
       };
-      const run = await beginArtifactRun(store, { buildId: presentation.buildId, operation: "publish", settings: { plan }, schemas: [], implementationFingerprint: "a".repeat(64), cacheKey: "b".repeat(64), probeHashes: {}, diagnosticRevision: "test", inputs: { presentation: content } });
+      const run = await beginArtifactRun(store, { buildId: presentation.buildId, operation: "publish", settings: { plan }, schemas: [], implementationFingerprint: "a".repeat(64), probeHashes: {}, diagnosticRevision: "test", inputs: { presentation: content } });
       try { await run.succeed(); } finally { await run.release(); }
       const descriptor: AcceptedBuildDescriptor = {
         schemaVersion: "compendium.accepted-build.v1", acceptedAt: "2026-01-02T00:00:00Z", releaseVersion: plan.release.version, buildId: presentation.buildId,

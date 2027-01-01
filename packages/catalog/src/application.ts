@@ -33,9 +33,9 @@ export async function assembleCatalogFromPlan(store: ArtifactStore, input: Catal
     planObject = { sha256: storedPlan.sha256, bytes: storedPlan.bytes };
     const inputs = { ...declaredInputs, plan: planObject };
     const schemas = [CatalogPlanSchema, CatalogImagerySchema, MapSpaceProfileSchema, CoverageReviewSchema, CoveragePolicySchema, MechanicsRulesSchema].map((schema) => { const identity = schemaRegistry.identify(schema); return { id: identity.id, sha256: identity.sha256 }; });
-    const fingerprint = await fingerprintStep({ entrypoint: import.meta.path, buildId: plan.buildId, settings, schemas, inputs });
+    const fingerprint = await fingerprintStep(import.meta.path);
     implementation = fingerprint.implementation;
-    run = await beginArtifactRun(store, { buildId: plan.buildId, operation: "catalog", diagnosticRevision: options.diagnosticRevision, settings, schemas, inputs, inputManifests: plan.scans.map((identity) => `scan:${identity.sha256}`), implementationFingerprint: fingerprint.implementation, cacheKey: fingerprint.cacheKey, probeHashes: fingerprint.probeHashes });
+    run = await beginArtifactRun(store, { buildId: plan.buildId, operation: "catalog", diagnosticRevision: options.diagnosticRevision, settings, schemas, inputs, inputManifests: plan.scans.map((identity) => `scan:${identity.sha256}`), implementationFingerprint: fingerprint.implementation, probeHashes: fingerprint.probeHashes });
   } finally {
     await lease.release();
   }

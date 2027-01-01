@@ -203,10 +203,10 @@ export async function publishFromPlan(store: ArtifactStore, plan: PublicationPla
     return { id: schema.id, sha256: schema.sha256 };
   });
   const settings = { plan };
-  const fingerprint = await fingerprintStep({ entrypoint: import.meta.path, buildId: plan.buildId, inputs, settings, schemas });
+  const fingerprint = await fingerprintStep(import.meta.path);
   const run = await beginArtifactRun(store, {
     buildId: plan.buildId, operation: "publish", inputs, inputManifests: ["catalogManifest"], settings, schemas,
-    implementationFingerprint: fingerprint.implementation, cacheKey: fingerprint.cacheKey, probeHashes: fingerprint.probeHashes,
+    implementationFingerprint: fingerprint.implementation, probeHashes: fingerprint.probeHashes,
     diagnosticRevision: options.diagnosticRevision,
   });
   let lease: ActiveArtifactLease | undefined;

@@ -13,12 +13,12 @@ export async function registerInput(input: {
   const expected = { sha256: await hashFile(input.file), bytes: before.size };
   const settings = { source: expected, schemaId: input.schemaId ?? null };
   const schemas = schema === undefined ? [] : [{ id: schema.id, sha256: schema.sha256 }];
-  const fingerprint = await fingerprintStep({ entrypoint: import.meta.path, buildId: input.buildId, settings, schemas, inputs: {} });
+  const fingerprint = await fingerprintStep(import.meta.path);
   const store = new ArtifactStore(input.storeRoot);
   const run = await beginArtifactRun(store, {
     buildId: input.buildId, operation: "register", settings, schemas, inputs: {},
     diagnosticRevision: await toolRevision(), implementationFingerprint: fingerprint.implementation,
-    cacheKey: fingerprint.cacheKey, probeHashes: fingerprint.probeHashes,
+    probeHashes: fingerprint.probeHashes,
   });
   let object: ContentIdentity;
   try {

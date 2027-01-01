@@ -73,7 +73,7 @@ export async function beginArtifactRun(store: ArtifactStore, input: ArtifactRunI
     const updatedAt = new Date().toISOString();
     return {
       schemaVersion: "compendium.artifact-run.v2", revision, runId, phase, execution,
-      input: normalizedInput, outputs: structuredClone(outputs), reuse: null,
+      input: normalizedInput, outputs: structuredClone(outputs),
       timestamps: { createdAt, updatedAt, completedAt: status === "running" ? null : updatedAt },
       status, failure,
     };

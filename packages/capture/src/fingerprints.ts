@@ -48,20 +48,13 @@ export async function captureRunInput(input: CaptureFingerprintInput): Promise<A
   const settings = { character: input.character, policy: input.policy, ...input.settings };
   const inputs: Record<string, ContentIdentity> = { ...input.evidence, plan: input.plan, profile: input.profile };
   if (input.survey !== null) inputs.survey = input.survey;
-  const fingerprint = await fingerprintStep({
-    entrypoint: resolve(import.meta.dir, "capture-step.ts"),
-    buildId: input.buildId,
-    settings,
-    schemas,
-    inputs,
-  });
+  const fingerprint = await fingerprintStep(resolve(import.meta.dir, "capture-step.ts"));
   return {
     buildId: input.buildId,
     operation: "capture",
     settings,
     schemas,
     implementationFingerprint: fingerprint.implementation,
-    cacheKey: fingerprint.cacheKey,
     probeHashes: fingerprint.probeHashes,
     diagnosticRevision: input.diagnosticRevision,
     inputs,
