@@ -183,4 +183,5 @@ To read it again after an update, decompile the same methods as the [native anal
 ## Small findings in the files of the game
 
 - The challenge window of the Logging Camp says "Defeat the entlings", with milestones at 20, 40 and 60 and a timer of 2 minutes (`ChallengeStoneHUD` in `level22`).
-- The spawner of Gorehide the Maw is switched off in the loaded scene. The Deadfall Bait Stone 7 m away runs an event when it is used, and the quest text tells the player to use it first and again after a retreat. Nobody has tried it in the running game.
+- The spawner of Gorehide the Maw is switched off in the loaded scene. The Deadfall Bait Stone beside it starts the `HuntTanneryDirector`, which holds that spawner (`level30`). The quest text tells the player to use the stone first, and again after a retreat.
+- All 628 `RPGNpc` records in `resources.assets` have an empty `factionRewards`, so no kill changes a faction standing. The scan doesn't record this field. UnityPy reads it with a type tree from the `cpp2il_out` folder of MelonLoader.
