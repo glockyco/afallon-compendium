@@ -148,3 +148,18 @@ The class and race pairs were 0/6, 1/1, 5/7 and 7/6. Each character started at l
 - A missing row proves nothing. Treat it as unknown, not as undiscovered or not killed.
 - These saves were below 400 KB. An older save held about 102 MB of item instances.
 - Repeatable quests, spent talent points, worn gear, currencies and party members were not checked.
+
+## Checked claims about build 27015156
+
+Each claim was tried in a separate copy of the game on 1 January 2027, with the research character at level 22.
+
+| Claim | Source | Result |
+| --- | --- | --- |
+| Party members block your jumps | Player | Wrong. The player walks through a member from all four sides and lands on the ground when falling onto one, also after a change of area. With the collision switched on for comparison, the same walk stops. |
+| The plate of Secrets Behind Bars is in a side room | Player | Right. It covers about 4 by 4 m, has the material of the floor and needs no quest. |
+| The gate of the Castle Ruins stays open from Descent into Darkness on | Patch notes 0.16.7 | Not seen. It was closed after each new visit, with the quest active and with it turned in. The quests were added to the character in memory. A trigger behind the gate opens it from the dungeon side. |
+| The chamber gate of the Castle Dungeons stays open | Patch notes 0.16.7 | Not seen. It opens at its spot with the quest The Sealed Chambers and was closed on the next visit. |
+| A Hunter's beast uses Guarding Snarl | Player | Right. The Hunter definition names Fanglash and Guarding Snarl, and the beast's behavior has only these two. |
+| Party members never choose Need above their level | Patch notes 0.16.7 | Wrong for three of four members. They chose Need for items up to level 40. Agra Emberhide, who has a class level of her own, stayed within it. |
+| Fallen members come back after a change of area or at the graveyard | Patch notes 0.15.0 | Right, both tried. |
+| The party stays outside a challenge | Game code | Right. It waits outside and is back after the challenge. |

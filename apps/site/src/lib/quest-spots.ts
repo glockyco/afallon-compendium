@@ -11,6 +11,6 @@ export const questSpots = {
 
 /** What a quest spot is, for the map, because the game gives these objects no name. */
 export const QUEST_SPOT_NOTES: Readonly<Record<string, { title: string; summary: string }>> = {
-  [questSpots.castlePlate]: { title: 'Pressure Plate', summary: 'Step on it to open the gate one floor below.' },
-  [questSpots.chamberGate]: { title: 'Chamber Gate', summary: 'Walk over this spot to open the gate to the chamber.' },
+  [questSpots.castlePlate]: { title: 'Pressure Plate', summary: 'Step on it to open the gate one floor below. It looks like the rest of the floor.' },
+  [questSpots.chamberGate]: { title: 'Chamber Gate', summary: 'With the quest The Sealed Chambers, walk over this spot to open the gate to the chamber.' },
 };

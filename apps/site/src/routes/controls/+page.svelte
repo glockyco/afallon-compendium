@@ -22,7 +22,7 @@
     </header>
     <section class="c-stack" id="action-bar">
       <h2>Action Bar</h2>
-      <p>The action bar is locked at first. To move <a class="c-link" href={base + '/abilities/'}>skills</a> or take them off, open Settings, then Controls, and turn off "Lock action bar". Now you can drag skills to another slot, or drag them away from the bar to remove them.</p>
+      <p>The action bar is locked at first. To move <a class="c-link" href={base + '/abilities/'}>skills</a> or take them off, open Settings, then Controls, and turn off "Lock Action Bar". Now you can drag skills to another slot, or drag them away from the bar to remove them.</p>
       <p>To add a skill, press C, open Talents and drag the skill onto the bar. You can drop it on top of an old skill to replace that one.</p>
       <p>To get talent points back, <a class="c-link" href={base + '/mechanics/character-progression/#talent-points'}>right-click a talent</a>.</p>
     </section>
@@ -35,7 +35,13 @@
         <tbody>
           <tr><td>F</td><td>Talk, <a class="c-link" href={base + '/mechanics/crafting-and-gathering/#node-selection'}>gather</a> and use objects</td></tr>
           <tr><td>Q and E</td><td>Strafe</td></tr>
+          <tr><td>Left Shift</td><td>Sprint</td></tr>
+          <tr><td>Left Alt</td><td>Dodge roll</td></tr>
+          <tr><td>Tab</td><td>Next target</td></tr>
           <tr><td>Z</td><td>Keep walking</td></tr>
+          <tr><td>I</td><td>Bag</td></tr>
+          <tr><td>M</td><td>Map</td></tr>
+          <tr><td>G</td><td>Adventure Guide</td></tr>
           <tr><td>C</td><td>Character and <a class="c-link" href={base + '/classes/'}>talents</a></td></tr>
           <tr><td>L</td><td><a class="c-link" href={base + '/quests/'}>Quest</a> log</td></tr>
         </tbody>

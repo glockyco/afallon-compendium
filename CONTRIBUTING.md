@@ -96,6 +96,7 @@ Start from what a player wants to find out or do. `assert:deployment` checks the
 - Mention a chance only when the page shows or names it.
 - Put the answer most readers come for first. Give the sections of a mechanics page topic headings, not numbers or steps, and don't repeat the overview in them.
 - Give every control a target of at least 24 by 24 CSS pixels.
+- Check what players, patch notes or the developer say in the game data or in the running game before you write it on a page. Leave it out if you can't. For build 27015156, a player's tip about jumping and two lines of the patch notes turned out to be wrong.
 - Link the Steam Guide without describing it. Name maintainers or link their projects only with details they provided.
 
 The beginner and profession guides describe routes that were played in the game. Before you change one, read the [notes from those runs](apps/site/planning-evidence.md) and confirm each stop on the map and in the world. A spot where a resource can spawn does not guarantee that item.

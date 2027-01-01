@@ -67,27 +67,29 @@
   </Section>
 {:else if refs?.slug === 'secrets-behind-bars'}
   <Section id="directions" title="Open the locked gate">
-    <p>A pressure plate opens the gate in the <EntityLink ref={refs.castleRuins} {registry} prose hideFallbackIcon />. Go up one floor from the gate and step on the plate in the side room. This also completes the objective.</p>
+    <p>A pressure plate opens the gate in the <EntityLink ref={refs.castleRuins} {registry} prose hideFallbackIcon />. It is in a room on the upper floor, almost exactly above the gate.</p>
+    <p>From the gate, head southeast through the ruins to the wide stairs and go up. Then follow the hallway northwest. The room is on the left and has a burning torch on a stand. The plate looks just like the rest of the floor, so walk through the middle of the room. This also completes the objective.</p>
     <a class="c-link" href={spotOnMap(questSpots.castlePlate)}>Show the pressure plate on the map</a>
-    <p>If the gate is closed when you get back, step on the plate again. You can also open the gate with a <EntityLink ref={refs.skeletonKey} {registry} prose hideFallbackIcon />, which uses up the key.</p>
+    <p>The gate closes again when you leave the ruins. To open it from this side, step on the plate again or use a <EntityLink ref={refs.skeletonKey} {registry} prose hideFallbackIcon />, which uses up the key. From the other side, it opens when you walk up to it.</p>
   </Section>
 {:else if refs?.slug === 'descent-into-darkness'}
   <Section id="directions" title="Enter the dungeons">
     <p>Go through the gate that you opened in <EntityLink ref={refs.previous} {registry} prose hideFallbackIcon label="the last quest" /> and into the <EntityLink ref={refs.castleDungeons} {registry} prose hideFallbackIcon />. <EntityLink ref={refs.lysander} {registry} prose hideFallbackIcon label="Lysander" /> comes with you.</p>
-    <p>From this quest on the gate stays open, even after you log out. If you find it closed anyway, step on the pressure plate again. It is one floor above the gate.</p>
+    <p>If the gate is closed, step on the pressure plate on the upper floor again.</p>
     <a class="c-link" href={spotOnMap(questSpots.castlePlate)}>Show the pressure plate on the map</a>
   </Section>
 {:else if refs?.slug === 'the-sealed-chambers'}
   <Section id="directions" title="Open the chamber gate">
-    <p>Open the map below and walk over the spot that it shows in the <EntityLink ref={refs.castleDungeons} {registry} prose hideFallbackIcon />. This opens the gate to the chamber. The gate stays open, even after you log out.</p>
+    <p>Once you have this quest, walk over a certain spot in the <EntityLink ref={refs.castleDungeons} {registry} prose hideFallbackIcon />. This opens the gate to the chamber, which is further south.</p>
     <a class="c-link" href={spotOnMap(questSpots.chamberGate)}>Show the spot on the map</a>
+    <p>The gate closes again when you leave the dungeons. Walk over the same spot to open it again.</p>
   </Section>
 {:else if refs?.slug === 'up-up-and-away'}
   <Section id="directions" title="Get up to the observatory">
     <ol class="c-steps c-groups" role="list">
       <li class="c-stack">
         <h3>Take the crate and the potions</h3>
-        <p>Dismiss <a class="c-link" href={base + '/mechanics/adventurers/#meeting-and-inviting'}>your party</a> first, because party members can block your jumps. Pick up the supply crate near <EntityLink ref={refs.tibbick} {registry} prose hideFallbackIcon />. Then open the crate of potions beside it for 2 <EntityLink ref={refs.potion} {registry} prose hideFallbackIcon label="Strong Potions of Speed" />. They are with the quest items in your bag.</p>
+        <p>Pick up the supply crate near <EntityLink ref={refs.tibbick} {registry} prose hideFallbackIcon />. Then open the crate of potions beside it for 2 <EntityLink ref={refs.potion} {registry} prose hideFallbackIcon label="Strong Potions of Speed" />. They are with the quest items in your bag.</p>
         <a class="c-link" href={spotOnMap(questSpots.supplyCrate)}>Show the crate on the map</a>
       </li>
       <li class="c-stack">
