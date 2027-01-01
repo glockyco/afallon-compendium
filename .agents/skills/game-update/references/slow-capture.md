@@ -1,0 +1,3 @@
+# Find out why a capture is slow
+
+To diagnose a slow capture, run `bun run compendium capture --config FILE --plan FILE --candidate --timing-trace FILE`. Set `--timing-trace` to a new file in an existing directory outside the artifact store. Timing is off without the flag. A timed run samples idle Unity frame progress over ten seconds before it starts capture. Trace lines are written as the command runs and are not capture artifacts. Each JSON line has `schemaVersion`, `event`, `hostMs` (monotonic milliseconds since opening the trace), and optional `details`. Native events include Unity `frame`, Stopwatch `ticks`, and `ticksPerSecond` in `details`. Compare native timestamps only with other native timestamps, not with `hostMs`.
