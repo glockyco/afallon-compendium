@@ -84,6 +84,12 @@
     <a class="c-link" href={spotOnMap(questSpots.chamberGate)}>Show the spot on the map</a>
     <p>The gate closes again when you leave the dungeons. Walk over the same spot to open it again.</p>
   </Section>
+{:else if refs?.slug === 'the-maw-revealed'}
+  <Section id="directions" title="Place the bait first">
+    <p>Use the Deadfall Bait Stone. <EntityLink ref={refs.gorehide} {registry} prose hideFallbackIcon /> only appears after that, right beside the stone.</p>
+    <a class="c-link" href={spotOnMap(questSpots.baitStone)}>Show the bait stone on the map</a>
+    <p>If you have to retreat, use the stone again.</p>
+  </Section>
 {:else if refs?.slug === 'up-up-and-away'}
   <Section id="directions" title="Get up to the observatory">
     <ol class="c-steps c-groups" role="list">

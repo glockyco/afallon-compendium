@@ -1,5 +1,6 @@
 // Reviewed map spots of the quest directions. The deployment audit checks that the map shows each one.
 export const questSpots = {
+  baitStone: '33bf93ebaad1e5417d0ead1800e71281fe5b94b45838827015a5854dd7aa9997',
   castlePlate: 'ba5cb0eb7e8367c673b0b8e48ae00699196369154c1c5828c1ac3191605e936e',
   chamberGate: '5b102f6f427a773f17ca7bf94dbdc3cb98cbbd4e4f03573333e4a15f84d104eb',
   supplyCrate: '4591c6e9ebeb0961210913750d7f0f8e0f4806441ec5be00cee697d5a94e87bc',

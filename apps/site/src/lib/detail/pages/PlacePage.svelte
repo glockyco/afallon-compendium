@@ -46,6 +46,8 @@
   $: variant = document.variantOf?.key === OVERWORLD_KEY ? undefined : document.variantOf;
   $: inhabitants = placeCreatureRows(document.bosses, document.creatures);
   $: quests = placeQuestRows(document.quests, document.questObjectives, document.questTurnIns);
+  /** An area that covers a whole cave has no list of its own. */
+  $: empty = !inhabitants.bosses.length && !inhabitants.creatures.length && !document.npcs.length && !quests.length && !document.resources.length && !document.containers.length && !document.lootObjects.length && !document.regions.length;
   $: hasSide = document.startingRaces.length > 0 || document.challengeStoneStart !== undefined || document.entrances.length > 0
     || document.dungeonFinder !== undefined || document.timedDungeon !== undefined || document.services.length > 0 || Boolean(document.heroicConsoles?.length);
   $: identity = [
@@ -69,7 +71,7 @@
         {#if artwork}<img class="artwork" src={`${base}/data/${artwork.url}`} width={artwork.width} height={artwork.height} alt={`${document.ref.name} artwork`} />{/if}
         {#if variant}<p>A challenge version of <EntityLink ref={variant} {registry} />.</p>{/if}
         {#if document.challengeStoneStart && CHALLENGE_GOALS[document.ref.slug!]}<p><LinkedText text={CHALLENGE_GOALS[document.ref.slug!]!.text} {registry} /> Your party stays outside.</p>{/if}
-        {#if document.parent}<p>Part of <EntityLink ref={document.parent} {registry} />.</p>{/if}
+        {#if document.parent}<p>Part of <EntityLink ref={document.parent} {registry} />.{#if empty}{" "}Its page lists what you can find there.{/if}</p>{/if}
         {#if summary.length}
           <div class="place-contents">
             <nav class="answer-links" aria-label="Explore this place">

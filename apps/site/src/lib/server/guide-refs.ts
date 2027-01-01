@@ -142,6 +142,8 @@ export function questGuide(entries: PublicSearchEntry[], slug: string) {
       return { slug, previous: ref('quests', 'secrets-behind-bars'), lysander: ref('npcs', 'lysander-blazeborn'), castleDungeons: ref('places', 'castle-dungeons') } as const;
     case 'the-sealed-chambers':
       return { slug, castleDungeons: ref('places', 'castle-dungeons') } as const;
+    case 'the-maw-revealed':
+      return { slug, gorehide: ref('npcs', 'gorehide-the-maw') } as const;
     case 'up-up-and-away':
       return { slug, potion: ref('items', 'strong-potion-of-speed'), tibbick: ref('npcs', 'tibbick'), observatory: ref('places', 'wards-observatory'), caelum: ref('npcs', 'archmage-caelum-ward') } as const;
     case 'carvings-in-the-deep':
