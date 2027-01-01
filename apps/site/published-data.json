@@ -1,0 +1,19 @@
+{
+  "publicationId": "bffcb3bf385f7cf9496e2d12ac20a84ee03ffefbbc36aebec22d93a98bccad84",
+  "archives": [
+    {
+      "name": "map-pictures.tar.gz",
+      "release": "data-27015156-bffcb3bf385f",
+      "bytes": 387608580,
+      "sha256": "d7ee67a1047a962b005a6cec88a208fb8d63bf3d389047b77d29ad85feecdba1",
+      "contents": "4958c52c6600b8278f3b5f1d8de950b59fad96471ea0b5ac3d2bc3457f45615b"
+    },
+    {
+      "name": "pages.tar.gz",
+      "release": "data-27015156-bffcb3bf385f",
+      "bytes": 29794088,
+      "sha256": "1458be2fb895130107801a20d17406d34a7eb52bc5dc53ef65f7d6838e6924a7",
+      "contents": "018cc8dff6894b6b880d94d05988472b9582b90cd84e01b8d9800d4cd544a761"
+    }
+  ]
+}

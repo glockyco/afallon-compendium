@@ -1,53 +1,53 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { downloadPublication } from "./download-publication";
-import { readPublicationBaseline } from "./publication-graph";
+import { packArchives } from "./release-data";
 
 const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
-const root = mkdtempSync(join(tmpdir(), "afallon-download-"));
+let root: string, source: string;
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), "afallon-download-")); source = join(root, "source");
+  for (const folder of ["source/assets", "source/resources", "packed"]) mkdirSync(join(root, folder), { recursive: true });
+});
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
-/** Serves a publication with one resource. `answer` can replace the response to a request. */
-function serve(path: (hash: string) => string, answer: (pathname: string) => Response | undefined) {
-  const resource = JSON.stringify({ schemaVersion: "test.resource", rows: [] });
-  const publication = JSON.stringify({ schemaVersion: "test.root", list: { path: path(sha256(resource)), schemaId: "test.resource", sha256: sha256(resource), bytes: resource.length } });
-  const files: Record<string, string> = {
-    "/_deployment.json": JSON.stringify({ publicationSha256: sha256(publication) }),
-    "/data/publication.json": publication,
-    [`/data/resources/${sha256(resource)}.json`]: resource,
-  };
-  const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(request) {
-    const { pathname } = new URL(request.url);
-    return answer(pathname) ?? new Response(files[pathname] ?? "missing", { status: pathname in files ? 200 : 404 });
-  } });
-  return { server, origin: server.url.origin, publicationId: sha256(publication) };
+function addPages(text: string): string {
+  writeFileSync(join(source, "publication.json"), text);
+  return sha256(text);
 }
 
-test("repeats failed and damaged downloads and selects the complete publication", async () => {
-  let requests = 0;
-  const { server, origin, publicationId } = serve((hash) => `resources/${hash}.json`, (pathname) => {
-    if (!pathname.startsWith("/data/resources/")) return undefined;
-    requests++;
-    return requests === 1 ? new Response("busy", { status: 503 }) : requests === 2 ? new Response("damaged") : undefined;
-  });
-  try {
-    await downloadPublication(root, origin, 1);
-    const selection = JSON.parse(readFileSync(join(root, "selected.json"), "utf8"));
-    expect(selection.root.sha256).toBe(publicationId);
-    expect(readPublicationBaseline(join(root, selection.directory)).resources.size).toBe(1);
-    expect((await downloadPublication(root, origin, 1)).downloadedFiles).toBe(0);
-  } finally { server.stop(true); }
+test("uploads the map pictures again only when they change", () => {
+  const picture = join(source, "assets", `${sha256("one")}.webp`);
+  writeFileSync(picture, "one");
+  const first = packArchives(source, addPages("{}"), "data-1", join(root, "packed"));
+  expect(first.packed.length).toBe(2);
+
+  const second = packArchives(source, addPages('{"new":1}'), "data-2", join(root, "packed"), first.data);
+  expect(second.data.archives.map(({ release }) => release)).toEqual(["data-1", "data-2"]);
+  expect(second.packed).toEqual([join(root, "packed", "pages.tar.gz")]);
+
+  writeFileSync(join(source, "assets", `${sha256("two")}.webp`), "two");
+  const third = packArchives(source, sha256('{"new":1}'), "data-3", join(root, "packed"), second.data);
+  expect(third.data.archives.map(({ release }) => release)).toEqual(["data-3", "data-2"]);
 });
 
-test("selects nothing when a file stays damaged or its path leaves the folder", async () => {
-  for (const [path, error] of [[(hash: string) => `resources/${hash}.json`, "Could not download"], [() => "../outside.json", "Unsafe"]] as const) {
-    const { server, origin } = serve(path, (pathname) => pathname.startsWith("/data/resources/") ? new Response("damaged") : undefined);
-    try {
-      await expect(downloadPublication(root, origin, 1)).rejects.toThrow(error);
-      expect(existsSync(join(root, "selected.json"))).toBe(false);
-    } finally { server.stop(true); }
-  }
+test("repeats a failed download and selects nothing when the archive is not the recorded one", async () => {
+  writeFileSync(join(source, "assets", `${sha256("one")}.webp`), "one");
+  const { data } = packArchives(source, addPages("{}"), "data-1", join(root, "packed"));
+  const requests: string[] = [];
+  const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(request) {
+    const { pathname } = new URL(request.url);
+    requests.push(pathname);
+    if (requests.length === 1) return new Response("busy", { status: 503 });
+    return new Response(pathname.endsWith("/pages.tar.gz") ? "damaged" : readFileSync(join(root, "packed", pathname.split("/").at(-1)!)));
+  } });
+  const target = join(root, "target");
+  try {
+    await expect(downloadPublication(target, data, server.url.origin, 1)).rejects.toThrow("pages.tar.gz in 4 attempts");
+    expect(requests.slice(0, 3)).toEqual(["/data-1/map-pictures.tar.gz", "/data-1/map-pictures.tar.gz", "/data-1/pages.tar.gz"]);
+    expect(existsSync(join(target, "selected.json"))).toBe(false);
+  } finally { server.stop(true); }
 });
