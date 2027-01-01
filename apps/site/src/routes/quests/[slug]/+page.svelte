@@ -6,5 +6,5 @@
 </script>
 
 <EntityPage {data}>
-  {#if data.page.kind === 'quests'}<QuestPage document={data.page.document} registry={data.registry} guideRefs={data.guideRefs} nearby={data.nearby} />{/if}
+  {#if data.page.kind === 'quests'}<QuestPage document={data.page.document} registry={data.registry} guideRefs={data.guideRefs} nearby={data.nearby} placePages={data.placePages} />{/if}
 </EntityPage>

@@ -1,11 +1,14 @@
 <script lang="ts">
-  import type { PlacementRef, PublicKindEntry, PublicQuest, QuestStart, QuestTurnIn } from '@afallon/contracts/public';
+  import type { PlacementRef, PublicKindEntry, PublicQuest, QuestStart, QuestTurnIn, Ref } from '@afallon/contracts/public';
   import Availability from '../../Availability.svelte';
   import EntityLink from '../../EntityLink.svelte';
   import LocationLinks from '../../LocationLinks.svelte';
   import { formatNumber, intervalText } from '../../format';
-  import { entityOnMap, spotOnMap } from '../../map-links';
+  import { entityOnMap, placePage, spotOnMap, spotPlacePage } from '../../map-links';
+  import { questPlaces } from '../quest-places';
+  import QuestPlaces from './QuestPlaces.svelte';
 
+  export let placePages: Record<string, string> = {};
   export let document: PublicQuest;
   export let registry: PublicKindEntry[];
 
@@ -32,11 +35,19 @@
   {/if}
 {/snippet}
 
+{#snippet npcPlaces(npc: Ref, areas: string[], locations: PlacementRef[])}
+  {@const places = [
+    ...questPlaces(locations, { href: (spot) => spotPlacePage(spot, placePages), mapHref: (_, spots) => spots.length > 1 && npc.key !== null ? entityOnMap(npc.key) : spotOnMap(spots[0]!.placementId) }),
+    ...(npc.key === null ? [] : areas.map((label) => ({ label, ...(placePages[label] ? { href: placePage(placePages[label]) } : {}), mapHref: entityOnMap(npc.key!), spots: 1, start: false }))),
+  ]}
+  <p class="person"><EntityLink ref={npc} {registry} />{#if npc.key !== null && !places.length}<a class="c-link" href={entityOnMap(npc.key)}>Show on Map</a>{/if}</p>
+  <QuestPlaces {places} />
+{/snippet}
+
 <div class="starters">
   {#each people as person}
     <div><h3>{person.ends ? 'Starts and ends with' : 'Starts with'}</h3>
-      <p class="location-line"><EntityLink ref={person.npc} {registry} />{#if person.areas.length}<span class="location-place">in {person.areas.join(', ')}</span>{/if}{#if person.npc.key !== null && !person.locations.length}<span class="map-action"><a class="c-link" href={entityOnMap(person.npc.key)}>Show on Map</a></span>{/if}</p>
-      {#if person.locations.length}<LocationLinks placements={person.locations} />{/if}
+      {@render npcPlaces(person.npc, person.areas, person.locations)}
     </div>
   {/each}
   {#if zones.length || objects.length}<div><h3>Starts with</h3>
@@ -55,8 +66,7 @@
   {#if remainingTurnIns.length || (!document.turnIns.length && (document.facts.turnInWithoutNpc || document.facts.worldQuest))}
     <div><h3>{document.facts.worldQuest && !document.turnIns.length ? 'Completion' : 'Turn in to'}</h3>
       {#each remainingTurnIns as turnIn}
-        <p class="location-line"><EntityLink ref={turnIn.npc} {registry} />{#if turnIn.areas.length}<span class="location-place">in {turnIn.areas.join(', ')}</span>{/if}{#if turnIn.npc.key !== null && !turnIn.locations?.length}<span class="map-action"><a class="c-link" href={entityOnMap(turnIn.npc.key)}>Show on Map</a></span>{/if}</p>
-        {#if turnIn.locations?.length}<LocationLinks placements={turnIn.locations} />{/if}
+        {@render npcPlaces(turnIn.npc, turnIn.areas, turnIn.locations ?? [])}
       {/each}
       {#if !document.turnIns.length}<p>{document.facts.worldQuest ? 'It completes on its own when you finish its objectives.' : document.facts.turnInWithoutNpc ? 'You don\'t need to turn it in.' : 'We don\'t know who takes it.'}</p>{/if}
     </div>
@@ -66,8 +76,7 @@
 <style>
   .starters { display: grid; gap: .85rem; padding-top: var(--c-space-block); border-top: 1px solid var(--c-line-soft); }
   h3 { margin-bottom: .25rem; color: var(--c-text-dim); font-size: .875rem; font-weight: 600; }
+  .source { display: grid; gap: .35rem; }
   .source + .source { margin-top: .65rem; }
-  .location-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .65rem; }
-  .location-place { max-width: 100%; }
-  .map-action { display: inline-block; white-space: nowrap; }
+  .person { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem 1rem; }
 </style>

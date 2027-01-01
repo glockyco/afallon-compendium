@@ -25,10 +25,13 @@
   import type { QuestGuide } from '$lib/server/guide-refs';
   export let guideRefs: QuestGuide = undefined;
   export let nearby: QuestRoutes = [];
+  /** Slugs of the place pages that the quest names, by name. */
+  export let placePages: Record<string, string> = {};
   export let document: PublicQuest;
   export let registry: PublicKindEntry[];
 
   $: facts = document.facts;
+  $: starts = new Set(document.starts.flatMap((start) => start.kind === 'npc' ? [...start.areas, ...(start.locations ?? []).map(({ label }) => label)] : start.placements.map(({ label }) => label)));
   $: hasQuestText = Boolean(document.description || facts.objectiveText || facts.completedDescription);
   $: step = document.chainQuests.findIndex((quest) => quest.key === document.ref.key);
   $: experienceGuide = document.placedRules.find((rule) => rule.target === 'experience');
@@ -61,8 +64,8 @@
         {#if facts.requirements.length}
           <div class="c-stack"><h3>Before you start</h3><Requirements requirements={facts.requirements} {registry} /></div>
         {/if}
-        <QuestStartSection {document} {registry} />
-        <QuestObjectivesSection {nearby} questKey={document.ref.key} objectives={document.objectives} {registry} />
+        <QuestStartSection {document} {placePages} {registry} />
+        <QuestObjectivesSection {nearby} {placePages} {starts} questKey={document.ref.key} objectives={document.objectives} {registry} />
       </AnswerCard>
     </div>
     <svelte:fragment slot="side">

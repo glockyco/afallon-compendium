@@ -1,6 +1,6 @@
 import { collectPlacementRefs } from "@afallon/contracts/public/helpers";
 import type { PublicQuest } from "@afallon/contracts/public";
-import { nodePlaceKey } from "./node-place-key";
+import { nodePlaceKey, objectivePlaceKey } from "./node-place-key";
 import { DEFAULT_MARKER_IDS, MARKER_IDS, MARKER_SIZE_RANGE } from "./map/marker-registry";
 
 export interface MapView {
@@ -228,9 +228,11 @@ export function itemSourcePlacementIds(item: { gatheredFrom: readonly { places: 
   return new Set(match[2]!.split(".").flatMap((index) => rows[Number(index)]?.places.flatMap((place) => place.placementIds) ?? []));
 }
 
-/** Spots of one quest objective: its creatures, and the objects that complete it. */
-export function objectivePlacementIds(quest: PublicQuest, index: string): Set<string> {
-  return new Set(collectPlacementRefs(quest.objectives.filter((objective) => String(objective.index) === index)).map((spot) => spot.placementId));
+/** Spots of one quest objective, in all of its places or in one: its creatures, and the objects that complete it. */
+export function objectivePlacementIds(quest: PublicQuest, key: string): Set<string> {
+  return new Set(quest.objectives.flatMap((objective) => collectPlacementRefs([objective])
+    .filter((spot) => key === objectivePlaceKey(objective.index) || key === objectivePlaceKey(objective.index, spot))
+    .map((spot) => spot.placementId)));
 }
 
 /** Spots of one gathering node or crafting station in one published place, not every spot in that place. */

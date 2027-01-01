@@ -1,6 +1,6 @@
 import { base } from '$app/paths';
 import type { PlacementRef } from '@afallon/contracts/public';
-import { nodePlaceKey } from './node-place-key';
+import { nodePlaceKey, objectivePlaceKey } from './node-place-key';
 
 // Pages open the map with one selection. The map reads these parameters in `readMapUrl`.
 function mapHref(parameters: Record<string, string>): string {
@@ -16,8 +16,9 @@ export const nodeOnMap = (key: string) => mapHref({ entity: key, categories: 'al
 export const entityPlaceOnMap = (key: string, place: { mapSpaceId: string; label: string }) =>
   mapHref({ entity: key, 'node-place': nodePlaceKey(place), categories: 'all' });
 
-/** Every spot where a quest objective can be done, in all of its areas. */
-export const questObjectiveOnMap = (questKey: string, index: number) => mapHref({ entity: questKey, 'node-place': String(index) });
+/** Every spot where a quest objective can be done, in all of its places or in one of them. */
+export const questObjectiveOnMap = (questKey: string, index: number, place?: { mapSpaceId: string; label: string }) =>
+  mapHref({ entity: questKey, 'node-place': objectivePlaceKey(index, place) });
 
 /**
  * Every resource, container, and object that gives an item. The item filters the map to its sources, and most sources
@@ -34,6 +35,15 @@ export const placeOnMap = (key: string, category?: string) => mapHref(category ?
 
 /** One spot. */
 export const spotOnMap = (placementId: string) => mapHref({ selected: placementId });
+
+/** The page of a place. */
+export const placePage = (slug: string) => `${base}/places/${slug}/`;
+
+/** The page that a spot is named after: its zone tab, or the page of its place. `pages` holds the slugs by name. */
+export function spotPlacePage(spot: PlacementRef, pages: Readonly<Record<string, string>>): string | undefined {
+  const slug = pages[spot.label], zone = zoneTabHref(spot.zone);
+  return slug && spot.zone?.tab.name !== spot.label ? placePage(slug) : zone;
+}
 
 /** The major zone tab, separate from the spot on the map. */
 export function zoneTabHref(zone: PlacementRef['zone']): string | undefined {

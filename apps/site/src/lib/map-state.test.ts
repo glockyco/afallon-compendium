@@ -138,6 +138,8 @@ test("going through the spots of a quest objective keeps the objective, and only
   ] } as unknown as PublicQuest;
   expect([...objectivePlacementIds(quest, "0")]).toEqual(["skeleton-1", "skeleton-2"]);
   expect([...objectivePlacementIds(quest, "1")]).toEqual(["grave"]);
+  const both = { objectives: [{ index: 0, locations: [...spots(["skeleton-1"]), { placementId: "skeleton-3", mapSpaceId: "mine", label: "Abandoned Mine" }], completions: [] }] } as unknown as PublicQuest;
+  expect([...objectivePlacementIds(both, '0:["mine","Abandoned Mine"]')]).toEqual(["skeleton-3"]);
   const objective = readMapUrl("?entity=quests%3A81&node-place=0");
   const second = transitionMapState(objective, { type: "select-placement", placementId: "skeleton-2", keep: true });
   expect(second).toMatchObject({ entityKey: "quests:81", nodePlace: "0", selectedPlacementId: "skeleton-2" });

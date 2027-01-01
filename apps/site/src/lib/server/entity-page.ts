@@ -2,7 +2,7 @@ import { questGuide } from './guide-refs';
 import { stationPage } from '../station-places';
 import { stationAreas } from './station-areas';
 import { directShops } from './shops';
-import { walkthrough, questRoutes } from './walkthrough';
+import { walkthrough, questPlacePages, questRoutes } from './walkthrough';
 import { loadTailoring } from './tailoring';
 import { error, redirect } from '@sveltejs/kit';
 import { serverMapLoader } from './publication';
@@ -106,7 +106,7 @@ export async function loadEntityPage(kindRoute: string, slug: string, url: URL) 
     ? await loadTailoring(page.document, loader) : undefined;
   const supplement = page.kind === 'skills' && !tailoring ? { starter: await walkthrough(page.document, loader, await stationAreas(loader)) }
     : page.kind === 'items' && page.document.soldBy.length ? { shops: await directShops(page.document.soldBy, loader) }
-    : page.kind === 'quests' ? { guideRefs: questGuide(indexes.entries, slug), nearby: await questRoutes(page.document, loader) }
+    : page.kind === 'quests' ? { guideRefs: questGuide(indexes.entries, slug), nearby: await questRoutes(page.document, loader), placePages: questPlacePages(page.document, indexes.entries) }
     : page.kind === 'gearSets' ? { pieceSources: await loadPieceSources(page.document, loader) } : {};
   return { kind, page, ...supplement, tailoring, zones, inlineItem, heroicItems, corruptionItems, levelLoot, documentPath: entry.document.path, ...titleData };
 }

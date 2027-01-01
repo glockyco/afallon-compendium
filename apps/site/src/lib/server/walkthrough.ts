@@ -3,6 +3,7 @@ import type { MapDataLoader } from '../map-data';
 import { groupStationPlaces, type StationAreas } from '../station-places';
 import { killChanceRangeText } from '../format';
 import { sortRows } from '../table';
+import { collectPlacementRefs } from '@afallon/contracts/public/helpers';
 import { directShops } from './shops';
 import { stationView } from './tailoring';
 
@@ -257,4 +258,14 @@ export async function questRoutes(quest: PublicQuest, reader: Pick<Reader, 'load
     else if (item.document.sourceSpotCount) routes.push({ kind: 'search', index, key: objective.target.key, count: item.document.sourceSpotCount });
   }
   return routes;
+}
+
+/** The slug of every place page that a quest names, by name. The spots of a quest carry names and not pages. */
+export function questPlacePages(quest: PublicQuest, entries: readonly { ref: Ref }[]): Record<string, string> {
+  const names = new Set([
+    ...[...quest.starts, ...quest.turnIns].flatMap((side) => 'areas' in side ? side.areas : []),
+    ...collectPlacementRefs([quest.starts, quest.turnIns, quest.objectives]).map(({ label }) => label),
+  ]);
+  return Object.fromEntries(entries.flatMap(({ ref }) => ref.key !== null && ref.kind === 'places' && ref.slug && names.has(ref.name)
+    ? [[ref.name, ref.slug]] : []));
 }
