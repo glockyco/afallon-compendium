@@ -390,6 +390,9 @@ export const PublicationPlanSchema = Type.Object({
   // The comparisons that the accepted publication already shows, as registered `compendium.static-update.v1` files. They
   // describe two finished game versions, so a later publication carries them over instead of comparing the old catalogs again.
   publishedUpdates: Type.Optional(Type.Array(ContentIdentitySchema, { minItems: 1, uniqueItems: true })),
+  // Map imagery of the accepted publication, as registered `compendium.static-imagery.v2` files. Photographing a map takes
+  // over an hour in the game, so a correction of the same build carries over its captured layers.
+  publishedImagery: Type.Optional(Type.Array(ContentIdentitySchema, { minItems: 1, uniqueItems: true })),
 }, { additionalProperties: false });
 export type PublicationPlan = Static<typeof PublicationPlanSchema>;
 

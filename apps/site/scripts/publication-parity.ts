@@ -306,9 +306,12 @@ function assertListedRemovals(candidate: PublicationSummary, baseline: Publicati
   const merged = mergedPlaceKeys(candidate, baseline);
   assertContains(candidate.entityKeys, baseline.entityKeys, "published entities", (key) => excluded(key) || merged.has(key) || Boolean(candidate.redirectedPageKeys?.has(key)));
   assertContains(candidate.itemKeys, baseline.itemKeys, "searchable items", excluded);
+  // A later scan can read the same picture sharper, which gives the file a new name, so a picture may go when every
+  // record that showed it still has one.
+  const illustrated = new Set([...candidate.artworkOwners.values()].flatMap((owners) => [...owners]));
   assertContains(candidate.artworkAssets, baseline.artworkAssets, "published artwork", (path) => {
     const owners = baseline.artworkOwners.get(path);
-    return owners !== undefined && owners.size > 0 && [...owners].every(excluded);
+    return owners !== undefined && owners.size > 0 && [...owners].every((key) => excluded(key) || illustrated.has(key));
   });
 }
 
@@ -353,6 +356,13 @@ export function assertUpdatePublicationParity(candidate: PublicationSummary, bas
   const missingMaps = [...baseline.mapIds].filter((mapSpaceId) => !candidate.mapIds.has(mapSpaceId));
   if (missingMaps.length > 0) throw new Error(`Publication update removes map spaces: ${missingMaps.join(", ")}.`);
   if (candidate.placementCount < baseline.placementCount) throw new Error(`Publication update regresses placement coverage: ${candidate.placementCount} < ${baseline.placementCount}.`);
+  assertImageryKinds(candidate, baseline);
+}
+
+/** An update may redraw a map, but each map keeps the kinds of imagery that readers could choose. */
+function assertImageryKinds(candidate: PublicationSummary, baseline: PublicationSummary): void {
+  const kinds = (summary: PublicationSummary) => new Set([...summary.tileLayers.values()].map((layer) => `${layer.mapSpaceId}: ${layer.kind}`));
+  assertContains(kinds(candidate), kinds(baseline), "map imagery");
 }
 
 function within(bounds: { min: { x: number; y: number }; max: { x: number; y: number } }, position: readonly [number, number]): boolean {
@@ -428,6 +438,7 @@ export function assertCorrectedPublicationParity(candidate: PublicationSummary, 
   if (changedLocalPlacements.length > 0) throw new Error(`Publication correction changes local placement coordinates: ${changedLocalPlacements.slice(0, 20).map(([id]) => id).join(", ")}.`);
   const unexpectedRemovals = removedPlacementEntries(candidate, baseline).filter(([id]) => !reviewedRemovals.has(id));
   if (unexpectedRemovals.length > 0) throw new Error(`Publication correction removes in-bounds placements: ${unexpectedRemovals.slice(0, 20).map(([id]) => id).join(", ")}.`);
+  assertImageryKinds(candidate, baseline);
   assertListedRemovals(candidate, baseline);
   assertRegions(candidate, baseline);
   assertContains(candidate.listKinds, new Set([...baseline.listKinds].filter((kind) => candidate.pageKinds.has(kind))), "published lists");

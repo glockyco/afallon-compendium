@@ -20,9 +20,12 @@ function contentAddressedLayer(layer: PublicTileLayer): StaticImagery["layers"][
   };
 }
 
-export async function generateImageryResources(db: Database, store: ArtifactStore, protection?: ObjectWriteProtection): Promise<GeneratedImageryResource[]> {
+/** @param published map imagery of the accepted publication, whose captured layers complete the catalog's own */
+export async function generateImageryResources(db: Database, store: ArtifactStore, published: readonly StaticImagery[] = [], protection?: ObjectWriteProtection): Promise<GeneratedImageryResource[]> {
   const imagery = queryCatalogImagery(db);
   const mapIds = [...new Set(imagery.records.map((record) => record.mapSpaceId))].sort();
+  const unknown = published.filter((entry) => !mapIds.includes(entry.mapSpaceId));
+  if (unknown.length) throw new Error(`The catalog has no imagery for ${unknown.map((entry) => entry.mapSpaceId).join(", ")}, so its published layers cannot be carried over.`);
   const result: GeneratedImageryResource[] = [];
   for (const mapSpaceId of mapIds) {
     const rows = imagery.records.filter((record) => record.mapSpaceId === mapSpaceId);
@@ -37,6 +40,12 @@ export async function generateImageryResources(db: Database, store: ArtifactStor
       if (row.metadata.mapSpaceId !== mapSpaceId || row.metadata.kind !== row.kind) throw new Error(`Imagery registration mismatch: ${row.assetId}.`);
       for (const tile of row.metadata.tiles) await store.verify({ sha256: tile.sha256, bytes: tile.bytes });
       layers.push(contentAddressedLayer(row.metadata));
+    }
+    const carried = published.filter((entry) => entry.mapSpaceId === mapSpaceId).flatMap((entry) => entry.layers).filter((layer) => layer.kind === "captured");
+    if (carried.length && layers.some((layer) => layer.kind === "captured")) throw new Error(`The catalog already has captured imagery for ${mapSpaceId}.`);
+    for (const layer of carried) {
+      for (const tile of layer.tiles) await store.verify({ sha256: tile.sha256, bytes: tile.bytes });
+      layers.push(layer);
     }
     layers.sort((left, right) => left.kind.localeCompare(right.kind) || left.id.localeCompare(right.id));
     const gameLayer = layers.find((layer) => layer.kind === "game-map");

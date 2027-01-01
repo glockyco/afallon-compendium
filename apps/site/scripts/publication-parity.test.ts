@@ -105,6 +105,7 @@ test("verified updates allow reconciled identities but retain map and placement 
   assertUpdatePublicationParity(summary({ placementCount: 26, placementIds: new Set(["replacement"]) }), summary());
   expect(() => assertUpdatePublicationParity(summary({ mapIds: new Set(["world"]) }), summary())).toThrow("removes map spaces");
   expect(() => assertUpdatePublicationParity(summary({ placementCount: 24 }), summary())).toThrow("placement coverage");
+  expect(() => assertUpdatePublicationParity(summary({ tileLayers: new Map() }), summary())).toThrow("map imagery");
 });
 
 test("same-build corrections only remove placements outside exact game-map bounds", () => {
@@ -188,7 +189,10 @@ test("rejects missing entities and region records", () => {
 });
 
 test("rejects a removed artwork asset", () => {
-  expect(() => assertNonRegressivePublication(summary({ artworkAssets: new Set() }), summary())).toThrow("published artwork");
+  expect(() => assertNonRegressivePublication(summary({ artworkAssets: new Set(), artworkOwners: new Map() }), summary())).toThrow("published artwork");
+  // A sharper reading of the same picture has another file name.
+  const sharper = new Map([...summary().artworkOwners].map(([path, owners]) => [`${path}-sharper`, owners]));
+  assertNonRegressivePublication(summary({ artworkAssets: new Set(sharper.keys()), artworkOwners: sharper }), summary());
 });
 
 test("accepts only the removals that the exclusion list of the candidate names", () => {

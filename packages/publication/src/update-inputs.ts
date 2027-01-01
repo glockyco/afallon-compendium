@@ -6,7 +6,7 @@ import { Assert } from "typebox/value";
 import { assertArtifactRunManifest, type ArtifactStore } from "@afallon/artifacts";
 import { queryCatalogMaps } from "@afallon/catalog";
 import { AcceptedBuildDescriptorSchema, ComparisonSourcesSchema, canonicalJson, type AcceptedBuildDescriptor, type ArtifactRunManifest, type ComparisonCatalog, type ComparisonInput, type ComparisonSource, type ContentIdentity } from "@afallon/contracts";
-import { EntityRefSchema, PublicReleaseSchema, STATIC_DOCUMENT_SCHEMA_IDS, StaticExclusionsSchema, StaticResourceReferenceSchema, StaticRootManifestSchema, StaticSearchIndexSchema, StaticUpdateSchema, type StaticUpdate, assertStaticResourceIdentity, assertStaticResourceReference, assertUpdateResourceIdentity, isPublicPageKind, resourceReference, type PublicationPlan, type PublicRelease, type StaticResourceReference } from "@afallon/contracts/public";
+import { EntityRefSchema, PublicReleaseSchema, STATIC_DOCUMENT_SCHEMA_IDS, StaticExclusionsSchema, StaticImagerySchema, type StaticImagery, StaticResourceReferenceSchema, StaticRootManifestSchema, StaticSearchIndexSchema, StaticUpdateSchema, type StaticUpdate, assertStaticResourceIdentity, assertStaticResourceReference, assertUpdateResourceIdentity, isPublicPageKind, resourceReference, type PublicationPlan, type PublicRelease, type StaticResourceReference } from "@afallon/contracts/public";
 import { queryCatalogSnapshot } from "./index-resources";
 import { comparisonPage, type ComparisonCohort } from "./update-comparison";
 
@@ -162,6 +162,16 @@ export async function publishedUpdates(store: ArtifactStore, plan: PublicationPl
   return Promise.all((plan.publishedUpdates ?? []).map(async (identity) => {
     const value: unknown = JSON.parse((await store.readVerified(identity)).toString());
     Assert(StaticUpdateSchema, value);
+    return value;
+  }));
+}
+
+/** The map imagery whose captured layers the plan carries over from the accepted publication of the same build. */
+export async function publishedImagery(store: ArtifactStore, plan: PublicationPlan): Promise<StaticImagery[]> {
+  return Promise.all((plan.publishedImagery ?? []).map(async (identity) => {
+    const value: unknown = JSON.parse((await store.readVerified(identity)).toString());
+    Assert(StaticImagerySchema, value);
+    if (value.buildId !== plan.buildId) throw new Error(`The published imagery of ${value.mapSpaceId} shows build ${value.buildId}, not ${plan.buildId}.`);
     return value;
   }));
 }

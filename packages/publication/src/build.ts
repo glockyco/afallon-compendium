@@ -19,7 +19,7 @@ import { StaticCoverageSchema,
   type PublicWorldOffset,
   type StaticCoverage,
   type StaticExclusions,
-  type StaticRootManifest, type StaticUpdate, OVERWORLD_KEY } from "@afallon/contracts/public";
+  type StaticRootManifest, type StaticImagery, type StaticUpdate, OVERWORLD_KEY } from "@afallon/contracts/public";
 import { type PublishedPlacement } from "./documents/projection";
 import { pagesOfRecords } from "./grouping";
 import { generateImageryResources } from "./imagery";
@@ -66,9 +66,10 @@ export async function buildStaticPublication(
   comparisonSources: readonly ComparisonSource[] = [],
   placeMerges: readonly PublicationPlaceMerge[] = [],
   publishedUpdates: readonly StaticUpdate[] = [],
+  publishedImagery: readonly StaticImagery[] = [],
 ): Promise<StaticPublicationBuildResult> {
   if (!gate.accepted) throw new Error("Publication candidate failed its catalog gate.");
-  const imagery = await generateImageryResources(db, store, protection);
+  const imagery = await generateImageryResources(db, store, publishedImagery, protection);
   for (const map of imagery) for (const layer of map.resource.value.layers) {
     if (layer.kind === "captured" && !capturedMapSpaceIds.includes(layer.mapSpaceId)) throw new Error(`Captured imagery is outside the reviewed overworld scope: ${layer.id}.`);
   }

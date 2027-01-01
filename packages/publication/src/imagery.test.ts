@@ -27,6 +27,13 @@ test("verifies imagery registration and publishes hashed tile URLs with game ima
     expect(generated[0]!.resource.value.defaultLayerId).toBe("game");
     expect(generated[0]!.resource.value.layers.map((layer) => layer.kind)).toEqual(["captured", "game-map"]);
     expect(generated[0]!.resource.value.layers[0]!.tiles[0]!.url).toBe(`assets/${tile.sha256}.webp`);
+
+    // A correction without new photographs carries over the published ones, but never beside its own.
+    const published = generated[0]!.resource.value;
+    await expect(generateImageryResources(db, store, [published])).rejects.toThrow("already has captured imagery");
+    db.query("DELETE FROM imagery_assets WHERE kind = 'captured'").run();
+    expect((await generateImageryResources(db, store))[0]!.resource.value.layers.map((layer) => layer.kind)).toEqual(["game-map"]);
+    expect((await generateImageryResources(db, store, [published]))[0]!.resource.value.layers).toEqual(published.layers);
   } finally {
     db.close();
     await rm(root, { recursive: true, force: true });
