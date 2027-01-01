@@ -30,6 +30,7 @@
         <a class="c-link" href="#next">Back at Camp</a>
         <a class="c-link" href="#skills">Profession Guides</a>
         <a class="c-link" href="#town">Explore Oakenvale</a>
+        <a class="c-link" href={base + '/controls/'}>Controls and Settings</a>
       </nav>
     </header>
     <section class="c-groups" id="cave">

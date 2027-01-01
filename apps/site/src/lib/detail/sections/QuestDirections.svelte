@@ -7,6 +7,7 @@
   import lily from './field/lily.webp';
   import { spotOnMap } from '../../map-links';
   import { camp } from '../../camp';
+  import { questSpots } from '../../quest-spots';
 
   import EntityLink from '../../EntityLink.svelte';
   import type { PublicKindEntry } from '@afallon/contracts/public';
@@ -64,8 +65,54 @@
   <Section id="directions" title="Find Edric Waylan">
     <p>Head southeast from Oakenvale toward the road to Chillwind Heights and the Sylvan Thickets. Buy the <EntityLink ref={refs.moondewPod} {registry} prose hideFallbackIcon label="pods" /> from <EntityLink ref={refs.edricWaylan} {registry} prose hideFallbackIcon /> at <EntityLink ref={refs.edricWaylansCamp} {registry} prose hideFallbackIcon label="his camp" />. Take them back to <EntityLink ref={refs.thorneAmbercask} {registry} prose hideFallbackIcon label="Thorne" /> in Oakenvale.</p>
   </Section>
+{:else if refs?.slug === 'secrets-behind-bars'}
+  <Section id="directions" title="Open the locked gate">
+    <p>A pressure plate opens the gate. Go up one floor from the gate and step on the plate in the side room. This also completes the objective.</p>
+    <a class="c-link" href={spotOnMap(questSpots.castlePlate)}>Show the pressure plate on the map</a>
+    <p>If the gate is closed when you get back, step on the plate again. You can also open the gate with a <EntityLink ref={refs.skeletonKey} {registry} prose hideFallbackIcon />, which uses up the key.</p>
+  </Section>
+{:else if refs?.slug === 'descent-into-darkness'}
+  <Section id="directions" title="Enter the dungeons">
+    <p>Go through the gate that you opened in the last quest and into the <EntityLink ref={refs.castleDungeons} {registry} prose hideFallbackIcon />. <EntityLink ref={refs.lysander} {registry} prose hideFallbackIcon label="Lysander" /> comes with you.</p>
+    <p>From this quest on the gate stays open, even after you log out. If you find it closed anyway, step on the pressure plate again. It is one floor above the gate.</p>
+    <a class="c-link" href={spotOnMap(questSpots.castlePlate)}>Show the pressure plate on the map</a>
+  </Section>
+{:else if refs?.slug === 'the-sealed-chambers'}
+  <Section id="directions" title="Open the chamber gate">
+    <p>Open the map below and walk over the spot that it shows in the dungeon. This opens the gate to the chamber. The gate stays open, even after you log out.</p>
+    <a class="c-link" href={spotOnMap(questSpots.chamberGate)}>Show the spot on the map</a>
+  </Section>
+{:else if refs?.slug === 'up-up-and-away'}
+  <Section id="directions" title="Get up to the observatory">
+    <ol class="c-steps c-groups" role="list">
+      <li class="c-stack">
+        <h3>Take the crate and the potions</h3>
+        <p>Dismiss your party first, because party members can block your jumps. Pick up the supply crate near <EntityLink ref={refs.tibbick} {registry} prose hideFallbackIcon />. Then open the crate of potions beside it for 2 <EntityLink ref={refs.potion} {registry} prose hideFallbackIcon label="Strong Potions of Speed" />. They are with the quest items in your bag.</p>
+        <a class="c-link" href={spotOnMap(questSpots.supplyCrate)}>Show the crate on the map</a>
+      </li>
+      <li class="c-stack">
+        <h3>Climb the floating rocks</h3>
+        <p>Use the Runestone near the crate to get to the first rock. Jump from rock to rock until you reach the next Runestone, and use that one too. Then look for the third Runestone to get further up.</p>
+        <p>Save your 2 potions for the long jumps. A potion makes you 90% faster for 30 seconds. Drink one, then sprint and jump.</p>
+        <p class="spots">Runestones on the map: <a class="c-link" href={spotOnMap(questSpots.firstRunestone)}>First</a> <a class="c-link" href={spotOnMap(questSpots.secondRunestone)}>Second</a> <a class="c-link" href={spotOnMap(questSpots.thirdRunestone)}>Third</a></p>
+      </li>
+      <li class="c-stack">
+        <h3>Deliver the crate</h3>
+        <p>Put the crate down at <EntityLink ref={refs.observatory} {registry} prose hideFallbackIcon /> and turn in the quest with <EntityLink ref={refs.caelum} {registry} prose hideFallbackIcon />.</p>
+        <a class="c-link" href={spotOnMap(questSpots.crateDelivery)}>Show the delivery spot on the map</a>
+      </li>
+    </ol>
+  </Section>
+{:else if refs?.slug === 'carvings-in-the-deep'}
+  <Section id="directions" title="Where to find the shards">
+    <p>Kill <EntityLink ref={refs.stalker} {registry} prose hideFallbackIcon label="Mandrith Stalkers" /> in <EntityLink ref={refs.rift} {registry} prose hideFallbackIcon /> until you have 6 shards. More than half of them drop one. Then go back to <EntityLink ref={refs.darian} {registry} prose hideFallbackIcon />. You don't need to return to the spider mine for this quest.</p>
+  </Section>
 {:else if refs?.slug === 'the-final-pour'}
   <Section id="directions" title="Find the brewing cask">
     <p>The three objectives point to the same cask just southwest of <EntityLink ref={refs.thorneAmbercask} {registry} prose hideFallbackIcon label="Thorne" /> in Oakenvale. Check the name on each interaction prompt against your active objective. Return to Thorne once all three objectives are complete.</p>
   </Section>
 {/if}
+
+<style>
+  .spots { display: flex; flex-wrap: wrap; gap: .25rem .9rem; }
+</style>

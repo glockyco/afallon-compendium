@@ -5,6 +5,7 @@
   import EntityLink from '../../EntityLink.svelte';
   import { formatNumber, levelText, listText } from '../../format';
   import { placeOnMap } from '../../map-links';
+  import { CHALLENGE_GOALS } from '../../challenge-goals';
   import AnswerCard from '../AnswerCard.svelte';
   import DetailFrame from '../DetailFrame.svelte';
   import { placeCreatureRows } from '../place-rows';
@@ -59,13 +60,14 @@
 </script>
 
 <!-- On phones the playable contents follow the artwork; desktop keeps the description before the contents. -->
-<DetailFrame side={hasSide && !tabs.length} answer={Boolean(artwork || document.description || summary.length || variant || coverage.length || document.parent)}>
+<DetailFrame side={hasSide && !tabs.length} answer={Boolean(artwork || document.challengeStoneStart || document.description || summary.length || variant || coverage.length || document.parent)}>
   <svelte:fragment slot="head"><TitleBlock name={document.ref.name} typeLine={categoryLabel(facts.placeType)} facts={identity} mapHref={document.space ? placeOnMap(document.ref.key, document.variantOf ? 'all' : undefined) : undefined} {registry} /></svelte:fragment>
   <svelte:fragment slot="answer">
-    {#if artwork || document.description || summary.length || variant || coverage.length || document.parent}
+    {#if artwork || document.challengeStoneStart || document.description || summary.length || variant || coverage.length || document.parent}
       <AnswerCard title="Explore this place">
         {#if artwork}<img class="artwork" src={`${base}/data/${artwork.url}`} width={artwork.width} height={artwork.height} alt={`${document.ref.name} artwork`} />{/if}
         {#if variant}<p>A challenge version of <EntityLink ref={variant} {registry} />.</p>{/if}
+        {#if document.challengeStoneStart && CHALLENGE_GOALS[document.ref.slug!]}<p>{CHALLENGE_GOALS[document.ref.slug!]!.text} Your party stays outside.</p>{/if}
         {#if document.parent}<p>Part of <EntityLink ref={document.parent} {registry} />.</p>{/if}
         {#if summary.length}
           <div class="place-contents">

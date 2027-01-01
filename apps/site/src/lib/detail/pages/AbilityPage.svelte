@@ -22,6 +22,8 @@
   export let document: PublicAbility;
   export let registry: PublicKindEntry[];
 
+  // The game data doesn't connect a tamed beast with its abilities. Patch 0.16.3 says that beasts can taunt.
+  const PET_ABILITIES: Record<string, string> = { 'abilities:382': "A Hunter's tamed beast uses it." };
   // A reader who can learn the ability wants the version that they learn. Creatures can use another one.
   const uses = (version: AbilityVersion) => version.usedBy.length + version.usedByItems.length + version.unlockedByActions.length;
   $: learned = document.versions.filter((version) => version.learnedBy.length);
@@ -30,6 +32,7 @@
   $: icon = main.icon ?? document.art.icon ?? document.ref.icon;
   $: firstRank = main.ranks[0];
   $: hasSources = document.versions.some((version) => version.learnedBy.length || version.usedBy.length || version.usedByItems.length || version.unlockedByActions.length);
+  $: everyCharacter = document.versions.some((version) => version.everyCharacter);
   $: grantOnly = hasSources && document.versions.every((version) => !version.learnedBy.length && !version.usedBy.length && !version.usedByItems.length);
   let showAllUsers = false;
 </script>
@@ -46,7 +49,7 @@
         {#if stats}<p class="stats">{stats}</p>{/if}
       {/if}
       {#if main.appliedEffects.some(isNamedAppliedEffect)}<AppliedEffects rows={main.appliedEffects} {registry} heading={false} />{/if}
-      {#if !hasSources}<p class="source-note">We don't know who uses this ability.</p>{/if}
+      {#if everyCharacter}<p>Every character can use it.</p>{:else if PET_ABILITIES[document.ref.key]}<p>{PET_ABILITIES[document.ref.key]}</p>{:else if !hasSources}<p class="source-note">We don't know who uses this ability.</p>{/if}
     </AnswerCard></div>
     <div slot="side"><SideCard title="Use requirements"><Requirements requirements={main.useRequirements} {registry} kindLabels={false} /></SideCard></div>
     <Sections>

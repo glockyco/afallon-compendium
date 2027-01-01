@@ -129,6 +129,16 @@ export function questGuide(entries: PublicSearchEntry[], slug: string) {
         edricWaylansCamp: ref('places', 'edric-waylans-camp'),
         thorneAmbercask: ref('npcs', 'thorne-ambercask'),
       } as const;
+    case 'secrets-behind-bars':
+      return { slug, skeletonKey: ref('items', 'skeleton-key') } as const;
+    case 'descent-into-darkness':
+      return { slug, lysander: ref('npcs', 'lysander-blazeborn'), castleDungeons: ref('places', 'castle-dungeons') } as const;
+    case 'the-sealed-chambers':
+      return { slug } as const;
+    case 'up-up-and-away':
+      return { slug, potion: ref('items', 'strong-potion-of-speed'), tibbick: ref('npcs', 'tibbick'), observatory: ref('places', 'wards-observatory'), caelum: ref('npcs', 'archmage-caelum-ward') } as const;
+    case 'carvings-in-the-deep':
+      return { slug, stalker: ref('npcs', 'mandrith-stalker'), rift: ref('places', 'the-chitin-rift'), darian: ref('npcs', 'darian') } as const;
     case 'the-final-pour':
       return {
         slug,

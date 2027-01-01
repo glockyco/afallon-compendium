@@ -1,4 +1,5 @@
 import { spawnerChances, spawnerWeight } from '@afallon/contracts/public/helpers';
+import { QUEST_SPOT_NOTES } from '../quest-spots';
 import type { ArtRef, ContainerRow, EntityRef, GatherRow, PublicPlacement, PublicationData, Ref, SpawnerGroup, StaticDocument } from '@afallon/contracts/public';
 import type { SearchIndexes } from '../map-search';
 import { alternativeText, durationRangeText, eventChanceText, formatDuration, formatNumber, nameOf, npcLevelText, rangeText } from '../format';
@@ -404,15 +405,18 @@ export function deriveSelectionFacts({ selected, page, itemPage = null, itemSour
     if (matched) result.placeName = matched.place.name;
   }
   if (kind === 'challengeStone') {
-    const challenge = entityPage?.kind === 'places' && entityPage.document.challengeStoneStart?.spot.placementId === selected.placementId
-      ? entityPage : [...documents.values()].find((document) => document.kind === 'places' && document.document.challengeStoneStart?.spot.placementId === selected.placementId);
-    if (challenge?.kind === 'places' && challenge.document.challengeStoneStart) {
-      const stone = challenge.document.challengeStoneStart;
+    // A stone can lead to a normal and a corrupted challenge.
+    const challenges = [...documents.values()].flatMap((document) => document.kind === 'places' && document.document.challengeStoneStart?.spot.placementId === selected.placementId ? [document.document] : [])
+      .sort((left, right) => left.ref.name.localeCompare(right.ref.name));
+    const stone = challenges[0]?.challengeStoneStart;
+    if (stone) {
       result.placeName = stone.regionName;
-      add('Challenge', challenge.document.ref.name, challenge.document.ref);
+      for (const challenge of challenges) add('Challenge', challenge.ref.name, challenge.ref);
       add('Uses Up', `${formatNumber(stone.count)} ${stone.heart.name}`, stone.heart);
     } else add('Purpose', 'Start a challenge here.');
   }
+  const note = QUEST_SPOT_NOTES[selected.placementId];
+  if (note) Object.assign(result, note);
   if (kind === 'property' && !result.answerRows.length) add('Property', 'Property sign here.');
   if (!result.stepperPlacementIds.length) {
     const entityKey = selected.entityKeys.find((key) => indexes.placementsByEntryKey.get(key)?.some((spot) => spot.placementId === selected.placementId));

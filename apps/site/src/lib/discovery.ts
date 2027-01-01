@@ -3,7 +3,9 @@ import type { PublicKindEntry, PublicSearchEntry } from '@afallon/contracts/publ
 export interface Destination { title: string; detail: string; href: string; aliases?: string[] }
 const intent: Record<string, string[]> = {
   'travel/#finding-flights': ['fast travel', 'flight master', 'teleport'],
-  'character-progression/#talent-points': ['skill points', 'talents'],
+  'character-progression/#talent-points': ['skill points', 'talents', 'respec', 'reset talents', 'unlearn'],
+  'loot/#need-and-greed': ['need', 'greed', 'loot roll', 'roll'],
+  'adventurers/#reviving': ['revive', 'resurrect party', 'dead companion', 'dead party member'],
   'crafting-and-gathering/#crafting': ['how to craft', 'crafting guide'],
   'crafting-and-gathering/#enchanting': ['enchant', 'enchanting', 'apply a hem'],
   'adventurers/#meeting-and-inviting': ['companions', 'companion', 'recruit', 'hire party members'],
@@ -14,6 +16,12 @@ export function destinations(registry: PublicKindEntry[], sections: Destination[
     ...sections.map((s) => ({ ...s, aliases: intent[s.href.slice('/mechanics/'.length)] })),
     ...registry.filter((r) => r.list).map((r) => ({ title: r.plural, detail: 'Browse', href: '/' + r.route + '/' })),
     { title: 'Getting Started', detail: "Beginner's guide", href: '/start/', aliases: ['new player','beginner','first steps','tutorial cave','quarry tutorial','escape the quarry','first quest','getting started guide'] },
+    { title: 'Controls and Settings', detail: 'Help', href: '/controls/', aliases: ['controls','settings','keybindings','keys','options'] },
+    { title: 'Action Bar', detail: 'Controls and Settings', href: '/controls/#action-bar', aliases: ['hotbar','hot bar','lock action bar','remove skill'] },
+    { title: 'Movement', detail: 'Controls and Settings', href: '/controls/#movement', aliases: ['strafe','strafing'] },
+    { title: 'Controller', detail: 'Controls and Settings', href: '/controls/#controller', aliases: ['gamepad','steam deck'] },
+    { title: 'World Modifiers', detail: 'Controls and Settings', href: '/controls/#world-modifiers', aliases: ['difficulty','drop rate','xp rate','world settings'] },
+    { title: 'Saves', detail: 'Controls and Settings', href: '/controls/#saves', aliases: ['save file','save folder','backup','steam cloud'] },
     { title: 'Mounts', detail: 'Browse items', href: '/items/?itemType=MOUNT', aliases: ['mount'] },
     { title: 'Interactive Map', detail: 'Explore Afallon', href: '/map/' },
     { title: 'Crafting Planner', detail: 'Materials and costs', href: '/plan/' },

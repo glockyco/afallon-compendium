@@ -1,4 +1,6 @@
 import { camp } from '../src/lib/camp';
+import { questSpots } from '../src/lib/quest-spots';
+import { CHALLENGE_GOALS } from '../src/lib/challenge-goals';
 import { stationAreas } from '../src/lib/server/station-areas';
 import { join } from 'node:path';
 import { statSync, readFileSync } from 'node:fs';
@@ -27,7 +29,7 @@ for (const [q, target] of Object.entries({
   'fishing rod': '/items/makeshift-angler/', 'tailoring guide': '/skills/tailoring/#getting-started',
   'enchanting': '/mechanics/crafting-and-gathering/#enchanting', 'fast travel': '/mechanics/travel/#finding-flights',
   'skill points': '/mechanics/character-progression/#talent-points', 'companions': '/mechanics/adventurers/#meeting-and-inviting',
-  'how to craft': '/mechanics/crafting-and-gathering/#crafting', 'mounts': '/items/?itemType=MOUNT',
+  'how to craft': '/mechanics/crafting-and-gathering/#crafting', 'mounts': '/items/?itemType=MOUNT', 'strafe': '/controls/#movement', 'hotbar': '/controls/#action-bar', 'respec': '/mechanics/character-progression/#talent-points',
 })) {
   const hit = search(q, index)[0];
   assert(hit, 'No match for ' + q);
@@ -42,6 +44,13 @@ for (const [slug, id] of [['toadstalker-merchant', camp.merchant], ['lysander-bl
 const pickaxe = await loader.loadDocument('items', 'pickaxe');
 assert(pickaxe.kind === 'items' && pickaxe.document.collectedFrom.some(source => source.chance === 100 && source.places.some(place =>
   place.label === 'Abandoned Quarry (Level 1–5)' && place.placementIds.includes(camp.freePickaxe))), 'Check the free pickaxe in the quarry');
+const surface = new Set<string>();
+for (const map of root.maps) for (const spot of (await loader.loadMap(map.mapSpaceId)).placements) surface.add(spot.placementId);
+for (const [name, id] of Object.entries(questSpots)) assert(surface.has(id), 'The map does not show the quest spot ' + name);
+for (const { ref } of entries.filter((entry) => entry.ref.kind === 'places')) {
+  const place = ref.slug && await loader.loadDocument('places', ref.slug);
+  if (place && place.kind === 'places' && place.document.challengeStoneStart) assert(CHALLENGE_GOALS[ref.slug!], 'Describe the goal of ' + ref.slug);
+}
 const skywarden = await loader.loadDocument('npcs', 'skywarden');
 assert(skywarden.kind === 'npcs');
 for (const [from, to, pin] of [

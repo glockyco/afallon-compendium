@@ -391,9 +391,10 @@ test('a challenge stone spends a Heart only when its published start spot matche
       spot: { placementId: stone.placementId, mapSpaceId: 'world-surface', label: 'Coalway Swamp' },
     },
   } } as unknown as Extract<StaticDocument, { kind: 'places' }>;
-  const documents = new Map([['scenes:14', challenge]]);
+  const corrupted = { ...challenge, document: { ...challenge.document, ref: { key: 'scenes:16', kind: 'places', name: 'Challenge Stone Poison Corrupted', slug: 'challenge-stone-poison-corrupted' } } } as typeof challenge;
+  const documents = new Map([['scenes:16', corrupted], ['scenes:14', challenge]]);
   const matched = deriveSelectionFacts({ ...input, selected: stone, documents });
-  expect(matched.answerRows.map((row) => row.value)).toEqual(['Challenge Stone Poison', '1 Heart of Corruption']);
+  expect(matched.answerRows.map((row) => row.value)).toEqual(['Challenge Stone Poison', 'Challenge Stone Poison Corrupted', '1 Heart of Corruption']);
   const other = deriveSelectionFacts({ ...input, selected: placement('elsewhere', ['challengeStone']), documents });
   expect(other.answerRows).toEqual([{ label: 'Purpose', value: 'Start a challenge here.' }]);
 });
