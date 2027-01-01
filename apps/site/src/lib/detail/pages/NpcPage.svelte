@@ -365,7 +365,7 @@
   }
   @media (max-width: 1023px) {
     .mobile-combat { display: block; margin-top: 1rem; padding: .8rem 1rem; border: 1px solid var(--c-frame); border-radius: var(--c-radius); background: var(--c-surface-1); }
-    .mobile-combat :global(.fact-list dl) { grid-template-columns: max-content minmax(0, 1fr); }
+    .mobile-combat :global(.fact-list dl) { grid-template-columns: fit-content(70%) minmax(0, 1fr); }
     .mobile-combat :global(dd) { text-align: right; }
     .boss-facts :global(.fact-list dl > .fact-row:nth-child(-n + 2)) { display: none; }
   }

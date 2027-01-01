@@ -77,7 +77,7 @@
   .compact .art.artwork { width: 5.3rem; }
   .compact .facts { margin-top: .3rem; font-size: var(--c-text-small); }
   .compact .facts li:not(:last-child)::after { margin: 0 .4rem; }
-  .fact-list { grid-column: 1 / -1; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .25rem .9rem; margin: 0; font-size: var(--c-text-small); line-height: 1.45; }
+  .fact-list { grid-column: 1 / -1; display: grid; grid-template-columns: fit-content(70%) minmax(0, 1fr); gap: .25rem .9rem; margin: 0; font-size: var(--c-text-small); line-height: 1.45; }
   .fact-list dt { color: var(--c-text-dim); }
   .fact-list dd { margin: 0; color: var(--c-text-strong); }
   .compact .description { grid-column: 1 / -1; margin: 0; font-size: var(--c-text-small); line-height: 1.45; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }

@@ -36,7 +36,7 @@
 
 <style>
   .development-inspector { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--c-line); }
-  .placement-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .3rem .8rem; margin: .8rem 0; font-size: var(--c-text-small); }
+  .placement-facts { display: grid; grid-template-columns: fit-content(70%) minmax(0, 1fr); gap: .3rem .8rem; margin: .8rem 0; font-size: var(--c-text-small); }
   dt { color: var(--c-text-mute); }
   dd { margin: 0; color: var(--c-text); overflow-wrap: anywhere; }
   pre { max-height: 24rem; overflow: auto; color: var(--c-text-soft); font: .875rem/1.5 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
