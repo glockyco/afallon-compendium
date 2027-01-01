@@ -1,11 +1,14 @@
 <script lang="ts">
   // The opening of a mechanics page: what the mechanic is, then columns that say where a reader starts. Each child of
   // the default slot is one column, headed by an h2.
+  import type { PublicKindEntry } from '@afallon/contracts/public';
+  import LinkedText from '../LinkedText.svelte';
   export let overview: string;
+  export let registry: PublicKindEntry[];
 </script>
 
 <section class="start" aria-label="Where to start">
-  <p class="overview">{overview}</p>
+  <p class="overview"><LinkedText text={overview} {registry} /></p>
   {#if $$slots.default}<div class="columns"><slot /></div>{/if}
 </section>
 

@@ -3,6 +3,7 @@
   import { categoryLabel } from '@afallon/contracts/public/helpers';
   import type { PublicItem, PublicKindEntry } from '@afallon/contracts/public';
   import EntityLink from '../../EntityLink.svelte';
+  import LinkedText from '../../LinkedText.svelte';
   import ItemTooltip from '../../ItemTooltip.svelte';
   import ObjectiveText from '../../ObjectiveText.svelte';
   import Price from '../../Price.svelte';
@@ -201,7 +202,7 @@
     <Sections>
     {#if facts.tokenInfo}
       <Section id="token-effect" title="Corruption Token Effects">
-        <p>Use it at a Corruption Altar. The token's tooltip shows how many corruption levels it adds and which affixes it has.{#if facts.tokenInfo.affixesPerToken !== undefined}{' '}A new token has up to {facts.tokenInfo.affixesPerToken} different affixes.{/if}</p>
+        <p><LinkedText text="Use it at a Corruption Altar. The token's tooltip shows how many corruption levels it adds and which affixes it has." {registry} />{#if facts.tokenInfo.affixesPerToken !== undefined}{' '}A new token has up to {facts.tokenInfo.affixesPerToken} different affixes.{/if}</p>
         {#if facts.tokenInfo.mobStatBonuses?.length}
           <p>For each level, enemies get {listText(facts.tokenInfo.mobStatBonuses.map((bonus) => `+${formatNumber(bonus.amountPerLevel)}${bonus.isPercent ? '%' : ''} ${bonus.stat.key === null ? bonus.stat.label : bonus.stat.name}`))}.</p>
         {/if}

@@ -2,6 +2,7 @@
   import { base } from '$app/paths';
   import type { PublicItem, PublicKindEntry } from '@afallon/contracts/public';
   import EntityLink from '../../EntityLink.svelte';
+  import LinkedText from '../../LinkedText.svelte';
   import Requirements from '../../Requirements.svelte';
   import Price from '../../Price.svelte';
   import { spotOnMap } from '../../map-links';
@@ -74,9 +75,9 @@
           {:else if craftGuide}<HowItWorks guide={craftGuide.guide} section={craftGuide.section} label="How crafting works" />{/if}
         {:else if entry.id === 'dungeon-rewards' && facts.dungeonRewards}
           {#if facts.dungeonRewards.every((reward) => reward.guaranteed)}
-            <p>Every timed dungeon run ends with a reward bag that holds one Corruption Token.</p>
+            <p><LinkedText text="Every timed dungeon run ends with a reward bag that holds one Corruption Token." {registry} /></p>
           {:else}
-            <p>Timed dungeon reward bags can contain this item at:</p>
+            <p><LinkedText text="Timed dungeon reward bags can contain this item at:" {registry} /></p>
           {/if}
           <ul class="dungeon-list">
             {#each facts.dungeonRewards as reward}
@@ -115,7 +116,7 @@
       </li>
     {/each}
   </ul>
-{:else if document.adventurers.length}<p>Only adventurers can get this item. <a class="c-link" href="#adventurers">See adventurer gear</a>.</p>
+{:else if document.adventurers.length}<p><LinkedText text="Only adventurers can get this item." {registry} />{' '}<a class="c-link" href="#adventurers">See adventurer gear</a>.</p>
 {:else}<p>No known way to get this item.</p>{/if}
 
 <style>

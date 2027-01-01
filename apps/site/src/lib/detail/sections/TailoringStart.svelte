@@ -8,6 +8,7 @@
   import GuideMap from './GuideMap.svelte';
   import GuideImage from './GuideImage.svelte';
   import EntityLink from '../../EntityLink.svelte';
+  import LinkedText from '../../LinkedText.svelte';
   import { entityPlaceOnMap } from '../../map-links';
 
   export let guide: NonNullable<TailoringGuide>;
@@ -69,7 +70,7 @@
   <li class="c-stack">
     <h3>Make a hem at level {guide.level}</h3>
     <p>Search for <strong>linen</strong> again and select <EntityLink ref={guide.hem} {registry} /> under <strong>Enchantment</strong>. Click <strong>Create</strong> to turn {guide.cost} bolts into one hem.</p>
-    <p>The hem <strong>replaces any existing enchantment</strong>. Check your armor before applying it in the <a class="c-link" href={`${base}/mechanics/crafting-and-gathering/#enchanting`}>Enchanting</a> window for +15 Magic Armor and +2 Intellect.</p>
+    <p>The hem <strong>replaces any existing enchantment</strong>. Check your armor before applying it in the <a class="c-link" href={`${base}/mechanics/crafting-and-gathering/#enchanting`}>Enchanting</a> window for <LinkedText text="+15 Magic Armor and +2 Intellect." {registry} /></p>
   </li>
 </ol>
 

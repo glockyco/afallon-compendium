@@ -3,6 +3,7 @@
   import { categoryLabel, OVERWORLD_KEY, placeCoverageNotes } from '@afallon/contracts/public/helpers';
   import { base } from '$app/paths';
   import EntityLink from '../../EntityLink.svelte';
+  import LinkedText from '../../LinkedText.svelte';
   import { formatNumber, levelText, listText } from '../../format';
   import { placeOnMap } from '../../map-links';
   import { CHALLENGE_GOALS } from '../../challenge-goals';
@@ -67,7 +68,7 @@
       <AnswerCard title="Explore this place">
         {#if artwork}<img class="artwork" src={`${base}/data/${artwork.url}`} width={artwork.width} height={artwork.height} alt={`${document.ref.name} artwork`} />{/if}
         {#if variant}<p>A challenge version of <EntityLink ref={variant} {registry} />.</p>{/if}
-        {#if document.challengeStoneStart && CHALLENGE_GOALS[document.ref.slug!]}<p>{CHALLENGE_GOALS[document.ref.slug!]!.text} Your party stays outside.</p>{/if}
+        {#if document.challengeStoneStart && CHALLENGE_GOALS[document.ref.slug!]}<p><LinkedText text={CHALLENGE_GOALS[document.ref.slug!]!.text} {registry} /> Your party stays outside.</p>{/if}
         {#if document.parent}<p>Part of <EntityLink ref={document.parent} {registry} />.</p>{/if}
         {#if summary.length}
           <div class="place-contents">

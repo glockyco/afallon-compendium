@@ -5,6 +5,7 @@
   import { categoryLabel, onlyFriendlyRoles } from '@afallon/contracts/public/helpers';
   import { clientMapLoader } from '../../client-publication';
   import EntityLink from '../../EntityLink.svelte';
+  import LinkedText from '../../LinkedText.svelte';
   import { creatureTypeLabel, durationRangeText, formatNumber, killExperienceText, levelText, listText, nameOf, npcLevelText, npcTypeLabel, rangeText, roleLabel, signedAmount } from '../../format';
   import { entityOnMap } from '../../map-links';
   import AnswerCard from '../AnswerCard.svelte';
@@ -322,7 +323,7 @@
     {#if adventurer}
       <Section id="talents" title="Talents">
         <div class="c-stack">
-          <p>{document.ref.name} learns the talents of the <EntityLink ref={adventurer.class} {registry} /> class as they level{#if adventurer.preferredTree}, and spends talent points in <EntityLink ref={adventurer.preferredTree} {registry} tooltip={false} /> first{/if}.{#if adventurer.priorityAbilities.length}{' '}{document.ref.name} learns these abilities first when their requirements allow:{/if}</p>
+          <p>{document.ref.name} learns the talents of the <EntityLink ref={adventurer.class} {registry} /> class as they level{#if adventurer.preferredTree}, and spends <LinkedText text="talent points" {registry} /> in <EntityLink ref={adventurer.preferredTree} {registry} tooltip={false} /> first{/if}.{#if adventurer.priorityAbilities.length}{' '}{document.ref.name} learns these abilities first when their requirements allow:{/if}</p>
           {#if adventurer.priorityAbilities.length}<ul class="learns">{#each adventurer.priorityAbilities as ability}<li><EntityLink ref={ability} {registry} /></li>{/each}</ul>{/if}
           {#if rosterGuide}<HowItWorks guide={rosterGuide.guide} section={rosterGuide.section} label="How adventurers learn talents" />{/if}
         </div>

@@ -4,6 +4,7 @@
   import type { AdventurersGuide, FactionsGuide, PublicKindEntry, TravelGuide, WorldQuestsGuide } from '@afallon/contracts/public';
   import EntityLink from '../../EntityLink.svelte';
   import { formatNumber } from '../../format';
+  import LinkedText from '../../LinkedText.svelte';
   import GuideSection from '../GuideSection.svelte';
   import HowItWorks from '../HowItWorks.svelte';
   import AdventurerGearTables from '../sections/AdventurerGearTables.svelte';
@@ -26,7 +27,7 @@
 <article class="detail-page">
   <TitleBlock name={document.ref.name} {registry} />
   <Hero>
-    <p class="c-prose">{document.overview}</p>
+    <p class="c-prose"><LinkedText text={document.overview} {registry} /></p>
     {#if document.topic === 'world-quests'}
       <nav class="quest-route" aria-label="World Quest Pages">
         <strong>Find a World Quest</strong>

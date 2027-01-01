@@ -3,6 +3,7 @@
   import EntityLink from '../../EntityLink.svelte';
   import { experienceModifierText, formatNumber, npcLevelText } from '../../format';
   import DetailsDisclosure from '../DetailsDisclosure.svelte';
+  import LinkedText from '../../LinkedText.svelte';
   import GuideSection from '../GuideSection.svelte';
   import Hero from '../Hero.svelte';
   import KillCalculator from '../KillCalculator.svelte';
@@ -44,7 +45,7 @@
 
 <article class="detail-page">
   <TitleBlock name={document.ref.name} {registry} />
-  <Hero><p class="c-prose">{document.overview}</p></Hero>
+  <Hero><p class="c-prose"><LinkedText text={document.overview} {registry} /></p></Hero>
   <Sections>
     {#each document.sections as section (section.id)}
       <GuideSection section={section.id === 'level-curve' ? { ...section, title: 'Level Curve', lead: '' } : section} {registry}>

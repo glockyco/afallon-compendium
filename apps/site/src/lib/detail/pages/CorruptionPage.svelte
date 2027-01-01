@@ -4,6 +4,7 @@
   import { listText, timerText } from '../../format';
   import CorruptionTryIt from '../CorruptionTryIt.svelte';
   import type { ItemPickerOption } from '../item-picker-options';
+  import LinkedText from '../../LinkedText.svelte';
   import GuideSection from '../GuideSection.svelte';
   import Hero from '../Hero.svelte';
   import Section from '../Section.svelte';
@@ -35,7 +36,7 @@
 <article class="detail-page">
   <TitleBlock name={document.ref.name} {registry} />
   <Hero>
-    <p class="c-prose">{document.overview}</p>
+    <p class="c-prose"><LinkedText text={document.overview} {registry} /></p>
     {#each document.seeAlso ?? [] as entry}<p class="see-also">{entry.lead} <EntityLink ref={entry.ref} {registry} />.</p>{/each}
   </Hero>
   <Sections>
@@ -47,11 +48,11 @@
           {:else if section.id === 'tokens'}
             {' '}A new token has up to {format(document.affixesPerToken ?? 0)} affixes. Its value is separate from the corruption level of gear.
           {:else if section.id === 'enemies' && document.mobStatBonuses?.length}
-            {' '}Each corruption level adds {listText(document.mobStatBonuses.map((bonus) => `+${format(bonus.amountPerLevel)}${bonus.isPercent ? '%' : ''} ${bonus.stat}`))} to enemies, and the bonuses add up. Affixes add other effects.
+            {' '}<LinkedText text={`Each corruption level adds ${listText(document.mobStatBonuses.map((bonus) => `+${format(bonus.amountPerLevel)}${bonus.isPercent ? '%' : ''} ${bonus.stat}`))} to enemies, and the bonuses add up. Affixes add other effects.`} {registry} />
           {:else if section.id === 'timed-dungeons'}
             {' '}Finish with time to spare and the reward token gains levels: +{format(rules.completionFirstBonus)} if you beat the first threshold, and +{format(rules.completionSecondBonus)} if you beat only the second{#if rules.completionOtherwiseBonus > 0}, or +{format(rules.completionOtherwiseBonus)} otherwise{/if}. If time runs out, the token loses {format(rules.timeoutDecrease)} {rules.timeoutDecrease === 1 ? 'level' : 'levels'}, down to a minimum of {format(rules.timeoutMinimum)}, and the bag holds nothing else. A finished run's bag holds up to {format(lootLimit)} items besides the token{#if underglow?.maxLootItems !== undefined}{' '}({format(underglow.maxLootItems)} in The Underglow){/if}.
           {:else if section.id === 'gear' && document.gearAllStatsPercentPerLevel !== undefined}
-            {' '}Each level raises the item's base stats and weapon damage by {format(document.gearAllStatsPercentPerLevel)}%{#if powerBonus}, adds {format(powerBonus.amountPerLevel)} Item Power{/if}{#if healthBonus}, and adds {format(healthBonus.amountPerLevel)}% Health to items with a Health stat{/if}. Random stats and gems keep their values.
+            {' '}<LinkedText text={`Each level raises the item's base stats and weapon damage by ${format(document.gearAllStatsPercentPerLevel)}%${powerBonus ? `, adds ${format(powerBonus.amountPerLevel)} Item Power` : ''}${healthBonus ? `, and adds ${format(healthBonus.amountPerLevel)}% Health to items with a Health stat` : ''}. Random stats and gems keep their values.`} {registry} />
           {/if}
         </svelte:fragment>
         {#if section.id === 'tokens' && document.affixes?.length}

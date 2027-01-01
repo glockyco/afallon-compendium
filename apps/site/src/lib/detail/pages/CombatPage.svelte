@@ -3,6 +3,7 @@
   import type { CombatGuide, MechanicsRule, PublicKindEntry } from '@afallon/contracts/public';
   import EntityLink from '../../EntityLink.svelte';
   import { formatNumber } from '../../format';
+  import LinkedText from '../../LinkedText.svelte';
   import GuideSection from '../GuideSection.svelte';
   import Hero from '../Hero.svelte';
   import LinkGrid from '../LinkGrid.svelte';
@@ -35,7 +36,7 @@
 
 <article class="detail-page">
   <TitleBlock name={document.ref.name} {registry} />
-  <Hero><p class="c-prose">{document.overview}</p></Hero>
+  <Hero><p class="c-prose"><LinkedText text={document.overview} {registry} /></p></Hero>
   <Sections>
     {#each document.sections as section (section.id)}
       <GuideSection {section} {registry} rules={specialized.includes(section.id) ? section.rules.filter((rule) => rule.status === 'unknown') : section.rules}>

@@ -22,7 +22,7 @@
     </header>
     <section class="c-stack" id="action-bar">
       <h2>Action Bar</h2>
-      <p>The action bar is locked at first. To move skills or take them off, open Settings, then Controls, and turn off "Lock action bar". Now you can drag skills to another slot, or drag them away from the bar to remove them.</p>
+      <p>The action bar is locked at first. To move <a class="c-link" href={base + '/abilities/'}>skills</a> or take them off, open Settings, then Controls, and turn off "Lock action bar". Now you can drag skills to another slot, or drag them away from the bar to remove them.</p>
       <p>To add a skill, press C, open Talents and drag the skill onto the bar. You can drop it on top of an old skill to replace that one.</p>
       <p>To get talent points back, <a class="c-link" href={base + '/mechanics/character-progression/#talent-points'}>right-click a talent</a>.</p>
     </section>
@@ -33,11 +33,11 @@
       <table>
         <thead><tr><th>Key</th><th>What It Does</th></tr></thead>
         <tbody>
-          <tr><td>F</td><td>Talk, gather and use objects</td></tr>
+          <tr><td>F</td><td>Talk, <a class="c-link" href={base + '/mechanics/crafting-and-gathering/#node-selection'}>gather</a> and use objects</td></tr>
           <tr><td>Q and E</td><td>Strafe</td></tr>
           <tr><td>Z</td><td>Keep walking</td></tr>
-          <tr><td>C</td><td>Character and talents</td></tr>
-          <tr><td>L</td><td>Quest log</td></tr>
+          <tr><td>C</td><td>Character and <a class="c-link" href={base + '/classes/'}>talents</a></td></tr>
+          <tr><td>L</td><td><a class="c-link" href={base + '/quests/'}>Quest</a> log</td></tr>
         </tbody>
       </table>
     </section>
@@ -50,8 +50,8 @@
     <section class="c-stack" id="windows">
       <h2>Windows and Loot</h2>
       <p>Press Escape and choose "Customize HUD" to move and resize the chat, the action bars and other parts of the screen. "Reset User Interface" in the settings puts everything back.</p>
-      <p>With Auto Loot turned on, you pick up loot without clicking each item. Items that your party rolls for still open the loot window.</p>
-      <p>If adventurers open trade windows when you don't want them, you can block their trades in the settings.</p>
+      <p>With Auto Loot turned on, you pick up loot without clicking each item. Items that <a class="c-link" href={base + '/mechanics/loot/#need-and-greed'}>your party rolls for</a> still open the loot window.</p>
+      <p>If <a class="c-link" href={base + '/mechanics/adventurers/'}>adventurers</a> open trade windows when you don't want them, you can block their trades in the settings.</p>
     </section>
     <section class="c-stack" id="party">
       <h2>Party and Chat</h2>
@@ -60,16 +60,16 @@
         <thead><tr><th>Command</th><th>What It Does</th></tr></thead>
         <tbody>
           <tr><td>/close</td><td>Your party stays right behind you.</td></tr>
-          <tr><td>/free</td><td>Your party walks around and helps with your quests. This is the default.</td></tr>
-          <tr><td>/invite and a name</td><td>Invites an adventurer to your party.</td></tr>
+          <tr><td>/free</td><td>Your party walks around and helps with your <a class="c-link" href={base + '/quests/'}>quests</a>. This is the default.</td></tr>
+          <tr><td>/invite and a name</td><td><a class="c-link" href={base + '/mechanics/adventurers/#meeting-and-inviting'}>Invites an adventurer</a> to your party.</td></tr>
           <tr><td>/whisper and a name</td><td>Talks to one adventurer. You can ask about prices, gear, quests and where an item dropped.</td></tr>
         </tbody>
       </table>
-      <p>In dungeons and challenges your party always follows closely. Read more about <a class="c-link" href={base + '/mechanics/adventurers/#reviving'}>reviving your party</a> and <a class="c-link" href={base + '/mechanics/loot/#need-and-greed'}>Need and Greed</a>.</p>
+      <p>In <a class="c-link" href={base + '/places/?placeType=dungeon'}>dungeons</a> and <a class="c-link" href={base + '/map/?categories=challengeStone'}>challenges</a> your party always follows closely. Read more about <a class="c-link" href={base + '/mechanics/adventurers/#reviving'}>reviving your party</a> and <a class="c-link" href={base + '/mechanics/loot/#need-and-greed'}>Need and Greed</a>.</p>
     </section>
     <section class="c-stack" id="world-modifiers">
       <h2>World Modifiers</h2>
-      <p>World modifiers change how much experience you get, how often items drop and how strong creatures are. You choose them when you create a character. Later you can change them on the Continue screen in the main menu.</p>
+      <p>World modifiers change how much <a class="c-link" href={base + '/mechanics/character-progression/#all-experience'}>experience</a> you get, how often <a class="c-link" href={base + '/mechanics/loot/#creature-drops'}>items drop</a> and how strong creatures are. You choose them when you create a character. Later you can change them on the Continue screen in the main menu.</p>
       <p>You can also lock them when you create a character. Then you can never change them for that character.</p>
     </section>
     <section class="c-stack" id="saves">

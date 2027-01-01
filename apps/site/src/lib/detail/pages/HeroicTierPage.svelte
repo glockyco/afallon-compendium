@@ -8,6 +8,7 @@
   import type { ItemPickerOption } from '../item-picker-options';
   import CompareTable from '../CompareTable.svelte';
   import GuidePart from '../GuidePart.svelte';
+  import LinkedText from '../../LinkedText.svelte';
   import GuideSection from '../GuideSection.svelte';
   import GuideStart from '../GuideStart.svelte';
   import type { RelationColumn } from '../relation-table';
@@ -82,12 +83,12 @@
 
 <article class="detail-page">
   <TitleBlock name={document.ref.name} {registry} />
-  <GuideStart overview={document.overview}>
+  <GuideStart overview={document.overview} {registry}>
 
     {#if rewards.length}
       <div>
         <h2>What you get</h2>
-        <p>{list(rewards)}.</p>
+        <p><LinkedText text={`${list(rewards)}.`} {registry} /></p>
         <a class="c-link more" href="#kill-experience">Rewards</a>
       </div>
     {/if}

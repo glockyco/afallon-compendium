@@ -41,6 +41,11 @@
   ];
   $: gearPlan = planColumns(gearColumns, document.startingGear);
   // Weapons follow the class's weapon types, and the game sets no class rule for armor.
+  // The item list spells some weapon types differently.
+  const WEAPON_FILTERS: Record<string, string> = {
+    'One Handed Sword': 'One handed sword', 'Two Handed Sword': 'Two handed sword', 'Two Handed Axe': 'Two-Handed Axe', 'Two Handed Mace': 'Two-Handed Mace',
+    Staff: 'STAFF', Axe: 'AXE', Bow: 'BOW', Crossbow: 'CROSSBOW', Shield: 'Shield', 'Fist Weapon': 'Fist weapon',
+  };
   $: gearHref = `${base}/items/?class=${encodeURIComponent(document.ref.name)}&itemType=WEAPON&itemType=ARMOR`;
 </script>
 
@@ -51,7 +56,7 @@
       {#if document.description}<p class="description">{document.description}</p>{/if}
       {#if facts.autoAttack}<p>Auto attack: <EntityLink ref={facts.autoAttack} {registry} /></p>{/if}
       {#if facts.weapons.length}
-        <p>{document.ref.name}s can use these weapons: {facts.weapons.join(', ')}.
+        <p>{document.ref.name}s can use these weapons: {#each facts.weapons as weapon, index}{index ? ', ' : ''}{#if WEAPON_FILTERS[weapon]}<a class="c-link" href={`${base}/items/?weapon=${encodeURIComponent(WEAPON_FILTERS[weapon])}`}>{weapon}</a>{:else}{weapon}{/if}{/each}.
           <a class="c-link" href={gearHref}>Browse compatible gear</a></p>
       {/if}
       <p><a class="c-link" href={base + '/mechanics/character-progression/#talent-points'}>When to spend talent points</a>

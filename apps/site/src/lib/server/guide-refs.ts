@@ -43,6 +43,7 @@ export function startGuide(entries: PublicSearchEntry[]) {
   const ref = lookup(entries);
   return {
     quarry: quarry.map(slug => quarryStep(ref, slug)),
+    darian: ref('npcs', 'darian'),
     aradiasCamp: ref('places', 'aradias-camp'),
     aradiaStormweaver: ref('npcs', 'aradia-stormweaver'),
     whispersOfTheMeadowSong: ref('quests', 'whispers-of-the-meadow-song'),
@@ -88,6 +89,7 @@ export function questGuide(entries: PublicSearchEntry[], slug: string) {
     case 'whispers-of-the-meadow-song':
       return {
         slug,
+        coalwaySwamp: ref('places', 'coalway-swamp'),
         merchant: ref('npcs', 'toadstalker-merchant'),
         aradiasCamp: ref('places', 'aradias-camp'),
         aradiaStormweaver: ref('npcs', 'aradia-stormweaver'),
@@ -108,6 +110,8 @@ export function questGuide(entries: PublicSearchEntry[], slug: string) {
     case 'a-frosty-brew':
       return {
         slug,
+        coalwayWoods: ref('places', 'coalway-woods'),
+        oakenvale: ref('places', 'oakenvale'),
         frosthollowFarm: ref('places', 'frosthollow-farm'),
         frosthollowHops: ref('items', 'frosthollow-hops'),
         edda: ref('npcs', 'edda'),
@@ -124,17 +128,20 @@ export function questGuide(entries: PublicSearchEntry[], slug: string) {
     case 'a-taste-from-afar':
       return {
         slug,
+        oakenvale: ref('places', 'oakenvale'),
+        chillwindHeights: ref('places', 'chillwind-heights'),
+        sylvanThickets: ref('places', 'sylvan-thickets'),
         moondewPod: ref('items', 'moondew-pod'),
         edricWaylan: ref('npcs', 'edric-waylan'),
         edricWaylansCamp: ref('places', 'edric-waylans-camp'),
         thorneAmbercask: ref('npcs', 'thorne-ambercask'),
       } as const;
     case 'secrets-behind-bars':
-      return { slug, skeletonKey: ref('items', 'skeleton-key') } as const;
+      return { slug, castleRuins: ref('places', 'castle-ruins-coalway-swamp'), skeletonKey: ref('items', 'skeleton-key') } as const;
     case 'descent-into-darkness':
-      return { slug, lysander: ref('npcs', 'lysander-blazeborn'), castleDungeons: ref('places', 'castle-dungeons') } as const;
+      return { slug, previous: ref('quests', 'secrets-behind-bars'), lysander: ref('npcs', 'lysander-blazeborn'), castleDungeons: ref('places', 'castle-dungeons') } as const;
     case 'the-sealed-chambers':
-      return { slug } as const;
+      return { slug, castleDungeons: ref('places', 'castle-dungeons') } as const;
     case 'up-up-and-away':
       return { slug, potion: ref('items', 'strong-potion-of-speed'), tibbick: ref('npcs', 'tibbick'), observatory: ref('places', 'wards-observatory'), caelum: ref('npcs', 'archmage-caelum-ward') } as const;
     case 'carvings-in-the-deep':
@@ -142,6 +149,7 @@ export function questGuide(entries: PublicSearchEntry[], slug: string) {
     case 'the-final-pour':
       return {
         slug,
+        oakenvale: ref('places', 'oakenvale'),
         thorneAmbercask: ref('npcs', 'thorne-ambercask'),
       } as const;
     default:

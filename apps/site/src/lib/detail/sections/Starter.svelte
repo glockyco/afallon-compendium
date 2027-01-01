@@ -15,6 +15,7 @@
   };
   import GuideMap from './GuideMap.svelte';
   import EntityLink from '../../EntityLink.svelte';
+  import LinkedText from '../../LinkedText.svelte';
   import { entityPlaceOnMap, entityOnMap, spotOnMap } from '../../map-links';
   export let guide: Walkthrough;
   export let registry: PublicKindEntry[];
@@ -28,7 +29,7 @@
       <h3>{step.title}</h3>
       <div class:paired={shop || recipe} class:recipe={recipe}>
         <div class="c-stack">
-          <p>{step.text}</p>
+          <p><LinkedText text={step.text} {registry} /></p>
           {#if step.stage === 'use' && guide.recipeName}
             <p>You already know this recipe. Select <strong>{guide.recipeName}</strong>, set the quantity to <strong>1</strong> and choose <strong>Create</strong>.</p>
           {/if}

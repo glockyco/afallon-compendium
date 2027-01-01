@@ -3,6 +3,7 @@
   import { clothGroupText, worldLootGroupText } from '../../format';
   import { CHARACTER_LEVEL, readerLevels } from '../../reader-levels';
   import DropTable from '../DropTable.svelte';
+  import LinkedText from '../../LinkedText.svelte';
   import GuideSection from '../GuideSection.svelte';
   import Hero from '../Hero.svelte';
   import { lootAtLevel, steadyLevel } from '../level-loot';
@@ -39,7 +40,7 @@
 
 <article class="detail-page">
   <TitleBlock name={document.ref.name} {registry} />
-  <Hero><p class="c-prose">{document.overview}</p></Hero>
+  <Hero><p class="c-prose"><LinkedText text={document.overview} {registry} /></p></Hero>
   <Sections>
     {#each document.sections as section (section.id)}
       {@const detailRules = section.id === 'supply-packs' ? section.rules.filter((rule) => pickDetails.has(rule.id)) : []}
@@ -75,7 +76,7 @@
           {#if lootChanceRule}
             <section id="loot-chance" class="loot-chance" aria-labelledby="loot-chance-title">
               <h3 id="loot-chance-title">Loot Chance and Luck</h3>
-              <p>Loot Chance is a stat that affects ordinary creature drops. Item pages show drop chances without Loot Chance bonuses.</p>
+              <p><LinkedText text="Loot Chance is a stat that affects ordinary creature drops. Item pages show drop chances without Loot Chance bonuses." {registry} /></p>
               <div class="rule-line"><RulePhrase rule={lootChanceRule} {registry} /></div>
             </section>
           {/if}

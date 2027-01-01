@@ -2,6 +2,7 @@
   import type { PlacementRef, PublicKindEntry, PublicQuest, QuestStart, QuestTurnIn, Ref } from '@afallon/contracts/public';
   import Availability from '../../Availability.svelte';
   import EntityLink from '../../EntityLink.svelte';
+  import LinkedText from '../../LinkedText.svelte';
   import LocationLinks from '../../LocationLinks.svelte';
   import { formatNumber, intervalText } from '../../format';
   import { entityOnMap, placePage, spotOnMap, spotPlacePage } from '../../map-links';
@@ -52,7 +53,7 @@
   {/each}
   {#if zones.length || objects.length}<div><h3>Starts with</h3>
     {#each zones as zone}
-      <div class="source"><p>Enter the zone while its world quest is active, or stay inside until it appears.</p>
+      <div class="source"><p><LinkedText text="Enter the zone while its world quest is active, or stay inside until it appears." {registry} /></p>
         {#if zone.placements.some(spot => spot.zone !== undefined)}<LocationLinks placements={zone.placements} />{:else}{@render startSpots(zone.placements)}{/if}
         {#if zone.availability.length}<Availability rules={zone.availability} {registry} />{/if}
         {#if zone.pool.length}<p>Other quests here: {#each zone.pool as quest, index}{index ? ', ' : ''}<EntityLink ref={quest} {registry} />{/each}</p>{/if}

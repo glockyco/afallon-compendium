@@ -2,6 +2,7 @@
   import { base } from '$app/paths';
   import type { PublicKindEntry, PublicSkill, SkillGatheringNodeRow, SkillRecipeRow } from '@afallon/contracts/public';
   import EntityLink from '../../EntityLink.svelte';
+  import LinkedText from '../../LinkedText.svelte';
   import Requirements from '../../Requirements.svelte';
   import { formatNumber, nameOf } from '../../format';
   import AnswerCard from '../AnswerCard.svelte';
@@ -106,7 +107,7 @@
     <div slot="answer">
       <AnswerCard title="How to level it" id="how-to-gain-experience">
         {#if starter}
-          <p>{starter.summary}</p>
+          <p><LinkedText text={starter.summary} {registry} /></p>
           <div class="shortcuts">
             {#if starter.slug === 'mining' || starter.slug === 'metallurgy'}
               <a class="c-link" href={base + '/start/' + (starter.slug === 'mining' ? '#craft' : '#bar')}>Aradia's Camp</a>
@@ -121,7 +122,7 @@
             {/if}
           </div>
         {:else if tailoring}
-          <p>You already know the first recipe. Turn {tailoring.cloth.count} pieces of Linen Cloth into a Bolt of Linen at a Tailoring station to earn {tailoring.xp} XP before bonuses.</p>
+          <p><LinkedText text={`You already know the first recipe. Turn ${tailoring.cloth.count} pieces of Linen Cloth into a Bolt of Linen at a Tailoring station to earn ${tailoring.xp} XP before bonuses.`} {registry} /></p>
           <div class="shortcuts">
             <a class="c-link" href="#getting-started">Beginner's guide</a>
             <a class="c-link" href="#recipes">All {document.recipes.length} recipes</a>

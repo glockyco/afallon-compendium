@@ -80,7 +80,7 @@
 
 <article class="detail-page">
   <TitleBlock name={document.ref.name} {registry} />
-  <GuideStart overview={document.overview}>
+  <GuideStart overview={document.overview} {registry}>
     {#if document.craftingSkills.length}
       <div>
         <h2>Crafting Skills</h2>

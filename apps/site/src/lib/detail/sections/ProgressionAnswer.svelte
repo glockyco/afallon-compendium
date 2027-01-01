@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { CharacterProgression, PublicKindEntry } from '@afallon/contracts/public';
   import EntityLink from '../../EntityLink.svelte';
+  import LinkedText from '../../LinkedText.svelte';
   import { formatNumber } from '../../format';
   import { CHARACTER_LEVEL } from '../../reader-levels';
   import AnswerCard from '../AnswerCard.svelte';
@@ -38,7 +39,7 @@
         {/if}
       {/if}
     </div>
-    {#if example.kills}<p class="place">{#if example.group.place}In <EntityLink ref={example.group.place} {registry} />{:else}In {example.group.name}{/if}. This compares repeated normal kills with no living followers or Experience Bonus. Other game and world effects can change your actual experience.</p>{/if}
+    {#if example.kills}<p class="place">{#if example.group.place}In <EntityLink ref={example.group.place} {registry} />{:else}In {example.group.name}{/if}. <LinkedText text="This compares repeated normal kills with no living followers or Experience Bonus. Other game and world effects can change your actual experience." {registry} /></p>{/if}
   </AnswerCard>
   <div class="curve-panel">
     <p>Experience from each level to the next. Each grid line is ten times the one below it.</p>

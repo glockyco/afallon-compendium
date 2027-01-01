@@ -1,4 +1,6 @@
 import { questGuide } from './guide-refs';
+import { textRefs } from './text-refs';
+import { CHALLENGE_GOALS } from '../challenge-goals';
 import { stationPage } from '../station-places';
 import { stationAreas } from './station-areas';
 import { directShops } from './shops';
@@ -10,6 +12,8 @@ import { pageTitle } from './page-title';
 import { isEntityRef, isPublicPageKind, type PublicGearSet, type StaticDocument } from '@afallon/contracts/public';
 import { heroicItemOption, sortHeroicItemOptions, type ItemPickerOption } from '../detail/item-picker-options';
 import { setSources, type SetSources } from '../detail/item-sources';
+import { TEXT_ENTITIES } from '../text-links';
+import { PET_ABILITIES } from '../pet-abilities';
 import { lootAtLevel, type LevelLoot } from '../detail/level-loot';
 
 type InlineItem = Extract<StaticDocument, { kind: 'items' }>['document'];
@@ -108,5 +112,12 @@ export async function loadEntityPage(kindRoute: string, slug: string, url: URL) 
     : page.kind === 'items' && page.document.soldBy.length ? { shops: await directShops(page.document.soldBy, loader) }
     : page.kind === 'quests' ? { guideRefs: questGuide(indexes.entries, slug), nearby: await questRoutes(page.document, loader), placePages: questPlacePages(page.document, indexes.entries) }
     : page.kind === 'gearSets' ? { pieceSources: await loadPieceSources(page.document, loader) } : {};
-  return { kind, page, ...supplement, tailoring, zones, inlineItem, heroicItems, corruptionItems, levelLoot, documentPath: entry.document.path, ...titleData };
+  // Our own sentences on the page. A page component writes some of them itself, so a guide gets every name.
+  const texts = page.kind === 'mechanics' ? TEXT_ENTITIES.flatMap((row) => row.terms)
+    : page.kind === 'effects' ? page.document.explainedBy.map((row) => row.rule.phrase)
+    : page.kind === 'places' ? [CHALLENGE_GOALS[slug]?.text ?? '']
+    : page.kind === 'abilities' ? [PET_ABILITIES[page.document.ref.key] ?? '']
+    : 'starter' in supplement && supplement.starter ? [supplement.starter.summary, ...supplement.starter.steps.map((step) => step.text)]
+    : tailoring ? ['Linen Cloth, Bolt of Linen, Tailoring, Magic Armor, Intellect'] : [];
+  return { kind, page, ...supplement, textRefs: await textRefs(texts, indexes.entries, loader), tailoring, zones, inlineItem, heroicItems, corruptionItems, levelLoot, documentPath: entry.document.path, ...titleData };
 }

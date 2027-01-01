@@ -24,7 +24,7 @@
   <article class="reader-tool c-sections">
     <header class="c-stack">
       <h1>Getting started</h1>
-      <p>Start with Darian in the quarry. His four tutorial quests take you from fighting your first spiders to clearing a way out. Already in Coalway Swamp? <a class="c-link" href="#quest">Find Aradia at the campfire</a>.</p>
+      <p>Start with <EntityLink ref={refs.darian} {registry} prose hideFallbackIcon /> in the quarry. His four tutorial quests take you from fighting your first spiders to clearing a way out. Already in <EntityLink ref={refs.coalwaySwamp} {registry} prose hideFallbackIcon />? <a class="c-link" href="#quest">Find Aradia at the campfire</a>.</p>
       <nav class="links" aria-label="Getting started">
         <a class="c-link" href="#cave">Quarry Tutorial</a>
         <a class="c-link" href="#next">Back at Camp</a>
@@ -84,7 +84,7 @@
       </div>
       <div class="c-stack">
         <h3>Get a key for a locked chest</h3>
-        <p>A <EntityLink ref={refs.chestKey} {registry} prose hideFallbackIcon /> takes 2 Iron Bars. If you'd rather fight than mine, talk to <EntityLink ref={refs.thistlefoot} {registry} prose hideFallbackIcon /> in the swamp. Kill 10 <EntityLink ref={refs.livingSludge} {registry} prose hideFallbackIcon /> for <EntityLink ref={refs.cleansingTheSwamp} {registry} prose hideFallbackIcon /> and turn it in for both bars. Then <a class="c-link" href="#key">go straight to the anvil</a>.</p>
+        <p>A <EntityLink ref={refs.chestKey} {registry} prose hideFallbackIcon /> takes 2 <EntityLink ref={refs.ironBar} {registry} prose hideFallbackIcon label="Iron Bars" />. If you'd rather fight than mine, talk to <EntityLink ref={refs.thistlefoot} {registry} prose hideFallbackIcon /> in the swamp. Kill 10 <EntityLink ref={refs.livingSludge} {registry} prose hideFallbackIcon /> for <EntityLink ref={refs.cleansingTheSwamp} {registry} prose hideFallbackIcon /> and turn it in for both bars. Then <a class="c-link" href="#key">go straight to the anvil</a>.</p>
       </div>
       <div class="c-stack">
         <h3>Learn a profession</h3>
@@ -143,7 +143,7 @@
     <section class="c-groups" id="mining">
       <div class="c-stack">
         <h2>Craft a Chest Key at Camp</h2>
-        <p>Mine 6 Iron Ore, smelt it into 2 Iron Bars and use the anvil to make a key. Already have both bars? <a class="c-link" href="#key">Start at the anvil</a>.</p>
+        <p>Mine 6 <EntityLink ref={refs.ironOre} {registry} prose hideFallbackIcon />, smelt it into 2 <EntityLink ref={refs.ironBar} {registry} prose hideFallbackIcon label="Iron Bars" /> and use the anvil to make a key. Already have both bars? <a class="c-link" href="#key">Start at the anvil</a>.</p>
       </div>
       <ol class="c-steps c-groups" role="list">
         <li class="c-stack" id="craft">
@@ -175,7 +175,7 @@
         </li>
         <li class="c-stack" id="key">
           <h3>Make the key at the anvil</h3>
-          <p>Use the <EntityLink ref={refs.smithing} {registry} prose hideFallbackIcon label="anvil" /> beside the furnace. Search for "chest key", select <EntityLink ref={refs.chestKey} {registry} prose hideFallbackIcon label="Simple Chest Key" /> and choose "Create". The recipe is available at Smithing level 1. Look for "Chest Key" in your bag.</p>
+          <p>Use the <EntityLink ref={refs.smithing} {registry} prose hideFallbackIcon label="anvil" /> beside the furnace. Search for "chest key", select <EntityLink ref={refs.chestKey} {registry} prose hideFallbackIcon label="Simple Chest Key" /> and choose "Create". The recipe is available at <a class="c-link" href={base + '/skills/smithing/#getting-started'}>Smithing</a> level 1. Look for "Chest Key" in your bag.</p>
           <div class="links">
             <a class="c-link" href={spotOnMap(spots.anvil)}>Show the camp anvil</a>
             <a class="c-link" href={base + '/plan/?item=chest-key&quantity=1'}>Plan more keys</a>

@@ -33,7 +33,7 @@
     </div>
     <div class="c-stack">
       <h3>Head south through Coalway Swamp</h3>
-      <p>Head south from camp, then southeast to the <EntityLink ref={refs.merchant} {registry} prose hideFallbackIcon /> by a little tent. Pass the tent on the south side, then head south toward <EntityLink ref={refs.lilysCabin} {registry} prose hideFallbackIcon label="the cabin" />. Look for an orange fire and green smoke rising from a cauldron outside a stone cottage. A <EntityLink ref={refs.oozeling} {registry} prose hideFallbackIcon /> can follow you right up to Lily.</p>
+      <p>Head south from camp through <EntityLink ref={refs.coalwaySwamp} {registry} prose hideFallbackIcon label="the swamp" />, then southeast to the <EntityLink ref={refs.merchant} {registry} prose hideFallbackIcon /> by a little tent. Pass the tent on the south side, then head south toward <EntityLink ref={refs.lilysCabin} {registry} prose hideFallbackIcon label="the cabin" />. Look for an orange fire and green smoke rising from a cauldron outside a stone cottage. A <EntityLink ref={refs.oozeling} {registry} prose hideFallbackIcon /> can follow you right up to Lily.</p>
       <a class="c-link" href={spotOnMap(camp.merchant)}>Show the tent on the map</a>
       <a class="c-link" href={spotOnMap(camp.lily)}>Show Lily's position on the map</a>
       <GuideImage src={lily} title="Lily Meadowsong" alt="Lily stands beside a smoking cauldron outside the cottage, with a large tree creature to her left." width={1600} height={900} />
@@ -53,7 +53,7 @@
   </Section>
 {:else if refs?.slug === 'a-frosty-brew'}
   <Section id="directions" title="Before leaving Oakenvale">
-    <p><EntityLink ref={refs.frosthollowFarm} {registry} prose hideFallbackIcon /> is in the northwest of Coalway Woods, in a level 15–30 area. Buy the <EntityLink ref={refs.frosthollowHops} {registry} prose hideFallbackIcon label="hops" /> from <EntityLink ref={refs.edda} {registry} prose hideFallbackIcon /> at the farm and return to <EntityLink ref={refs.thorneAmbercask} {registry} prose hideFallbackIcon label="Thorne" /> in Oakenvale. Turn in this quest to unlock <EntityLink ref={refs.aBiteInTheBrew} {registry} prose hideFallbackIcon />.</p>
+    <p><EntityLink ref={refs.frosthollowFarm} {registry} prose hideFallbackIcon /> is in the northwest of <EntityLink ref={refs.coalwayWoods} {registry} prose hideFallbackIcon />, in a level 15–30 area. Buy the <EntityLink ref={refs.frosthollowHops} {registry} prose hideFallbackIcon label="hops" /> from <EntityLink ref={refs.edda} {registry} prose hideFallbackIcon /> at the farm and return to <EntityLink ref={refs.thorneAmbercask} {registry} prose hideFallbackIcon label="Thorne" /> in <EntityLink ref={refs.oakenvale} {registry} prose hideFallbackIcon />. Turn in this quest to unlock <EntityLink ref={refs.aBiteInTheBrew} {registry} prose hideFallbackIcon />.</p>
   </Section>
 {:else if refs?.slug === 'a-bite-in-the-brew'}
   <Section id="directions" title="Look for red mushrooms">
@@ -63,23 +63,23 @@
   </Section>
 {:else if refs?.slug === 'a-taste-from-afar'}
   <Section id="directions" title="Find Edric Waylan">
-    <p>Head southeast from Oakenvale toward the road to Chillwind Heights and the Sylvan Thickets. Buy the <EntityLink ref={refs.moondewPod} {registry} prose hideFallbackIcon label="pods" /> from <EntityLink ref={refs.edricWaylan} {registry} prose hideFallbackIcon /> at <EntityLink ref={refs.edricWaylansCamp} {registry} prose hideFallbackIcon label="his camp" />. Take them back to <EntityLink ref={refs.thorneAmbercask} {registry} prose hideFallbackIcon label="Thorne" /> in Oakenvale.</p>
+    <p>Head southeast from <EntityLink ref={refs.oakenvale} {registry} prose hideFallbackIcon /> toward the road to <EntityLink ref={refs.chillwindHeights} {registry} prose hideFallbackIcon /> and the <EntityLink ref={refs.sylvanThickets} {registry} prose hideFallbackIcon />. Buy the <EntityLink ref={refs.moondewPod} {registry} prose hideFallbackIcon label="pods" /> from <EntityLink ref={refs.edricWaylan} {registry} prose hideFallbackIcon /> at <EntityLink ref={refs.edricWaylansCamp} {registry} prose hideFallbackIcon label="his camp" />. Take them back to <EntityLink ref={refs.thorneAmbercask} {registry} prose hideFallbackIcon label="Thorne" />.</p>
   </Section>
 {:else if refs?.slug === 'secrets-behind-bars'}
   <Section id="directions" title="Open the locked gate">
-    <p>A pressure plate opens the gate. Go up one floor from the gate and step on the plate in the side room. This also completes the objective.</p>
+    <p>A pressure plate opens the gate in the <EntityLink ref={refs.castleRuins} {registry} prose hideFallbackIcon />. Go up one floor from the gate and step on the plate in the side room. This also completes the objective.</p>
     <a class="c-link" href={spotOnMap(questSpots.castlePlate)}>Show the pressure plate on the map</a>
     <p>If the gate is closed when you get back, step on the plate again. You can also open the gate with a <EntityLink ref={refs.skeletonKey} {registry} prose hideFallbackIcon />, which uses up the key.</p>
   </Section>
 {:else if refs?.slug === 'descent-into-darkness'}
   <Section id="directions" title="Enter the dungeons">
-    <p>Go through the gate that you opened in the last quest and into the <EntityLink ref={refs.castleDungeons} {registry} prose hideFallbackIcon />. <EntityLink ref={refs.lysander} {registry} prose hideFallbackIcon label="Lysander" /> comes with you.</p>
+    <p>Go through the gate that you opened in <EntityLink ref={refs.previous} {registry} prose hideFallbackIcon label="the last quest" /> and into the <EntityLink ref={refs.castleDungeons} {registry} prose hideFallbackIcon />. <EntityLink ref={refs.lysander} {registry} prose hideFallbackIcon label="Lysander" /> comes with you.</p>
     <p>From this quest on the gate stays open, even after you log out. If you find it closed anyway, step on the pressure plate again. It is one floor above the gate.</p>
     <a class="c-link" href={spotOnMap(questSpots.castlePlate)}>Show the pressure plate on the map</a>
   </Section>
 {:else if refs?.slug === 'the-sealed-chambers'}
   <Section id="directions" title="Open the chamber gate">
-    <p>Open the map below and walk over the spot that it shows in the dungeon. This opens the gate to the chamber. The gate stays open, even after you log out.</p>
+    <p>Open the map below and walk over the spot that it shows in the <EntityLink ref={refs.castleDungeons} {registry} prose hideFallbackIcon />. This opens the gate to the chamber. The gate stays open, even after you log out.</p>
     <a class="c-link" href={spotOnMap(questSpots.chamberGate)}>Show the spot on the map</a>
   </Section>
 {:else if refs?.slug === 'up-up-and-away'}
@@ -87,7 +87,7 @@
     <ol class="c-steps c-groups" role="list">
       <li class="c-stack">
         <h3>Take the crate and the potions</h3>
-        <p>Dismiss your party first, because party members can block your jumps. Pick up the supply crate near <EntityLink ref={refs.tibbick} {registry} prose hideFallbackIcon />. Then open the crate of potions beside it for 2 <EntityLink ref={refs.potion} {registry} prose hideFallbackIcon label="Strong Potions of Speed" />. They are with the quest items in your bag.</p>
+        <p>Dismiss <a class="c-link" href={base + '/mechanics/adventurers/#meeting-and-inviting'}>your party</a> first, because party members can block your jumps. Pick up the supply crate near <EntityLink ref={refs.tibbick} {registry} prose hideFallbackIcon />. Then open the crate of potions beside it for 2 <EntityLink ref={refs.potion} {registry} prose hideFallbackIcon label="Strong Potions of Speed" />. They are with the quest items in your bag.</p>
         <a class="c-link" href={spotOnMap(questSpots.supplyCrate)}>Show the crate on the map</a>
       </li>
       <li class="c-stack">
@@ -109,7 +109,7 @@
   </Section>
 {:else if refs?.slug === 'the-final-pour'}
   <Section id="directions" title="Find the brewing cask">
-    <p>The three objectives point to the same cask just southwest of <EntityLink ref={refs.thorneAmbercask} {registry} prose hideFallbackIcon label="Thorne" /> in Oakenvale. Check the name on each interaction prompt against your active objective. Return to Thorne once all three objectives are complete.</p>
+    <p>The three objectives point to the same cask just southwest of <EntityLink ref={refs.thorneAmbercask} {registry} prose hideFallbackIcon label="Thorne" /> in <EntityLink ref={refs.oakenvale} {registry} prose hideFallbackIcon />. Check the name on each interaction prompt against your active objective. Return to Thorne once all three objectives are complete.</p>
   </Section>
 {/if}
 
