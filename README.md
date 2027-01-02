@@ -2,7 +2,7 @@
 
 A wiki and interactive map for [Afallon](https://store.steampowered.com/app/2597810/Afallon/), the single-player RPG that plays like an MMO. Look up where an item drops, find a boss or a quest giver on the map, or follow the beginner guide out of the quarry.
 
-**[Open the compendium](https://afallon.compendiums.org/)** · [Steam Guide](https://steamcommunity.com/sharedfiles/filedetails/?id=3800843227) · [Support on Ko-fi](https://ko-fi.com/wowmuch)
+[Open the compendium](https://afallon.compendiums.org/) · [Steam Guide](https://steamcommunity.com/sharedfiles/filedetails/?id=3800843227) · [Support on Ko-fi](https://ko-fi.com/wowmuch)
 
 [![The world map with Lady Eveline Greyward selected and her health, respawn time and drops beside it](assets/map.webp)](https://afallon.compendiums.org/map/)
 
@@ -10,9 +10,9 @@ The [map](https://afallon.compendiums.org/map/) shows bosses, flight masters, en
 
 ## Look things up
 
-[![The page of the boss Kraath the Hivebreaker with the drop chance of nine items](assets/boss.webp)](https://afallon.compendiums.org/npcs/kraath-the-hivebreaker/)
+[![The page of the boss Kraath the Hivebreaker with its drops and their chances](assets/boss.webp)](https://afallon.compendiums.org/npcs/kraath-the-hivebreaker/)
 
-Every item, creature, quest, place, class and ability has its own page. A boss page lists its drops with their chances, an item page tells you where to get the item, and both link to the map.
+Every item, creature, quest, place, class and ability has its own page. A boss page lists its drops with their chances, and an item page tells you where to get the item. Both link to the map.
 
 ## Start playing
 
@@ -26,7 +26,7 @@ The pages are generated from the game's own files and updated after patches. The
 
 ## Contribute
 
-[CONTRIBUTING.md](CONTRIBUTING.md) explains how to set up the project, run the site and check a change. The [roadmap](ROADMAP.md) lists what comes next. This repository contains the code but no game data, so building the full site needs a copy of the game.
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to set up the project, run the site and check a change. The [roadmap](ROADMAP.md) lists what comes next. You can run the site without the game, because its data is a separate download of about 410 MB.
 
 ## License
 
